@@ -25,7 +25,8 @@ def learning_factor(n, rate):
     return n ** math.log2(rate)
 
 
-def run(order_id, config=None, seed=0):
+def run(order_id, config=None, seed=0, qty=None):
+    """qty overrides the order's qty_accepted_needed (used by the cost volume sweep)."""
     cfg = config or {}
     assumptions = json.loads(ASSUMPTIONS_PATH.read_text())
 
@@ -64,7 +65,9 @@ def run(order_id, config=None, seed=0):
         conn.close()
     if order is None:
         raise SimulatorError(f"order {order_id} not found")
-    needed = order["qty_accepted_needed"]
+    needed = order["qty_accepted_needed"] if qty is None else qty
+    if isinstance(needed, bool) or not isinstance(needed, int) or needed < 1:
+        raise SimulatorError(f"qty must be a whole number >= 1, got {needed!r}")
 
     # potter, origins of efficiency, ch. 2 (new process): manual vs automated layup, each with its own numbers
     mode = cfg.get("layup_mode", "manual")
@@ -216,6 +219,7 @@ def run(order_id, config=None, seed=0):
         "parts_started": started,
         "avg_waiting": {s: q_area[s] / makespan for s in steps},
         "utilization": {s: busy_area[s] / makespan for s in steps},
+        "busy_minutes": dict(busy_area),
         "capacity_per_min": capacity,
         "bottleneck": min(capacity, key=capacity.get),
         # potter, origins of efficiency, ch. 1 (little's law): avg_wip = throughput * avg_time_in_system
