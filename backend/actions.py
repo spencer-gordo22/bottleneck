@@ -62,13 +62,14 @@ def commit_make(order_id, actor, role, reason, config):
         order = _open_order(db, order_id)
         assumptions = json.loads(ASSUMPTIONS_PATH.read_text())
         cfg = config or {}
-        y = cfg.get("yield")
+        ykey = "near_net_yield" if cfg.get("near_net") else "yield"  # same rule as simulator.run
+        y = cfg.get(ykey)
         if y is None:
-            y = assumptions.get("yield", {}).get("value")
+            y = assumptions.get(ykey, {}).get("value")
         if y is None:
-            raise ActionError("missing assumption: yield (not in config, and assumptions.json yield.value is null)")
+            raise ActionError(f"missing assumption: {ykey} (not in config, and assumptions.json {ykey}.value is null)")
         if isinstance(y, bool) or not isinstance(y, (int, float)) or not 0 < y <= 1:
-            raise ActionError(f"yield must be a number in (0, 1], got {y!r}")
+            raise ActionError(f"{ykey} must be a number in (0, 1], got {y!r}")
 
         qty_started = math.ceil(order["qty_accepted_needed"] / y)
         run_id = db.execute(

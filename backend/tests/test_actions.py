@@ -28,6 +28,7 @@ def null_yield(tmp_path, monkeypatch):
     # pin yield to null so the test holds even after the real file gets a value
     a = json.loads(actions.ASSUMPTIONS_PATH.read_text())
     a["yield"]["value"] = None
+    a["near_net_yield"]["value"] = None
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
     monkeypatch.setattr(actions, "ASSUMPTIONS_PATH", p)
@@ -99,6 +100,13 @@ def test_empty_tiers_and_part_mismatch_rejected(db):
 def test_missing_yield_rejected(db, null_yield):
     with pytest.raises(ActionError, match="missing assumption: yield"):
         make(config={"cure_batch_size": 4})
+
+
+def test_near_net_uses_near_net_yield(db, null_yield):
+    with pytest.raises(ActionError, match="missing assumption: near_net_yield"):
+        make(config={"near_net": True, "yield": TEST_YIELD})
+    out = make(config={"near_net": True, "yield": TEST_YIELD, "near_net_yield": 0.5})  # test-only values
+    assert out["qty_started"] == 1000  # ceil(500 / 0.5), not ceil(500 / 0.9)
 
 
 def test_make_success(db):
