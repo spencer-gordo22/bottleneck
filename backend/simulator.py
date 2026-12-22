@@ -25,6 +25,24 @@ def learning_factor(n, rate):
     return n ** math.log2(rate)
 
 
+def learning_on(cfg, assumptions):
+    return cfg.get("learning_enabled", assumptions.get("learning_rate", {}).get("enabled", False))
+
+
+def required_keys(cfg, assumptions):
+    """Every value run() will read for this config; keep in step with run() (a test checks)."""
+    mode = cfg.get("layup_mode", "manual")
+    near_net = bool(cfg.get("near_net", False))
+    keys = [f"layup_{mode}_time_mean", f"layup_{mode}_time_spread", "inspect_time_mean", "inspect_time_spread"]
+    if not near_net:
+        keys += ["trim_time_mean", "trim_time_spread"]
+    keys += ["cure_batch_size", "cure_cycle_time", "cure_setup_time", "cure_max_wait",
+             "near_net_yield" if near_net else "yield", "minutes_per_day"]
+    if learning_on(cfg, assumptions):
+        keys.append("learning_rate")
+    return keys
+
+
 def run(order_id, config=None, seed=0, qty=None):
     """qty overrides the order's qty_accepted_needed (used by the cost volume sweep)."""
     cfg = config or {}
@@ -89,8 +107,7 @@ def run(order_id, config=None, seed=0, qty=None):
     max_wait = spread("cure_max_wait")
     yld = fraction("near_net_yield" if near_net else "yield")
     minutes_per_day = positive("minutes_per_day")
-    learning_on = cfg.get("learning_enabled", assumptions.get("learning_rate", {}).get("enabled", False))
-    learning_rate = fraction("learning_rate") if learning_on else None
+    learning_rate = fraction("learning_rate") if learning_on(cfg, assumptions) else None
 
     rng = random.Random(seed)
 

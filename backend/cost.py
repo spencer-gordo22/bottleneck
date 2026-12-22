@@ -12,8 +12,25 @@ class CostError(Exception):
     pass
 
 
+BUY_KEYS = ["cny_per_usd", "duty", "freight", "inspection_cost", "freight_days"]
+
+
+def _assumptions():
+    return json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+
+
+def required_make_keys(cfg, assumptions):
+    mode = cfg.get("layup_mode", "manual")
+    return simulator.required_keys(cfg, assumptions) + [
+        "material_cost", f"layup_{mode}_cost", "labor_rate", "machine_rate", "tooling_cost"]
+
+
+def missing(cfg, assumptions, keys):
+    return [k for k in keys if cfg.get(k) is None and assumptions.get(k, {}).get("value") is None]
+
+
 def _lookup(cfg):
-    assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+    assumptions = _assumptions()
 
     def need(key, minimum=0):
         v = cfg.get(key)
@@ -68,6 +85,7 @@ def make_cost(order_id, config=None, seed=0, qty=None):
         "on_time": sim["days_to_finish"] <= order["due_days"],
         "parts_started": started,
         "bottleneck": sim["bottleneck"],
+        "good_parts_per_day": sim["good_parts_per_day"],
     }
 
 
@@ -108,6 +126,30 @@ def buy_cost(order_id, quote_id, config=None, qty=None):
         "on_time": days <= order["due_days"],
         "verified_landed_cost": {"low": quote["landed_cost_low"], "high": quote["landed_cost_high"]},
     }
+
+
+def predict_make(order_id, config=None):
+    """Prediction saved with a make decision; missing values are listed, not guessed."""
+    cfg = config or {}
+    assumptions = _assumptions()
+    gaps = missing(cfg, assumptions, required_make_keys(cfg, assumptions))
+    if gaps:
+        return {"status": "not_computed", "missing": gaps}
+    seed = cfg.get("seed", 0)
+    r = make_cost(order_id, cfg, seed)
+    return {"status": "computed", "days_to_finish": r["days"], "good_parts_per_day": r["good_parts_per_day"],
+            "bottleneck": r["bottleneck"], "cost_per_good_part": r["cost_per_good_part"],
+            "total_cost": r["total_cost"], "on_time": r["on_time"], "seed": seed}
+
+
+def predict_buy(order_id, quote_id, lead_days):
+    """Prediction saved with a buy decision; buying has no line, so no rate or bottleneck."""
+    gaps = missing({}, _assumptions(), BUY_KEYS) + (["quote.lead_days"] if lead_days is None else [])
+    if gaps:
+        return {"status": "not_computed", "missing": gaps}
+    r = buy_cost(order_id, quote_id)
+    return {"status": "computed", "days_to_finish": r["days"], "good_parts_per_day": None, "bottleneck": None,
+            "cost_per_good_part": r["cost_per_good_part"], "total_cost": r["total_cost"], "on_time": r["on_time"]}
 
 
 def compare(order_id, quote_id, config=None, seed=0, qty=None):

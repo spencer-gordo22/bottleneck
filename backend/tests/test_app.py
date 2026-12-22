@@ -6,7 +6,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import actions  # noqa: E402
 import db as dbmod  # noqa: E402
 import simulator  # noqa: E402
 from app import app  # noqa: E402
@@ -23,7 +22,6 @@ def client(tmp_path, monkeypatch):
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
     monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
-    monkeypatch.setattr(actions, "ASSUMPTIONS_PATH", p)
     return app.test_client()
 
 

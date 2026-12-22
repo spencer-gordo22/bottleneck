@@ -8,7 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import actions  # noqa: E402
 import db as dbmod  # noqa: E402
+import simulator  # noqa: E402
 from actions import ActionError, commit_buy, commit_make, log_five_whys  # noqa: E402
+import cost  # noqa: E402
+from test_cost import CFG, FLAT, add_quote  # noqa: E402  made-up test values only
 
 TABLES = ["orders", "production_runs", "supplier_quotes", "decisions", "five_whys", "action_log"]
 TEST_YIELD = 0.9  # test-only input, not a real-world value
@@ -26,12 +29,12 @@ def db(tmp_path, monkeypatch):
 @pytest.fixture
 def null_yield(tmp_path, monkeypatch):
     # pin yield to null so the test holds even after the real file gets a value
-    a = json.loads(actions.ASSUMPTIONS_PATH.read_text())
+    a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
     a["yield"]["value"] = None
     a["near_net_yield"]["value"] = None
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
-    monkeypatch.setattr(actions, "ASSUMPTIONS_PATH", p)
+    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
 
 
 def quote(db, where):
@@ -120,7 +123,7 @@ def test_make_success(db):
     d = db.execute("SELECT * FROM decisions").fetchone()
     assert (d["choice"], d["run_id"], d["quote_id"], d["actor"], d["role"]) == ("make", out["run_id"], None, "ann", "production_manager")
     assert "yield" in json.loads(d["assumptions_json"])
-    assert json.loads(d["predicted_json"]) == {}
+    assert json.loads(d["predicted_json"])["status"] == "not_computed"  # repo assumptions are still null
 
     assert db.execute("SELECT status FROM orders WHERE id=1").fetchone()[0] == "make_committed"
 
@@ -168,4 +171,64 @@ def test_failed_action_changes_nothing(db, null_yield, monkeypatch):
         make(config={"yield": TEST_YIELD})
     with pytest.raises(RuntimeError):
         buy(db)
+    assert snapshot(db) == before
+
+
+@pytest.fixture
+def all_null(tmp_path, monkeypatch):
+    a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+    for v in a.values():
+        v["value"] = None
+    p = tmp_path / "all_null.json"
+    p.write_text(json.dumps(a))
+    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
+    return a
+
+
+def predicted(db, decision_id):
+    return json.loads(db.execute("SELECT predicted_json FROM decisions WHERE id=?", (decision_id,)).fetchone()[0])
+
+
+def test_make_prediction_not_computed_lists_every_missing_value(db, all_null):
+    out = make(config={"yield": TEST_YIELD})
+    p = predicted(db, out["decision_id"])
+    expected = [k for k in cost.required_make_keys({}, all_null) if k != "yield"]
+    assert p == {"status": "not_computed", "missing": expected}
+    assert "minutes_per_day" in p["missing"] and "tooling_cost" in p["missing"]
+
+
+def test_make_prediction_computed(db, all_null):
+    expected = cost.make_cost(1, CFG)  # deterministic config, so the commit must predict the same
+    p = predicted(db, make(config=CFG)["decision_id"])
+    assert p["status"] == "computed" and p["seed"] == 0
+    for k_pred, k_cost in [("days_to_finish", "days"), ("cost_per_good_part", "cost_per_good_part"),
+                           ("total_cost", "total_cost"), ("on_time", "on_time"), ("bottleneck", "bottleneck"),
+                           ("good_parts_per_day", "good_parts_per_day")]:
+        assert p[k_pred] == pytest.approx(expected[k_cost]) if isinstance(p[k_pred], float) else p[k_pred] == expected[k_cost]
+
+
+def test_buy_prediction_not_computed(db, all_null):
+    out = buy(db, quote_id=add_quote(FLAT, lead_days=None))
+    assert predicted(db, out["decision_id"]) == {"status": "not_computed",
+                                                 "missing": cost.BUY_KEYS + ["quote.lead_days"]}
+
+
+def test_buy_prediction_computed(db, all_null, tmp_path, monkeypatch):
+    for k in cost.BUY_KEYS:
+        all_null[k]["value"] = CFG[k]  # commit_buy has no config, so test values go in the file
+    p = tmp_path / "buy.json"
+    p.write_text(json.dumps(all_null))
+    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
+    qid = add_quote(FLAT, lead_days=20)
+    expected = cost.buy_cost(1, qid)
+    pred = predicted(db, buy(db, quote_id=qid)["decision_id"])
+    assert pred["status"] == "computed"
+    assert pred["total_cost"] == pytest.approx(expected["total_cost"])
+    assert (pred["days_to_finish"], pred["on_time"], pred["good_parts_per_day"], pred["bottleneck"]) == (25, True, None, None)
+
+
+def test_invalid_value_fails_the_decision(db, all_null):
+    before = snapshot(db)
+    with pytest.raises(ActionError, match="cannot predict this decision: machine_rate"):
+        make(config={**CFG, "machine_rate": -1})
     assert snapshot(db) == before

@@ -1,10 +1,10 @@
 import json
 import math
-from pathlib import Path
 
+import cost
 import db as dbmod
+import simulator
 
-ASSUMPTIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "assumptions.json"
 ROLES = {"operator", "production_manager", "procurement"}
 
 
@@ -43,6 +43,14 @@ def _log(db, actor, role, action, object_type, object_id, before, after, reason=
     )
 
 
+def _predict(fn, *args):
+    # a present-but-invalid value fails the action: the decision would rest on bad numbers
+    try:
+        return json.dumps(fn(*args))
+    except (simulator.SimulatorError, cost.CostError) as e:
+        raise ActionError(f"cannot predict this decision: {e}") from None
+
+
 def _run(fn):
     """One transaction: fn raises -> rollback, nothing changes."""
     db = dbmod.get_db(write=True)
@@ -60,7 +68,7 @@ def commit_make(order_id, actor, role, reason, config):
         _require(actor, "actor")
         _require(reason, "reason")
         order = _open_order(db, order_id)
-        assumptions = json.loads(ASSUMPTIONS_PATH.read_text())
+        assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
         cfg = config or {}
         ykey = "near_net_yield" if cfg.get("near_net") else "yield"  # same rule as simulator.run
         y = cfg.get(ykey)
@@ -71,6 +79,7 @@ def commit_make(order_id, actor, role, reason, config):
         if isinstance(y, bool) or not isinstance(y, (int, float)) or not 0 < y <= 1:
             raise ActionError(f"{ykey} must be a number in (0, 1], got {y!r}")
 
+        predicted = _predict(cost.predict_make, order_id, cfg)
         qty_started = math.ceil(order["qty_accepted_needed"] / y)
         run_id = db.execute(
             "INSERT INTO production_runs (order_id, qty_started, config_json) VALUES (?, ?, ?)",
@@ -78,9 +87,9 @@ def commit_make(order_id, actor, role, reason, config):
         ).lastrowid
         decision_id = db.execute(
             "INSERT INTO decisions (order_id, choice, run_id, inputs_json, assumptions_json, predicted_json, actor, role, reason)"
-            " VALUES (?, 'make', ?, ?, ?, '{}', ?, ?, ?)",
+            " VALUES (?, 'make', ?, ?, ?, ?, ?, ?, ?)",
             (order_id, run_id, json.dumps({"order_id": order_id, "config": cfg, "yield_used": y}),
-             json.dumps(assumptions), actor, role, reason),
+             json.dumps(assumptions), predicted, actor, role, reason),
         ).lastrowid
         db.execute("UPDATE orders SET status = 'make_committed' WHERE id = ?", (order_id,))
         _log(db, actor, role, "commit_make", "order", order_id,
@@ -108,13 +117,14 @@ def commit_buy(order_id, quote_id, actor, role, reason):
         if quote["part_type"] != order["part_type"]:
             raise ActionError(f"quote {quote_id} is for {quote['part_type']}, order needs {order['part_type']}")
 
-        assumptions = json.loads(ASSUMPTIONS_PATH.read_text())
+        assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+        predicted = _predict(cost.predict_buy, order_id, quote_id, quote["lead_days"])
         db.execute("UPDATE supplier_quotes SET frozen = 1 WHERE id = ?", (quote_id,))
         decision_id = db.execute(
             "INSERT INTO decisions (order_id, choice, quote_id, inputs_json, assumptions_json, predicted_json, actor, role, reason)"
-            " VALUES (?, 'buy', ?, ?, ?, '{}', ?, ?, ?)",
+            " VALUES (?, 'buy', ?, ?, ?, ?, ?, ?, ?)",
             (order_id, quote_id, json.dumps({"order_id": order_id, "quote_id": quote_id}),
-             json.dumps(assumptions), actor, role, reason),
+             json.dumps(assumptions), predicted, actor, role, reason),
         ).lastrowid
         db.execute("UPDATE orders SET status = 'buy_committed' WHERE id = ?", (order_id,))
         _log(db, actor, role, "commit_buy", "order", order_id,

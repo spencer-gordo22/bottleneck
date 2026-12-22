@@ -128,3 +128,30 @@ def test_sweep_finds_break_even():
     assert [p["cheaper"] for p in r["points"]] == ["buy", "buy", "make", "make"]
     with pytest.raises(CostError, match="quantities is required"):
         sweep(1, add_quote(FLAT), CFG, quantities=[])
+
+
+@pytest.mark.parametrize("variant", [
+    {},
+    {"layup_mode": "automated", "layup_automated_time_mean": 6, "layup_automated_time_spread": 0,
+     "layup_automated_cost": 9, "near_net": True},
+    {"learning_enabled": True, "learning_rate": 0.8},
+])
+def test_required_keys_match_what_the_model_reads(variant):
+    # guards cost.required_make_keys / simulator.required_keys against drifting from the real code
+    full = {**CFG, **variant}
+    assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+    keys = cost.required_make_keys(full, assumptions)
+    flags = {k: full[k] for k in ("layup_mode", "near_net", "learning_enabled") if k in full}
+    make_cost(1, {**flags, **{k: full[k] for k in keys}})  # exactly these keys are enough
+    for k in keys:
+        with pytest.raises(CostError if k not in simulator.required_keys(full, assumptions) else simulator.SimulatorError,
+                           match=f"missing assumption: {k}"):
+            make_cost(1, {**flags, **{j: full[j] for j in keys if j != k}})
+
+
+def test_buy_keys_match_what_buy_cost_reads():
+    q = add_quote(FLAT)
+    buy_cost(1, q, {k: CFG[k] for k in cost.BUY_KEYS})
+    for k in cost.BUY_KEYS:
+        with pytest.raises(CostError, match=f"missing assumption: {k}"):
+            buy_cost(1, q, {j: CFG[j] for j in cost.BUY_KEYS if j != k})
