@@ -4,14 +4,13 @@ import math
 import cost
 import db as dbmod
 import simulator
+from errors import ApiError
 
 ROLES = {"operator", "production_manager", "procurement"}
 
 
-class ActionError(Exception):
-    def __init__(self, message, status=400):
-        super().__init__(message)
-        self.status = status
+class ActionError(ApiError):
+    pass
 
 
 def _check_role(role, allowed=ROLES):
@@ -47,8 +46,8 @@ def _predict(fn, *args):
     # a present-but-invalid value fails the action: the decision would rest on bad numbers
     try:
         return json.dumps(fn(*args))
-    except (simulator.SimulatorError, cost.CostError) as e:
-        raise ActionError(f"cannot predict this decision: {e}") from None
+    except ApiError as e:
+        raise ActionError(f"cannot predict this decision: {e}", e.status) from None
 
 
 def _run(fn):

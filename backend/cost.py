@@ -6,9 +6,10 @@ import json
 
 import db as dbmod
 import simulator
+from errors import ApiError
 
 
-class CostError(Exception):
+class CostError(ApiError):
     pass
 
 
@@ -52,7 +53,7 @@ def _order(order_id):
     finally:
         conn.close()
     if order is None:
-        raise CostError(f"order {order_id} not found")
+        raise CostError(f"order {order_id} not found", 404)
     return order
 
 
@@ -100,7 +101,7 @@ def buy_cost(order_id, quote_id, config=None, qty=None):
     finally:
         conn.close()
     if quote is None:
-        raise CostError(f"quote {quote_id} not found")
+        raise CostError(f"quote {quote_id} not found", 404)
     tiers = json.loads(quote["price_tiers_json"])
     if not tiers:
         raise CostError(f"quote {quote_id} has no price tiers")
@@ -153,8 +154,8 @@ def predict_buy(order_id, quote_id, lead_days):
 
 
 def compare(order_id, quote_id, config=None, seed=0, qty=None):
+    buy = buy_cost(order_id, quote_id, config, qty)  # first: unknown quote is a 404, not a missing make value
     make = make_cost(order_id, config, seed, qty)
-    buy = buy_cost(order_id, quote_id, config, qty)
     m, b = make["cost_per_good_part"], buy["cost_per_good_part"]
     return {"qty": make["qty"], "make": make, "buy": buy,
             "cheaper": "make" if m < b else "buy" if b < m else "tie"}

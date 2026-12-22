@@ -85,3 +85,68 @@ def test_reset_needs_confirm_and_wipes(client):
     assert client.post("/api/reset", json={"confirm": "reset"}).json == {"ok": True}
     assert client.get("/api/runs").json == [] and client.get("/api/actions").json == []
     assert client.get("/api/orders").json[0]["status"] == "open"
+
+
+def err(r, status):
+    assert r.status_code == status and r.is_json, (r.status_code, r.data[:80])
+    assert r.json["ok"] is False and r.json["error"]
+    return r.json["error"]
+
+
+MAKE = {"order_id": 1, "actor": "a", "role": "production_manager", "reason": "r", "config": {"yield": 0.5}}
+BUY = {"order_id": 1, "actor": "a", "role": "procurement", "reason": "r"}
+
+
+def test_unknown_ids_are_404(client):
+    assert "order 999" in err(client.post("/api/simulate", json={"order_id": 999, "config": {}}), 404)
+    assert "order 999" in err(client.post("/api/actions/commit_make", json={**MAKE, "order_id": 999}), 404)
+    assert "quote 99999" in err(client.post("/api/actions/commit_buy", json={**BUY, "quote_id": 99999}), 404)
+    assert "decision 5" in err(client.post("/api/actions/five_whys", json={
+        "decision_id": 5, "actor": "a", "role": "operator", "problem": "p", "why1": "w"}), 404)
+    # quote is checked before any make value, so an empty config still reports the real problem
+    assert "quote 99999" in err(client.post("/api/cost/sweep", json={
+        "order_id": 1, "quote_id": 99999, "config": {}, "quantities": [10]}), 404)
+    assert "order 999" in err(client.post("/api/cost/sweep", json={
+        "order_id": 999, "quote_id": add_quote(FLAT), "config": CFG, "quantities": [10]}), 404)
+
+
+def test_bad_input_is_400(client):
+    assert "order_id is required" in err(client.post("/api/simulate", json={"config": CFG}), 400)
+    assert "whole number" in err(client.post("/api/simulate", json={"order_id": "1", "config": CFG}), 400)
+    assert "whole number" in err(client.post("/api/simulate", json={"order_id": {"x": 1}}), 400)
+    assert "seed" in err(client.post("/api/simulate", json={"order_id": 1, "config": CFG, "seed": "x"}), 400)
+    assert "json object" in err(client.post("/api/simulate", json=[1, 2]), 400)
+    assert "config" in err(client.post("/api/actions/commit_make", json={**MAKE, "config": [1]}), 400)
+    assert "reason" in err(client.post("/api/actions/commit_make", json={**MAKE, "reason": ""}), 400)
+    assert "missing assumption" in err(client.post("/api/simulate", json={"order_id": 1, "config": {}}), 400)
+    assert "confirm" in err(client.post("/api/reset", data="not json", content_type="text/plain"), 400)
+
+
+def test_wrong_role_is_403(client):
+    assert "role" in err(client.post("/api/actions/commit_make", json={**MAKE, "role": "procurement"}), 403)
+    assert "role" in err(client.post("/api/actions/commit_buy", json={**BUY, "quote_id": add_quote(FLAT),
+                                                                       "role": "operator"}), 403)
+    assert "unknown role" in err(client.post("/api/actions/five_whys", json={
+        "decision_id": 1, "actor": "a", "role": "ceo", "problem": "p", "why1": "w"}), 403)
+
+
+def test_flask_errors_are_json(client):
+    err(client.get("/api/nope"), 404)
+    err(client.post("/api/orders"), 405)
+    err(client.get("/api/simulate"), 404)  # the static catch-all takes GETs, but it is still json
+
+
+def test_crash_is_json_500(client, monkeypatch):
+    def boom(**kw):
+        raise RuntimeError("secret detail")
+    monkeypatch.setattr(simulator, "run", boom)
+    assert err(client.post("/api/simulate", json={"order_id": 1, "config": CFG}), 500) == "internal error"
+
+
+def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text("<!doctype html><title>app</title>")
+    monkeypatch.setattr(app, "static_folder", str(tmp_path))
+    r = client.get("/")
+    assert r.status_code == 200 and b"<title>app</title>" in r.data
+    monkeypatch.setattr(app, "static_folder", str(tmp_path / "missing"))
+    err(client.get("/"), 404)  # not built yet: json, not an html error page

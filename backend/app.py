@@ -1,37 +1,79 @@
 import json
+import logging
 
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 import actions
 import cost
 import simulator
 from db import get_db, reset_sandbox
+from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 
 
-def _do(fn, *keys):
-    body = request.get_json(silent=True) or {}
-    try:
-        return jsonify(ok=True, **fn(*(body.get(k) for k in keys)))
-    except actions.ActionError as e:
-        return jsonify(ok=False, error=str(e)), e.status
+# every failure is json {ok: false, error}, never an html page
+@app.errorhandler(ApiError)
+def api_error(e):
+    return jsonify(ok=False, error=str(e)), e.status
+
+
+@app.errorhandler(HTTPException)
+def http_error(e):
+    return jsonify(ok=False, error=e.description), e.code
+
+
+@app.errorhandler(Exception)
+def unexpected_error(e):
+    logging.exception("unhandled error")  # details stay in the server log
+    return jsonify(ok=False, error="internal error"), 500
+
+
+@app.get("/")
+def index():
+    return app.send_static_file("index.html")
+
+
+def _whole(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _call(fn, *keys, seed=False):
+    """Validate the json body at the boundary, then call fn with the named keys."""
+    body = request.get_json(silent=True)
+    body = {} if body is None else body
+    if not isinstance(body, dict):
+        raise ApiError("request body must be a json object")
+    for k in keys:
+        if k.endswith("_id") and body.get(k) is None:
+            raise ApiError(f"{k} is required")
+        if k.endswith("_id") and not _whole(body[k]):
+            raise ApiError(f"{k} must be a whole number, got {body[k]!r}")
+    if "config" in keys and not isinstance(body.get("config") or {}, dict):
+        raise ApiError("config must be an object")
+    kwargs = {k: body.get(k) for k in keys}
+    if seed:
+        kwargs["seed"] = body.get("seed", 0)
+        if not _whole(kwargs["seed"]):
+            raise ApiError(f"seed must be a whole number, got {kwargs['seed']!r}")
+    return jsonify(ok=True, **fn(**kwargs))
 
 
 @app.post("/api/actions/commit_make")
 def post_commit_make():
-    return _do(actions.commit_make, "order_id", "actor", "role", "reason", "config")
+    return _call(actions.commit_make, "order_id", "actor", "role", "reason", "config")
 
 
 @app.post("/api/actions/commit_buy")
 def post_commit_buy():
-    return _do(actions.commit_buy, "order_id", "quote_id", "actor", "role", "reason")
+    return _call(actions.commit_buy, "order_id", "quote_id", "actor", "role", "reason")
 
 
 @app.post("/api/actions/five_whys")
 def post_five_whys():
-    return _do(actions.log_five_whys, "decision_id", "actor", "role", "problem",
-               "why1", "why2", "why3", "why4", "why5", "root_cause")
+    return _call(actions.log_five_whys, "decision_id", "actor", "role", "problem",
+                 "why1", "why2", "why3", "why4", "why5", "root_cause")
 
 
 def _rows(sql):
@@ -78,29 +120,20 @@ def get_assumptions():
     return jsonify(json.loads(simulator.ASSUMPTIONS_PATH.read_text()))
 
 
-def _model(fn, *keys):
-    body = request.get_json(silent=True) or {}
-    if not isinstance(body.get("config") or {}, dict):
-        return jsonify(ok=False, error="config must be an object"), 400
-    try:
-        return jsonify(ok=True, **fn(**{k: body.get(k) for k in keys}, seed=body.get("seed", 0)))
-    except (simulator.SimulatorError, cost.CostError) as e:
-        return jsonify(ok=False, error=str(e)), 400
-
-
 @app.post("/api/simulate")
 def simulate():
-    return _model(simulator.run, "order_id", "config")
+    return _call(simulator.run, "order_id", "config", seed=True)
 
 
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
-    return _model(cost.sweep, "order_id", "quote_id", "config", "quantities")
+    return _call(cost.sweep, "order_id", "quote_id", "config", "quantities", seed=True)
+
 
 @app.post("/api/reset")
 def reset():
-    body = request.get_json(silent=True) or {}
-    if body.get("confirm") != "reset":
-        return jsonify(ok=False, error='send {"confirm": "reset"} to wipe all orders, runs, decisions and logs'), 400
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or body.get("confirm") != "reset":
+        raise ApiError('send {"confirm": "reset"} to wipe all orders, runs, decisions and logs')
     reset_sandbox().close()
     return jsonify(ok=True)

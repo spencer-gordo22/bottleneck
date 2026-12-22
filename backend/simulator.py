@@ -11,12 +11,13 @@ from collections import deque
 from pathlib import Path
 
 import db as dbmod
+from errors import ApiError
 
 ASSUMPTIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "assumptions.json"
 EPS = 1e-9
 
 
-class SimulatorError(Exception):
+class SimulatorError(ApiError):
     pass
 
 
@@ -82,7 +83,7 @@ def run(order_id, config=None, seed=0, qty=None):
     finally:
         conn.close()
     if order is None:
-        raise SimulatorError(f"order {order_id} not found")
+        raise SimulatorError(f"order {order_id} not found", 404)
     needed = order["qty_accepted_needed"] if qty is None else qty
     if isinstance(needed, bool) or not isinstance(needed, int) or needed < 1:
         raise SimulatorError(f"qty must be a whole number >= 1, got {needed!r}")
