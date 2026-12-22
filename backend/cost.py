@@ -132,9 +132,11 @@ def crossings(points):
 
 
 def sweep(order_id, quote_id, config=None, seed=0, quantities=()):
-    qs = sorted(set(quantities))
-    if not qs:
+    if not quantities or not isinstance(quantities, (list, tuple)):
         raise CostError("quantities is required: pass the volumes to sweep")
+    if not all(isinstance(q, int) and not isinstance(q, bool) and q >= 1 for q in quantities):
+        raise CostError(f"quantities must be whole numbers >= 1, got {quantities!r}")
+    qs = sorted(set(quantities))
     rows = [compare(order_id, quote_id, config, seed, q) for q in qs]
     diffs = [(r["qty"], r["make"]["cost_per_good_part"] - r["buy"]["cost_per_good_part"]) for r in rows]
     return {

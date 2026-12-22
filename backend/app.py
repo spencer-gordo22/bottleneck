@@ -1,6 +1,10 @@
+import json
+
 from flask import Flask, jsonify, request
 
 import actions
+import cost
+import simulator
 from db import get_db
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
@@ -55,18 +59,68 @@ def post_five_whys():
                "why1", "why2", "why3", "why4", "why5", "root_cause")
 
 
-@app.get("/api/actions")
-def get_actions():
+def _rows(sql):
+    """Read-only query; *_json and notes columns come back as parsed json."""
     db = get_db()
     try:
-        return jsonify([dict(r) for r in db.execute("SELECT * FROM action_log ORDER BY id DESC")])
+        rows = [dict(r) for r in db.execute(sql)]
     finally:
         db.close()
+    for r in rows:
+        for k, v in r.items():
+            if (k.endswith("_json") or k == "notes") and isinstance(v, str):
+                r[k] = json.loads(v)
+    return jsonify(rows)
+
+
+@app.get("/api/actions")
+def get_actions():
+    return _rows("SELECT * FROM action_log ORDER BY id DESC")
+
+
+@app.get("/api/orders")
+def get_orders():
+    return _rows("SELECT * FROM orders ORDER BY id")
+
+
+@app.get("/api/quotes")
+def get_quotes():
+    return _rows("SELECT * FROM supplier_quotes ORDER BY id")
+
+
+@app.get("/api/runs")
+def get_runs():
+    return _rows("SELECT * FROM production_runs ORDER BY id DESC")
+
+
+@app.get("/api/decisions")
+def get_decisions():
+    return _rows("SELECT * FROM decisions ORDER BY id DESC")
+
+
+@app.get("/api/assumptions")
+def get_assumptions():
+    return jsonify(json.loads(simulator.ASSUMPTIONS_PATH.read_text()))
+
+
+def _model(fn, *keys):
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body.get("config") or {}, dict):
+        return jsonify(ok=False, error="config must be an object"), 400
+    try:
+        return jsonify(ok=True, **fn(**{k: body.get(k) for k in keys}, seed=body.get("seed", 0)))
+    except (simulator.SimulatorError, cost.CostError) as e:
+        return jsonify(ok=False, error=str(e)), 400
 
 
 @app.post("/api/simulate")
 def simulate():
-    pass
+    return _model(simulator.run, "order_id", "config")
+
+
+@app.post("/api/cost/sweep")
+def post_cost_sweep():
+    return _model(cost.sweep, "order_id", "quote_id", "config", "quantities")
 
 
 @app.post("/api/reset")
