@@ -7,7 +7,8 @@ BACKEND = Path(__file__).resolve().parent
 DB_PATH = BACKEND.parent / "data" / "bottleneck.db"
 
 
-def get_db(write=False, path=DB_PATH):
+def get_db(write=False, path=None):
+    path = path or DB_PATH  # read at call time so tests can point it elsewhere
     uri = f"file:{path}" + ("" if write else "?mode=ro")
     db = sqlite3.connect(uri, uri=True)
     db.row_factory = sqlite3.Row
@@ -15,8 +16,9 @@ def get_db(write=False, path=DB_PATH):
     return db
 
 
-def reset_sandbox(path=DB_PATH):
+def reset_sandbox(path=None):
     """Rebuild the db from schema.sql, import quotes, seed the sample order."""
+    path = path or DB_PATH
     Path(path).unlink(missing_ok=True)
     db = get_db(write=True, path=path)
     db.executescript((BACKEND / "schema.sql").read_text())
