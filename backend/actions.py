@@ -145,11 +145,3 @@ def log_five_whys(decision_id, actor, role, problem, why1, why2=None, why3=None,
         return {"five_whys_id": fw_id}
 
     return _run(act)
-
-
-def move_worker(db, worker_id, station_id):
-    pass
-
-
-def log_incident(db, station_id, kind, note):
-    pass

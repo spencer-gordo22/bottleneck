@@ -10,31 +10,6 @@ from db import get_db
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 
 
-@app.get("/api/ontology")
-def get_ontology():
-    pass
-
-
-@app.get("/api/stats")
-def get_stats():
-    pass
-
-
-@app.get("/api/incidents")
-def get_incidents():
-    pass
-
-
-@app.post("/api/actions/move_worker")
-def post_move_worker():
-    pass
-
-
-@app.post("/api/actions/log_incident")
-def post_log_incident():
-    pass
-
-
 def _do(fn, *keys):
     body = request.get_json(silent=True) or {}
     try:
@@ -121,8 +96,3 @@ def simulate():
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
     return _model(cost.sweep, "order_id", "quote_id", "config", "quantities")
-
-
-@app.post("/api/reset")
-def reset():
-    pass

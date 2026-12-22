@@ -29,11 +29,3 @@ def reset_sandbox(path=None):
     )
     db.commit()
     return db
-
-
-def cleanup_old_sandboxes():
-    pass
-
-
-def rebuild():
-    pass
