@@ -1,0 +1,20 @@
+{
+  "layup_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean hand layup time per part"},
+  "layup_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of layup time"},
+  "cure_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean cure time per part"},
+  "cure_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of cure time"},
+  "trim_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean trim time per part"},
+  "trim_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of trim time"},
+  "inspect_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean inspection time per part"},
+  "inspect_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of inspection time"},
+  "cure_batch_size": {"value": null, "unit": "parts/batch", "kind": "assumed", "source": "TODO", "note": "parts per oven/autoclave load"},
+  "cure_cycle_time": {"value": null, "unit": "min/batch", "kind": "assumed", "source": "TODO", "note": "one cure cycle"},
+  "cure_setup_time": {"value": null, "unit": "min/batch", "kind": "assumed", "source": "TODO", "note": "load/unload/setup per cure batch"},
+  "yield": {"value": null, "unit": "fraction", "kind": "assumed", "source": "TODO", "note": "share of started parts that pass inspection"},
+  "labor_rate": {"value": null, "unit": "USD/hr", "kind": "assumed", "source": "TODO", "note": "loaded labor rate"},
+  "machine_rate": {"value": null, "unit": "USD/hr", "kind": "assumed", "source": "TODO", "note": "machine/oven hourly cost"},
+  "freight": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "freight for bought parts"},
+  "duty": {"value": null, "unit": "fraction of price", "kind": "assumed", "source": "TODO", "note": "import duty rate on bought parts"},
+  "inspection_cost": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "incoming/outgoing inspection cost"},
+  "learning_rate": {"value": null, "unit": "fraction per doubling", "kind": "assumed", "source": "TODO", "note": "learning curve; off by default", "enabled": false}
+}
