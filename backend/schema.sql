@@ -9,13 +9,6 @@ CREATE TABLE orders (
     is_sample INTEGER NOT NULL DEFAULT 0 CHECK (is_sample IN (0, 1))
 );
 
-CREATE TABLE stations (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL CHECK (name IN ('layup', 'cure', 'trim', 'inspect')),
-    capacity INTEGER,
-    mode TEXT
-);
-
 CREATE TABLE production_runs (
     id INTEGER PRIMARY KEY,
     order_id INTEGER NOT NULL REFERENCES orders(id),

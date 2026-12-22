@@ -5,7 +5,7 @@ from flask import Flask, jsonify, request
 import actions
 import cost
 import simulator
-from db import get_db
+from db import get_db, reset_sandbox
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 
@@ -96,3 +96,11 @@ def simulate():
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
     return _model(cost.sweep, "order_id", "quote_id", "config", "quantities")
+
+@app.post("/api/reset")
+def reset():
+    body = request.get_json(silent=True) or {}
+    if body.get("confirm") != "reset":
+        return jsonify(ok=False, error='send {"confirm": "reset"} to wipe all orders, runs, decisions and logs'), 400
+    reset_sandbox().close()
+    return jsonify(ok=True)

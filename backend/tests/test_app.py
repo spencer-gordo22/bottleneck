@@ -69,3 +69,21 @@ def test_cost_sweep(client):
     for bad in (None, [], ["a"], [1.5]):
         r = client.post("/api/cost/sweep", json={"order_id": 1, "quote_id": q, "config": CFG, "quantities": bad})
         assert r.status_code == 400 and "quantities" in r.json["error"]
+
+
+def test_fresh_db_is_built_on_first_request(tmp_path, monkeypatch):
+    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "new" / "fresh.db")  # folder does not exist yet
+    r = app.test_client().get("/api/orders")
+    assert r.status_code == 200 and r.json[0]["qty_accepted_needed"] == 500
+    assert not list((tmp_path / "new").glob("*.building"))
+
+
+def test_reset_needs_confirm_and_wipes(client):
+    client.post("/api/actions/commit_make", json={"order_id": 1, "actor": "a", "role": "production_manager",
+                                                  "reason": "r", "config": {"yield": 0.5}})
+    r = client.post("/api/reset", json={})
+    assert r.status_code == 400 and "confirm" in r.json["error"]
+    assert len(client.get("/api/runs").json) == 1
+    assert client.post("/api/reset", json={"confirm": "reset"}).json == {"ok": True}
+    assert client.get("/api/runs").json == [] and client.get("/api/actions").json == []
+    assert client.get("/api/orders").json[0]["status"] == "open"

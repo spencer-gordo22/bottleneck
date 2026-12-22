@@ -13,7 +13,7 @@ primary_region = "iad"
 
 [[mounts]]
   source = "data"
-  destination = "/app/data"
+  destination = "/app/data/db"
 
 [[vm]]
   size = "shared-cpu-1x"
