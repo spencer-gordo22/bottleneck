@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks } from './scale'
-import { blockedReason, headline, LABELS, plain, problem, showValue, sourceOf } from './words'
+import { blockedReason, headline, LABELS, note, plain, problem, showValue, sourceOf } from './words'
 import { ApiError } from './api'
 import type { Summary } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -77,5 +77,17 @@ describe('chart helpers', () => {
   it('breaks the line at a missing value', () => {
     const id = (n: number) => n
     expect(linePath([{ x: 1, y: 1 }, { x: 2, y: null }, { x: 3, y: 3 }, { x: 4, y: 4 }], id, id)).toBe('M1.0,1.0M3.0,3.0L4.0,4.0')
+  })
+})
+
+describe('notes', () => {
+  it('turns cost model notes into plain words', () => {
+    expect(note('no ingredient move has passed through yet (2030-01 is not after 2030-03)')).toBe(
+      "The supplier's case price hasn't followed store prices yet: your case price is from March 2030, and the store prices it follows only go up to January 2030.",
+    )
+    expect(note('2030-02: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)')).toBe(
+      'There are no store prices for pork, flour in February 2030, so that month is skipped, not guessed.',
+    )
+    expect(note('2030-02: no fred data for WPU01130211, passthrough left blank')).toMatch(/cabbage in February 2030.*passes on/)
   })
 })

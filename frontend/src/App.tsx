@@ -1,65 +1,76 @@
-// shell only: layout and colors. data and actions come in the next steps.
+// One page: headline, then make or buy, what if prices change, a day in the kitchen, decisions.
+import { useState } from 'react'
+import { getAssumptions, getDecisions, getSummary } from './api'
+import { Headline } from './Headline'
+import { MakeOrBuy } from './MakeOrBuy'
+import type { Config, Decision, Role } from './types'
+import { Loading, Problem } from './ui'
+import { useLoad } from './useLoad'
+import { ROLES } from './words'
+
+const SECTIONS = [
+  ['make-or-buy', 'Make or buy'],
+] as const
+
+/** the shop as the decision log left it: every change, oldest first (the server does the same) */
+const shopState = (log: Decision[]): Config =>
+  Object.assign({}, ...[...log].reverse().map((d) => d.changes_json)) as Config
+
 export default function App() {
+  const [role, setRole] = useState<Role | null>(null)
+  const [version] = useState(0) // bumped after each action so everything reloads
+  const page = useLoad(
+    () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
+    String(version),
+  )
+
   return (
     <div className="app">
       <aside className="sidebar">
         <div>
-          <span className="label">Who</span>
-          <div className="stack">
-            <select aria-label="Role" defaultValue="">
-              <option value="" disabled>
-                Role
+          <span className="label">Who are you?</span>
+          <select aria-label="Who are you?" value={role ?? ''} onChange={(e) => setRole(e.target.value as Role)}>
+            <option value="" disabled>
+              Pick your role
+            </option>
+            {Object.entries(ROLES).map(([r, name]) => (
+              <option key={r} value={r}>
+                {name}
               </option>
-              <option value="owner">Owner</option>
-              <option value="kitchen_manager">Kitchen manager</option>
-              <option value="prep_cook">Prep cook</option>
-            </select>
-          </div>
+            ))}
+          </select>
         </div>
+        <nav aria-label="Sections">
+          {SECTIONS.map(([id, name]) => (
+            <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>
+              {name}
+            </button>
+          ))}
+        </nav>
         <div>
-          <span className="label">Key</span>
+          <span className="label">Colors</span>
           <div className="row">
-            <span className="tag make">Make</span>
-            <span className="tag buy">Buy</span>
+            <span className="tag make">Making your own</span>
+            <span className="tag buy">Buying</span>
           </div>
         </div>
       </aside>
 
       <main className="main">
-        <section>
-          <span className="label">Finding</span>
-          <h1>Run a sweep to see where making beats buying.</h1>
-        </section>
-
-        <section className="card">
-          <span className="label">Make vs buy</span>
-          <table>
-            <thead>
-              <tr>
-                <th>Dumplings / day</th>
-                <th className="num make">Make / dumpling</th>
-                <th className="num buy">Buy / dumpling</th>
-                <th>Cheaper</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={4} className="muted">
-                  No sweep yet.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <div className="row">
-          <button className="make" disabled>
-            Switch to make
-          </button>
-          <button className="buy" disabled>
-            Switch to buy
-          </button>
-        </div>
+        {page.error && <Problem what="load the shop" error={page.error} />}
+        {!page.data && page.loading && <Loading what="your shop" />}
+        {page.data &&
+          (() => {
+            const [summary, assumptions, log] = page.data
+            const config = shopState(log)
+            const qty = (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null
+            return (
+              <>
+                <Headline summary={summary} qty={qty} assumptions={assumptions} />
+                <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
+              </>
+            )
+          })()}
       </main>
     </div>
   )

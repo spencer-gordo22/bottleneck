@@ -165,3 +165,20 @@ export function problem(e: unknown): string {
   if (e instanceof Error && 'status' in e && e.status === 0) return "Can't reach the app's server. Is it running?"
   return plain(e instanceof Error ? e.message : String(e))
 }
+
+const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', GASREGW: 'fuel' }
+/** "2026-10" -> "October 2026" */
+export const month = (ym: string) =>
+  new Date(`${ym}-01T12:00:00`).toLocaleString('en-US', { month: 'long', year: 'numeric' })
+
+/** the cost model's notes (backend/cost.py passthrough_move), in plain words */
+export function note(n: string): string {
+  const ids = (s: string) => s.split(', ').map((id) => SERIES[id] ?? id).join(', ')
+  let m = n.match(/^no ingredient move has passed through yet \((\d{4}-\d{2}) is not after (\d{4}-\d{2})\)$/)
+  if (m) return `The supplier's case price hasn't followed store prices yet: your case price is from ${month(m[2])}, and the store prices it follows only go up to ${month(m[1])}.`
+  m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), skipped \(not filled\)$/)
+  if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so that month is skipped, not guessed.`
+  m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
+  if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so how much the supplier passes on can't be worked out.`
+  return plain(n)
+}

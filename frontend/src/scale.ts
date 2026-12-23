@@ -26,3 +26,11 @@ export function linePath(points: Point[], sx: (x: number) => number, sy: (y: num
   }
   return d
 }
+
+/** about 40 whole volumes from a quarter of today's to twice today's (or twice the break-even if higher) */
+export function volumes(qty: number | null, breakEven: number | null): number[] {
+  const top = Math.max(2 * (qty ?? 200), 2 * (breakEven ?? 0), 40)
+  const bottom = Math.max(10, Math.round(top / 8))
+  const step = (top - bottom) / 39
+  return [...new Set(Array.from({ length: 40 }, (_, i) => Math.round(bottom + i * step)))]
+}
