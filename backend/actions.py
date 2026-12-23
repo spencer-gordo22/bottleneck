@@ -78,7 +78,7 @@ def commit_make(order_id, actor, role, reason, config):
         if isinstance(y, bool) or not isinstance(y, (int, float)) or not 0 < y <= 1:
             raise ActionError(f"{ykey} must be a number in (0, 1], got {y!r}")
 
-        predicted = _predict(cost.predict_make, order_id, cfg)
+        predicted = _predict(cost.predict_make, cfg)
         qty_started = math.ceil(order["qty_accepted_needed"] / y)
         run_id = db.execute(
             "INSERT INTO production_runs (order_id, qty_started, config_json) VALUES (?, ?, ?)",
@@ -117,7 +117,7 @@ def commit_buy(order_id, quote_id, actor, role, reason):
             raise ActionError(f"quote {quote_id} is for {quote['part_type']}, order needs {order['part_type']}")
 
         assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-        predicted = _predict(cost.predict_buy, order_id, quote_id, quote["lead_days"])
+        predicted = _predict(cost.predict_buy, {})  # commit_buy takes no config: values come from assumptions.json
         db.execute("UPDATE supplier_quotes SET frozen = 1 WHERE id = ?", (quote_id,))
         decision_id = db.execute(
             "INSERT INTO decisions (order_id, choice, quote_id, inputs_json, assumptions_json, predicted_json, actor, role, reason)"

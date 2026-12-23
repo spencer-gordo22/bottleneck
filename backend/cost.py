@@ -1,8 +1,10 @@
-"""Make vs buy cost per good part, total order cost, on-time, and a volume sweep for break-even.
+"""Make vs buy cost per dumpling, and a volume sweep for break-even. Volume (qty) is dumplings per day.
 
-Every number comes from config or data/assumptions.json (via simulator.ASSUMPTIONS_PATH), never from here.
+Every number comes from config, data/assumptions.json (via simulator.ASSUMPTIONS_PATH) or the fred
+prices in price_series, never from here.
 """
 import json
+import re
 
 import db as dbmod
 import simulator
@@ -13,156 +15,205 @@ class CostError(ApiError):
     pass
 
 
-BUY_KEYS = ["cny_per_usd", "duty", "freight", "inspection_cost", "freight_days"]
+GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model value
+PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
+BASKET = (PORK, FLOUR, CABBAGE)
+LABOR_MODES = ("hand", "machine")
+
+RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
+DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
+LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr"],
+              "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year"]}
+BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_case_price_date",
+                                          "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
+POSITIVE = {"fold_rate_per_hr", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
+            "open_days_per_week", "buy_case_count", "truck_mpg"}  # divisors
+
+
+def make_keys(mode="hand"):
+    return (RECIPE_KEYS + DELIVERY_KEYS + ["waste_pct", "rent_energy_per_day", "make_deliveries_per_week"]
+            + LABOR_KEYS[mode])
 
 
 def _assumptions():
     return json.loads(simulator.ASSUMPTIONS_PATH.read_text())
 
 
-def required_make_keys(cfg, assumptions):
-    mode = cfg.get("layup_mode", "manual")
-    return simulator.required_keys(cfg, assumptions) + [
-        "material_cost", f"layup_{mode}_cost", "labor_rate", "machine_rate", "tooling_cost"]
-
-
 def missing(cfg, assumptions, keys):
     return [k for k in keys if cfg.get(k) is None and assumptions.get(k, {}).get("value") is None]
 
 
-def _lookup(cfg):
+def _mode(cfg):
+    mode = cfg.get("labor_mode", "hand")
+    if mode not in LABOR_MODES:
+        raise CostError(f"labor_mode must be one of {LABOR_MODES}, got {mode!r}")
+    return mode
+
+
+def _require_all(cfg, keys):
+    gaps = missing(cfg, _assumptions(), keys)
+    if gaps:
+        raise CostError(f"missing assumptions: {', '.join(gaps)} (not in config, and assumptions.json value is null)")
+
+
+def _values(cfg, keys):
+    """Each key from config, else assumptions.json; every missing one is named in one error."""
+    _require_all(cfg, keys)
     assumptions = _assumptions()
+    out = {}
+    for k in keys:
+        v = cfg[k] if cfg.get(k) is not None else assumptions[k]["value"]
+        if k == "buy_case_price_date":
+            if not isinstance(v, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v):
+                raise CostError(f"buy_case_price_date must be a month like 2026-01, got {v!r}")
+        elif k == "passthrough_lag_months":
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (k in POSITIVE and v == 0):
+            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, got {v!r}")
+        out[k] = v
+    return out
 
-    def need(key, minimum=0):
-        v = cfg.get(key)
-        if v is None:
-            v = assumptions.get(key, {}).get("value")
-        if v is None:
-            raise CostError(f"missing assumption: {key} (not in config, and assumptions.json {key}.value is null)")
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < minimum:
-            raise CostError(f"{key} must be a number >= {minimum}, got {v!r}")
-        return v
 
-    return need
-
-
-def _order(order_id):
+def load_prices():
+    """{series: {date: value}} for the series the cost model reads, from price_series (never from fred)."""
     conn = dbmod.get_db()
     try:
-        order = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+        rows = conn.execute("SELECT series, date, value FROM price_series WHERE series IN (?, ?, ?, ?)",
+                            (*BASKET, GAS)).fetchall()
     finally:
         conn.close()
-    if order is None:
-        raise CostError(f"order {order_id} not found", 404)
-    return order
+    prices = {s: {} for s in (*BASKET, GAS)}
+    for r in rows:
+        prices[r["series"]][r["date"]] = r["value"]
+    empty = [s for s, p in prices.items() if not p]
+    if empty:
+        raise CostError(f"no prices for {', '.join(empty)} in price_series: run backend/import_prices.py and reset the db")
+    return prices
 
 
-def make_cost(order_id, config=None, seed=0, qty=None):
+def _latest(prices, series):
+    date = max(prices[series])
+    return date, prices[series][date]
+
+
+def _shift(month, n):
+    y, m = map(int, month.split("-"))
+    i = y * 12 + m - 1 + n
+    return f"{i // 12:04d}-{i % 12 + 1:02d}"
+
+
+def _ingredients(v, pork, flour, cabbage_ratio):
+    """USD per dumpling of filling + wrapper. cabbage_usd_per_lb is the latest price; the index only scales it."""
+    return (v["pork_g"] * pork + v["wrapper_g"] * flour
+            + v["cabbage_g"] * v["cabbage_usd_per_lb"] * cabbage_ratio
+            + v["other_filling_g"] * v["other_filling_usd_per_lb"]) / GRAMS_PER_LB
+
+
+def _delivery(v, gas, per_week, qty):
+    return gas * v["delivery_miles"] / v["truck_mpg"] * per_week / (qty * v["open_days_per_week"])
+
+
+def _qty(q):
+    if isinstance(q, bool) or not isinstance(q, (int, float)) or q <= 0:
+        raise CostError(f"qty_per_day must be a number > 0, got {q!r}")
+    return q
+
+
+def make_cost(config, qty, prices=None):
     cfg = config or {}
-    order = _order(order_id)
-    needed = order["qty_accepted_needed"] if qty is None else qty
-    need = _lookup(cfg)
-    sim = simulator.run(order_id, cfg, seed, qty=needed)
-    busy_hr = {s: m / 60 for s, m in sim["busy_minutes"].items()}
-    mode = cfg.get("layup_mode", "manual")
-    started = sim["parts_started"]
-
+    q = _qty(qty)
+    mode = _mode(cfg)
+    v = _values(cfg, make_keys(mode))
+    prices = prices or load_prices()
+    (pork_date, pork), (flour_date, flour), (gas_date, gas) = (_latest(prices, s) for s in (PORK, FLOUR, GAS))
+    ingredients = _ingredients(v, pork, flour, 1)
+    if mode == "hand":
+        labor, hours = v["wage_hr"] / v["fold_rate_per_hr"], q / v["fold_rate_per_hr"]
+    else:
+        labor = v["machine_price"] / (v["machine_life_years"] * v["open_days_per_year"] * q)
+        hours = q / v["machine_rate_per_hr"]
     breakdown = {
-        "material": need("material_cost") * started,  # scrapped parts used material too
-        "layup": need(f"layup_{mode}_cost") * started,
-        "trim_labor": need("labor_rate") * busy_hr["trim"] if "trim" in busy_hr else 0.0,
-        "inspect_labor": need("labor_rate") * busy_hr["inspect"],
-        "oven": need("machine_rate") * busy_hr["cure"],
-        "tooling": need("tooling_cost"),
+        "ingredients": ingredients,
+        "labor": labor,
+        "rent_energy": v["rent_energy_per_day"] / q,
+        "waste": ingredients * v["waste_pct"],
+        "delivery": _delivery(v, gas, v["make_deliveries_per_week"], q),
     }
-    total = sum(breakdown.values())
-    return {
-        "qty": needed,
-        "total_cost": total,
-        "cost_per_good_part": total / needed,
-        "breakdown": breakdown,
-        "days": sim["days_to_finish"],
-        "due_days": order["due_days"],
-        "on_time": sim["days_to_finish"] <= order["due_days"],
-        "parts_started": started,
-        "bottleneck": sim["bottleneck"],
-        "good_parts_per_day": sim["good_parts_per_day"],
-    }
+    return {"qty": q, "labor_mode": mode, "per_dumpling": sum(breakdown.values()), "breakdown": breakdown,
+            "labor_hours_per_day": hours, "prices_as_of": {"pork": pork_date, "flour": flour_date, "gas": gas_date}}
 
 
-def buy_cost(order_id, quote_id, config=None, qty=None):
+def passthrough_move(v, prices):
+    """Ingredient basket change from the case price month to (latest month - lag). None if an end has no data.
+
+    Months with no fred data (2025-10 is blank for pork and flour) are never filled in: an end landing on
+    one leaves the move blank, and a gap inside the window gets a note.
+    """
+    latest = min(max(prices[s]) for s in BASKET)[:7]  # newest month every basket series has
+    start, end = v["buy_case_price_date"], _shift(latest, -v["passthrough_lag_months"])
+    if end <= start:
+        return 0.0, start, end, [f"no ingredient move has passed through yet ({end} is not after {start})"]
+    cab_latest = _latest(prices, CABBAGE)[1]
+
+    def basket(month):
+        p = {s: prices[s].get(month + "-01") for s in BASKET}
+        gaps = [s for s, x in p.items() if x is None]
+        return gaps, (None if gaps else _ingredients(v, p[PORK], p[FLOUR], p[CABBAGE] / cab_latest))
+
+    notes = []
+    month = _shift(start, 1)
+    while month < end:
+        gaps, _ = basket(month)
+        if gaps:
+            notes.append(f"{month}: no fred data for {', '.join(gaps)}, skipped (not filled)")
+        month = _shift(month, 1)
+    (g0, b0), (g1, b1) = basket(start), basket(end)
+    for m, g in ((start, g0), (end, g1)):
+        if g:
+            notes.append(f"{m}: no fred data for {', '.join(g)}, passthrough left blank")
+    if b0 is None or b1 is None:
+        return None, start, end, notes
+    if b0 == 0:
+        raise CostError(f"ingredient basket costs 0 at {start}: cannot measure a price move")
+    return b1 / b0 - 1, start, end, notes
+
+
+def buy_cost(config, qty, prices=None):
     cfg = config or {}
-    order = _order(order_id)
-    needed = order["qty_accepted_needed"] if qty is None else qty
-    need = _lookup(cfg)
-    conn = dbmod.get_db()
-    try:
-        quote = conn.execute("SELECT * FROM supplier_quotes WHERE id = ?", (quote_id,)).fetchone()
-    finally:
-        conn.close()
-    if quote is None:
-        raise CostError(f"quote {quote_id} not found", 404)
-    tiers = json.loads(quote["price_tiers_json"])
-    if not tiers:
-        raise CostError(f"quote {quote_id} has no price tiers")
-    if quote["lead_days"] is None:
-        raise CostError(f"quote {quote_id} lead_days is null: verify the listing first")
-
-    # shortcut: null moq is treated as no moq beyond the smallest tier qty; set moq when verifying
-    buy_qty = max(needed, quote["moq"] or 0, tiers[0]["qty"])
-    price_cny = [t["price"] for t in tiers if t["qty"] <= buy_qty][-1]  # tiers are sorted by qty
-    unit_usd = price_cny / need("cny_per_usd", minimum=1e-9)
-    landed = unit_usd * (1 + need("duty")) + need("freight") + need("inspection_cost")
-    total = landed * buy_qty  # every bought part is accepted (user decision)
-    days = quote["lead_days"] + need("freight_days")
-    return {
-        "qty": needed,
-        "buy_qty": buy_qty,
-        "unit_price_cny": price_cny,
-        "landed_cost_per_part": landed,
-        "total_cost": total,
-        "cost_per_good_part": total / needed,
-        "days": days,
-        "due_days": order["due_days"],
-        "on_time": days <= order["due_days"],
-        "verified_landed_cost": {"low": quote["landed_cost_low"], "high": quote["landed_cost_high"]},
+    q = _qty(qty)
+    v = _values(cfg, BUY_KEYS)
+    prices = prices or load_prices()
+    case = v["buy_case_price"] / v["buy_case_count"]
+    move, start, end, notes = passthrough_move(v, prices)
+    breakdown = {
+        "case": case,
+        "delivery": _delivery(v, _latest(prices, GAS)[1], v["buy_deliveries_per_week"], q),
+        "passthrough": None if move is None else case * v["passthrough_pct"] * move,
     }
+    return {"qty": q, "per_dumpling": None if move is None else sum(breakdown.values()), "breakdown": breakdown,
+            "passthrough": {"from": start, "to": end, "ingredient_move": move}, "notes": notes}
 
 
-def predict_make(order_id, config=None):
-    """Prediction saved with a make decision; missing values are listed, not guessed."""
-    cfg = config or {}
-    assumptions = _assumptions()
-    gaps = missing(cfg, assumptions, required_make_keys(cfg, assumptions))
+def _predict(fn, keys, cfg):
+    """Prediction saved with a decision; missing values are listed, not guessed."""
+    gaps = missing(cfg, _assumptions(), keys) + (["config.qty_per_day"] if cfg.get("qty_per_day") is None else [])
     if gaps:
         return {"status": "not_computed", "missing": gaps}
-    seed = cfg.get("seed", 0)
-    r = make_cost(order_id, cfg, seed)
-    return {"status": "computed", "days_to_finish": r["days"], "good_parts_per_day": r["good_parts_per_day"],
-            "bottleneck": r["bottleneck"], "cost_per_good_part": r["cost_per_good_part"],
-            "total_cost": r["total_cost"], "on_time": r["on_time"], "seed": seed}
+    return {"status": "computed", **fn(cfg, cfg["qty_per_day"])}
 
 
-def predict_buy(order_id, quote_id, lead_days):
-    """Prediction saved with a buy decision; buying has no line, so no rate or bottleneck."""
-    gaps = missing({}, _assumptions(), BUY_KEYS) + (["quote.lead_days"] if lead_days is None else [])
-    if gaps:
-        return {"status": "not_computed", "missing": gaps}
-    r = buy_cost(order_id, quote_id)
-    return {"status": "computed", "days_to_finish": r["days"], "good_parts_per_day": None, "bottleneck": None,
-            "cost_per_good_part": r["cost_per_good_part"], "total_cost": r["total_cost"], "on_time": r["on_time"]}
+def predict_make(config=None):
+    cfg = config or {}
+    return _predict(make_cost, make_keys(_mode(cfg)), cfg)
 
 
-def compare(order_id, quote_id, config=None, seed=0, qty=None):
-    buy = buy_cost(order_id, quote_id, config, qty)  # first: unknown quote is a 404, not a missing make value
-    make = make_cost(order_id, config, seed, qty)
-    m, b = make["cost_per_good_part"], buy["cost_per_good_part"]
-    return {"qty": make["qty"], "make": make, "buy": buy,
-            "cheaper": "make" if m < b else "buy" if b < m else "tie"}
+def predict_buy(config=None):
+    return _predict(buy_cost, BUY_KEYS, config or {})
 
 
 def crossings(points):
-    """points: [(qty, make_per_part - buy_per_part)] sorted by qty -> break-even qtys, linearly interpolated."""
+    """points: [(qty, make_per_dumpling - buy_per_dumpling)] sorted by qty -> break-even qtys, linearly interpolated."""
     out = []
     for (q0, d0), (q1, d1) in zip(points, points[1:]):
         if d0 == 0:
@@ -174,17 +225,21 @@ def crossings(points):
     return out
 
 
-def sweep(order_id, quote_id, config=None, seed=0, quantities=()):
+def sweep(config=None, quantities=()):
+    """Make and buy cost per dumpling at each volume (dumplings per day), and where they cross."""
     if not quantities or not isinstance(quantities, (list, tuple)):
-        raise CostError("quantities is required: pass the volumes to sweep")
+        raise CostError("quantities is required: pass the dumplings-per-day volumes to sweep")
     if not all(isinstance(q, int) and not isinstance(q, bool) and q >= 1 for q in quantities):
         raise CostError(f"quantities must be whole numbers >= 1, got {quantities!r}")
-    qs = sorted(set(quantities))
-    rows = [compare(order_id, quote_id, config, seed, q) for q in qs]
-    diffs = [(r["qty"], r["make"]["cost_per_good_part"] - r["buy"]["cost_per_good_part"]) for r in rows]
-    return {
-        "points": [{"qty": r["qty"], "make_per_part": r["make"]["cost_per_good_part"],
-                    "buy_per_part": r["buy"]["cost_per_good_part"], "cheaper": r["cheaper"],
-                    "make_on_time": r["make"]["on_time"], "buy_on_time": r["buy"]["on_time"]} for r in rows],
-        "break_even_qty": crossings(diffs),
-    }
+    cfg = config or {}
+    _require_all(cfg, list(dict.fromkeys(make_keys(_mode(cfg)) + BUY_KEYS)))  # one error naming both sides' gaps
+    prices = load_prices()
+    points, notes = [], []
+    for q in sorted(set(quantities)):
+        m, b = make_cost(cfg, q, prices), buy_cost(cfg, q, prices)
+        notes = b["notes"]  # passthrough does not depend on volume
+        mp, bp = m["per_dumpling"], b["per_dumpling"]
+        cheaper = None if bp is None else "make" if mp < bp else "buy" if bp < mp else "tie"
+        points.append({"qty": q, "make_per_dumpling": mp, "buy_per_dumpling": bp, "cheaper": cheaper})
+    diffs = [(p["qty"], p["make_per_dumpling"] - p["buy_per_dumpling"]) for p in points if p["buy_per_dumpling"] is not None]
+    return {"points": points, "break_even_qty": crossings(diffs), "notes": notes}

@@ -26,6 +26,10 @@ export interface ApiErrorBody {
 
 /** Any assumption key from assumptions.json can be overridden here; unset keys fall back to the file. */
 export type Config = {
+  /** cost model: fold by hand (default) or by machine */
+  labor_mode?: 'hand' | 'machine'
+  /** dumplings per day, for the prediction saved with a decision */
+  qty_per_day?: number
   layup_mode?: 'manual' | 'automated'
   near_net?: boolean
   learning_enabled?: boolean
@@ -103,22 +107,33 @@ export type Assumptions = Record<string, Assumption>
 
 // ---------- GET /api/decisions ----------
 
-export interface PredictionComputed {
-  status: 'computed'
-  days_to_finish: number
-  /** null for buy: no production line */
-  good_parts_per_day: number | null
-  bottleneck: Station | null
-  cost_per_good_part: number
-  total_cost: number
-  on_time: boolean
-  /** make only */
-  seed?: number
+/** cost per dumpling, USD; qty is dumplings per day */
+export interface MakeCost {
+  qty: number
+  labor_mode: 'hand' | 'machine'
+  per_dumpling: number
+  breakdown: { ingredients: number; labor: number; rent_energy: number; waste: number; delivery: number }
+  labor_hours_per_day: number
+  /** dates of the fred prices used */
+  prices_as_of: { pork: string; flour: string; gas: string }
 }
+
+export interface BuyCost {
+  qty: number
+  /** null when the passthrough is blank (an end month has no fred data) */
+  per_dumpling: number | null
+  breakdown: { case: number; delivery: number; passthrough: number | null }
+  /** months as YYYY-MM; ingredient_move is a fraction, null when blank */
+  passthrough: { from: string; to: string; ingredient_move: number | null }
+  /** e.g. months with no fred data, which are never filled in */
+  notes: string[]
+}
+
+export type PredictionComputed = { status: 'computed' } & (MakeCost | BuyCost)
 
 export interface PredictionNotComputed {
   status: 'not_computed'
-  /** assumption keys, or "quote.lead_days" */
+  /** assumption keys, or "config.qty_per_day" */
   missing: string[]
 }
 
@@ -186,18 +201,19 @@ export interface SimulationResult extends Ok {
 // ---------- POST /api/cost/sweep ----------
 
 export interface SweepPoint {
+  /** dumplings per day */
   qty: number
-  make_per_part: number
-  buy_per_part: number
-  cheaper: Choice | 'tie'
-  make_on_time: boolean
-  buy_on_time: boolean
+  make_per_dumpling: number
+  /** null when the passthrough is blank */
+  buy_per_dumpling: number | null
+  cheaper: Choice | 'tie' | null
 }
 
 export interface SweepResult extends Ok {
   points: SweepPoint[]
   /** where the cheaper side switches, linearly interpolated; empty if it never does */
   break_even_qty: number[]
+  notes: string[]
 }
 
 // ---------- POST action results ----------
@@ -230,11 +246,9 @@ export interface SimulateRequest {
 }
 
 export interface SweepRequest {
-  order_id: number
-  quote_id: number
+  /** dumplings per day */
   quantities: number[]
   config?: Config
-  seed?: number
 }
 
 export interface CommitMakeRequest extends Who {

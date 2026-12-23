@@ -141,7 +141,7 @@ def simulate():
 
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
-    return _call(cost.sweep, "order_id", "quote_id", "config", "quantities", seed=True)
+    return _call(cost.sweep, "config", "quantities")
 
 
 @app.post("/api/reset")

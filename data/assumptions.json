@@ -1,31 +1,185 @@
 {
-  "layup_manual_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean hand layup time per part"},
-  "layup_manual_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of manual layup time"},
-  "layup_manual_cost": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "all-in manual layup step cost (labor + equipment), excluding material_cost"},
-  "layup_automated_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean automated layup time per part"},
-  "layup_automated_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of automated layup time"},
-  "layup_automated_cost": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "all-in automated layup step cost (labor + equipment), excluding material_cost"},
-  "cure_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "unused by the simulator: the oven runs cure_cycle_time + cure_setup_time per batch"},
-  "cure_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "unused by the simulator, see cure_time_mean"},
-  "trim_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean trim time per part"},
-  "trim_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of trim time"},
-  "inspect_time_mean": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "mean inspection time per part"},
-  "inspect_time_spread": {"value": null, "unit": "min/part", "kind": "assumed", "source": "TODO", "note": "spread (std dev) of inspection time"},
-  "cure_batch_size": {"value": null, "unit": "parts/batch", "kind": "assumed", "source": "TODO", "note": "parts per oven load"},
-  "cure_cycle_time": {"value": null, "unit": "min/batch", "kind": "assumed", "source": "TODO", "note": "one cure cycle"},
-  "cure_setup_time": {"value": null, "unit": "min/batch", "kind": "assumed", "source": "TODO", "note": "load/unload/setup per cure batch"},
-  "cure_max_wait": {"value": null, "unit": "min", "kind": "assumed", "source": "TODO", "note": "longest the oven waits for a full batch before curing a partial one"},
-  "yield": {"value": null, "unit": "fraction", "kind": "assumed", "source": "TODO", "note": "share of started parts that pass inspection"},
-  "near_net_yield": {"value": null, "unit": "fraction", "kind": "assumed", "source": "TODO", "note": "yield when near_net skips trim"},
-  "minutes_per_day": {"value": null, "unit": "min/day", "kind": "assumed", "source": "TODO", "note": "line runs continuously; simulated minutes / this = days"},
-  "material_cost": {"value": null, "unit": "USD/part started", "kind": "assumed", "source": "TODO", "note": "carbon fiber + resin per part; scrapped parts cost material too"},
-  "tooling_cost": {"value": null, "unit": "USD/order", "kind": "assumed", "source": "TODO", "note": "fixed mold/tooling cost per order; drives the make-side volume curve"},
-  "cny_per_usd": {"value": null, "unit": "CNY/USD", "kind": "assumed", "source": "TODO", "note": "exchange rate; 1688 prices are in CNY"},
-  "freight_days": {"value": null, "unit": "days", "kind": "assumed", "source": "TODO", "note": "shipping time added to supplier lead_days"},
-  "labor_rate": {"value": null, "unit": "USD/hr", "kind": "assumed", "source": "TODO", "note": "loaded labor rate"},
-  "machine_rate": {"value": null, "unit": "USD/hr", "kind": "assumed", "source": "TODO", "note": "machine/oven hourly cost"},
-  "freight": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "freight for bought parts"},
-  "duty": {"value": null, "unit": "fraction of price", "kind": "assumed", "source": "TODO", "note": "import duty rate on bought parts"},
-  "inspection_cost": {"value": null, "unit": "USD/part", "kind": "assumed", "source": "TODO", "note": "incoming/outgoing inspection cost"},
-  "learning_rate": {"value": null, "unit": "fraction per doubling", "kind": "assumed", "source": "TODO", "note": "learning curve; off by default", "enabled": false}
+  "pork_g": {
+    "value": null,
+    "unit": "g/dumpling",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "pork filling per dumpling"
+  },
+  "cabbage_g": {
+    "value": null,
+    "unit": "g/dumpling",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "cabbage filling per dumpling"
+  },
+  "wrapper_g": {
+    "value": null,
+    "unit": "g/dumpling",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "grams of flour in one wrapper (dry weight), priced at fred flour APU0000701111"
+  },
+  "other_filling_g": {
+    "value": null,
+    "unit": "g/dumpling",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "ginger, scallion, seasoning etc. per dumpling"
+  },
+  "fold_rate_per_hr": {
+    "value": null,
+    "unit": "dumplings/hr",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "dumplings one person folds by hand per hour"
+  },
+  "wage_hr": {
+    "value": null,
+    "unit": "USD/hr",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "hourly wage of a folder"
+  },
+  "machine_price": {
+    "value": null,
+    "unit": "USD",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "purchase price of a dumpling machine"
+  },
+  "machine_rate_per_hr": {
+    "value": null,
+    "unit": "dumplings/hr",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "machine output per hour"
+  },
+  "machine_life_years": {
+    "value": null,
+    "unit": "years",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "years the machine is used before replacement"
+  },
+  "waste_pct": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "share of ingredient cost wasted, 0.05 = 5%"
+  },
+  "rent_energy_per_day": {
+    "value": null,
+    "unit": "USD/day",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "kitchen rent + energy for making, per open day"
+  },
+  "buy_case_price": {
+    "value": null,
+    "unit": "USD/case",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "price of one case of frozen dumplings on buy_case_price_date"
+  },
+  "buy_case_count": {
+    "value": null,
+    "unit": "dumplings/case",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "dumplings in one case"
+  },
+  "buy_case_price_date": {
+    "value": null,
+    "unit": "YYYY-MM",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "month buy_case_price was quoted; passthrough is measured from here"
+  },
+  "delivery_miles": {
+    "value": null,
+    "unit": "miles/delivery",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "round-trip miles per delivery or ingredient run"
+  },
+  "truck_mpg": {
+    "value": null,
+    "unit": "miles/gal",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "delivery vehicle fuel economy"
+  },
+  "buy_deliveries_per_week": {
+    "value": null,
+    "unit": "deliveries/week",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "frozen dumpling deliveries per week"
+  },
+  "make_deliveries_per_week": {
+    "value": null,
+    "unit": "deliveries/week",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "ingredient runs per week"
+  },
+  "open_days_per_week": {
+    "value": null,
+    "unit": "days/week",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "days the restaurant is open per week"
+  },
+  "open_days_per_year": {
+    "value": null,
+    "unit": "days/year",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "days open per year; spreads the machine price over its life"
+  },
+  "passthrough_pct": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "share of the ingredient cost change the supplier passes into the case price, 0.5 = 50%"
+  },
+  "passthrough_lag_months": {
+    "value": null,
+    "unit": "months",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "months before an ingredient move shows up in the case price"
+  },
+  "cabbage_usd_per_lb": {
+    "value": null,
+    "unit": "USD/lb",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "cabbage price at the latest month; fred WPU01130211 is an index, used only for price moves"
+  },
+  "other_filling_usd_per_lb": {
+    "value": null,
+    "unit": "USD/lb",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "price of other filling; no fred series, held flat"
+  },
+  "min_pork_share": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "unused yet"
+  },
+  "learning_rate": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "unused yet",
+    "enabled": false
+  }
 }

@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import db as dbmod  # noqa: E402
 import simulator  # noqa: E402
 from app import app  # noqa: E402
-from test_cost import CFG, FLAT, add_quote  # noqa: E402  made-up test values only
+from drone_fixtures import FLAT, SIM_CFG, add_quote  # noqa: E402  made-up test values only
+from test_cost import CFG, set_prices  # noqa: E402  made-up dumpling values and prices
 
 
 @pytest.fixture
@@ -34,7 +35,7 @@ def test_get_routes(client):
     assert isinstance(quotes[0]["price_tiers_json"], list) and isinstance(quotes[0]["notes"], dict)
 
     assert client.get("/api/runs").json == [] and client.get("/api/decisions").json == []
-    assert "yield" in client.get("/api/assumptions").json
+    assert "pork_g" in client.get("/api/assumptions").json
 
     client.post("/api/actions/commit_make", json={"order_id": 1, "actor": "a", "role": "production_manager",
                                                   "reason": "r", "config": {"yield": 0.5}})
@@ -46,7 +47,7 @@ def test_get_routes(client):
 
 
 def test_simulate(client):
-    r = client.post("/api/simulate", json={"order_id": 1, "config": CFG, "seed": 3})
+    r = client.post("/api/simulate", json={"order_id": 1, "config": SIM_CFG, "seed": 3})
     assert r.status_code == 200 and r.json["ok"] and r.json["parts_started"] == 500
     r = client.post("/api/simulate", json={"order_id": 1, "config": {}})
     assert r.status_code == 400 and "missing assumption" in r.json["error"]
@@ -55,17 +56,16 @@ def test_simulate(client):
 
 
 def test_cost_sweep(client):
-    q = add_quote(FLAT)
-    r = client.post("/api/cost/sweep", json={"order_id": 1, "quote_id": q, "config": CFG,
-                                             "quantities": [40, 80, 120, 160]})
-    assert r.status_code == 200 and len(r.json["points"]) == 4 and len(r.json["break_even_qty"]) == 1
+    set_prices()
+    r = client.post("/api/cost/sweep", json={"config": CFG, "quantities": [100, 200, 300, 400]})
+    assert r.status_code == 200 and r.json["ok"] and len(r.json["points"]) == 4
+    assert len(r.json["break_even_qty"]) == 1 and r.json["notes"]
 
-    r = client.post("/api/cost/sweep", json={"order_id": 1, "quote_id": add_quote(FLAT, lead_days=None),
-                                             "config": CFG, "quantities": [100]})
-    assert r.status_code == 400 and "lead_days is null" in r.json["error"]
+    r = client.post("/api/cost/sweep", json={"config": {}, "quantities": [100]})
+    assert r.status_code == 400 and "missing assumptions" in r.json["error"]
 
     for bad in (None, [], ["a"], [1.5]):
-        r = client.post("/api/cost/sweep", json={"order_id": 1, "quote_id": q, "config": CFG, "quantities": bad})
+        r = client.post("/api/cost/sweep", json={"config": CFG, "quantities": bad})
         assert r.status_code == 400 and "quantities" in r.json["error"]
 
 
@@ -103,18 +103,13 @@ def test_unknown_ids_are_404(client):
     assert "quote 99999" in err(client.post("/api/actions/commit_buy", json={**BUY, "quote_id": 99999}), 404)
     assert "decision 5" in err(client.post("/api/actions/five_whys", json={
         "decision_id": 5, "actor": "a", "role": "operator", "problem": "p", "why1": "w"}), 404)
-    # quote is checked before any make value, so an empty config still reports the real problem
-    assert "quote 99999" in err(client.post("/api/cost/sweep", json={
-        "order_id": 1, "quote_id": 99999, "config": {}, "quantities": [10]}), 404)
-    assert "order 999" in err(client.post("/api/cost/sweep", json={
-        "order_id": 999, "quote_id": add_quote(FLAT), "config": CFG, "quantities": [10]}), 404)
 
 
 def test_bad_input_is_400(client):
-    assert "order_id is required" in err(client.post("/api/simulate", json={"config": CFG}), 400)
-    assert "whole number" in err(client.post("/api/simulate", json={"order_id": "1", "config": CFG}), 400)
+    assert "order_id is required" in err(client.post("/api/simulate", json={"config": SIM_CFG}), 400)
+    assert "whole number" in err(client.post("/api/simulate", json={"order_id": "1", "config": SIM_CFG}), 400)
     assert "whole number" in err(client.post("/api/simulate", json={"order_id": {"x": 1}}), 400)
-    assert "seed" in err(client.post("/api/simulate", json={"order_id": 1, "config": CFG, "seed": "x"}), 400)
+    assert "seed" in err(client.post("/api/simulate", json={"order_id": 1, "config": SIM_CFG, "seed": "x"}), 400)
     assert "json object" in err(client.post("/api/simulate", json=[1, 2]), 400)
     assert "config" in err(client.post("/api/actions/commit_make", json={**MAKE, "config": [1]}), 400)
     assert "reason" in err(client.post("/api/actions/commit_make", json={**MAKE, "reason": ""}), 400)
@@ -140,7 +135,7 @@ def test_crash_is_json_500(client, monkeypatch):
     def boom(**kw):
         raise RuntimeError("secret detail")
     monkeypatch.setattr(simulator, "run", boom)
-    assert err(client.post("/api/simulate", json={"order_id": 1, "config": CFG}), 500) == "internal error"
+    assert err(client.post("/api/simulate", json={"order_id": 1, "config": SIM_CFG}), 500) == "internal error"
 
 
 def test_root_serves_the_frontend(client, tmp_path, monkeypatch):

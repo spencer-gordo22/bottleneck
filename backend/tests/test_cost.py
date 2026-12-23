@@ -1,4 +1,3 @@
-import itertools
 import json
 import sys
 from pathlib import Path
@@ -10,28 +9,46 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import simulator  # noqa: E402
-from cost import CostError, buy_cost, compare, crossings, make_cost, sweep  # noqa: E402
+from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, make_cost, make_keys,  # noqa: E402
+                  predict_buy, predict_make, sweep)
 
-# made-up test values, not real-world numbers. spreads 0 + yield 1 => fully deterministic.
-# per part, make (excl. tooling): material 20 + layup 5 + labor 30/hr * 13 min (6.5) + oven 60/hr * 130 min / 4 (32.5) = 64
+# made-up test values and prices, not real-world numbers.
 CFG = {
-    "layup_mode": "manual",
-    "layup_manual_time_mean": 10, "layup_manual_time_spread": 0,
-    "trim_time_mean": 8, "trim_time_spread": 0,
-    "inspect_time_mean": 5, "inspect_time_spread": 0,
-    "cure_batch_size": 4, "cure_cycle_time": 120, "cure_setup_time": 10, "cure_max_wait": 60,
-    "yield": 1, "near_net_yield": 1, "minutes_per_day": 1440,
-    "material_cost": 20, "layup_manual_cost": 5, "labor_rate": 30, "machine_rate": 60, "tooling_cost": 5000,
-    # buy: 700 CNY / 7 = 100 USD; * 1.1 duty + 3 freight + 2 inspection = 115 USD landed
-    "cny_per_usd": 7, "duty": 0.1, "freight": 3, "inspection_cost": 2, "freight_days": 5,
+    "pork_g": 10, "cabbage_g": 10, "wrapper_g": 10, "other_filling_g": 10,
+    "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
+    "fold_rate_per_hr": 100, "wage_hr": 20,
+    "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
+    "waste_pct": 0.1, "rent_energy_per_day": 50,
+    "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
+    "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
+    "buy_case_price": 50, "buy_case_count": 100, "buy_case_price_date": "2025-08",
+    "passthrough_pct": 0.5, "passthrough_lag_months": 1,
 }
-MAKE_VARIABLE, BUY_LANDED = 64, 115
+# 2025-10 is missing for pork and flour, like the real fred data
+PRICES = {
+    cost.PORK: {"2025-08": 2, "2025-09": 2, "2025-11": 3, "2025-12": 4},
+    cost.FLOUR: {"2025-08": 1, "2025-09": 1, "2025-11": 1, "2025-12": 1},
+    cost.CABBAGE: {"2025-08": 100, "2025-09": 100, "2025-10": 100, "2025-11": 200, "2025-12": 200},
+}
+GAS = {"2025-12-01": 3, "2025-12-08": 4}
+OCT_GAP = f"2025-10: no fred data for {cost.PORK}, {cost.FLOUR}, skipped (not filled)"
+
+
+def set_prices(prices=PRICES, gas=GAS):
+    conn = dbmod.get_db(write=True)
+    conn.execute("DELETE FROM price_series")
+    rows = [(s, m + "-01", v, "test") for s, ms in prices.items() for m, v in ms.items()]
+    rows += [(cost.GAS, d, v, "test") for d, v in gas.items()]
+    conn.executemany("INSERT INTO price_series (series, date, value, unit) VALUES (?, ?, ?, ?)", rows)
+    conn.commit()
+    conn.close()
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
-    dbmod.reset_sandbox().close()  # order 1: 500 frames, due in 30 days
+    dbmod.reset_sandbox().close()
+    set_prices()
     a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
     for v in a.values():
         v["value"] = None
@@ -40,77 +57,80 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
 
 
-_ids = itertools.count()
+def test_make_by_hand_matches_hand_calculation():
+    r = make_cost(CFG, 100)
+    # latest pork 4, flour 1; cabbage at its own price; 10 g each
+    ingredients = (10 * 4 + 10 * 1 + 10 * 1 + 10 * 1) / G
+    assert r["breakdown"] == pytest.approx({
+        "ingredients": ingredients,
+        "labor": 20 / 100,
+        "rent_energy": 50 / 100,
+        "waste": ingredients * 0.1,
+        "delivery": 4 * 10 / 20 * 1 / (100 * 5),  # latest gas 4
+    })
+    assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
+    assert r["labor_hours_per_day"] == 1 and r["prices_as_of"]["pork"] == "2025-12-01"
 
 
-def add_quote(tiers, lead_days=20, moq=None, part_type="frame"):
-    conn = dbmod.get_db(write=True)
-    qid = conn.execute(
-        "INSERT INTO supplier_quotes (offer_id, part_type, price_tiers_json, lead_days, moq) VALUES (?, ?, ?, ?, ?)",
-        (f"test-{next(_ids)}", part_type, json.dumps(tiers), lead_days, moq),
-    ).lastrowid
-    conn.commit()
-    conn.close()
-    return qid
+def test_machine_spreads_its_price_over_life_and_volume():
+    r = make_cost({**CFG, "labor_mode": "machine"}, 10)
+    assert r["breakdown"]["labor"] == pytest.approx(1000 / (1 * 100 * 10))
+    assert r["labor_hours_per_day"] == pytest.approx(10 / 500)
+    assert make_cost({**CFG, "labor_mode": "machine"}, 20)["breakdown"]["labor"] == pytest.approx(0.5)
 
 
-FLAT = [{"qty": 1, "price": 700}]
-TIERED = [{"qty": 10, "price": 150}, {"qty": 500, "price": 140}, {"qty": 1000, "price": 130}]
+def test_buy_case_delivery_and_passthrough():
+    r = buy_cost(CFG, 100)
+    # basket 2025-08: pork 2, flour 1, cabbage 1 * 100/200 -> 45 g-usd; 2025-11 (latest 12 - lag 1): 60
+    move = 60 / 45 - 1
+    assert r["passthrough"] == {"from": "2025-08", "to": "2025-11", "ingredient_move": pytest.approx(move)}
+    assert r["breakdown"] == pytest.approx({
+        "case": 0.5,
+        "delivery": 4 * 10 / 20 * 2 / (100 * 5),
+        "passthrough": 0.5 * 0.5 * move,
+    })
+    assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
+    assert r["notes"] == [OCT_GAP]
 
 
-def test_make_cost_matches_hand_calculation():
-    r = make_cost(1, CFG)
-    assert r["parts_started"] == 500
-    assert r["total_cost"] == pytest.approx(500 * MAKE_VARIABLE + 5000)
-    assert r["cost_per_good_part"] == pytest.approx(MAKE_VARIABLE + 5000 / 500)
-    assert r["breakdown"]["oven"] == pytest.approx(125 * 130 / 60 * 60)
+@pytest.mark.parametrize("change", [{"buy_case_price_date": "2025-10"}, {"passthrough_lag_months": 2}])
+def test_passthrough_end_on_october_2025_is_left_blank(change):
+    r = buy_cost({**CFG, **change}, 100)
+    assert r["passthrough"]["ingredient_move"] is None
+    assert r["breakdown"]["passthrough"] is None and r["per_dumpling"] is None
+    assert any(n.startswith("2025-10: ") and n.endswith("passthrough left blank") for n in r["notes"])
 
 
-def test_scrap_raises_make_cost():
-    assert make_cost(1, {**CFG, "yield": 0.7})["cost_per_good_part"] > make_cost(1, CFG)["cost_per_good_part"]
+def test_no_passthrough_before_the_lag_has_passed():
+    r = buy_cost({**CFG, "buy_case_price_date": "2025-11"}, 100)
+    assert r["breakdown"]["passthrough"] == 0 and "not after" in r["notes"][0]
 
 
-def test_tooling_makes_per_part_fall_with_volume():
-    small, big = make_cost(1, CFG, qty=100), make_cost(1, CFG, qty=1000)
-    assert big["cost_per_good_part"] < small["cost_per_good_part"]
+def test_gas_moves_both_sides():
+    before = make_cost(CFG, 100)["breakdown"]["delivery"], buy_cost(CFG, 100)["breakdown"]["delivery"]
+    set_prices(gas={**GAS, "2025-12-15": 8})
+    after = make_cost(CFG, 100)["breakdown"]["delivery"], buy_cost(CFG, 100)["breakdown"]["delivery"]
+    assert after == pytest.approx((before[0] * 2, before[1] * 2))
 
 
-def test_buy_landed_cost_and_currency():
-    r = buy_cost(1, add_quote(FLAT), CFG)
-    assert r["landed_cost_per_part"] == pytest.approx(BUY_LANDED)
-    assert r["total_cost"] == pytest.approx(500 * BUY_LANDED)
+def test_sweep_finds_break_even():
+    r = sweep(CFG, [300, 100, 400, 200])
+    assert [p["qty"] for p in r["points"]] == [100, 200, 300, 400]
+    assert [p["cheaper"] for p in r["points"]] == ["buy", "buy", "make", "make"]
+
+    def diff(q):  # make - buy per dumpling, from the hand calculations above
+        make = 77 / G + 0.2 + 50 / q + 4 * 10 / 20 * 1 / (q * 5)
+        buy = 0.5 + 0.5 * 0.5 * (60 / 45 - 1) + 4 * 10 / 20 * 2 / (q * 5)
+        return make - buy
+    (be,) = r["break_even_qty"]
+    assert be == pytest.approx(200 + 100 * diff(200) / (diff(200) - diff(300)))
+    assert r["notes"] == [OCT_GAP]
 
 
-def test_tier_pick_and_minimum_qty():
-    q = add_quote(TIERED)
-    assert buy_cost(1, q, CFG, qty=500)["unit_price_cny"] == 140
-    assert buy_cost(1, q, CFG, qty=499)["unit_price_cny"] == 150
-    r = buy_cost(1, q, CFG, qty=5)  # below smallest tier: must buy 10
-    assert (r["buy_qty"], r["unit_price_cny"]) == (10, 150)
-    assert r["cost_per_good_part"] == pytest.approx(r["total_cost"] / 5)
-    r = buy_cost(1, add_quote(TIERED, moq=600), CFG)  # moq forces 600
-    assert (r["buy_qty"], r["unit_price_cny"]) == (600, 140)
-
-
-def test_on_time_or_late():
-    assert buy_cost(1, add_quote(FLAT, lead_days=25), CFG)["on_time"] is True  # 25 + 5 = 30
-    assert buy_cost(1, add_quote(FLAT, lead_days=26), CFG)["on_time"] is False
-    assert make_cost(1, CFG)["on_time"] is True  # ~11 days at 1440 min/day
-    assert make_cost(1, {**CFG, "minutes_per_day": 480})["on_time"] is False  # ~34 days
-
-
-def test_compare_picks_cheaper():
-    r = compare(1, add_quote(FLAT), CFG)
-    assert r["cheaper"] == "make"  # 74 vs 115 at qty 500
-
-
-def test_missing_values_raise_clear_errors():
-    with pytest.raises(CostError, match="lead_days is null"):
-        buy_cost(1, add_quote(FLAT, lead_days=None), CFG)
-    with pytest.raises(CostError, match="missing assumption: cny_per_usd"):
-        buy_cost(1, add_quote(FLAT), {k: v for k, v in CFG.items() if k != "cny_per_usd"})
-    with pytest.raises(CostError, match="missing assumption: tooling_cost"):
-        make_cost(1, {k: v for k, v in CFG.items() if k != "tooling_cost"})
+def test_sweep_with_blank_passthrough_has_no_break_even():
+    r = sweep({**CFG, "buy_case_price_date": "2025-10"}, [100, 200])
+    assert all(p["buy_per_dumpling"] is None and p["cheaper"] is None for p in r["points"])
+    assert r["break_even_qty"] == [] and r["notes"]
 
 
 def test_crossings_interpolates():
@@ -119,39 +139,62 @@ def test_crossings_interpolates():
     assert crossings([(0, 3), (10, 0), (20, -3)]) == [10]
 
 
-def test_sweep_finds_break_even():
-    # hand: 64 + 5000/N = 115  =>  N = 5000/51 ~ 98. buy is cheaper below, make above.
-    r = sweep(1, add_quote(FLAT), CFG, quantities=[40, 80, 120, 160])
-    (be,) = r["break_even_qty"]
-    assert 80 < be < 120
-    assert be == pytest.approx(5000 / (BUY_LANDED - MAKE_VARIABLE), rel=0.05)  # linear interp of a 1/N curve
-    assert [p["cheaper"] for p in r["points"]] == ["buy", "buy", "make", "make"]
-    with pytest.raises(CostError, match="quantities is required"):
-        sweep(1, add_quote(FLAT), CFG, quantities=[])
+def test_missing_values_are_all_listed():
+    with pytest.raises(CostError) as e:
+        make_cost({}, 100)
+    assert all(k in str(e.value) for k in make_keys("hand"))
+    assert predict_make({}) == {"status": "not_computed", "missing": make_keys("hand") + ["config.qty_per_day"]}
+    assert predict_make({"labor_mode": "machine", "qty_per_day": 5})["missing"] == make_keys("machine")
+    assert predict_buy({**CFG, "buy_case_count": None}) == {"status": "not_computed",
+                                                            "missing": ["buy_case_count", "config.qty_per_day"]}
+    with pytest.raises(CostError, match="missing assumptions: .*buy_case_price"):
+        sweep({k: v for k, v in CFG.items() if k != "buy_case_price"}, [10])
 
 
-@pytest.mark.parametrize("variant", [
-    {},
-    {"layup_mode": "automated", "layup_automated_time_mean": 6, "layup_automated_time_spread": 0,
-     "layup_automated_cost": 9, "near_net": True},
-    {"learning_enabled": True, "learning_rate": 0.8},
-])
-def test_required_keys_match_what_the_model_reads(variant):
-    # guards cost.required_make_keys / simulator.required_keys against drifting from the real code
-    full = {**CFG, **variant}
-    assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-    keys = cost.required_make_keys(full, assumptions)
-    flags = {k: full[k] for k in ("layup_mode", "near_net", "learning_enabled") if k in full}
-    make_cost(1, {**flags, **{k: full[k] for k in keys}})  # exactly these keys are enough
+def test_predictions_computed():
+    p = predict_make({**CFG, "qty_per_day": 100})
+    assert p["status"] == "computed" and p["per_dumpling"] == pytest.approx(make_cost(CFG, 100)["per_dumpling"])
+    p = predict_buy({**CFG, "qty_per_day": 100})
+    assert p["status"] == "computed" and p["per_dumpling"] == pytest.approx(buy_cost(CFG, 100)["per_dumpling"])
+
+
+def machine_cost(c, q):
+    return make_cost({**c, "labor_mode": "machine"}, q)
+
+
+@pytest.mark.parametrize("fn,keys", [(make_cost, make_keys("hand")), (machine_cost, make_keys("machine")),
+                                     (buy_cost, BUY_KEYS)])
+def test_key_lists_match_what_the_model_reads(fn, keys):
+    only = {k: CFG[k] for k in keys}
+    fn(only, 100)  # the listed keys are enough
     for k in keys:
-        with pytest.raises(CostError if k not in simulator.required_keys(full, assumptions) else simulator.SimulatorError,
-                           match=f"missing assumption: {k}"):
-            make_cost(1, {**flags, **{j: full[j] for j in keys if j != k}})
+        with pytest.raises(CostError, match=k):
+            fn({**only, k: None}, 100)  # and each one is needed
 
 
-def test_buy_keys_match_what_buy_cost_reads():
-    q = add_quote(FLAT)
-    buy_cost(1, q, {k: CFG[k] for k in cost.BUY_KEYS})
-    for k in cost.BUY_KEYS:
-        with pytest.raises(CostError, match=f"missing assumption: {k}"):
-            buy_cost(1, q, {j: CFG[j] for j in cost.BUY_KEYS if j != k})
+def test_every_key_is_in_assumptions_json_and_null():
+    a = json.loads((Path(cost.__file__).resolve().parent.parent / "data" / "assumptions.json").read_text())
+    assert set(make_keys("hand") + make_keys("machine") + BUY_KEYS) <= set(a)
+    assert all(v["value"] is None and v["source"] == "TODO" for v in a.values())
+
+
+@pytest.mark.parametrize("fn,bad", [
+    (make_cost, {"wage_hr": -1}), (make_cost, {"truck_mpg": 0}), (make_cost, {"pork_g": "10"}),
+    (make_cost, {"labor_mode": "robot"}), (buy_cost, {"buy_case_price_date": "2025-13"}),
+    (buy_cost, {"buy_case_price_date": 202508}), (buy_cost, {"passthrough_lag_months": 1.5}),
+])
+def test_bad_values_are_rejected(fn, bad):
+    with pytest.raises(CostError, match=next(iter(bad))):
+        fn({**CFG, **bad}, 100)
+
+
+def test_bad_volume_and_no_prices():
+    for q in (0, -1, True, "5"):
+        with pytest.raises(CostError, match="qty_per_day"):
+            make_cost(CFG, q)
+    for bad in (None, [], ["a"], [1.5], [0]):
+        with pytest.raises(CostError, match="quantities"):
+            sweep(CFG, bad)
+    set_prices(prices={}, gas={})
+    with pytest.raises(CostError, match="import_prices.py"):
+        make_cost(CFG, 100)
