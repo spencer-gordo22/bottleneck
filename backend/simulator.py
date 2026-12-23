@@ -1,6 +1,6 @@
 """One service day at the dumpling shop: fold -> steam (in batches) -> serve. Discrete-event, seeded.
 
-Engine from the drone line simulator (commit e2c84e8). Mechanics follow Brian Potter, The Origins of
+Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
 Efficiency; chapters cited inline. Every number comes from config or data/assumptions.json, never from here.
 """
 import heapq

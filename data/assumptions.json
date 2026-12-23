@@ -95,7 +95,7 @@
     "unit": "YYYY-MM",
     "kind": "assumed",
     "source": "TODO",
-    "note": "month buy_case_price was quoted; passthrough is measured from here"
+    "note": "month of buy_case_price; passthrough is measured from here"
   },
   "delivery_miles": {
     "value": null,

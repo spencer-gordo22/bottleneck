@@ -6,14 +6,13 @@ export default function App() {
         <div>
           <span className="label">Who</span>
           <div className="stack">
-            <input placeholder="Your name" aria-label="Your name" />
             <select aria-label="Role" defaultValue="">
               <option value="" disabled>
                 Role
               </option>
-              <option value="operator">Operator</option>
-              <option value="production_manager">Production manager</option>
-              <option value="procurement">Procurement</option>
+              <option value="owner">Owner</option>
+              <option value="kitchen_manager">Kitchen manager</option>
+              <option value="prep_cook">Prep cook</option>
             </select>
           </div>
         </div>
@@ -37,9 +36,9 @@ export default function App() {
           <table>
             <thead>
               <tr>
-                <th>Qty</th>
-                <th className="num make">Make / part</th>
-                <th className="num buy">Buy / part</th>
+                <th>Dumplings / day</th>
+                <th className="num make">Make / dumpling</th>
+                <th className="num buy">Buy / dumpling</th>
                 <th>Cheaper</th>
               </tr>
             </thead>
@@ -55,10 +54,10 @@ export default function App() {
 
         <div className="row">
           <button className="make" disabled>
-            Commit make
+            Switch to make
           </button>
           <button className="buy" disabled>
-            Commit buy
+            Switch to buy
           </button>
         </div>
       </main>
