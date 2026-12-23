@@ -285,3 +285,111 @@ code {
   font-family: var(--mono);
   font-size: 13px;
 }
+
+/* a number whose source shows on hover */
+.num-tip {
+  border-bottom: 1px dotted var(--muted);
+  cursor: help;
+}
+
+/* charts: inline svg, gray scaffolding, color only on the make/buy lines */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart .grid {
+  stroke: var(--line);
+}
+.chart .axis {
+  font: 12px var(--sans);
+  fill: var(--muted);
+}
+.chart .line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.chart .line.make {
+  stroke: var(--make);
+}
+.chart .line.buy {
+  stroke: var(--buy);
+}
+.chart .marker {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+.chart .marker-label {
+  font: 500 12px var(--sans);
+  fill: var(--text);
+}
+.chart .marker-dot {
+  fill: var(--card);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+/* sliders */
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--text);
+}
+.sliders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.sliders label,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* how busy each kitchen station is */
+.bar-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 260px;
+  gap: 12px;
+  align-items: center;
+}
+.bar {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  background: var(--muted);
+}
+.bar-row.bottleneck .bar > div {
+  background: var(--text);
+}
+.bar-row.bottleneck strong {
+  font-weight: 600;
+}
+
+/* two-way toggle, e.g. hand / machine */
+.toggle button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--card);
+  border-color: var(--text);
+}
+
+.big {
+  font: 600 24px/1.2 var(--heading);
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}

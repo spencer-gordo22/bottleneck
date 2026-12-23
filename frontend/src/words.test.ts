@@ -1,0 +1,81 @@
+// made-up values only
+import { describe, expect, it } from 'vitest'
+import { linePath, ticks } from './scale'
+import { blockedReason, headline, LABELS, plain, problem, showValue, sourceOf } from './words'
+import { ApiError } from './api'
+import type { Summary } from './types'
+import assumptions from '../../data/assumptions.json'
+
+const keys = Object.keys(assumptions) // key names only
+
+describe('plain words', () => {
+  it('has a label for every setting in assumptions.json', () => {
+    expect(keys.filter((k) => !(k in LABELS))).toEqual([])
+  })
+
+  it('swaps setting names in server messages', () => {
+    expect(plain('pork share 0.3 is below min_pork_share 0.4')).toBe("pork share 0.3 is below least pork you'll allow in the filling 0.4")
+    expect(plain('already in make mode')).toBe('already in make mode')
+  })
+
+  it('shows every value with its unit', () => {
+    expect(showValue({ value: 12.5, unit: 'USD/hr' })).toBe('$12.50 an hour')
+    expect(showValue({ value: 0.25, unit: 'fraction' })).toBe('25%')
+    expect(showValue({ value: 3, unit: 'g/dumpling' })).toBe('3 g per dumpling')
+    expect(showValue({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2 orders an hour')
+    expect(showValue({ value: null, unit: 'lb' })).toBe('not filled in yet')
+  })
+
+  it('says where a number comes from', () => {
+    const a = { value: 9, unit: 'lb', kind: 'sourced' as const, source: 'https://example.test', note: '' }
+    expect(sourceOf('inventory_pork_lbs', a)).toBe('pork on hand: 9 lb. Source: https://example.test')
+    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('Your choice: a guess')
+  })
+
+  it('explains a server that cannot be reached', () => {
+    expect(problem(new ApiError('could not reach the server: x', 0))).toMatch(/Can't reach/)
+    expect(problem(new ApiError('qty_per_day is null', 400))).toBe('dumplings a day is null')
+  })
+})
+
+const base: Summary = {
+  ok: true, mode: null, labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.4,
+  cheaper: 'make', break_even_qty: 50.4, bottleneck: 'fold', missing: [],
+}
+
+describe('headline', () => {
+  it('says above break-even when you sell more than it', () => {
+    expect(headline(base, 80)).toBe('Above 50 dumplings a day, making your own is cheaper.')
+  })
+  it('says below break-even when you sell less', () => {
+    expect(headline({ ...base, cheaper: 'buy' }, 20)).toBe('Below 50 dumplings a day, buying from the supplier is cheaper.')
+  })
+  it('lists what is missing in plain words', () => {
+    expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toBe(
+      'Fill in dumplings a day, hourly pay for a folder to see whether making or buying is cheaper.',
+    )
+  })
+  it('falls back when there is no break-even', () => {
+    expect(headline({ ...base, break_even_qty: null }, 80)).toBe('Making your own is cheaper at your volume.')
+  })
+})
+
+describe('roles', () => {
+  it('greys out what a role may not do', () => {
+    expect(blockedReason('buy_machine', 'prep_cook')).toBe('Only the owner can do this.')
+    expect(blockedReason('order_supplies', 'prep_cook')).toBe('Only the owner or kitchen manager can do this.')
+    expect(blockedReason('propose_change', 'prep_cook')).toBeNull()
+    expect(blockedReason('buy_machine', null)).toMatch(/Pick who you are/)
+  })
+})
+
+describe('chart helpers', () => {
+  it('makes round ticks', () => {
+    expect(ticks(0, 1)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1])
+    expect(ticks(10, 400, 6)).toEqual([100, 200, 300, 400])
+  })
+  it('breaks the line at a missing value', () => {
+    const id = (n: number) => n
+    expect(linePath([{ x: 1, y: 1 }, { x: 2, y: null }, { x: 3, y: 3 }, { x: 4, y: 4 }], id, id)).toBe('M1.0,1.0M3.0,3.0L4.0,4.0')
+  })
+})

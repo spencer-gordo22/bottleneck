@@ -1,0 +1,167 @@
+// Plain-English words for the screen: setting names, units, roles, actions and the headline.
+import type { ActionName, Assumption, Choice, Role, Station, Summary } from './types'
+
+/** every key in data/assumptions.json, in words a restaurant owner uses */
+export const LABELS: Record<string, string> = {
+  pork_g: 'pork in each dumpling',
+  cabbage_g: 'cabbage in each dumpling',
+  wrapper_g: 'flour in each wrapper',
+  other_filling_g: 'ginger, scallion and seasoning in each dumpling',
+  fold_rate_per_hr: 'dumplings one person folds an hour',
+  wage_hr: 'hourly pay for a folder',
+  machine_price: 'price of a folding machine',
+  machine_rate_per_hr: 'dumplings the machine folds an hour',
+  machine_life_years: 'years the machine lasts',
+  waste_pct: 'share of ingredients thrown out',
+  rent_energy_per_day: 'kitchen rent and energy',
+  buy_case_price: 'price of a case of frozen dumplings',
+  buy_case_count: 'dumplings in a case',
+  buy_case_price_date: 'month that case price is from',
+  delivery_miles: 'miles per delivery trip',
+  truck_mpg: "your van's miles per gallon",
+  buy_deliveries_per_week: 'frozen dumpling deliveries',
+  make_deliveries_per_week: 'ingredient runs',
+  open_days_per_week: 'days open a week',
+  open_days_per_year: 'days open a year',
+  passthrough_pct: 'how much the supplier passes on',
+  passthrough_lag_months: 'how long before the supplier passes it on',
+  cabbage_usd_per_lb: 'cabbage price',
+  other_filling_usd_per_lb: 'price of the other filling',
+  min_pork_share: "least pork you'll allow in the filling",
+  learning_rate: 'how much faster folders get with practice',
+  inventory_pork_lbs: 'pork on hand',
+  inventory_flour_lbs: 'flour on hand',
+  inventory_cabbage_lbs: 'cabbage on hand',
+  qty_per_day: 'dumplings a day',
+  menu_price_per_dumpling: 'menu price per dumpling',
+  first_batch: 'dumplings folded before the fold speed was timed',
+  orders_per_hour: 'orders each hour',
+  dumplings_per_order: 'dumplings in an order',
+  steamer_capacity: 'dumplings the steamer holds',
+  steam_minutes: 'minutes to steam a batch',
+  steam_max_wait_minutes: 'longest wait before a part-full steamer goes in',
+  serve_minutes_per_order: 'minutes to plate and hand over an order',
+  fold_cv_hand: 'how much hand folding speed varies',
+  fold_cv_machine: 'how much machine folding speed varies',
+  serve_cv: 'how much serving time varies',
+  labor_mode: 'folding by hand or by machine',
+}
+
+/** what the make and buy costs are worked out from (shown on hover) */
+export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'fold_rate_per_hr', 'wage_hr',
+  'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
+export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'passthrough_pct', 'passthrough_lag_months',
+  'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
+
+export const workedOut = (keys: string[]) =>
+  `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}, and the latest store prices.`
+
+/** swap setting names inside a server message for plain words */
+export const plain = (message: string) => message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? k)
+
+const UNIT_WORDS: Record<string, string> = {
+  'g/dumpling': 'g per dumpling',
+  'dumplings/hr': 'dumplings an hour',
+  'dumplings/case': 'dumplings a case',
+  'miles/delivery': 'miles a trip',
+  'miles/gal': 'miles a gallon',
+  'deliveries/week': 'a week',
+  'days/week': 'days a week',
+  'days/year': 'days a year',
+  'dumplings/day': 'dumplings a day',
+  'orders/hour, list': 'orders an hour',
+  'dumplings/order': 'dumplings an order',
+  'dumplings/batch': 'dumplings a batch',
+  'min/batch': 'minutes a batch',
+  'min/order': 'minutes an order',
+  min: 'minutes',
+  'YYYY-MM': '',
+}
+const MONEY_UNITS: Record<string, string> = {
+  USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/dumpling': ' a dumpling',
+}
+
+export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
+export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
+
+/** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
+export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
+  const { value: v, unit } = a
+  if (v === null) return 'not filled in yet'
+  if (Array.isArray(v)) return `${v.join(', ')} ${UNIT_WORDS[unit] ?? unit}`
+  if (typeof v === 'string') return v
+  if (unit in MONEY_UNITS) return money(v) + MONEY_UNITS[unit]
+  if (unit === 'fraction') return pct(v)
+  return `${v.toLocaleString('en-US')} ${UNIT_WORDS[unit] ?? unit}`.trim()
+}
+
+/** hover text for a number that comes straight from your list */
+export function sourceOf(key: string, a: Assumption | undefined): string {
+  if (!a) return LABELS[key] ?? key
+  const where = a.kind === 'sourced' ? 'Source' : 'Your choice'
+  return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}: ${a.source}`
+}
+
+export const SIDE: Record<Choice | 'tie', string> = {
+  make: 'making your own',
+  buy: 'buying from the supplier',
+  tie: 'making and buying cost the same',
+}
+
+/** the one sentence at the top of the page */
+export function headline(s: Summary, qtyPerDay: number | null): string {
+  if (s.cheaper === null) {
+    const missing = s.missing.map((k) => LABELS[k] ?? k)
+    return missing.length
+      ? `Fill in ${missing.join(', ')} to see whether making or buying is cheaper.`
+      : 'Not enough to compare making and buying yet.'
+  }
+  if (s.cheaper === 'tie') return `At your volume, ${SIDE.tie}.`
+  const side = SIDE[s.cheaper]
+  const cap = side[0].toUpperCase() + side.slice(1)
+  if (s.break_even_qty === null || qtyPerDay === null) return `${cap} is cheaper at your volume.`
+  const be = whole(s.break_even_qty)
+  return qtyPerDay >= s.break_even_qty
+    ? `Above ${be} dumplings a day, ${side} is cheaper.`
+    : `Below ${be} dumplings a day, ${side} is cheaper.`
+}
+
+export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
+
+/** copy of backend/actions.py ALLOWED, only to grey out buttons; the server still checks every request */
+export const ALLOWED: Record<ActionName, Role[]> = {
+  buy_machine: ['owner'],
+  switch_mode: ['owner'],
+  respond_to_shock: ['owner'],
+  change_recipe: ['owner', 'kitchen_manager'],
+  order_supplies: ['owner', 'kitchen_manager'],
+  propose_change: ['owner', 'kitchen_manager', 'prep_cook'],
+}
+
+export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
+  buy_machine: 'Buy a folding machine',
+  switch_mode: 'Switch between making and buying',
+  respond_to_shock: 'Respond to the price change',
+  change_recipe: 'Change the recipe',
+  order_supplies: 'Order supplies',
+  propose_change: 'Suggest a change to the owner',
+  reject_proposal: 'Turn down a suggestion',
+}
+
+/** why a button is greyed out, or null if this role may press it */
+export function blockedReason(action: ActionName, role: Role | null): string | null {
+  if (role === null) return 'Pick who you are in the sidebar first.'
+  if (ALLOWED[action].includes(role)) return null
+  const who = ALLOWED[action].map((r) => ROLES[r].toLowerCase())
+  return `Only the ${who.join(' or ')} can do this.`
+}
+
+export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }
+export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', gas: 'Fuel' } as const
+
+/** a message for anything thrown by api.ts */
+export function problem(e: unknown): string {
+  if (e instanceof Error && 'status' in e && e.status === 0) return "Can't reach the app's server. Is it running?"
+  return plain(e instanceof Error ? e.message : String(e))
+}

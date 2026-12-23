@@ -1,0 +1,72 @@
+// A plain inline-svg line chart: make in orange, buy in blue, optional labelled vertical markers.
+import { linePath, ticks, type Point } from './scale'
+
+export type { Point }
+export type Series = { name: string; tone: 'make' | 'buy'; points: Point[] }
+/** a vertical line at x; with y, a dot on it too */
+export type Marker = { x: number; y?: number; label: string }
+
+const W = 720
+const H = 280
+const PAD = { left: 64, right: 20, top: 28, bottom: 44 }
+
+export function Chart(props: {
+  title: string
+  series: Series[]
+  markers?: Marker[]
+  xLabel: string
+  xFormat: (x: number) => string
+  yFormat: (y: number) => string
+}) {
+  const { series, markers = [], xFormat, yFormat } = props
+  const xs = series.flatMap((s) => s.points.map((p) => p.x))
+  const ys = series.flatMap((s) => s.points.flatMap((p) => (p.y === null ? [] : [p.y])))
+  if (!xs.length || !ys.length) return <p className="muted">Nothing to draw yet.</p>
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)]
+  const yTicks = ticks(0, Math.max(...ys) * 1.1)
+  const y1 = yTicks[yTicks.length - 1] || 1
+  const sx = (x: number) => PAD.left + ((x - x0) / (x1 - x0 || 1)) * (W - PAD.left - PAD.right)
+  const sy = (y: number) => H - PAD.bottom - (y / y1) * (H - PAD.top - PAD.bottom)
+
+  return (
+    <div className="chart">
+      <div className="row">
+        {series.map((s) => (
+          <span key={s.name} className={`tag ${s.tone}`}>
+            {s.name}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.title}>
+        {yTicks.map((t) => (
+          <g key={t}>
+            <line className="grid" x1={PAD.left} x2={W - PAD.right} y1={sy(t)} y2={sy(t)} />
+            <text className="axis" x={PAD.left - 8} y={sy(t) + 4} textAnchor="end">
+              {yFormat(t)}
+            </text>
+          </g>
+        ))}
+        {ticks(x0, x1, 6).map((t) => (
+          <text key={t} className="axis" x={sx(t)} y={H - PAD.bottom + 18} textAnchor="middle">
+            {xFormat(t)}
+          </text>
+        ))}
+        <text className="axis" x={(PAD.left + W - PAD.right) / 2} y={H - 6} textAnchor="middle">
+          {props.xLabel}
+        </text>
+        {markers.map((m) => (
+          <g key={`${m.x}-${m.label}`}>
+            <line className="marker" x1={sx(m.x)} x2={sx(m.x)} y1={PAD.top} y2={H - PAD.bottom} />
+            <text className="marker-label" x={sx(m.x)} y={PAD.top - 10} textAnchor="middle">
+              {m.label}
+            </text>
+            {m.y !== undefined && <circle className="marker-dot" cx={sx(m.x)} cy={sy(m.y)} r={5} />}
+          </g>
+        ))}
+        {series.map((s) => (
+          <path key={s.name} className={`line ${s.tone}`} d={linePath(s.points, sx, sy)} />
+        ))}
+      </svg>
+    </div>
+  )
+}
