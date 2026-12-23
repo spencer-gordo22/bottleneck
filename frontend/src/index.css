@@ -356,7 +356,7 @@ input[type='range'] {
 /* how busy each kitchen station is */
 .bar-row {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 260px;
+  grid-template-columns: 100px minmax(0, 1fr) 340px;
   gap: 12px;
   align-items: center;
 }

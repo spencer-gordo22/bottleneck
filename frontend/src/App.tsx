@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Headline } from './Headline'
+import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, Role } from './types'
@@ -13,6 +14,7 @@ import { ROLES } from './words'
 const SECTIONS = [
   ['make-or-buy', 'Make or buy'],
   ['what-if', 'What if prices change'],
+  ['kitchen', 'A day in the kitchen'],
 ] as const
 
 /** the shop as the decision log left it: every change, oldest first (the server does the same) */
@@ -73,6 +75,7 @@ export default function App() {
                 <Headline summary={summary} qty={qty} assumptions={assumptions} />
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
+                <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
               </>
             )
           })()}
