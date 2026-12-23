@@ -57,7 +57,8 @@ export const workedOut = (keys: string[]) =>
   `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}, and the latest store prices.`
 
 /** swap setting names inside a server message for plain words */
-export const plain = (message: string) => message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? k)
+export const plain = (message: string) =>
+  message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k)
 
 const UNIT_WORDS: Record<string, string> = {
   'g/dumpling': 'g per dumpling',
@@ -181,4 +182,50 @@ export function note(n: string): string {
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
   if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so how much the supplier passes on can't be worked out.`
   return plain(n)
+}
+
+export const RESPONSES: Record<string, string> = {
+  absorb: 'keep prices as they are',
+  raise_menu_price: 'raise the menu price',
+  change_recipe: 'change the recipe',
+  switch_mode: 'switch between making and buying',
+}
+const RECIPE_WORDS: Record<string, string> = { pork_g: 'pork', cabbage_g: 'cabbage', wrapper_g: 'flour', other_filling_g: 'other filling' }
+
+/** one decision in a short plain phrase, e.g. "Order 20 lb of pork" */
+export function phrase(action: string, inputs: Record<string, unknown>): string {
+  const recipe = () =>
+    Object.entries(RECIPE_WORDS)
+      .filter(([k]) => typeof inputs[k] === 'number')
+      .map(([k, w]) => `${w} ${inputs[k]} g`)
+      .join(', ')
+  const to = inputs.to === 'make' ? 'making' : 'buying'
+  switch (action) {
+    case 'buy_machine':
+      return 'Buy a folding machine'
+    case 'switch_mode':
+      return `Switch to ${to}`
+    case 'change_recipe':
+      return `Change the recipe: ${recipe()}`
+    case 'order_supplies':
+      return `Order ${inputs.lbs} lb of ${inputs.ingredient}`
+    case 'respond_to_shock': {
+      const shocks = Object.entries((inputs.shocks ?? {}) as Record<string, number>)
+        .filter(([, v]) => v !== 0)
+        .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`)
+      const r = inputs.response
+      const what =
+        r === 'raise_menu_price' ? `raise the menu price to ${money(Number(inputs.menu_price_per_dumpling))}`
+          : r === 'change_recipe' ? `change the recipe: ${recipe()}`
+            : r === 'switch_mode' ? `switch to ${to}`
+              : RESPONSES.absorb
+      return `Respond to ${shocks.length ? shocks.join(', ') : 'no price change'}: ${what}`
+    }
+    case 'propose_change': {
+      const p = phrase(String(inputs.action), (inputs.inputs ?? {}) as Record<string, unknown>)
+      return `Suggest: ${p[0].toLowerCase()}${p.slice(1)}`
+    }
+    default:
+      return ACTIONS[action as keyof typeof ACTIONS] ?? action
+  }
 }

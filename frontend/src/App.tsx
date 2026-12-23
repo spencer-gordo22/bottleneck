@@ -1,6 +1,7 @@
 // One page: headline, then make or buy, what if prices change, a day in the kitchen, decisions.
 import { useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
+import { Decisions } from './Decisions'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
@@ -15,6 +16,7 @@ const SECTIONS = [
   ['make-or-buy', 'Make or buy'],
   ['what-if', 'What if prices change'],
   ['kitchen', 'A day in the kitchen'],
+  ['decisions', 'Decisions'],
 ] as const
 
 /** the shop as the decision log left it: every change, oldest first (the server does the same) */
@@ -24,7 +26,7 @@ const shopState = (log: Decision[]): Config =>
 export default function App() {
   const [role, setRole] = useState<Role | null>(null)
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
-  const [version] = useState(0) // bumped after each action so everything reloads
+  const [version, setVersion] = useState(0) // bumped after each action so everything reloads
   const page = useLoad(
     () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
     String(version),
@@ -76,6 +78,14 @@ export default function App() {
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
+                <Decisions
+                  role={role}
+                  shocks={shocks}
+                  config={config}
+                  assumptions={assumptions}
+                  log={log}
+                  onChanged={() => setVersion((v) => v + 1)}
+                />
               </>
             )
           })()}

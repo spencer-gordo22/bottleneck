@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks } from './scale'
-import { blockedReason, headline, LABELS, note, plain, problem, showValue, sourceOf } from './words'
+import { blockedReason, headline, LABELS, note, phrase, plain, problem, showValue, sourceOf } from './words'
 import { ApiError } from './api'
 import type { Summary } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -16,6 +16,7 @@ describe('plain words', () => {
   it('swaps setting names in server messages', () => {
     expect(plain('pork share 0.3 is below min_pork_share 0.4')).toBe("pork share 0.3 is below least pork you'll allow in the filling 0.4")
     expect(plain('already in make mode')).toBe('already in make mode')
+    expect(plain("role 'prep_cook' may not do this")).toBe("role 'prep cook' may not do this")
   })
 
   it('shows every value with its unit', () => {
@@ -90,5 +91,17 @@ describe('notes', () => {
       'There are no store prices for pork, flour in February 2030, so that month is skipped, not guessed.',
     )
     expect(note('2030-02: no fred data for WPU01130211, passthrough left blank')).toMatch(/cabbage in February 2030.*passes on/)
+  })
+})
+
+describe('decision phrases', () => {
+  it('describes each decision in plain words', () => {
+    expect(phrase('order_supplies', { ingredient: 'flour', lbs: 3 })).toBe('Order 3 lb of flour')
+    expect(phrase('switch_mode', { to: 'buy' })).toBe('Switch to buying')
+    expect(phrase('change_recipe', { pork_g: 2, cabbage_g: 4 })).toBe('Change the recipe: pork 2 g, cabbage 4 g')
+    expect(phrase('respond_to_shock', { shocks: { pork: 0.1, gas: 0 }, response: 'raise_menu_price', menu_price_per_dumpling: 2 })).toBe(
+      'Respond to pork +10%: raise the menu price to $2.00',
+    )
+    expect(phrase('propose_change', { action: 'buy_machine', inputs: {} })).toBe('Suggest: buy a folding machine')
   })
 })

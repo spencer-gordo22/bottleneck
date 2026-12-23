@@ -1,0 +1,212 @@
+// Section 4: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
+import { useState, type FormEvent } from 'react'
+import { doAction } from './api'
+import { DecisionLog } from './DecisionLog'
+import { build, RECIPE, type Fields } from './inputs'
+import type { ShockPercents } from './shocks'
+import type { ActionName, ActionRequest, Assumptions, Choice, Config, Decision, Role } from './types'
+import { Num, Problem } from './ui'
+import { ACTIONS, blockedReason, INGREDIENTS, LABELS, problem, RESPONSES, sourceOf } from './words'
+
+type Pick = { action: ActionName; to?: Choice }
+
+const BUTTONS: (Pick & { label: string; tone?: Choice })[] = [
+  { action: 'switch_mode', to: 'make', label: 'Switch to making', tone: 'make' },
+  { action: 'switch_mode', to: 'buy', label: 'Switch to buying', tone: 'buy' },
+  { action: 'buy_machine', label: ACTIONS.buy_machine },
+  { action: 'respond_to_shock', label: ACTIONS.respond_to_shock },
+  { action: 'change_recipe', label: ACTIONS.change_recipe },
+  { action: 'order_supplies', label: ACTIONS.order_supplies },
+  { action: 'propose_change', label: ACTIONS.propose_change },
+]
+
+/** one button per action; greyed out, with the reason on hover, when this role can't do it */
+export function ActionButtons({ role, onPick }: { role: Role | null; onPick: (p: Pick) => void }) {
+  return (
+    <div className="row">
+      {BUTTONS.map((b) => {
+        const why = blockedReason(b.action, role)
+        return (
+          // the tooltip sits on a wrapper: disabled buttons don't get hover events in every browser
+          <span key={b.label} title={why ?? undefined}>
+            <button className={b.tone} disabled={why !== null} onClick={() => onPick(b)}>
+              {b.label}
+            </button>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+const num = (label: string, key: string, f: Fields, set: (k: string, v: string) => void, unit: string, step = 'any') => (
+  <label key={key} className="field">
+    <span>
+      {label} <span className="muted">({unit})</span>
+    </span>
+    <input type="number" min={0} step={step} value={f[key]} onChange={(e) => set(key, e.target.value)} required />
+  </label>
+)
+
+function Inputs({ action, f, set, shocks, assumptions }: {
+  action: ActionName; f: Fields; set: (k: string, v: string) => void; shocks: ShockPercents; assumptions: Assumptions
+}) {
+  const recipe = <div className="grid-2">{RECIPE.map((k) => num(LABELS[k][0].toUpperCase() + LABELS[k].slice(1), k, f, set, 'g'))}</div>
+  const to = (
+    <label className="field">
+      <span>Switch to</span>
+      <select value={f.to} onChange={(e) => set('to', e.target.value)}>
+        <option value="make">Making your own</option>
+        <option value="buy">Buying from the supplier</option>
+      </select>
+    </label>
+  )
+  switch (action) {
+    case 'buy_machine':
+      return (
+        <p>
+          A machine costs <Num tip={sourceOf('machine_price', assumptions.machine_price)}>${Number(assumptions.machine_price?.value ?? 0).toLocaleString('en-US')}</Num> and
+          folds <Num tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{Number(assumptions.machine_rate_per_hr?.value ?? 0).toLocaleString('en-US')} dumplings an hour</Num>.
+        </p>
+      )
+    case 'switch_mode':
+      return to
+    case 'change_recipe':
+      return recipe
+    case 'order_supplies':
+      return (
+        <div className="grid-2">
+          <label className="field">
+            <span>What</span>
+            <select value={f.ingredient} onChange={(e) => set('ingredient', e.target.value)}>
+              {(['pork', 'flour', 'cabbage'] as const).map((i) => (
+                <option key={i} value={i}>
+                  {INGREDIENTS[i]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {num('How much', 'lbs', f, set, 'lb')}
+        </div>
+      )
+    case 'respond_to_shock': {
+      const moved = Object.entries(shocks).filter(([, v]) => v !== 0)
+      return (
+        <div className="stack">
+          <p>
+            Price change from section 2:{' '}
+            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${v > 0 ? '+' : ''}${v}%`).join(', ') : 'none yet (move a slider there first)'}
+          </p>
+          <label className="field">
+            <span>What will you do?</span>
+            <select value={f.response} onChange={(e) => set('response', e.target.value)}>
+              {Object.entries(RESPONSES).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label[0].toUpperCase() + label.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {f.response === 'raise_menu_price' && num('New menu price', 'menu_price', f, set, '$ a dumpling', '0.01')}
+          {f.response === 'change_recipe' && recipe}
+          {f.response === 'switch_mode' && to}
+        </div>
+      )
+    }
+    case 'propose_change':
+      return (
+        <div className="stack">
+          <label className="field">
+            <span>What do you suggest?</span>
+            <select value={f.target} onChange={(e) => set('target', e.target.value)}>
+              {BUTTONS.filter((b) => b.action !== 'propose_change' && b.to !== 'buy').map((b) => (
+                <option key={b.action} value={b.action}>
+                  {ACTIONS[b.action]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Inputs action={f.target as ActionName} f={f} set={set} shocks={shocks} assumptions={assumptions} />
+        </div>
+      )
+  }
+}
+
+function ActionForm({ pick, role, shocks, config, assumptions, onDone, onCancel }: {
+  pick: Pick; role: Role; shocks: ShockPercents; config: Config; assumptions: Assumptions
+  onDone: (message: string) => void; onCancel: () => void
+}) {
+  const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
+  const [f, setF] = useState<Fields>({
+    to: pick.to ?? 'make', ingredient: 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
+    target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, now(k)])),
+  })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const set = (k: string, v: string) => setF((old) => ({ ...old, [k]: v }))
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks) } as ActionRequest<ActionName>
+      const r = await doAction(pick.action, req)
+      onDone(r.status === 'proposed' ? `Sent to the owner as suggestion #${r.decision_id}.` : `Done. Saved as decision #${r.decision_id}.`)
+    } catch (err) {
+      setError(problem(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="card stack" onSubmit={submit} aria-label={ACTIONS[pick.action]}>
+      <h3>{pick.action === 'switch_mode' ? `Switch to ${f.to === 'make' ? 'making' : 'buying'}` : ACTIONS[pick.action]}</h3>
+      <Inputs action={pick.action} f={f} set={set} shocks={shocks} assumptions={assumptions} />
+      <label className="field">
+        <span>Why? (saved with the decision)</span>
+        <textarea rows={2} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
+      </label>
+      {error && <Problem what="save that" error={error} />}
+      <div className="row">
+        <button type="submit" disabled={busy || !f.reason.trim()}>
+          {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to the owner' : 'Save decision'}
+        </button>
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export function Decisions(props: {
+  role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void
+}) {
+  const { role, log, onChanged } = props
+  const [pick, setPick] = useState<Pick | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  return (
+    <section id="decisions" className="card stack">
+      <span className="label">4 · Decisions</span>
+      <h2>Make a call, and check old ones against today&apos;s prices</h2>
+      {role === null && <p className="muted">Pick who you are in the sidebar to make a decision.</p>}
+      <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
+      {done && <p role="status">{done}</p>}
+      {pick && role && (
+        <ActionForm
+          key={`${pick.action}-${pick.to}-${role}`}
+          pick={pick}
+          role={role}
+          shocks={props.shocks}
+          config={props.config}
+          assumptions={props.assumptions}
+          onCancel={() => setPick(null)}
+          onDone={(m) => (setPick(null), setDone(m), onChanged())}
+        />
+      )}
+      <DecisionLog log={log} role={role} onChanged={onChanged} />
+    </section>
+  )
+}
