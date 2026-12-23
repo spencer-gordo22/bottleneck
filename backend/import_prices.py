@@ -47,3 +47,5 @@ def load_prices(db, folder=PRICES_DIR):
 
 if __name__ == "__main__":
     download()
+    import db  # reload the new csvs into the local db now; its decision log is kept
+    db.get_db().close()

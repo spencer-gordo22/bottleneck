@@ -1,4 +1,6 @@
+import itertools
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -7,224 +9,243 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import actions  # noqa: E402
-import db as dbmod  # noqa: E402
-import simulator  # noqa: E402
-from actions import ActionError, commit_buy, commit_make, log_five_whys  # noqa: E402
 import cost  # noqa: E402
-from test_cost import CFG, set_prices  # noqa: E402  made-up dumpling values and prices
+import db as dbmod  # noqa: E402
+from actions import ALLOWED, ROLES, ActionError, act, approve, reject, review, state  # noqa: E402
+from errors import ApiError  # noqa: E402
+from test_cost import CFG, PRICES, set_prices  # noqa: E402  made-up values and prices
 
-TABLES = ["orders", "production_runs", "supplier_quotes", "decisions", "five_whys", "action_log"]
-TEST_YIELD = 0.9  # test-only input, not a real-world value
+# made-up shop values on top of the made-up cost config; 300/day is where make is cheaper
+VALUES = {**CFG, "qty_per_day": 300, "min_pork_share": 0.5,
+          "inventory_pork_lbs": 20, "inventory_flour_lbs": 20, "inventory_cabbage_lbs": 20}
+VALID = {
+    "buy_machine": {},
+    "switch_mode": {"to": "buy"},
+    "respond_to_shock": {"shocks": {"pork": 0.2}, "response": "absorb"},
+    "change_recipe": {"pork_g": 12},  # 12 / 22 = 0.545 >= 0.5
+    "order_supplies": {"ingredient": "pork", "lbs": 5},
+    "propose_change": {"action": "buy_machine", "inputs": {}},
+}
 
 
 @pytest.fixture
-def db(tmp_path, monkeypatch):
+def assume(tmp_path, monkeypatch):
+    """Write an assumptions file with these values, every other key null."""
+    def write(values):
+        a = json.loads(cost.ASSUMPTIONS_PATH.read_text())
+        for k, v in a.items():
+            v["value"] = values.get(k)
+        p = tmp_path / f"assumptions-{len(list(tmp_path.glob('assumptions-*')))}.json"
+        p.write_text(json.dumps(a))
+        monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+    return write
+
+
+@pytest.fixture(autouse=True)
+def shop(tmp_path, monkeypatch, assume):
     monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
     dbmod.reset_sandbox().close()
+    set_prices()
+    assume(VALUES)
+
+
+def rows():
     conn = dbmod.get_db()
-    yield conn
-    conn.close()
+    try:
+        return [dict(r) for r in conn.execute("SELECT * FROM decisions ORDER BY id")]
+    finally:
+        conn.close()
 
 
-@pytest.fixture
-def null_yield(tmp_path, monkeypatch):
-    # pin yield to null so the test holds even after the real file gets a value
-    a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-    a["yield"]["value"] = None
-    a["near_net_yield"]["value"] = None
-    p = tmp_path / "assumptions.json"
-    p.write_text(json.dumps(a))
-    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
+def current_state():
+    conn = dbmod.get_db()
+    try:
+        return state(conn)
+    finally:
+        conn.close()
 
 
-def quote(db, where):
-    return db.execute(f"SELECT id FROM supplier_quotes WHERE {where} LIMIT 1").fetchone()["id"]
+@pytest.mark.parametrize("action,role", list(itertools.product(ALLOWED, sorted(ROLES))))
+def test_every_role_action_pair(action, role):
+    if role in ALLOWED[action]:
+        out = act(action, role, "a reason", VALID[action])
+        assert out["status"] == ("proposed" if action == "propose_change" else "applied")
+        assert [r["action"] for r in rows()] == [action]
+    else:
+        with pytest.raises(ActionError) as e:
+            act(action, role, "a reason", VALID[action])
+        assert e.value.status == 403 and rows() == []
 
 
-def good_quote(db):
-    return quote(db, "part_type='frame' AND price_tiers_json!='[]' AND notes NOT LIKE '%bait_price%'")
-
-
-def snapshot(db):
-    return {t: [tuple(r) for r in db.execute(f"SELECT * FROM {t} ORDER BY id")] for t in TABLES}
-
-
-def make(**kw):
-    args = dict(order_id=1, actor="ann", role="production_manager", reason="cheaper in house",
-                config={"yield": TEST_YIELD})
-    return commit_make(**{**args, **kw})
-
-
-def buy(db, **kw):
-    args = dict(order_id=1, quote_id=good_quote(db), actor="bo", role="procurement", reason="faster")
-    return commit_buy(**{**args, **kw})
-
-
-def test_wrong_role_rejected(db):
-    with pytest.raises(ActionError, match="role") as e:
-        make(role="procurement")
+def test_unknown_role_and_action():
+    with pytest.raises(ActionError) as e:
+        act("buy_machine", "ceo", "r")
     assert e.value.status == 403
-    with pytest.raises(ActionError, match="role"):
-        buy(db, role="production_manager")
-    with pytest.raises(ActionError, match="unknown role"):
-        make(role="ceo")
+    with pytest.raises(ActionError) as e:
+        act("commit_make", "owner", "r")
+    assert e.value.status == 404
 
 
-@pytest.mark.parametrize("reason", ["", "   ", None])
-def test_empty_reason_rejected(db, reason):
+def test_log_row_has_everything():
+    act("respond_to_shock", "owner", "pork is up", VALID["respond_to_shock"])
+    (r,) = rows()
+    assert (r["action"], r["role"], r["reason"], r["status"], r["proposal_id"]) == (
+        "respond_to_shock", "owner", "pork is up", "applied", None)
+    assert r["at"] and json.loads(r["inputs_json"]) == VALID["respond_to_shock"]
+    cfg = json.loads(r["config_json"])
+    assert all(cfg[k] == v for k, v in VALUES.items())  # the full config, not just the inputs
+    prices = json.loads(r["prices_json"])
+    assert prices[cost.PORK] == {"date": "2025-12-01", "value": 4} and prices[cost.GAS]["date"] == "2025-12-08"
+    exp = json.loads(r["expected_json"])
+    assert exp["status"] == "computed" and exp["qty_per_day"] == 300
+    assert exp["make_per_dumpling"] == pytest.approx(cost.make_cost(VALUES, 300)["per_dumpling"])
+    assert exp["buy_per_dumpling"] == pytest.approx(cost.buy_cost(VALUES, 300)["per_dumpling"])
+    assert exp["cheaper"] == "make" and 200 < exp["break_even_qty"] < 300
+    assert len(exp["scenario"]["weeks"]) == 16
+
+
+def test_expected_lists_missing_values(assume):
+    assume({})
+    out = act("buy_machine", "owner", "r")
+    assert out["expected"]["status"] == "not_computed" and "qty_per_day" in out["expected"]["missing"]
+
+
+@pytest.mark.parametrize("reason", ["", "  ", None])
+def test_reason_required(reason):
     with pytest.raises(ActionError, match="reason"):
-        make(reason=reason)
-    with pytest.raises(ActionError, match="reason"):
-        buy(db, reason=reason)
+        act("buy_machine", "owner", reason)
+    assert rows() == []
 
 
-def test_non_open_order_rejected(db):
-    make()
-    with pytest.raises(ActionError, match="not open"):
-        make()
-    with pytest.raises(ActionError, match="not open"):
-        buy(db)
+def test_recipe_rejected_below_min_pork_share(assume):
+    with pytest.raises(ActionError, match="below min_pork_share"):
+        act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 15 = 0.333
+    act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 10, "cabbage_g": 10})
+    with pytest.raises(ActionError, match="below min_pork_share"):
+        act("change_recipe", "owner", "more cabbage", {"cabbage_g": 11})  # checked against the current recipe
+    assume({**VALUES, "min_pork_share": None})
+    with pytest.raises(ActionError, match="min_pork_share"):
+        act("change_recipe", "owner", "r", {"pork_g": 12})  # null rule: rejected, never guessed
+    assert len(rows()) == 1
 
 
-def test_bait_quote_rejected(db):
-    bait = quote(db, "part_type='frame' AND price_tiers_json!='[]' AND notes LIKE '%bait_price%'")
-    with pytest.raises(ActionError, match="bait_price"):
-        buy(db, quote_id=bait)
+def test_state_is_replayed_from_the_log():
+    act("order_supplies", "kitchen_manager", "restock", {"ingredient": "pork", "lbs": 5})
+    act("order_supplies", "owner", "restock", {"ingredient": "pork", "lbs": 2.5})
+    act("buy_machine", "owner", "folding is slow")
+    act("switch_mode", "owner", "try buying", {"to": "buy"})
+    assert current_state() == {"inventory_pork_lbs": 27.5, "labor_mode": "machine", "mode": "buy"}
+    for action, inputs, match in [("buy_machine", {}, "already has a machine"),
+                                  ("switch_mode", {"to": "buy"}, "already in buy"),
+                                  ("switch_mode", {"to": "both"}, "make or buy"),
+                                  ("order_supplies", {"ingredient": "beef", "lbs": 1}, "ingredient"),
+                                  ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs")]:
+        with pytest.raises(ActionError, match=match):
+            act(action, "owner", "r", inputs)
+    assert json.loads(rows()[-1]["expected_json"])["make_per_dumpling"] == pytest.approx(
+        cost.make_cost({**VALUES, "labor_mode": "machine"}, 300)["per_dumpling"])
 
 
-def test_empty_tiers_and_part_mismatch_rejected(db):
-    with pytest.raises(ActionError, match="no price tiers"):
-        buy(db, quote_id=quote(db, "part_type='frame' AND price_tiers_json='[]'"))
-    tube = quote(db, "part_type='tube' AND price_tiers_json!='[]' AND notes NOT LIKE '%bait_price%'")
-    with pytest.raises(ActionError, match="order needs frame"):
-        buy(db, quote_id=tube)
+def test_order_supplies_refuses_unknown_inventory(assume):
+    assume({**VALUES, "inventory_flour_lbs": None})
+    with pytest.raises(ActionError, match="inventory_flour_lbs is unknown"):
+        act("order_supplies", "owner", "r", {"ingredient": "flour", "lbs": 5})
 
 
-DRONE_YIELD = "drone yield keys left assumptions.json in the dumpling switch; commit_make not ported yet"
+def test_shock_responses():
+    shocks = {"pork": 0.2}
+    act("respond_to_shock", "owner", "wait it out", {"shocks": shocks, "response": "absorb"})
+    act("respond_to_shock", "owner", "pass it on", {"shocks": shocks, "response": "raise_menu_price",
+                                                     "menu_price_per_dumpling": 1.5})
+    with pytest.raises(ActionError, match="not a raise"):
+        act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "raise_menu_price",
+                                               "menu_price_per_dumpling": 1.5})
+    with pytest.raises(ActionError, match="below min_pork_share"):
+        act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "change_recipe", "pork_g": 1})
+    act("respond_to_shock", "owner", "less pork", {"shocks": shocks, "response": "change_recipe", "pork_g": 11})
+    act("respond_to_shock", "owner", "buy instead", {"shocks": shocks, "response": "switch_mode", "to": "buy"})
+    assert current_state() == {"menu_price_per_dumpling": 1.5, "pork_g": 11, "mode": "buy"}
+    with pytest.raises(ActionError, match="response"):
+        act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "panic"})
+    with pytest.raises(ApiError, match="unknown shock"):  # the scenario's own 400
+        act("respond_to_shock", "owner", "r", {"shocks": {"beef": 1}, "response": "absorb"})
 
 
-@pytest.mark.skip(reason=DRONE_YIELD)
-def test_missing_yield_rejected(db, null_yield):
-    with pytest.raises(ActionError, match="missing assumption: yield"):
-        make(config={"cure_batch_size": 4})
+def test_proposal_approve():
+    p = act("propose_change", "prep_cook", "less pork tastes fine", {"action": "change_recipe", "inputs": {"pork_g": 11}})
+    assert current_state() == {}  # a proposal changes nothing
+    with pytest.raises(ActionError) as e:
+        approve(p["decision_id"], "kitchen_manager", "ok")
+    assert e.value.status == 403
+    out = approve(p["decision_id"], "owner", "tried it, agreed")
+    assert out["status"] == "applied" and current_state() == {"pork_g": 11}
+    applied = rows()[-1]
+    assert (applied["action"], applied["proposal_id"], applied["role"]) == ("change_recipe", p["decision_id"], "owner")
+    conn = dbmod.get_db()
+    assert actions.proposal_status(conn, p["decision_id"]) == "approved"
+    conn.close()
+    with pytest.raises(ActionError) as e:
+        approve(p["decision_id"], "owner", "again")
+    assert e.value.status == 409
 
 
-@pytest.mark.skip(reason=DRONE_YIELD)
-def test_near_net_uses_near_net_yield(db, null_yield):
-    with pytest.raises(ActionError, match="missing assumption: near_net_yield"):
-        make(config={"near_net": True, "yield": TEST_YIELD})
-    out = make(config={"near_net": True, "yield": TEST_YIELD, "near_net_yield": 0.5})  # test-only values
-    assert out["qty_started"] == 1000  # ceil(500 / 0.5), not ceil(500 / 0.9)
+def test_proposal_reject_and_failed_approval():
+    p = act("propose_change", "prep_cook", "buy a machine", {"action": "buy_machine"})
+    bad = act("propose_change", "prep_cook", "way less pork", {"action": "change_recipe", "inputs": {"pork_g": 1}})
+    with pytest.raises(ActionError, match="below min_pork_share"):
+        approve(bad["decision_id"], "owner", "ok")  # approval runs the action's own checks
+    out = reject(p["decision_id"], "owner", "too expensive")
+    assert out["status"] == "rejected" and current_state() == {}
+    conn = dbmod.get_db()
+    assert [actions.proposal_status(conn, x["decision_id"]) for x in (p, bad)] == ["rejected", "proposed"]
+    conn.close()
+    with pytest.raises(ActionError) as e:
+        reject(p["decision_id"], "owner", "again")
+    assert e.value.status == 409
+    with pytest.raises(ActionError) as e:
+        reject(999, "owner", "r")
+    assert e.value.status == 404
+    with pytest.raises(ActionError, match="action must be one of"):
+        act("propose_change", "prep_cook", "r", {"action": "propose_change"})
 
 
-def test_make_success(db):
-    out = make(config={"yield": TEST_YIELD, "layup_mode": "x"})
-    assert out["qty_started"] == 556  # ceil(500 / 0.9)
-
-    run = db.execute("SELECT * FROM production_runs").fetchone()
-    assert (run["id"], run["order_id"], run["qty_started"]) == (out["run_id"], 1, 556)
-    assert json.loads(run["config_json"])["layup_mode"] == "x"
-
-    d = db.execute("SELECT * FROM decisions").fetchone()
-    assert (d["choice"], d["run_id"], d["quote_id"], d["actor"], d["role"]) == ("make", out["run_id"], None, "ann", "production_manager")
-    assert "pork_g" in json.loads(d["assumptions_json"])
-    assert json.loads(d["predicted_json"])["status"] == "not_computed"  # repo assumptions are still null
-
-    assert db.execute("SELECT status FROM orders WHERE id=1").fetchone()[0] == "make_committed"
-
-    (log,) = db.execute("SELECT * FROM action_log").fetchall()
-    assert (log["action"], log["object_type"], log["object_id"], log["reason"]) == ("commit_make", "order", 1, "cheaper in house")
-    assert json.loads(log["before_json"]) == {"status": "open"}
-    assert json.loads(log["after_json"])["status"] == "make_committed"
-
-
-def test_buy_freezes_quote(db):
-    qid = good_quote(db)
-    out = buy(db, quote_id=qid)
-    assert db.execute("SELECT frozen FROM supplier_quotes WHERE id=?", (qid,)).fetchone()[0] == 1
-    d = db.execute("SELECT * FROM decisions WHERE id=?", (out["decision_id"],)).fetchone()
-    assert (d["choice"], d["quote_id"], d["run_id"]) == ("buy", qid, None)
-    assert db.execute("SELECT status FROM orders WHERE id=1").fetchone()[0] == "buy_committed"
-    assert db.execute("SELECT action FROM action_log").fetchone()[0] == "commit_buy"
-
-
-def test_five_whys(db):
-    did = make()["decision_id"]
-    out = log_five_whys(did, "cy", "operator", "late parts", "cure bottleneck")
-    row = db.execute("SELECT * FROM five_whys WHERE id=?", (out["five_whys_id"],)).fetchone()
-    assert (row["problem"], row["why1"], row["why2"]) == ("late parts", "cure bottleneck", None)
-    with pytest.raises(ActionError, match="why1"):
-        log_five_whys(did, "cy", "operator", "late parts", "")
-    with pytest.raises(ActionError, match="not found"):
-        log_five_whys(999, "cy", "operator", "p", "w")
-
-
-def test_failed_action_changes_nothing(db, monkeypatch):
-    before = snapshot(db)
-    for bad in (lambda: make(role="operator"), lambda: make(reason=""), lambda: make(config={})):
-        with pytest.raises(ActionError):
-            bad()
+def test_log_is_append_only():
+    act("buy_machine", "owner", "r")
+    first = rows()
     with pytest.raises(ActionError):
-        buy(db, quote_id=quote(db, "notes LIKE '%bait_price%'"))
-    assert snapshot(db) == before
-
-    # failure after writes started (log insert blows up): earlier inserts must roll back
-    def boom(*a, **k):
-        raise RuntimeError("log failed")
-    monkeypatch.setattr(actions, "_log", boom)
-    with pytest.raises(RuntimeError):
-        make(config={"yield": TEST_YIELD})
-    with pytest.raises(RuntimeError):
-        buy(db)
-    assert snapshot(db) == before
+        act("buy_machine", "owner", "again")  # a failed action appends nothing
+    act("switch_mode", "owner", "r", {"to": "buy"})
+    assert rows()[:1] == first and len(rows()) == 2  # earlier rows unchanged
+    conn = dbmod.get_db(write=True)
+    for sql in ("UPDATE decisions SET reason = 'edited'", "DELETE FROM decisions"):
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            conn.execute(sql)
+    conn.close()
+    assert rows()[:1] == first
 
 
-@pytest.fixture
-def all_null(tmp_path, monkeypatch):
-    a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-    for v in a.values():
-        v["value"] = None
-    p = tmp_path / "all_null.json"
-    p.write_text(json.dumps(a))
-    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
-    return a
+def test_review_expected_vs_actual_and_flip():
+    d = act("buy_machine", "owner", "r")["decision_id"]
+    r = review(d)
+    assert r["make"]["difference"] == pytest.approx(0) and r["buy"]["difference"] == pytest.approx(0)
+    assert (r["cheaper_then"], r["cheaper_now"], r["flipped"]) == ("make", "make", False)
+
+    # pork jumps in the latest month: make pays it now, buy's lagged passthrough has not reached it yet
+    set_prices({**PRICES, cost.PORK: {**PRICES[cost.PORK], "2025-12": 40}})
+    r = review(d)
+    machine = {**VALUES, "labor_mode": "machine"}
+    assert r["make"]["expected"] == pytest.approx(r["make"]["actual"] - 10 * 36 / cost.GRAMS_PER_LB * 1.1)
+    assert r["make"]["actual"] == pytest.approx(cost.make_cost(machine, 300)["per_dumpling"])
+    assert r["buy"]["difference"] == pytest.approx(0)
+    assert (r["cheaper_then"], r["cheaper_now"], r["flipped"]) == ("make", "buy", True)
+    assert r["prices_then"][cost.PORK]["value"] == 4 and r["prices_now"][cost.PORK]["value"] == 40
 
 
-def predicted(db, decision_id):
-    return json.loads(db.execute("SELECT predicted_json FROM decisions WHERE id=?", (decision_id,)).fetchone()[0])
-
-
-def test_make_prediction_not_computed_lists_every_missing_value(db, all_null):
-    p = predicted(db, make(config={"yield": TEST_YIELD})["decision_id"])
-    assert p == {"status": "not_computed", "missing": cost.make_keys("hand") + ["config.qty_per_day"]}
-
-
-def test_make_prediction_computed(db, all_null):
-    set_prices()
-    p = predicted(db, make(config={**CFG, "yield": TEST_YIELD, "qty_per_day": 100})["decision_id"])
-    expected = cost.make_cost(CFG, 100)
-    assert p["status"] == "computed" and p["per_dumpling"] == pytest.approx(expected["per_dumpling"])
-    assert p["breakdown"] == pytest.approx(expected["breakdown"])
-
-
-def test_buy_prediction_not_computed(db, all_null):
-    assert predicted(db, buy(db)["decision_id"]) == {"status": "not_computed",
-                                                     "missing": cost.BUY_KEYS + ["config.qty_per_day"]}
-
-
-def test_buy_prediction_needs_a_volume(db, all_null, tmp_path, monkeypatch):
-    for k in cost.BUY_KEYS:
-        all_null[k]["value"] = CFG[k]  # commit_buy has no config, so test values go in the file
-    p = tmp_path / "buy.json"
-    p.write_text(json.dumps(all_null))
-    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
-    # commit_buy takes no config, so it has no qty_per_day: listed as missing, never guessed
-    assert predicted(db, buy(db)["decision_id"]) == {"status": "not_computed", "missing": ["config.qty_per_day"]}
-
-
-def test_invalid_value_fails_the_decision(db, all_null):
-    set_prices()
-    before = snapshot(db)
-    with pytest.raises(ActionError, match="cannot predict this decision: wage_hr"):
-        make(config={**CFG, "yield": TEST_YIELD, "qty_per_day": 100, "wage_hr": -1})
-    assert snapshot(db) == before
+def test_review_needs_an_expected_result(assume):
+    assume({})
+    d = act("buy_machine", "owner", "r")["decision_id"]
+    with pytest.raises(ActionError, match="no expected result"):
+        review(d)
+    with pytest.raises(ActionError) as e:
+        review(999)
+    assert e.value.status == 404

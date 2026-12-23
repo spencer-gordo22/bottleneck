@@ -14,25 +14,25 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('request handling', () => {
   it('returns parsed data on success', async () => {
-    fakeFetch(200, [{ id: 1, status: 'open' }])
-    await expect(api.getOrders()).resolves.toEqual([{ id: 1, status: 'open' }])
+    fakeFetch(200, [{ id: 1, action: 'buy_machine' }])
+    await expect(api.getDecisions()).resolves.toEqual([{ id: 1, action: 'buy_machine' }])
   })
 
   it('throws the server error message and status', async () => {
-    fakeFetch(404, { ok: false, error: 'order 999 not found' })
-    const e = await api.simulate({ order_id: 999 }).catch((x: unknown) => x)
+    fakeFetch(404, { ok: false, error: 'decision 999 not found' })
+    const e = await api.reviewDecision(999).catch((x: unknown) => x)
     expect(e).toBeInstanceOf(ApiError)
-    expect(e).toMatchObject({ message: 'order 999 not found', status: 404 })
+    expect(e).toMatchObject({ message: 'decision 999 not found', status: 404 })
   })
 
   it('throws on ok:false even with a 200', async () => {
     fakeFetch(200, { ok: false, error: 'nope' })
-    await expect(api.getRuns()).rejects.toMatchObject({ message: 'nope', status: 200 })
+    await expect(api.getDecisions()).rejects.toMatchObject({ message: 'nope', status: 200 })
   })
 
   it('falls back to the status when the body is not json', async () => {
     fakeFetch(502, '<html>bad gateway</html>', 'Bad Gateway')
-    await expect(api.getQuotes()).rejects.toMatchObject({ message: 'request failed: 502 Bad Gateway', status: 502 })
+    await expect(api.getAssumptions()).rejects.toMatchObject({ message: 'request failed: 502 Bad Gateway', status: 502 })
   })
 
   it('reports an unreachable server as status 0', async () => {
@@ -45,23 +45,19 @@ describe('request handling', () => {
 })
 
 describe('routes', () => {
-  const who = { actor: 'a', role: 'procurement' as const }
+  const who = { role: 'owner' as const, reason: 'r' }
   const cases: [string, () => Promise<unknown>, string, unknown][] = [
-    ['getOrders', api.getOrders, '/api/orders', undefined],
-    ['getQuotes', api.getQuotes, '/api/quotes', undefined],
-    ['getRuns', api.getRuns, '/api/runs', undefined],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
-    ['getActions', api.getActions, '/api/actions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
-    ['simulate', () => api.simulate({ order_id: 1, seed: 2 }), '/api/simulate', { order_id: 1, seed: 2 }],
-    ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep',
-      { quantities: [10, 20] }],
-    ['commitMake', () => api.commitMake({ ...who, role: 'production_manager', order_id: 1, reason: 'r' }),
-      '/api/actions/commit_make', { ...who, role: 'production_manager', order_id: 1, reason: 'r' }],
-    ['commitBuy', () => api.commitBuy({ ...who, order_id: 1, quote_id: 3, reason: 'r' }),
-      '/api/actions/commit_buy', { ...who, order_id: 1, quote_id: 3, reason: 'r' }],
-    ['logFiveWhys', () => api.logFiveWhys({ ...who, decision_id: 1, problem: 'p', why1: 'w' }),
-      '/api/actions/five_whys', { ...who, decision_id: 1, problem: 'p', why1: 'w' }],
+    ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
+    ['reviewDecision', () => api.reviewDecision(4), '/api/decisions/4/review', undefined],
+    ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep', { quantities: [10, 20] }],
+    ['runScenario', () => api.runScenario({ shocks: { pork: 0.2 }, qty_per_day: 100 }), '/api/scenario',
+      { shocks: { pork: 0.2 }, qty_per_day: 100 }],
+    ['doAction', () => api.doAction('switch_mode', { ...who, inputs: { to: 'buy' } }), '/api/actions/switch_mode',
+      { ...who, inputs: { to: 'buy' } }],
+    ['approveProposal', () => api.approveProposal(7, who), '/api/proposals/7/approve', who],
+    ['rejectProposal', () => api.rejectProposal(7, who), '/api/proposals/7/reject', who],
     ['resetDatabase', api.resetDatabase, '/api/reset', { confirm: 'reset' }],
   ]
 

@@ -8,9 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
-import simulator  # noqa: E402
 from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, make_cost, make_keys,  # noqa: E402
-                  predict_buy, predict_make, sweep)
+                  sweep)
 
 # made-up test values and prices, not real-world numbers.
 CFG = {
@@ -49,12 +48,12 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
     dbmod.reset_sandbox().close()
     set_prices()
-    a = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+    a = json.loads(cost.ASSUMPTIONS_PATH.read_text())
     for v in a.values():
         v["value"] = None
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
-    monkeypatch.setattr(simulator, "ASSUMPTIONS_PATH", p)
+    monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
 
 
 def test_make_by_hand_matches_hand_calculation():
@@ -143,19 +142,8 @@ def test_missing_values_are_all_listed():
     with pytest.raises(CostError) as e:
         make_cost({}, 100)
     assert all(k in str(e.value) for k in make_keys("hand"))
-    assert predict_make({}) == {"status": "not_computed", "missing": make_keys("hand") + ["config.qty_per_day"]}
-    assert predict_make({"labor_mode": "machine", "qty_per_day": 5})["missing"] == make_keys("machine")
-    assert predict_buy({**CFG, "buy_case_count": None}) == {"status": "not_computed",
-                                                            "missing": ["buy_case_count", "config.qty_per_day"]}
     with pytest.raises(CostError, match="missing assumptions: .*buy_case_price"):
         sweep({k: v for k, v in CFG.items() if k != "buy_case_price"}, [10])
-
-
-def test_predictions_computed():
-    p = predict_make({**CFG, "qty_per_day": 100})
-    assert p["status"] == "computed" and p["per_dumpling"] == pytest.approx(make_cost(CFG, 100)["per_dumpling"])
-    p = predict_buy({**CFG, "qty_per_day": 100})
-    assert p["status"] == "computed" and p["per_dumpling"] == pytest.approx(buy_cost(CFG, 100)["per_dumpling"])
 
 
 def machine_cost(c, q):

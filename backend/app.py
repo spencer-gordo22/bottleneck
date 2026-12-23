@@ -8,7 +8,6 @@ import actions
 import cost
 import import_prices
 import scenario
-import simulator
 from db import get_db, reset_sandbox
 from errors import ApiError
 
@@ -37,89 +36,56 @@ def index():
     return app.send_static_file("index.html")
 
 
-def _whole(v):
-    return isinstance(v, int) and not isinstance(v, bool)
-
-
-def _call(fn, *keys, seed=False):
-    """Validate the json body at the boundary, then call fn with the named keys."""
+def _call(fn, *keys, **path):
+    """Validate the json body at the boundary, then call fn with path values and the named body keys."""
     body = request.get_json(silent=True)
     body = {} if body is None else body
     if not isinstance(body, dict):
         raise ApiError("request body must be a json object")
-    for k in keys:
-        if k.endswith("_id") and body.get(k) is None:
-            raise ApiError(f"{k} is required")
-        if k.endswith("_id") and not _whole(body[k]):
-            raise ApiError(f"{k} must be a whole number, got {body[k]!r}")
     if "config" in keys and not isinstance(body.get("config") or {}, dict):
         raise ApiError("config must be an object")
-    kwargs = {k: body.get(k) for k in keys}
-    if seed:
-        kwargs["seed"] = body.get("seed", 0)
-        if not _whole(kwargs["seed"]):
-            raise ApiError(f"seed must be a whole number, got {kwargs['seed']!r}")
-    return jsonify(ok=True, **fn(**kwargs))
+    return jsonify(ok=True, **fn(**path, **{k: body.get(k) for k in keys}))
 
 
-@app.post("/api/actions/commit_make")
-def post_commit_make():
-    return _call(actions.commit_make, "order_id", "actor", "role", "reason", "config")
+@app.post("/api/actions/<action>")
+def post_action(action):
+    return _call(actions.act, "role", "reason", "inputs", action=action)
 
 
-@app.post("/api/actions/commit_buy")
-def post_commit_buy():
-    return _call(actions.commit_buy, "order_id", "quote_id", "actor", "role", "reason")
+@app.post("/api/proposals/<int:proposal_id>/approve")
+def post_approve(proposal_id):
+    return _call(actions.approve, "role", "reason", proposal_id=proposal_id)
 
 
-@app.post("/api/actions/five_whys")
-def post_five_whys():
-    return _call(actions.log_five_whys, "decision_id", "actor", "role", "problem",
-                 "why1", "why2", "why3", "why4", "why5", "root_cause")
-
-
-def _rows(sql):
-    """Read-only query; *_json and notes columns come back as parsed json."""
-    db = get_db()
-    try:
-        rows = [dict(r) for r in db.execute(sql)]
-    finally:
-        db.close()
-    for r in rows:
-        for k, v in r.items():
-            if (k.endswith("_json") or k == "notes") and isinstance(v, str):
-                r[k] = json.loads(v)
-    return jsonify(rows)
-
-
-@app.get("/api/actions")
-def get_actions():
-    return _rows("SELECT * FROM action_log ORDER BY id DESC")
-
-
-@app.get("/api/orders")
-def get_orders():
-    return _rows("SELECT * FROM orders ORDER BY id")
-
-
-@app.get("/api/quotes")
-def get_quotes():
-    return _rows("SELECT * FROM supplier_quotes ORDER BY id")
-
-
-@app.get("/api/runs")
-def get_runs():
-    return _rows("SELECT * FROM production_runs ORDER BY id DESC")
+@app.post("/api/proposals/<int:proposal_id>/reject")
+def post_reject(proposal_id):
+    return _call(actions.reject, "role", "reason", proposal_id=proposal_id)
 
 
 @app.get("/api/decisions")
 def get_decisions():
-    return _rows("SELECT * FROM decisions ORDER BY id DESC")
+    """The whole log, newest first; *_json columns parsed, proposals with their current status."""
+    db = get_db()
+    try:
+        rows = [dict(r) for r in db.execute("SELECT * FROM decisions ORDER BY id DESC")]
+        for r in rows:
+            for k in [k for k in r if k.endswith("_json")]:
+                r[k] = json.loads(r[k])
+            if r["action"] == "propose_change":
+                r["proposal_status"] = actions.proposal_status(db, r["id"])
+    finally:
+        db.close()
+    return jsonify(rows)
+
+
+@app.get("/api/decisions/<int:decision_id>/review")
+def get_review(decision_id):
+    return jsonify(ok=True, **actions.review(decision_id))
 
 
 @app.get("/api/assumptions")
 def get_assumptions():
-    return jsonify(json.loads(simulator.ASSUMPTIONS_PATH.read_text()))
+    return jsonify(json.loads(cost.ASSUMPTIONS_PATH.read_text()))
 
 
 @app.get("/api/prices/<series>")
@@ -133,11 +99,6 @@ def get_prices(series):
     finally:
         db.close()
     return jsonify(series=series, unit=import_prices.SERIES[series], points=points)
-
-
-@app.post("/api/simulate")
-def simulate():
-    return _call(simulator.run, "order_id", "config", seed=True)
 
 
 @app.post("/api/cost/sweep")
@@ -154,6 +115,6 @@ def post_scenario():
 def reset():
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or body.get("confirm") != "reset":
-        raise ApiError('send {"confirm": "reset"} to wipe all orders, runs, decisions and logs')
+        raise ApiError('send {"confirm": "reset"} to wipe the decision log and rebuild the db')
     reset_sandbox().close()
     return jsonify(ok=True)

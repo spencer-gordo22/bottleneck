@@ -1,14 +1,12 @@
-// Shapes of every backend API response. Stored *_json and notes columns arrive already parsed.
+// Shapes of every backend API response. Stored *_json columns arrive already parsed.
 
-export type Role = 'operator' | 'production_manager' | 'procurement'
-export type Station = 'layup' | 'cure' | 'trim' | 'inspect'
-export type OrderStatus = 'open' | 'make_committed' | 'buy_committed'
+export type Role = 'owner' | 'kitchen_manager' | 'prep_cook'
 export type Choice = 'make' | 'buy'
-/** 0/1 flags as stored in sqlite */
-export type Flag = 0 | 1
-
-/** trim is absent when near_net skips it */
-export type PerStation = Partial<Record<Station, number>>
+export type Ingredient = 'pork' | 'flour' | 'cabbage'
+export type ShockInput = Ingredient | 'gas'
+/** fractions: 0.2 = +20%; unshocked inputs stay flat */
+export type Shocks = Partial<Record<ShockInput, number>>
+export type PriceSeriesId = 'APU0000FD4101' | 'APU0000701111' | 'APU0000703112' | 'WPU01130211' | 'GASREGW'
 
 // ---------- errors ----------
 
@@ -22,180 +20,39 @@ export interface ApiErrorBody {
   error: string
 }
 
-// ---------- config sent to simulate / sweep / commit_make ----------
+// ---------- config sent to sweep / scenario ----------
 
 /** Any assumption key from assumptions.json can be overridden here; unset keys fall back to the file. */
 export type Config = {
-  /** cost model: fold by hand (default) or by machine */
+  /** fold by hand (default) or by machine */
   labor_mode?: 'hand' | 'machine'
-  /** dumplings per day, for the prediction saved with a decision */
-  qty_per_day?: number
-  layup_mode?: 'manual' | 'automated'
-  near_net?: boolean
-  learning_enabled?: boolean
-  /** seed for the prediction saved with a make decision */
-  seed?: number
-} & { [assumptionKey: string]: number | string | boolean | null | undefined }
-
-// ---------- GET /api/orders ----------
-
-export interface Order {
-  id: number
-  part_type: string
-  qty_accepted_needed: number
-  due_days: number
-  status: OrderStatus
-  is_sample: Flag
-}
-
-// ---------- GET /api/quotes ----------
-
-export interface PriceTier {
-  qty: number
-  /** CNY */
-  price: number
-}
-
-export interface QuoteNotes {
-  flags: string[]
-  province: string | null
-  title: string | null
-  url: string | null
-  search_query: string | null
-}
-
-export interface Quote {
-  id: number
-  offer_id: string
-  supplier: string | null
-  city: string | null
-  part_type: string | null
-  material: string | null
-  price_tiers_json: PriceTier[]
-  moq: number | null
-  lead_days: number | null
-  landed_cost_low: number | null
-  landed_cost_high: number | null
-  verified: Flag
-  notes: QuoteNotes | null
-  frozen: Flag
-}
-
-// ---------- GET /api/runs ----------
-
-export interface Run {
-  id: number
-  order_id: number
-  qty_started: number
-  config_json: Config | null
-  created_at: string
-}
+} & { [assumptionKey: string]: number | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------
 
 export interface Assumption {
-  value: number | null
+  /** a month like "2026-01" for buy_case_price_date */
+  value: number | string | null
   unit: string
   kind: 'sourced' | 'observed' | 'assumed'
   source: string
   note: string
-  /** only on learning_rate */
-  enabled?: boolean
 }
 
 export type Assumptions = Record<string, Assumption>
 
-// ---------- GET /api/decisions ----------
+// ---------- GET /api/prices/<series> ----------
 
-/** cost per dumpling, USD; qty is dumplings per day */
-export interface MakeCost {
-  qty: number
-  labor_mode: 'hand' | 'machine'
-  per_dumpling: number
-  breakdown: { ingredients: number; labor: number; rent_energy: number; waste: number; delivery: number }
-  labor_hours_per_day: number
-  /** dates of the fred prices used */
-  prices_as_of: { pork: string; flour: string; gas: string }
+export interface PricePoint {
+  date: string
+  value: number
 }
 
-export interface BuyCost {
-  qty: number
-  /** null when the passthrough is blank (an end month has no fred data) */
-  per_dumpling: number | null
-  breakdown: { case: number; delivery: number; passthrough: number | null }
-  /** months as YYYY-MM; ingredient_move is a fraction, null when blank */
-  passthrough: { from: string; to: string; ingredient_move: number | null }
-  /** e.g. months with no fred data, which are never filled in */
-  notes: string[]
-}
-
-export type PredictionComputed = { status: 'computed' } & (MakeCost | BuyCost)
-
-export interface PredictionNotComputed {
-  status: 'not_computed'
-  /** assumption keys, or "config.qty_per_day" */
-  missing: string[]
-}
-
-/** `{}` on decisions saved before predictions existed */
-export type Prediction = PredictionComputed | PredictionNotComputed | Record<string, never>
-
-export interface MakeInputs {
-  order_id: number
-  config: Config
-  yield_used: number
-}
-
-export interface BuyInputs {
-  order_id: number
-  quote_id: number
-}
-
-interface DecisionBase {
-  id: number
-  order_id: number
-  assumptions_json: Assumptions
-  predicted_json: Prediction
-  actor: string
-  role: Role
-  reason: string | null
-  created_at: string
-}
-
-export type Decision =
-  | (DecisionBase & { choice: 'make'; run_id: number; quote_id: null; inputs_json: MakeInputs })
-  | (DecisionBase & { choice: 'buy'; run_id: null; quote_id: number; inputs_json: BuyInputs })
-
-// ---------- GET /api/actions ----------
-
-export interface ActionLogEntry {
-  id: number
-  at: string
-  actor: string
-  role: Role | null
-  action: 'commit_make' | 'commit_buy' | 'log_five_whys'
-  object_type: 'order' | 'decision'
-  object_id: number
-  before_json: Record<string, unknown> | null
-  after_json: Record<string, unknown> | null
-  reason: string | null
-}
-
-// ---------- POST /api/simulate ----------
-
-export interface SimulationResult extends Ok {
-  days_to_finish: number
-  good_parts: number
-  good_parts_per_day: number
-  parts_started: number
-  avg_waiting: PerStation
-  utilization: PerStation
-  busy_minutes: PerStation
-  capacity_per_min: PerStation
-  bottleneck: Station
-  avg_wip: number
-  avg_time_in_system: number
-  throughput_per_min: number
+export interface PriceSeries {
+  series: PriceSeriesId
+  /** "USD/lb", "USD/gal" or "index (1982=100)" */
+  unit: string
+  points: PricePoint[]
 }
 
 // ---------- POST /api/cost/sweep ----------
@@ -216,34 +73,154 @@ export interface SweepResult extends Ok {
   notes: string[]
 }
 
-// ---------- POST action results ----------
+// ---------- POST /api/scenario ----------
 
-export interface CommitMakeResult extends Ok {
-  decision_id: number
-  run_id: number
-  qty_started: number
+export interface ScenarioWeek {
+  week: number
+  make_per_dumpling: number
+  /** null when the passthrough is blank */
+  buy_per_dumpling: number | null
 }
 
-export interface CommitBuyResult extends Ok {
-  decision_id: number
+export interface RunOut {
+  lbs_on_hand: number
+  lbs_per_week: number
+  /** null when the recipe uses none */
+  weeks_of_stock: number | null
+  /** week the stock hits zero; null if after week 16 */
+  run_out_week: number | null
 }
 
-export interface FiveWhysResult extends Ok {
-  five_whys_id: number
+export interface Scenario {
+  qty_per_day: number
+  shocks: Record<ShockInput, number>
+  /** weeks 1-16 */
+  weeks: ScenarioWeek[]
+  run_out: Record<Ingredient, RunOut>
+  /** first week the frozen case price carries the shock */
+  buy_price_change_week: number
+  /** dumplings per day; null if blank or the sides never cross. after = long run */
+  break_even_qty: { before: number | null; after: number | null }
+  notes: string[]
+}
+
+export type ScenarioResult = Ok & Scenario
+
+// ---------- decisions (the append-only log) ----------
+
+export type ActionName =
+  | 'buy_machine'
+  | 'switch_mode'
+  | 'respond_to_shock'
+  | 'change_recipe'
+  | 'order_supplies'
+  | 'propose_change'
+
+export type RecipeChange = Partial<Record<'pork_g' | 'cabbage_g' | 'wrapper_g' | 'other_filling_g', number>>
+
+export interface ActionInputs {
+  buy_machine: Record<string, never>
+  switch_mode: { to: Choice }
+  respond_to_shock: { shocks: Shocks } & (
+    | { response: 'absorb' }
+    | { response: 'raise_menu_price'; menu_price_per_dumpling: number }
+    | ({ response: 'change_recipe' } & RecipeChange)
+    | { response: 'switch_mode'; to: Choice }
+  )
+  change_recipe: RecipeChange
+  order_supplies: { ingredient: Ingredient; lbs: number }
+  propose_change: { action: Exclude<ActionName, 'propose_change'>; inputs?: Record<string, unknown> }
+}
+
+export interface NotComputed {
+  status: 'not_computed'
+  /** assumption keys that are null */
+  missing: string[]
+}
+
+export interface ExpectedComputed {
+  status: 'computed'
+  qty_per_day: number
+  make_per_dumpling: number
+  buy_per_dumpling: number | null
+  cheaper: Choice | 'tie' | null
+  break_even_qty: number | null
+  notes: string[]
+  /** respond_to_shock only */
+  scenario?: Scenario | NotComputed
+}
+
+export type Expected = ExpectedComputed | NotComputed
+
+export interface Decision {
+  id: number
+  action: ActionName | 'reject_proposal'
+  role: Role
+  at: string
+  reason: string
+  status: 'applied' | 'proposed' | 'rejected'
+  /** set on the row that approved or rejected a proposal */
+  proposal_id: number | null
+  inputs_json: Record<string, unknown>
+  /** shop state this decision changed */
+  changes_json: Record<string, unknown>
+  /** every value used, after the change */
+  config_json: Record<string, number | string | null>
+  /** latest saved csv price per series at that moment */
+  prices_json: Record<string, PricePoint>
+  expected_json: Expected
+  /** propose_change rows only */
+  proposal_status?: 'proposed' | 'approved' | 'rejected'
+}
+
+export interface ActionRequest<A extends ActionName> {
+  role: Role
+  /** required, non-empty */
+  reason: string
+  inputs?: ActionInputs[A]
+}
+
+export interface ActionResult extends Ok {
+  decision_id: number
+  status: 'applied' | 'proposed'
+  changes: Record<string, unknown>
+  expected: Expected
+}
+
+export interface ProposalRequest {
+  role: Role
+  reason: string
+}
+
+export interface RejectResult extends Ok {
+  decision_id: number
+  status: 'rejected'
+}
+
+// ---------- GET /api/decisions/<id>/review ----------
+
+export interface ReviewSide {
+  expected: number | null
+  actual: number | null
+  /** actual - expected */
+  difference: number | null
+}
+
+export interface Review extends Ok {
+  decision_id: number
+  action: Decision['action']
+  qty_per_day: number
+  make: ReviewSide
+  buy: ReviewSide
+  cheaper_then: Choice | 'tie' | null
+  cheaper_now: Choice | 'tie' | null
+  flipped: boolean
+  prices_then: Record<string, PricePoint>
+  prices_now: Record<string, PricePoint>
+  notes: string[]
 }
 
 // ---------- POST request bodies ----------
-
-export interface Who {
-  actor: string
-  role: Role
-}
-
-export interface SimulateRequest {
-  order_id: number
-  config?: Config
-  seed?: number
-}
 
 export interface SweepRequest {
   /** dumplings per day */
@@ -251,25 +228,8 @@ export interface SweepRequest {
   config?: Config
 }
 
-export interface CommitMakeRequest extends Who {
-  order_id: number
-  reason: string
+export interface ScenarioRequest {
+  shocks: Shocks
+  qty_per_day: number
   config?: Config
-}
-
-export interface CommitBuyRequest extends Who {
-  order_id: number
-  quote_id: number
-  reason: string
-}
-
-export interface FiveWhysRequest extends Who {
-  decision_id: number
-  problem: string
-  why1: string
-  why2?: string
-  why3?: string
-  why4?: string
-  why5?: string
-  root_cause?: string
 }

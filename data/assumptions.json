@@ -172,15 +172,14 @@
     "unit": "fraction",
     "kind": "assumed",
     "source": "TODO",
-    "note": "unused yet"
+    "note": "minimum pork_g / (pork_g + cabbage_g) by weight; change_recipe rejects a recipe below it"
   },
   "learning_rate": {
     "value": null,
     "unit": "fraction",
     "kind": "assumed",
     "source": "TODO",
-    "note": "unused yet",
-    "enabled": false
+    "note": "unused yet"
   },
   "inventory_pork_lbs": {
     "value": null,
@@ -202,5 +201,19 @@
     "kind": "assumed",
     "source": "TODO",
     "note": "cabbage on hand when a price shock hits; used before new stock at the shocked price"
+  },
+  "qty_per_day": {
+    "value": null,
+    "unit": "dumplings/day",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "dumplings sold per day; needs sales data. volume for every expected result in the decision log"
+  },
+  "menu_price_per_dumpling": {
+    "value": null,
+    "unit": "USD/dumpling",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "menu price; set by respond_to_shock raise_menu_price, not used in cost math yet"
   }
 }

@@ -1,14 +1,16 @@
 """Make vs buy cost per dumpling, and a volume sweep for break-even. Volume (qty) is dumplings per day.
 
-Every number comes from config, data/assumptions.json (via simulator.ASSUMPTIONS_PATH) or the fred
+Every number comes from config, data/assumptions.json (ASSUMPTIONS_PATH) or the fred
 prices in price_series, never from here.
 """
 import json
 import re
+from pathlib import Path
 
 import db as dbmod
-import simulator
 from errors import ApiError
+
+ASSUMPTIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "assumptions.json"
 
 
 class CostError(ApiError):
@@ -36,7 +38,7 @@ def make_keys(mode="hand"):
 
 
 def _assumptions():
-    return json.loads(simulator.ASSUMPTIONS_PATH.read_text())
+    return json.loads(ASSUMPTIONS_PATH.read_text())
 
 
 def missing(cfg, assumptions, keys):
@@ -193,23 +195,6 @@ def buy_cost(config, qty, prices=None):
     }
     return {"qty": q, "per_dumpling": None if move is None else sum(breakdown.values()), "breakdown": breakdown,
             "passthrough": {"from": start, "to": end, "ingredient_move": move}, "notes": notes}
-
-
-def _predict(fn, keys, cfg):
-    """Prediction saved with a decision; missing values are listed, not guessed."""
-    gaps = missing(cfg, _assumptions(), keys) + (["config.qty_per_day"] if cfg.get("qty_per_day") is None else [])
-    if gaps:
-        return {"status": "not_computed", "missing": gaps}
-    return {"status": "computed", **fn(cfg, cfg["qty_per_day"])}
-
-
-def predict_make(config=None):
-    cfg = config or {}
-    return _predict(make_cost, make_keys(_mode(cfg)), cfg)
-
-
-def predict_buy(config=None):
-    return _predict(buy_cost, BUY_KEYS, config or {})
 
 
 def crossings(points):

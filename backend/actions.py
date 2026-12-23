@@ -1,12 +1,25 @@
+"""Shop actions. Each is role-checked and appended to the decision log with its inputs, the full config, the
+latest csv prices and the cost model's expected result at that moment. The log is never edited (db triggers);
+shop state (mode, machine, recipe, inventory, menu price) is replayed from it, never stored separately."""
 import json
-import math
 
 import cost
 import db as dbmod
-import simulator
+import scenario
 from errors import ApiError
 
-ROLES = {"operator", "production_manager", "procurement"}
+ROLES = {"owner", "kitchen_manager", "prep_cook"}
+ALLOWED = {
+    "buy_machine": {"owner"},
+    "switch_mode": {"owner"},
+    "respond_to_shock": {"owner"},
+    "change_recipe": {"owner", "kitchen_manager"},
+    "order_supplies": {"owner", "kitchen_manager"},
+    "propose_change": ROLES,
+}
+MODES = ("make", "buy")
+RECIPE = ("pork_g", "cabbage_g", "wrapper_g", "other_filling_g")
+RESPONSES = ("absorb", "raise_menu_price", "change_recipe", "switch_mode")
 
 
 class ActionError(ApiError):
@@ -25,29 +38,140 @@ def _require(value, name):
         raise ActionError(f"{name} is required")
 
 
-def _open_order(db, order_id):
-    order = db.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
-    if order is None:
-        raise ActionError(f"order {order_id} not found", 404)
-    if order["status"] != "open":
-        raise ActionError(f"order {order_id} is {order['status']}, not open")
-    return order
+def _number(inputs, key, strict=False):
+    v = inputs.get(key)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (strict and v == 0):
+        raise ActionError(f"{key} must be a number {'> 0' if strict else '>= 0'}, got {v!r}")
+    return v
 
 
-def _log(db, actor, role, action, object_type, object_id, before, after, reason=None):
-    db.execute(
-        "INSERT INTO action_log (actor, role, action, object_type, object_id, before_json, after_json, reason)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (actor, role, action, object_type, object_id, json.dumps(before), json.dumps(after), reason),
-    )
+def state(db):
+    """Current shop state: every logged change, applied in order."""
+    s = {}
+    for (changes,) in db.execute("SELECT changes_json FROM decisions ORDER BY id"):
+        s.update(json.loads(changes))
+    return s
 
 
-def _predict(fn, *args):
-    # a present-but-invalid value fails the action: the decision would rest on bad numbers
-    try:
-        return json.dumps(fn(*args))
-    except ApiError as e:
-        raise ActionError(f"cannot predict this decision: {e}", e.status) from None
+def _base_config(db):
+    # assumptions.json overlaid with shop state. no request overrides, so rules like min_pork_share can't be bypassed
+    return {**{k: v["value"] for k, v in cost._assumptions().items()}, **state(db)}
+
+
+def _prices():
+    prices = cost.load_prices()
+    return {s: dict(zip(("date", "value"), cost._latest(prices, s))) for s in prices}
+
+
+def _cheaper(make, buy):
+    if make is None or buy is None:
+        return None
+    return "make" if make < buy else "buy" if buy < make else "tie"
+
+
+def costs(cfg):
+    """Make and buy cost per dumpling at the shop's qty_per_day; missing values are listed, not guessed."""
+    keys = cost.make_keys(cost._mode(cfg)) + cost.BUY_KEYS + ["qty_per_day"]
+    gaps = cost.missing(cfg, {}, list(dict.fromkeys(keys)))
+    if gaps:
+        return {"status": "not_computed", "missing": gaps}
+    q = cfg["qty_per_day"]
+    m, b = cost.make_cost(cfg, q), cost.buy_cost(cfg, q)
+    return {"status": "computed", "qty_per_day": q, "make_per_dumpling": m["per_dumpling"],
+            "buy_per_dumpling": b["per_dumpling"], "cheaper": _cheaper(m["per_dumpling"], b["per_dumpling"]),
+            "notes": b["notes"]}
+
+
+def expected(cfg, shocks=None):
+    out = costs(cfg)
+    if out["status"] == "computed":
+        out["break_even_qty"] = scenario.break_even(lambda x: cost.make_cost(cfg, x)["per_dumpling"],
+                                                    lambda x: cost.buy_cost(cfg, x)["per_dumpling"])
+        if shocks is not None:
+            gaps = cost.missing(cfg, {}, [k for k, _ in scenario.INVENTORY.values()])
+            out["scenario"] = ({"status": "not_computed", "missing": gaps} if gaps
+                               else scenario.run(shocks, cfg["qty_per_day"], cfg))
+    return out
+
+
+# handlers: (state, config, inputs) -> changes to shop state. they validate and never write.
+
+def _buy_machine(st, cfg, inputs):
+    if st.get("labor_mode") == "machine":
+        raise ActionError("the shop already has a machine")
+    return {"labor_mode": "machine"}
+
+
+def _switch_mode(st, cfg, inputs):
+    to = inputs.get("to")
+    if to not in MODES:
+        raise ActionError(f"to must be make or buy, got {to!r}")
+    if st.get("mode") == to:
+        raise ActionError(f"the shop is already in {to} mode")
+    return {"mode": to}
+
+
+def _change_recipe(st, cfg, inputs):
+    changes = {k: inputs[k] for k in RECIPE if k in inputs}
+    if not changes:
+        raise ActionError(f"give at least one of {', '.join(RECIPE)}")
+    for k in changes:
+        _number(changes, k)
+    new = {**cfg, **changes}
+    gaps = cost.missing(new, {}, ["pork_g", "cabbage_g", "min_pork_share"])
+    if gaps:
+        raise ActionError(f"missing assumptions: {', '.join(gaps)} (needed to check the pork share)")
+    filling = new["pork_g"] + new["cabbage_g"]
+    if filling == 0:
+        raise ActionError("pork_g + cabbage_g is 0: no filling")
+    share = new["pork_g"] / filling
+    if share < new["min_pork_share"]:
+        raise ActionError(f"pork share {share:.3f} is below min_pork_share {new['min_pork_share']}")
+    return changes
+
+
+def _order_supplies(st, cfg, inputs):
+    ingredient = inputs.get("ingredient")
+    if ingredient not in scenario.INVENTORY:
+        raise ActionError(f"ingredient must be one of {', '.join(scenario.INVENTORY)}, got {ingredient!r}")
+    lbs = _number(inputs, "lbs", strict=True)
+    key = scenario.INVENTORY[ingredient][0]
+    if cfg.get(key) is None:
+        raise ActionError(f"{key} is unknown (null): count what is on hand and set it in assumptions.json first")
+    return {key: cfg[key] + lbs}
+
+
+def _raise_menu_price(st, cfg, inputs):
+    price = _number(inputs, "menu_price_per_dumpling", strict=True)
+    if cfg.get("menu_price_per_dumpling") is not None and price <= cfg["menu_price_per_dumpling"]:
+        raise ActionError(f"{price} is not a raise from {cfg['menu_price_per_dumpling']}")
+    return {"menu_price_per_dumpling": price}
+
+
+RESPONSE_HANDLERS = {"absorb": lambda st, cfg, inputs: {}, "raise_menu_price": _raise_menu_price,
+                     "change_recipe": _change_recipe, "switch_mode": _switch_mode}
+
+
+def _respond_to_shock(st, cfg, inputs):
+    scenario._shocks(inputs.get("shocks"))  # validated here; the 16-week run goes in the expected result
+    response = inputs.get("response")
+    if response not in RESPONSES:
+        raise ActionError(f"response must be one of {', '.join(RESPONSES)}, got {response!r}")
+    return RESPONSE_HANDLERS[response](st, cfg, inputs)
+
+
+def _propose_change(st, cfg, inputs):
+    target = inputs.get("action")
+    if target not in ALLOWED or target == "propose_change":
+        choices = ", ".join(a for a in ALLOWED if a != "propose_change")
+        raise ActionError(f"action must be one of {choices}, got {target!r}")
+    if not isinstance(inputs.get("inputs", {}), dict):
+        raise ActionError("inputs must be an object")
+    return {}  # changes nothing until the owner approves
+
+
+HANDLERS = {"buy_machine": _buy_machine, "switch_mode": _switch_mode, "respond_to_shock": _respond_to_shock,
+            "change_recipe": _change_recipe, "order_supplies": _order_supplies, "propose_change": _propose_change}
 
 
 def _run(fn):
@@ -55,102 +179,92 @@ def _run(fn):
     db = dbmod.get_db(write=True)
     try:
         with db:
-            db.execute("BEGIN IMMEDIATE")  # validation reads and writes see the same state
+            db.execute("BEGIN IMMEDIATE")  # validation reads and the log write see the same state
             return fn(db)
     finally:
         db.close()
 
 
-def commit_make(order_id, actor, role, reason, config):
-    def act(db):
-        _check_role(role, {"production_manager"})
-        _require(actor, "actor")
-        _require(reason, "reason")
-        order = _open_order(db, order_id)
-        assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-        cfg = config or {}
-        ykey = "near_net_yield" if cfg.get("near_net") else "yield"  # same rule as simulator.run
-        y = cfg.get(ykey)
-        if y is None:
-            y = assumptions.get(ykey, {}).get("value")
-        if y is None:
-            raise ActionError(f"missing assumption: {ykey} (not in config, and assumptions.json {ykey}.value is null)")
-        if isinstance(y, bool) or not isinstance(y, (int, float)) or not 0 < y <= 1:
-            raise ActionError(f"{ykey} must be a number in (0, 1], got {y!r}")
-
-        predicted = _predict(cost.predict_make, cfg)
-        qty_started = math.ceil(order["qty_accepted_needed"] / y)
-        run_id = db.execute(
-            "INSERT INTO production_runs (order_id, qty_started, config_json) VALUES (?, ?, ?)",
-            (order_id, qty_started, json.dumps(cfg)),
-        ).lastrowid
-        decision_id = db.execute(
-            "INSERT INTO decisions (order_id, choice, run_id, inputs_json, assumptions_json, predicted_json, actor, role, reason)"
-            " VALUES (?, 'make', ?, ?, ?, ?, ?, ?, ?)",
-            (order_id, run_id, json.dumps({"order_id": order_id, "config": cfg, "yield_used": y}),
-             json.dumps(assumptions), predicted, actor, role, reason),
-        ).lastrowid
-        db.execute("UPDATE orders SET status = 'make_committed' WHERE id = ?", (order_id,))
-        _log(db, actor, role, "commit_make", "order", order_id,
-             {"status": "open"},
-             {"status": "make_committed", "run_id": run_id, "decision_id": decision_id, "qty_started": qty_started},
-             reason)
-        return {"decision_id": decision_id, "run_id": run_id, "qty_started": qty_started}
-
-    return _run(act)
+def _append(db, action, role, reason, status, inputs, changes, cfg, expected_result, proposal_id=None):
+    return db.execute(
+        "INSERT INTO decisions (action, role, reason, status, proposal_id, inputs_json, changes_json, config_json,"
+        " prices_json, expected_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (action, role, reason, status, proposal_id, json.dumps(inputs), json.dumps(changes), json.dumps(cfg),
+         json.dumps(_prices()), json.dumps(expected_result)),
+    ).lastrowid
 
 
-def commit_buy(order_id, quote_id, actor, role, reason):
-    def act(db):
-        _check_role(role, {"procurement"})
-        _require(actor, "actor")
-        _require(reason, "reason")
-        order = _open_order(db, order_id)
-        quote = db.execute("SELECT * FROM supplier_quotes WHERE id = ?", (quote_id,)).fetchone()
-        if quote is None:
-            raise ActionError(f"quote {quote_id} not found", 404)
-        if not json.loads(quote["price_tiers_json"]):
-            raise ActionError(f"quote {quote_id} has no price tiers")
-        if "bait_price" in json.loads(quote["notes"] or "{}").get("flags", []):
-            raise ActionError(f"quote {quote_id} is flagged bait_price")
-        if quote["part_type"] != order["part_type"]:
-            raise ActionError(f"quote {quote_id} is for {quote['part_type']}, order needs {order['part_type']}")
-
-        assumptions = json.loads(simulator.ASSUMPTIONS_PATH.read_text())
-        predicted = _predict(cost.predict_buy, {})  # commit_buy takes no config: values come from assumptions.json
-        db.execute("UPDATE supplier_quotes SET frozen = 1 WHERE id = ?", (quote_id,))
-        decision_id = db.execute(
-            "INSERT INTO decisions (order_id, choice, quote_id, inputs_json, assumptions_json, predicted_json, actor, role, reason)"
-            " VALUES (?, 'buy', ?, ?, ?, ?, ?, ?, ?)",
-            (order_id, quote_id, json.dumps({"order_id": order_id, "quote_id": quote_id}),
-             json.dumps(assumptions), predicted, actor, role, reason),
-        ).lastrowid
-        db.execute("UPDATE orders SET status = 'buy_committed' WHERE id = ?", (order_id,))
-        _log(db, actor, role, "commit_buy", "order", order_id,
-             {"status": "open", "quote_frozen": quote["frozen"]},
-             {"status": "buy_committed", "quote_id": quote_id, "quote_frozen": 1, "decision_id": decision_id},
-             reason)
-        return {"decision_id": decision_id}
-
-    return _run(act)
+def _perform(db, action, role, reason, inputs, proposal_id=None):
+    _check_role(role, ALLOWED[action])
+    _require(reason, "reason")
+    if not isinstance(inputs, dict):
+        raise ActionError("inputs must be an object")
+    st, base = state(db), _base_config(db)
+    changes = HANDLERS[action](st, base, inputs)
+    cfg = {**base, **changes}  # the config the decision leads to
+    exp = expected(cfg, (inputs.get("shocks") or {}) if action == "respond_to_shock" else None)
+    status = "proposed" if action == "propose_change" else "applied"
+    decision_id = _append(db, action, role, reason, status, inputs, changes, cfg, exp, proposal_id)
+    return {"decision_id": decision_id, "status": status, "changes": changes, "expected": exp}
 
 
-def log_five_whys(decision_id, actor, role, problem, why1, why2=None, why3=None, why4=None, why5=None, root_cause=None):
-    def act(db):
-        _check_role(role)
-        _require(actor, "actor")
-        _require(problem, "problem")
-        _require(why1, "why1")
-        if db.execute("SELECT 1 FROM decisions WHERE id = ?", (decision_id,)).fetchone() is None:
-            raise ActionError(f"decision {decision_id} not found", 404)
-        fields = {"decision_id": decision_id, "problem": problem, "why1": why1, "why2": why2,
-                  "why3": why3, "why4": why4, "why5": why5, "root_cause": root_cause}
-        fw_id = db.execute(
-            "INSERT INTO five_whys (decision_id, problem, why1, why2, why3, why4, why5, root_cause)"
-            " VALUES (:decision_id, :problem, :why1, :why2, :why3, :why4, :why5, :root_cause)",
-            fields,
-        ).lastrowid
-        _log(db, actor, role, "log_five_whys", "decision", decision_id, None, {"five_whys_id": fw_id, **fields})
-        return {"five_whys_id": fw_id}
+def act(action, role, reason, inputs=None):
+    if action not in ALLOWED:
+        raise ActionError(f"unknown action {action!r}", 404)
+    return _run(lambda db: _perform(db, action, role, reason, {} if inputs is None else inputs))
 
-    return _run(act)
+
+def proposal_status(db, proposal_id):
+    r = db.execute("SELECT status FROM decisions WHERE proposal_id = ?", (proposal_id,)).fetchone()
+    return "proposed" if r is None else "rejected" if r["status"] == "rejected" else "approved"
+
+
+def _open_proposal(db, proposal_id, role, reason):
+    _check_role(role, {"owner"})
+    _require(reason, "reason")
+    p = db.execute("SELECT * FROM decisions WHERE id = ? AND action = 'propose_change'", (proposal_id,)).fetchone()
+    if p is None:
+        raise ActionError(f"proposal {proposal_id} not found", 404)
+    if proposal_status(db, proposal_id) != "proposed":
+        raise ActionError(f"proposal {proposal_id} was already {proposal_status(db, proposal_id)}", 409)
+    return json.loads(p["inputs_json"])
+
+
+def approve(proposal_id, role, reason):
+    """Owner applies the proposal as its action; that logged action points back at the proposal."""
+    def go(db):
+        p = _open_proposal(db, proposal_id, role, reason)
+        return _perform(db, p["action"], role, reason, p.get("inputs", {}), proposal_id)
+    return _run(go)
+
+
+def reject(proposal_id, role, reason):
+    def go(db):
+        p = _open_proposal(db, proposal_id, role, reason)
+        cfg = _base_config(db)
+        decision_id = _append(db, "reject_proposal", role, reason, "rejected", p, {}, cfg, expected(cfg), proposal_id)
+        return {"decision_id": decision_id, "status": "rejected"}
+    return _run(go)
+
+
+def review(decision_id):
+    """Saved expected vs actual (same config, today's csv prices) cost per dumpling; flags a flipped cheaper side."""
+    conn = dbmod.get_db()
+    try:
+        d = conn.execute("SELECT * FROM decisions WHERE id = ?", (decision_id,)).fetchone()
+    finally:
+        conn.close()
+    if d is None:
+        raise ActionError(f"decision {decision_id} not found", 404)
+    then = json.loads(d["expected_json"])
+    if then["status"] != "computed":
+        raise ActionError(f"decision {decision_id} has no expected result to review: missing {', '.join(then['missing'])}")
+    now = costs(json.loads(d["config_json"]))
+
+    def side(k):
+        e, a = then[k], now[k]
+        return {"expected": e, "actual": a, "difference": None if e is None or a is None else a - e}
+    return {"decision_id": decision_id, "action": d["action"], "qty_per_day": then["qty_per_day"],
+            "make": side("make_per_dumpling"), "buy": side("buy_per_dumpling"),
+            "cheaper_then": then["cheaper"], "cheaper_now": now["cheaper"], "flipped": then["cheaper"] != now["cheaper"],
+            "prices_then": json.loads(d["prices_json"]), "prices_now": _prices(), "notes": now["notes"]}

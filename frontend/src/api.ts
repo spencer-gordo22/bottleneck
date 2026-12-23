@@ -1,20 +1,18 @@
 // One typed function per backend route. Each returns the data or throws ApiError with the server's message.
 import type {
-  ActionLogEntry,
+  ActionName,
+  ActionRequest,
+  ActionResult,
   Assumptions,
-  CommitBuyRequest,
-  CommitBuyResult,
-  CommitMakeRequest,
-  CommitMakeResult,
   Decision,
-  FiveWhysRequest,
-  FiveWhysResult,
   Ok,
-  Order,
-  Quote,
-  Run,
-  SimulateRequest,
-  SimulationResult,
+  PriceSeries,
+  PriceSeriesId,
+  ProposalRequest,
+  RejectResult,
+  Review,
+  ScenarioRequest,
+  ScenarioResult,
   SweepRequest,
   SweepResult,
 } from './types'
@@ -50,21 +48,24 @@ const post = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 // reads
-export const getOrders = () => request<Order[]>('/api/orders')
-export const getQuotes = () => request<Quote[]>('/api/quotes')
-export const getRuns = () => request<Run[]>('/api/runs')
 export const getDecisions = () => request<Decision[]>('/api/decisions')
-export const getActions = () => request<ActionLogEntry[]>('/api/actions')
 export const getAssumptions = () => request<Assumptions>('/api/assumptions')
+export const getPrices = (series: PriceSeriesId) => request<PriceSeries>(`/api/prices/${series}`)
+/** saved expected vs today's prices, same config */
+export const reviewDecision = (id: number) => request<Review>(`/api/decisions/${id}/review`)
 
 // models (read-only, any role)
-export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)
+export const runScenario = (req: ScenarioRequest) => post<ScenarioResult>('/api/scenario', req)
 
-// actions (role-checked and logged on the server)
-export const commitMake = (req: CommitMakeRequest) => post<CommitMakeResult>('/api/actions/commit_make', req)
-export const commitBuy = (req: CommitBuyRequest) => post<CommitBuyResult>('/api/actions/commit_buy', req)
-export const logFiveWhys = (req: FiveWhysRequest) => post<FiveWhysResult>('/api/actions/five_whys', req)
+// actions (role-checked and appended to the decision log on the server)
+export const doAction = <A extends ActionName>(action: A, req: ActionRequest<A>) =>
+  post<ActionResult>(`/api/actions/${action}`, req)
+/** owner only: applies the proposal as its action */
+export const approveProposal = (id: number, req: ProposalRequest) =>
+  post<ActionResult>(`/api/proposals/${id}/approve`, req)
+export const rejectProposal = (id: number, req: ProposalRequest) =>
+  post<RejectResult>(`/api/proposals/${id}/reject`, req)
 
-/** wipes all orders, runs, decisions and logs, then reseeds */
+/** wipes the decision log and rebuilds the db (the one exception to append-only) */
 export const resetDatabase = () => post<Ok>('/api/reset', { confirm: 'reset' })

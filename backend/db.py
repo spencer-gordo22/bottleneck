@@ -3,13 +3,13 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from import_prices import load_prices
-from import_quotes import import_csv
+import import_prices
 
 BACKEND = Path(__file__).resolve().parent
-# own folder so the fly volume can mount here without hiding the csv and assumptions.json in data/
+# own folder so the fly volume can mount here without hiding assumptions.json and the price csvs in data/
 DB_PATH = BACKEND.parent / "data" / "db" / "bottleneck.db"
-_build_lock = threading.Lock()
+_lock = threading.Lock()
+_fresh = set()  # dbs whose price_series was reloaded from the saved csvs in this process
 
 
 def _connect(path, write):
@@ -19,30 +19,38 @@ def _connect(path, write):
     return db
 
 
+def _load_prices(db):
+    db.execute("DELETE FROM price_series")
+    import_prices.load_prices(db, import_prices.PRICES_DIR)
+
+
 def get_db(write=False, path=None):
-    """Open the db, building it first if it does not exist yet (fresh deploy)."""
+    """Open the db, building it on a fresh deploy. The first open in a process reloads prices from the csvs,
+    so new csvs reach a db that already has a decision log."""
     path = Path(path or DB_PATH)  # read at call time so tests can point it elsewhere
-    if not path.exists():
-        with _build_lock:
+    if path not in _fresh:
+        with _lock:
             if not path.exists():
                 reset_sandbox(path).close()
+            elif path not in _fresh:
+                conn = _connect(path, write=True)
+                with conn:
+                    _load_prices(conn)
+                conn.close()
+            _fresh.add(path)
     return _connect(path, write)
 
 
 def reset_sandbox(path=None):
-    """Rebuild the db from schema.sql, import quotes and saved price csvs, seed the sample order."""
+    """Rebuild the db from schema.sql with prices from the saved csvs. Wipes the decision log (the one exception)."""
     path = Path(path or DB_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".building")
     tmp.unlink(missing_ok=True)
     db = _connect(tmp, write=True)
     db.executescript((BACKEND / "schema.sql").read_text())
-    import_csv(db)
-    load_prices(db)
-    db.execute(
-        "INSERT INTO orders (part_type, qty_accepted_needed, due_days, status, is_sample)"
-        " VALUES ('frame', 500, 30, 'open', 1)"
-    )
+    _load_prices(db)
     db.commit()
     os.replace(tmp, path)  # readers never see a half-built db
+    _fresh.add(path)
     return db
