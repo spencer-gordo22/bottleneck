@@ -1,0 +1,192 @@
+"""One service day at the dumpling shop: fold -> steam (in batches) -> serve. Discrete-event, seeded.
+
+Engine from the drone line simulator (commit e2c84e8). Mechanics follow Brian Potter, The Origins of
+Efficiency; chapters cited inline. Every number comes from config or data/assumptions.json, never from here.
+"""
+import heapq
+import math
+import random
+from collections import deque
+
+import cost
+from errors import ApiError
+
+STATIONS = ("fold", "steam", "serve")
+MODES = ("hand", "machine")
+EPS = 1e-9
+FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand"], "machine": ["machine_rate_per_hr", "fold_cv_machine"]}
+COMMON_KEYS = ["orders_per_hour", "dumplings_per_order", "steamer_capacity", "steam_minutes",
+               "steam_max_wait_minutes", "serve_minutes_per_order", "serve_cv"]
+
+
+class SimulatorError(ApiError):
+    pass
+
+
+def required_keys(mode):
+    return FOLD_KEYS[mode] + COMMON_KEYS
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _values(cfg, mode):
+    """Each key from config, else assumptions.json; every missing one is named in one error."""
+    keys = required_keys(mode)
+    assumptions = cost._assumptions()
+    gaps = cost.missing(cfg, assumptions, keys)
+    if gaps:
+        raise SimulatorError(f"missing assumptions: {', '.join(gaps)} (not in config, and assumptions.json value is null)")
+    v = {k: cfg[k] if cfg.get(k) is not None else assumptions[k]["value"] for k in keys}
+    hours = v["orders_per_hour"]
+    if not isinstance(hours, list) or not hours or not all(_num(h) and h >= 0 for h in hours):
+        raise SimulatorError(f"orders_per_hour must be a non-empty list of numbers >= 0, got {hours!r}")
+    for k in ("dumplings_per_order", "steamer_capacity"):
+        if not _num(v[k]) or v[k] < 1 or v[k] != int(v[k]):
+            raise SimulatorError(f"{k} must be a whole number >= 1, got {v[k]!r}")
+        v[k] = int(v[k])
+    for k in (FOLD_KEYS[mode][0], "steam_minutes", "serve_minutes_per_order"):
+        if not _num(v[k]) or v[k] <= 0:
+            raise SimulatorError(f"{k} must be a number > 0, got {v[k]!r}")
+    for k in (FOLD_KEYS[mode][1], "serve_cv", "steam_max_wait_minutes"):
+        if not _num(v[k]) or v[k] < 0:
+            raise SimulatorError(f"{k} must be a number >= 0, got {v[k]!r}")
+    return v
+
+
+def run(config=None, mode="hand", seed=0):
+    cfg = config or {}
+    mode = mode or "hand"
+    seed = 0 if seed is None else seed
+    if mode not in MODES:
+        raise SimulatorError(f"mode must be hand or machine, got {mode!r}")
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise SimulatorError(f"seed must be a whole number, got {seed!r}")
+    v = _values(cfg, mode)
+    per_order, capacity = v["dumplings_per_order"], v["steamer_capacity"]
+    close = len(v["orders_per_hour"]) * 60  # minutes; the day stops here, unserved orders stay unserved
+    rng = random.Random(seed)
+
+    # potter, origins of efficiency, ch. 2 (new process): hand vs machine folding, each with its own numbers
+    times = {"fold": (60 / v[FOLD_KEYS[mode][0]], v[FOLD_KEYS[mode][1]]),
+             "serve": (v["serve_minutes_per_order"], v["serve_cv"])}
+
+    def draw(station):
+        # potter, origins of efficiency, ch. 6 (variability): random step time from mean + spread.
+        # lognormal matched to mean and cv (std / mean) so a time is never negative; cv 0 = fixed time
+        mean, cv = times[station]
+        if cv == 0:
+            return mean
+        s2 = math.log(1 + cv ** 2)
+        return rng.lognormvariate(math.log(mean) - s2 / 2, math.sqrt(s2))
+
+    t = 0.0
+    events, seq = [], 0
+    queue = {s: deque() for s in STATIONS}  # (order, time it joined): dumplings at fold/steam, orders at serve
+    busy = {s: False for s in STATIONS}
+    fill = {s: 0.0 for s in STATIONS}  # share of the station's capacity in use: a half-full steamer is 0.5
+    busy_area = {s: 0.0 for s in STATIONS}
+    used_area = {s: 0.0 for s in STATIONS}
+    max_queue = {s: 0 for s in STATIONS}
+    waits = {s: [] for s in STATIONS}
+    processed = {s: 0 for s in STATIONS}
+    left = {}  # order -> dumplings not steamed yet
+    orders = served = 0
+    pending_check = None
+
+    def schedule(at, kind, payload=None):
+        nonlocal seq
+        heapq.heappush(events, (at, seq, kind, payload))
+        seq += 1
+
+    for h, n in enumerate(v["orders_per_hour"]):
+        at = h * 60.0
+        while n > 0:  # orders arrive at random within the hour, n expected
+            at += rng.expovariate(n / 60)
+            if at >= (h + 1) * 60:
+                break
+            schedule(at, "order")
+
+    def try_start(station):
+        # potter, origins of efficiency, ch. 6 (queues): work waits in front of a busy station
+        if busy[station] or not queue[station]:
+            return
+        order, since = queue[station].popleft()
+        waits[station].append(t - since)
+        busy[station], fill[station] = True, 1.0
+        schedule(t + draw(station), "done", (station, order))
+
+    def try_steam():
+        # potter, origins of efficiency, ch. 4, 9 (batching): one steamer, starts when it has a full batch
+        # or the oldest waiting dumpling has waited steam_max_wait_minutes, then steams the whole load
+        nonlocal pending_check
+        q = queue["steam"]
+        if busy["steam"] or not q:
+            return
+        deadline = q[0][1] + v["steam_max_wait_minutes"]
+        if len(q) >= capacity or t >= deadline - EPS:
+            load = [q.popleft() for _ in range(min(capacity, len(q)))]
+            waits["steam"].extend(t - since for _, since in load)
+            busy["steam"], fill["steam"] = True, len(load) / capacity
+            processed["steam"] += len(load)
+            schedule(t + v["steam_minutes"], "steam_done", [order for order, _ in load])
+        elif pending_check != deadline:
+            pending_check = deadline
+            schedule(deadline, "steam_check")
+
+    while events and events[0][0] <= close:
+        at, _, kind, payload = heapq.heappop(events)
+        for s in STATIONS:
+            busy_area[s] += busy[s] * (at - t)
+            used_area[s] += fill[s] * (at - t)
+        t = at
+        if kind == "order":
+            left[orders] = per_order
+            queue["fold"].extend((orders, t) for _ in range(per_order))
+            orders += 1
+            try_start("fold")
+        elif kind == "steam_check":
+            try_steam()
+        elif kind == "steam_done":
+            busy["steam"], fill["steam"] = False, 0.0
+            for order in payload:
+                left[order] -= 1
+                if left[order] == 0:  # the order is served once all its dumplings are steamed
+                    queue["serve"].append((order, t))
+            try_start("serve")
+            try_steam()
+        else:
+            station, order = payload
+            busy[station], fill[station] = False, 0.0
+            processed[station] += 1
+            if station == "fold":
+                queue["steam"].append((order, t))
+                try_steam()
+            else:
+                served += 1
+            try_start(station)
+        for s in STATIONS:
+            max_queue[s] = max(max_queue[s], len(queue[s]))
+    for s in STATIONS:
+        busy_area[s] += busy[s] * (close - t)
+        used_area[s] += fill[s] * (close - t)
+
+    stations = {s: {"utilization": used_area[s] / close,  # capacity used; equals busy for one-at-a-time stations
+                    "busy": busy_area[s] / close,
+                    "max_queue": max_queue[s],
+                    "queue_unit": "orders" if s == "serve" else "dumplings",
+                    "avg_wait_minutes": sum(waits[s]) / len(waits[s]) if waits[s] else 0.0,
+                    "processed": processed[s]} for s in STATIONS}
+    return {
+        "mode": mode,
+        "seed": seed,
+        "service_minutes": close,
+        "stations": stations,
+        # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
+        "bottleneck": max(STATIONS, key=lambda s: stations[s]["utilization"]),
+        "orders_ordered": orders,
+        "orders_served": served,
+        "dumplings_ordered": orders * per_order,
+        "dumplings_served": served * per_order,
+    }

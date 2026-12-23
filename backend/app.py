@@ -8,6 +8,7 @@ import actions
 import cost
 import import_prices
 import scenario
+import simulator
 from db import get_db, reset_sandbox
 from errors import ApiError
 
@@ -104,6 +105,11 @@ def get_prices(series):
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
     return _call(cost.sweep, "config", "quantities")
+
+
+@app.post("/api/simulate")
+def post_simulate():
+    return _call(simulator.run, "config", "mode", "seed")
 
 
 @app.post("/api/scenario")

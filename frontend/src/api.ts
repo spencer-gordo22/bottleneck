@@ -13,6 +13,8 @@ import type {
   Review,
   ScenarioRequest,
   ScenarioResult,
+  SimulateRequest,
+  SimulationResult,
   SweepRequest,
   SweepResult,
 } from './types'
@@ -56,6 +58,8 @@ export const reviewDecision = (id: number) => request<Review>(`/api/decisions/${
 
 // models (read-only, any role)
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)
+/** one service day: fold -> steam -> serve */
+export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
 export const runScenario = (req: ScenarioRequest) => post<ScenarioResult>('/api/scenario', req)
 
 // actions (role-checked and appended to the decision log on the server)

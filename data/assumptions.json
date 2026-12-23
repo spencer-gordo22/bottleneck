@@ -222,5 +222,68 @@
     "kind": "assumed",
     "source": "TODO",
     "note": "cumulative dumplings folded when fold_rate_per_hr was measured; the learning curve counts up from here"
+  },
+  "orders_per_hour": {
+    "value": null,
+    "unit": "orders/hour, list",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "expected orders in each hour of one service day, in order: [10, 30, 20] = a 3-hour day"
+  },
+  "dumplings_per_order": {
+    "value": null,
+    "unit": "dumplings/order",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "dumplings in one order"
+  },
+  "steamer_capacity": {
+    "value": null,
+    "unit": "dumplings/batch",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "dumplings the steamer holds in one batch"
+  },
+  "steam_minutes": {
+    "value": null,
+    "unit": "min/batch",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "minutes to steam one batch"
+  },
+  "steam_max_wait_minutes": {
+    "value": null,
+    "unit": "min",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "longest the first dumpling waits for a full steamer before a partial batch goes in"
+  },
+  "serve_minutes_per_order": {
+    "value": null,
+    "unit": "min/order",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "minutes to plate and hand over one order"
+  },
+  "fold_cv_hand": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "spread of hand fold time as a share of its mean (std / mean)"
+  },
+  "fold_cv_machine": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "spread of machine fold time as a share of its mean (std / mean)"
+  },
+  "serve_cv": {
+    "value": null,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "spread of serve time as a share of its mean (std / mean)"
   }
 }

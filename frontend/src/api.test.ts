@@ -52,6 +52,7 @@ describe('routes', () => {
     ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
     ['reviewDecision', () => api.reviewDecision(4), '/api/decisions/4/review', undefined],
     ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep', { quantities: [10, 20] }],
+    ['simulate', () => api.simulate({ mode: 'machine', seed: 2 }), '/api/simulate', { mode: 'machine', seed: 2 }],
     ['runScenario', () => api.runScenario({ shocks: { pork: 0.2 }, qty_per_day: 100 }), '/api/scenario',
       { shocks: { pork: 0.2 }, qty_per_day: 100 }],
     ['doAction', () => api.doAction('switch_mode', { ...who, inputs: { to: 'buy' } }), '/api/actions/switch_mode',

@@ -26,13 +26,13 @@ export interface ApiErrorBody {
 export type Config = {
   /** fold by hand (default) or by machine */
   labor_mode?: 'hand' | 'machine'
-} & { [assumptionKey: string]: number | string | null | undefined }
+} & { [assumptionKey: string]: number | number[] | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------
 
 export interface Assumption {
-  /** a month like "2026-01" for buy_case_price_date */
-  value: number | string | null
+  /** a month like "2026-01" for buy_case_price_date, a list for orders_per_hour */
+  value: number | number[] | string | null
   unit: string
   kind: 'sourced' | 'observed' | 'assumed'
   source: string
@@ -119,6 +119,36 @@ export type Learning =
 
 export type ScenarioResult = Ok & Scenario
 
+// ---------- POST /api/simulate (one service day) ----------
+
+export type Station = 'fold' | 'steam' | 'serve'
+
+export interface StationStats {
+  /** share of capacity used over the day; a half-full steamer batch counts half */
+  utilization: number
+  /** share of the day the station was running */
+  busy: number
+  max_queue: number
+  queue_unit: 'dumplings' | 'orders'
+  avg_wait_minutes: number
+  /** dumplings for fold and steam, orders for serve */
+  processed: number
+}
+
+export interface SimulationResult extends Ok {
+  mode: 'hand' | 'machine'
+  seed: number
+  service_minutes: number
+  stations: Record<Station, StationStats>
+  /** the station using the largest share of its capacity */
+  bottleneck: Station
+  orders_ordered: number
+  orders_served: number
+  dumplings_ordered: number
+  /** served by closing time; the rest stay unserved */
+  dumplings_served: number
+}
+
 // ---------- decisions (the append-only log) ----------
 
 export type ActionName =
@@ -178,7 +208,7 @@ export interface Decision {
   /** shop state this decision changed */
   changes_json: Record<string, unknown>
   /** every value used, after the change */
-  config_json: Record<string, number | string | null>
+  config_json: Record<string, number | number[] | string | null>
   /** latest saved csv price per series at that moment */
   prices_json: Record<string, PricePoint>
   expected_json: Expected
@@ -239,6 +269,14 @@ export interface SweepRequest {
   /** dumplings per day */
   quantities: number[]
   config?: Config
+}
+
+export interface SimulateRequest {
+  config?: Config
+  /** default hand */
+  mode?: 'hand' | 'machine'
+  /** default 0; same seed, same day */
+  seed?: number
 }
 
 export interface ScenarioRequest {
