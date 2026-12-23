@@ -181,5 +181,26 @@
     "source": "TODO",
     "note": "unused yet",
     "enabled": false
+  },
+  "inventory_pork_lbs": {
+    "value": null,
+    "unit": "lb",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "pork on hand when a price shock hits; used before new stock at the shocked price"
+  },
+  "inventory_flour_lbs": {
+    "value": null,
+    "unit": "lb",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "flour (wrappers) on hand when a price shock hits; used before new stock at the shocked price"
+  },
+  "inventory_cabbage_lbs": {
+    "value": null,
+    "unit": "lb",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "cabbage on hand when a price shock hits; used before new stock at the shocked price"
   }
 }

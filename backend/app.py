@@ -7,6 +7,7 @@ from werkzeug.exceptions import HTTPException
 import actions
 import cost
 import import_prices
+import scenario
 import simulator
 from db import get_db, reset_sandbox
 from errors import ApiError
@@ -142,6 +143,11 @@ def simulate():
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
     return _call(cost.sweep, "config", "quantities")
+
+
+@app.post("/api/scenario")
+def post_scenario():
+    return _call(scenario.run, "shocks", "qty_per_day", "config")
 
 
 @app.post("/api/reset")
