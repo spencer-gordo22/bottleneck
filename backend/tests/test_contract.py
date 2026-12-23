@@ -1,0 +1,112 @@
+"""Contract tests: call every route for real and type-check each response against frontend/src/types.ts.
+
+The responses go into a throwaway .ts file as `const x: T.SomeType = <json>`; tsc then fails on any missing,
+extra or wrongly typed field. Values come from tests/fixtures/example_config.json (fake, tests only).
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TESTS = Path(__file__).resolve().parent
+ROOT = TESTS.parent.parent
+sys.path.insert(0, str(TESTS.parent))
+
+import cost  # noqa: E402
+import db as dbmod  # noqa: E402
+import import_prices  # noqa: E402
+from app import app  # noqa: E402
+
+FIXTURE = TESTS / "fixtures" / "example_config.json"
+FRONTEND = ROOT / "frontend"
+TSC = FRONTEND / "node_modules" / ".bin" / "tsc"
+EXAMPLE = json.loads(FIXTURE.read_text())
+
+
+@pytest.fixture
+def shop(tmp_path, monkeypatch):
+    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
+    dbmod.reset_sandbox().close()  # real saved csv prices
+
+    def assume(values):
+        a = json.loads(cost.ASSUMPTIONS_PATH.read_text())
+        for k, v in a.items():
+            v["value"] = values.get(k)
+        p = tmp_path / f"assumptions-{len(list(tmp_path.glob('assumptions-*')))}.json"
+        p.write_text(json.dumps(a))
+        monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+    assume(EXAMPLE["values"])
+    return app.test_client(), assume
+
+
+def test_fixture_is_labeled_and_stays_in_tests():
+    assert EXAMPLE["note"].startswith("test fixture, not real data")
+    real = json.loads((ROOT / "data" / "assumptions.json").read_text())
+    assert set(EXAMPLE["values"]) == set(real)  # covers every key
+    assert all(v["value"] is None for v in real.values())  # and none of it leaked into the real file
+    app_code = [p for p in (ROOT / "backend").glob("*.py")] + list((FRONTEND / "src").glob("*.ts*"))
+    assert not [p.name for p in app_code if "example_config" in p.read_text() or "fixtures" in p.read_text()]
+
+
+@pytest.mark.skipif(not TSC.exists(), reason="frontend/node_modules missing: run npm install in frontend")
+def test_every_route_matches_types_ts(shop, tmp_path):
+    client, assume = shop
+    checks = []  # (TypeScript type, response json)
+
+    def call(ts_type, method, path, body=None, status=200):
+        r = client.get(path) if method == "get" else client.post(path, json=body)
+        assert r.status_code == status, (path, r.json)
+        checks.append((ts_type, r.json))
+        return r.json
+
+    def action(name, role="owner", **inputs):
+        return call("T.ActionResult", "post", f"/api/actions/{name}", {"role": role, "reason": "contract", "inputs": inputs})
+
+    call("T.Assumptions", "get", "/api/assumptions")
+    for series in import_prices.SERIES:
+        call("T.PriceSeries", "get", f"/api/prices/{series}")
+    call("T.SweepResult", "post", "/api/cost/sweep", {"quantities": [100, 1000, 10000]})
+    call("T.ScenarioResult", "post", "/api/scenario", {"shocks": {"pork": 0.1, "gas": 0.1}, "qty_per_day": 1000})
+    call("T.ScenarioResult", "post", "/api/scenario", {"shocks": {}, "qty_per_day": 1000, "config": {"labor_mode": "machine"}})
+    for mode in ("hand", "machine"):
+        call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "seed": 1})
+    call("T.Summary", "get", "/api/summary")
+
+    shock = {"pork": 0.1}
+    action("order_supplies", role="kitchen_manager", ingredient="pork", lbs=10)
+    action("change_recipe", role="kitchen_manager", pork_g=12)
+    action("respond_to_shock", shocks=shock, response="absorb")
+    action("respond_to_shock", shocks=shock, response="raise_menu_price", menu_price_per_dumpling=2)
+    action("respond_to_shock", shocks=shock, response="change_recipe", pork_g=11)
+    action("respond_to_shock", shocks=shock, response="switch_mode", to="buy")
+    action("switch_mode", to="make")
+    p1 = action("propose_change", role="prep_cook", action="buy_machine")["decision_id"]
+    p2 = action("propose_change", role="prep_cook", action="switch_mode", inputs={"to": "buy"})["decision_id"]
+    call("T.ActionResult", "post", f"/api/proposals/{p1}/approve", {"role": "owner", "reason": "contract"})
+    call("T.RejectResult", "post", f"/api/proposals/{p2}/reject", {"role": "owner", "reason": "contract"})
+    call("T.Review", "get", "/api/decisions/1/review")
+    call("T.Summary", "get", "/api/summary")
+
+    no_learning = {**EXAMPLE["values"], "learning_rate": None}
+    assume(no_learning)
+    call("T.ScenarioResult", "post", "/api/scenario", {"shocks": {}, "qty_per_day": 1000})
+    assume({})  # every value null: the not_computed shapes
+    action("switch_mode", to="buy")
+    call("T.Summary", "get", "/api/summary")
+    call("T.Decision[]", "get", "/api/decisions")
+    call("T.ApiErrorBody", "get", "/api/decisions/999/review", status=404)
+    call("T.Ok", "post", "/api/reset", {"confirm": "reset"})
+
+    src = [f"import type * as T from '{FRONTEND / 'src' / 'types.ts'}'"]
+    src += [f"export const r{i}: {t} = {json.dumps(body)}" for i, (t, body) in enumerate(checks)]
+    check = tmp_path / "contract.ts"
+    check.write_text("\n".join(src) + "\n")
+    out = subprocess.run([str(TSC), "--noEmit", "--strict", "--ignoreConfig", "--allowImportingTsExtensions",
+                          "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler",
+                          "--verbatimModuleSyntax", str(check)], cwd=FRONTEND, capture_output=True, text=True)
+    errors = out.stdout + out.stderr
+    # name the checked type for each failing line (response i is on line i + 2)
+    failing = [f"line {i + 2}: {t}" for i, (t, _) in enumerate(checks) if f"contract.ts({i + 2}," in errors]
+    assert out.returncode == 0, errors + "\n" + "\n".join(failing)
