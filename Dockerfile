@@ -3,6 +3,8 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm install
 COPY frontend/ ./
+# tsc -b also checks words.test.ts, which reads the setting names from here
+COPY data/assumptions.json /app/data/
 RUN npm run build
 
 FROM python:3.12-slim
