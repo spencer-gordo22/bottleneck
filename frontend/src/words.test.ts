@@ -73,6 +73,7 @@ describe('chart helpers', () => {
   it('makes round ticks', () => {
     expect(ticks(0, 1)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1])
     expect(ticks(10, 400, 6)).toEqual([100, 200, 300, 400])
+    expect(ticks(0, 0.54, 5, true)).toEqual([0, 0.2, 0.4, 0.6]) // the top line fits under the last tick
   })
   it('breaks the line at a missing value', () => {
     const id = (n: number) => n

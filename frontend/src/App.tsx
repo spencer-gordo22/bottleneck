@@ -3,13 +3,16 @@ import { useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Headline } from './Headline'
 import { MakeOrBuy } from './MakeOrBuy'
+import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, Role } from './types'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
+import { WhatIf } from './WhatIf'
 import { ROLES } from './words'
 
 const SECTIONS = [
   ['make-or-buy', 'Make or buy'],
+  ['what-if', 'What if prices change'],
 ] as const
 
 /** the shop as the decision log left it: every change, oldest first (the server does the same) */
@@ -18,6 +21,7 @@ const shopState = (log: Decision[]): Config =>
 
 export default function App() {
   const [role, setRole] = useState<Role | null>(null)
+  const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
   const [version] = useState(0) // bumped after each action so everything reloads
   const page = useLoad(
     () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
@@ -68,6 +72,7 @@ export default function App() {
               <>
                 <Headline summary={summary} qty={qty} assumptions={assumptions} />
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
+                <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
               </>
             )
           })()}
