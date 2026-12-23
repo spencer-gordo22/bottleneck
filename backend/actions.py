@@ -6,6 +6,7 @@ import json
 import cost
 import db as dbmod
 import scenario
+import simulator
 from errors import ApiError
 
 ROLES = {"owner", "kitchen_manager", "prep_cook"}
@@ -268,3 +269,25 @@ def review(decision_id):
             "make": side("make_per_dumpling"), "buy": side("buy_per_dumpling"),
             "cheaper_then": then["cheaper"], "cheaper_now": now["cheaper"], "flipped": then["cheaper"] != now["cheaper"],
             "prices_then": json.loads(d["prices_json"]), "prices_now": _prices(), "notes": now["notes"]}
+
+
+def summary():
+    """Headline for the UI from the existing functions: mode, costs now, break-even, bottleneck, what is null."""
+    conn = dbmod.get_db()
+    try:
+        mode, cfg = state(conn).get("mode"), _base_config(conn)
+    finally:
+        conn.close()
+    exp = expected(cfg)
+    labor = cost._mode(cfg)
+    sim_gaps = cost.missing(cfg, {}, simulator.required_keys(labor))
+    return {
+        "mode": mode,
+        "labor_mode": labor,
+        "make_per_dumpling": exp.get("make_per_dumpling"),
+        "buy_per_dumpling": exp.get("buy_per_dumpling"),
+        "cheaper": exp.get("cheaper"),
+        "break_even_qty": exp.get("break_even_qty"),
+        "bottleneck": None if sim_gaps else simulator.run(cfg, labor)["bottleneck"],  # default run: seed 0
+        "missing": list(dict.fromkeys(exp.get("missing", []) + sim_gaps)),
+    }

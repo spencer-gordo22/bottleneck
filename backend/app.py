@@ -84,6 +84,11 @@ def get_review(decision_id):
     return jsonify(ok=True, **actions.review(decision_id))
 
 
+@app.get("/api/summary")
+def get_summary():
+    return jsonify(ok=True, **actions.summary())
+
+
 @app.get("/api/assumptions")
 def get_assumptions():
     return jsonify(json.loads(cost.ASSUMPTIONS_PATH.read_text()))

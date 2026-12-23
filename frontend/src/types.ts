@@ -41,6 +41,24 @@ export interface Assumption {
 
 export type Assumptions = Record<string, Assumption>
 
+// ---------- GET /api/summary (the headline) ----------
+
+export interface Summary extends Ok {
+  /** null until the first switch_mode */
+  mode: Choice | null
+  labor_mode: 'hand' | 'machine'
+  /** null while any value they need is null; at the shop's qty_per_day */
+  make_per_dumpling: number | null
+  buy_per_dumpling: number | null
+  cheaper: Choice | 'tie' | null
+  /** dumplings per day */
+  break_even_qty: number | null
+  /** from a default simulate run (seed 0) */
+  bottleneck: Station | null
+  /** assumption keys that are null */
+  missing: string[]
+}
+
 // ---------- GET /api/prices/<series> ----------
 
 export interface PricePoint {

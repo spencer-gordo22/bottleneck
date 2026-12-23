@@ -11,6 +11,7 @@ import import_prices  # noqa: E402
 from app import app  # noqa: E402
 from test_actions import VALUES, assume, shop  # noqa: E402,F401  made-up values; shop = autouse db + prices + assumptions
 from test_cost import CFG  # noqa: E402
+from test_simulator import DAY  # noqa: E402
 
 FIXTURE_PRICES = Path(__file__).resolve().parent / "fixtures" / "prices"
 
@@ -136,3 +137,21 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
     assert r.status_code == 200 and b"<title>app</title>" in r.data
     monkeypatch.setattr(app, "static_folder", str(tmp_path / "missing"))
     err(client.get("/"), 404)  # not built yet: json, not an html error page
+
+
+def test_summary(client, assume):
+    s = client.get("/api/summary").json
+    assert s["ok"] and s["mode"] is None and s["labor_mode"] == "hand" and s["cheaper"] == "make"
+    assert s["make_per_dumpling"] == pytest.approx(cost.make_cost(VALUES, 300)["per_dumpling"])
+    assert 200 < s["break_even_qty"] < 300
+    assert s["bottleneck"] is None and "steamer_capacity" in s["missing"]  # simulator values still null
+
+    assume({**VALUES, **DAY})
+    post(client, "/api/actions/switch_mode", role="owner", reason="r", inputs={"to": "buy"})
+    s = client.get("/api/summary").json
+    assert s["mode"] == "buy" and s["bottleneck"] == "steam" and s["missing"] == []
+
+    assume({})
+    s = client.get("/api/summary").json
+    assert s["make_per_dumpling"] is None and s["break_even_qty"] is None and s["bottleneck"] is None
+    assert "qty_per_day" in s["missing"] and "orders_per_hour" in s["missing"]

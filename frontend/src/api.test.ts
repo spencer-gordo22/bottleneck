@@ -47,6 +47,7 @@ describe('request handling', () => {
 describe('routes', () => {
   const who = { role: 'owner' as const, reason: 'r' }
   const cases: [string, () => Promise<unknown>, string, unknown][] = [
+    ['getSummary', api.getSummary, '/api/summary', undefined],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
     ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
