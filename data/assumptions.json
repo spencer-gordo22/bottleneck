@@ -1,289 +1,300 @@
 {
   "pork_g": {
-    "value": null,
+    "value": 8.5,
     "unit": "g/dumpling",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "ATK chinese pork dumplings: 340 g pork / 40 dumplings; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "pork filling per dumpling"
   },
   "cabbage_g": {
-    "value": null,
+    "value": 8.5,
     "unit": "g/dumpling",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: 50/50 pork and cabbage by weight",
     "note": "cabbage filling per dumpling"
   },
   "wrapper_g": {
-    "value": null,
+    "value": 8.9,
     "unit": "g/dumpling",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "ATK: 354 g flour / 40; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "grams of flour in one wrapper (dry weight), priced at fred flour APU0000701111"
   },
   "other_filling_g": {
-    "value": null,
+    "value": 1,
     "unit": "g/dumpling",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: ginger, scallion, soy, small amount",
     "note": "ginger, scallion, seasoning etc. per dumpling"
   },
   "fold_rate_per_hr": {
-    "value": null,
+    "value": 175,
     "unit": "dumplings/hr",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "candy hom, small dumpling business, own timing for potstickers; https://candyhom.substack.com/p/the-cost-of-a-dumpling",
     "note": "dumplings one person folds by hand per hour"
   },
   "wage_hr": {
-    "value": null,
+    "value": 16.45,
     "unit": "USD/hr",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "BLS food preparation workers median, may 2024; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
     "note": "hourly wage of a folder"
   },
   "machine_price": {
-    "value": null,
+    "value": 4084,
     "unit": "USD",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "TXMACHINE 4800 pcs/h listing; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
     "note": "purchase price of a dumpling machine"
   },
   "machine_rate_per_hr": {
-    "value": null,
+    "value": 4800,
     "unit": "dumplings/hr",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "same TXMACHINE listing, vendor claim; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
     "note": "machine output per hour"
   },
   "machine_life_years": {
-    "value": null,
+    "value": 5,
     "unit": "years",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "years the machine is used before replacement"
   },
   "waste_pct": {
-    "value": null,
+    "value": 0.05,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "share of ingredient cost wasted, 0.05 = 5%"
   },
   "rent_energy_per_day": {
-    "value": null,
+    "value": 30,
     "unit": "USD/day",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: ~1-2 hrs prep/cleanup at BLS wage plus freezer/energy",
     "note": "kitchen rent + energy for making, per open day"
   },
   "buy_case_price": {
-    "value": null,
+    "value": 57.75,
     "unit": "USD/case",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "webstaurantstore passport cuisine pork gyoza, buy 2-3 tier (weekly need ~11 cases); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "price of one case of frozen dumplings on buy_case_price_date"
   },
   "buy_case_count": {
-    "value": null,
+    "value": 130,
     "unit": "dumplings/case",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "same webstaurantstore listing; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "dumplings in one case"
   },
   "buy_case_price_date": {
-    "value": null,
+    "value": "2026-12",
     "unit": "YYYY-MM",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "month the webstaurantstore price was read; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "month of buy_case_price; passthrough is measured from here"
   },
   "delivery_miles": {
-    "value": null,
+    "value": 20,
     "unit": "miles/delivery",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "round-trip miles per delivery or ingredient run"
   },
   "truck_mpg": {
-    "value": null,
+    "value": 15,
     "unit": "miles/gal",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "delivery vehicle fuel economy"
   },
   "buy_deliveries_per_week": {
-    "value": null,
+    "value": 1,
     "unit": "deliveries/week",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "frozen dumpling deliveries per week"
   },
   "make_deliveries_per_week": {
-    "value": null,
+    "value": 2,
     "unit": "deliveries/week",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "ingredient runs per week"
   },
   "open_days_per_week": {
-    "value": null,
+    "value": 7,
     "unit": "days/week",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "days the restaurant is open per week"
   },
   "open_days_per_year": {
-    "value": null,
+    "value": 364,
     "unit": "days/year",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice",
     "note": "days open per year; spreads the machine price over its life"
   },
   "passthrough_pct": {
-    "value": null,
+    "value": 0.7,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: i predicted high passthrough",
     "note": "share of the ingredient cost change the supplier passes into the case price, 0.5 = 50%"
   },
   "passthrough_lag_months": {
-    "value": null,
+    "value": 1,
     "unit": "months",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: i predicted high passthrough",
     "note": "months before an ingredient move shows up in the case price"
   },
   "cabbage_usd_per_lb": {
-    "value": null,
+    "value": 0.286,
     "unit": "USD/lb",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "USDA farm price 2025 $28.60/cwt; a floor, restaurants pay more; https://ycharts.com/indicators/us_cabbage_fresh_market_price_received",
     "note": "cabbage price at the latest month; fred WPU01130211 is an index, used only for price moves"
   },
   "other_filling_usd_per_lb": {
-    "value": null,
+    "value": 3.0,
     "unit": "USD/lb",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: ginger, scallion, soy, small amount",
     "note": "price of other filling; no fred series, held flat"
   },
   "min_pork_share": {
-    "value": null,
+    "value": 0.4,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: taste limit, start at 0.50",
     "note": "minimum pork_g / (pork_g + cabbage_g) by weight; change_recipe rejects a recipe below it"
   },
   "learning_rate": {
-    "value": null,
+    "value": 0.2,
     "unit": "fraction",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "wright's law, 20% labor drop per doubling in airplane production (potter ch. 7); applied to dumplings as an assumption of transfer",
     "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% faster per doubling (an 80% curve). machine rate does not learn"
   },
   "inventory_pork_lbs": {
-    "value": null,
+    "value": 26.23,
     "unit": "lb",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: 1 week on hand, ordered sunday; pork_g x qty_per_day x 7 / 453.6 = 8.5 x 200 x 7 / 453.6",
     "note": "pork on hand when a price shock hits; used before new stock at the shocked price"
   },
   "inventory_flour_lbs": {
-    "value": null,
+    "value": 27.47,
     "unit": "lb",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: 1 week on hand, ordered sunday; wrapper_g x qty_per_day x 7 / 453.6 = 8.9 x 200 x 7 / 453.6",
     "note": "flour (wrappers) on hand when a price shock hits; used before new stock at the shocked price"
   },
   "inventory_cabbage_lbs": {
-    "value": null,
+    "value": 26.23,
     "unit": "lb",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: 1 week on hand, ordered sunday; cabbage_g x qty_per_day x 7 / 453.6 = 8.5 x 200 x 7 / 453.6",
     "note": "cabbage on hand when a price shock hits; used before new stock at the shocked price"
   },
   "qty_per_day": {
-    "value": null,
+    "value": 200,
     "unit": "dumplings/day",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: above my predicted ~100 break-even",
     "note": "dumplings sold per day; needs sales data. volume for every expected result in the decision log"
   },
   "menu_price_per_dumpling": {
-    "value": null,
+    "value": 1.1,
     "unit": "USD/dumpling",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "dumpling kitchen denver, pork dumpling 10 pcs $10.99; https://www.doordash.com/en-US/store/dumpling-kitchen-denver-25055521/",
     "note": "menu price; set by respond_to_shock raise_menu_price, not used in cost math yet"
   },
   "first_batch": {
-    "value": null,
+    "value": 10000,
     "unit": "dumplings",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: folder was practiced but not industrial",
     "note": "cumulative dumplings folded when fold_rate_per_hr was measured; the learning curve counts up from here"
   },
   "orders_per_hour": {
-    "value": null,
+    "value": [
+      5,
+      5,
+      3,
+      2,
+      1,
+      2,
+      4,
+      5,
+      4,
+      2
+    ],
     "unit": "orders/hour, list",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: 11am-9pm; 200/day / 6 per order ~ 33 orders; lunch 11-2 is ~38% (limited-service lunch share, statista 2018), dinner peak 5-8; hourly shape assumed",
     "note": "expected orders in each hour of one service day, in order: [10, 30, 20] = a 3-hour day"
   },
   "dumplings_per_order": {
-    "value": null,
+    "value": 6,
     "unit": "dumplings/order",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: common menu size",
     "note": "dumplings in one order"
   },
   "steamer_capacity": {
-    "value": null,
+    "value": 50,
     "unit": "dumplings/batch",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "small restaurant 2-3 tier setup steams 30-60 per batch; https://celebratefestivalinc.com/blogs/resources/commercial-aluminum-steamer-buying-guide-momo-dhokla-idli-dumpling-steamers-compared-2026",
     "note": "dumplings the steamer holds in one batch"
   },
   "steam_minutes": {
-    "value": null,
+    "value": 12,
     "unit": "min/batch",
-    "kind": "assumed",
-    "source": "TODO",
+    "kind": "sourced",
+    "source": "raw pork fillings 10-15 min; commercial batches ~12-15; https://evernote.com/guides/steam-dumplings",
     "note": "minutes to steam one batch"
   },
   "steam_max_wait_minutes": {
-    "value": null,
+    "value": 5,
     "unit": "min",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: no source found",
     "note": "longest the first dumpling waits for a full steamer before a partial batch goes in"
   },
   "serve_minutes_per_order": {
-    "value": null,
+    "value": 1,
     "unit": "min/order",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: no source found",
     "note": "minutes to plate and hand over one order"
   },
   "fold_cv_hand": {
-    "value": null,
+    "value": 0.2,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: no source found",
     "note": "spread of hand fold time as a share of its mean (std / mean)"
   },
   "fold_cv_machine": {
-    "value": null,
+    "value": 0.05,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: no source found",
     "note": "spread of machine fold time as a share of its mean (std / mean)"
   },
   "serve_cv": {
-    "value": null,
+    "value": 0.2,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "TODO",
+    "source": "my choice: no source found",
     "note": "spread of serve time as a share of its mean (std / mean)"
   }
 }

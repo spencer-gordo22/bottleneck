@@ -160,10 +160,9 @@ def test_key_lists_match_what_the_model_reads(fn, keys):
             fn({**only, k: None}, 100)  # and each one is needed
 
 
-def test_every_key_is_in_assumptions_json_and_null():
+def test_every_key_is_in_assumptions_json():
     a = json.loads((Path(cost.__file__).resolve().parent.parent / "data" / "assumptions.json").read_text())
     assert set(make_keys("hand") + make_keys("machine") + BUY_KEYS) <= set(a)
-    assert all(v["value"] is None and v["source"] == "TODO" for v in a.values())
 
 
 @pytest.mark.parametrize("fn,bad", [

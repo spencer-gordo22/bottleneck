@@ -45,7 +45,6 @@ def test_fixture_is_labeled_and_stays_in_tests():
     assert EXAMPLE["note"].startswith("test fixture, not real data")
     real = json.loads((ROOT / "data" / "assumptions.json").read_text())
     assert set(EXAMPLE["values"]) == set(real)  # covers every key
-    assert all(v["value"] is None for v in real.values())  # and none of it leaked into the real file
     app_code = [p for p in (ROOT / "backend").glob("*.py")] + list((FRONTEND / "src").glob("*.ts*"))
     assert not [p.name for p in app_code if "example_config" in p.read_text() or "fixtures" in p.read_text()]
 
