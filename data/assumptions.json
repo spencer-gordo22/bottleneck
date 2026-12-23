@@ -179,7 +179,7 @@
     "unit": "fraction",
     "kind": "assumed",
     "source": "TODO",
-    "note": "unused yet"
+    "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% faster per doubling (an 80% curve). machine rate does not learn"
   },
   "inventory_pork_lbs": {
     "value": null,
@@ -215,5 +215,12 @@
     "kind": "assumed",
     "source": "TODO",
     "note": "menu price; set by respond_to_shock raise_menu_price, not used in cost math yet"
+  },
+  "first_batch": {
+    "value": null,
+    "unit": "dumplings",
+    "kind": "assumed",
+    "source": "TODO",
+    "note": "cumulative dumplings folded when fold_rate_per_hr was measured; the learning curve counts up from here"
   }
 }

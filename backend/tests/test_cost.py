@@ -186,3 +186,18 @@ def test_bad_volume_and_no_prices():
     set_prices(prices={}, gas={})
     with pytest.raises(CostError, match="import_prices.py"):
         make_cost(CFG, 100)
+
+
+def test_learning_doubling_cuts_time_by_learning_rate():
+    # learning_rate = share of time saved per doubling: 0.2 -> each doubling leaves 80% of the time
+    time = lambda n: 1 / cost.learned_fold_rate(100, n, 50, 0.2)  # noqa: E731  made-up values
+    assert time(50) == pytest.approx(1 / 100)
+    assert time(100) == pytest.approx(time(50) * 0.8)
+    assert time(200) == pytest.approx(time(50) * 0.8 ** 2)
+    assert cost.learned_fold_rate(100, 400, 50, 0) == 100  # 0 = no learning
+
+
+@pytest.mark.parametrize("lr,fb", [(1, 50), (-0.1, 50), (True, 50), (0.2, 0), (0.2, None)])
+def test_learning_rejects_bad_values(lr, fb):
+    with pytest.raises(CostError):
+        cost.learned_fold_rate(100, 100, fb, lr)

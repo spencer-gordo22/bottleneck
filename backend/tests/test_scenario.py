@@ -1,3 +1,4 @@
+import math
 import sys
 from pathlib import Path
 
@@ -100,3 +101,30 @@ def test_scenario_route():
     assert r.status_code == 400 and "unknown shock" in r.json["error"]
     r = client.post("/api/scenario", json={"shocks": {}, "config": C})
     assert r.status_code == 400 and "qty_per_day" in r.json["error"]
+
+
+def test_learning_lowers_hand_cost_over_the_weeks():
+    r = run({}, 100, {**C, "learning_rate": 0.2, "first_batch": 500})  # made-up
+    l = r["learning"]
+    assert l["status"] == "computed"
+    assert l["week_1"] == pytest.approx({"fold_rate_per_hr": 100, "hand_labor_per_dumpling": 20 / 100})
+    # week 16 starts after 15 weeks * 5 days * 100 = 7500 folded, on top of the 500
+    rate16 = 100 * (8000 / 500) ** -math.log2(0.8)
+    assert l["week_16"]["fold_rate_per_hr"] == pytest.approx(rate16)
+    make = [w["make_per_dumpling"] for w in r["weeks"]]
+    assert make[0] == pytest.approx(make_cost(CFG, 100)["per_dumpling"])
+    assert make[15] == pytest.approx(make[0] - 20 / 100 + 20 / rate16)
+    assert all(a > b for a, b in zip(make, make[1:]))  # every week a little cheaper
+
+
+def test_null_learning_rate_means_no_learning_and_is_listed():
+    r = run({}, 100, {**C, "first_batch": 500})
+    assert r["learning"]["status"] == "not_computed" and r["learning"]["missing"] == ["learning_rate"]
+    assert r["learning"]["week_1"] == r["learning"]["week_16"]
+    assert len({round(w["make_per_dumpling"], 12) for w in r["weeks"]}) == 1  # flat
+
+
+def test_machine_rate_does_not_learn():
+    r = run({}, 100, {**C, "labor_mode": "machine", "learning_rate": 0.2, "first_batch": 500})
+    assert r["learning"]["status"] == "not_applicable"
+    assert len({round(w["make_per_dumpling"], 12) for w in r["weeks"]}) == 1

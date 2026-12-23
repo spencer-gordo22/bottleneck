@@ -65,6 +65,28 @@ def break_even(make, buy):
     return q if q > 0 else None
 
 
+def _learning(cfg, v, q):
+    """Hand labor per dumpling by week (week -> USD or None for today's), and the week 1 vs week 16 summary.
+
+    The count starts at first_batch in week 1 and each week uses the rate at its start. Machine rate does not learn.
+    """
+    if cost._mode(cfg) == "machine":
+        return (lambda w: None), {"status": "not_applicable", "note": "machine rate does not learn"}
+    gaps = cost.missing(cfg, cost._assumptions(), cost.LEARNING_KEYS)
+    lv = {} if gaps else cost._values(cfg, cost.LEARNING_KEYS)
+
+    def rate(w):
+        if gaps:
+            return v["fold_rate_per_hr"]  # null learning values: no learning, never guessed
+        folded = lv["first_batch"] + q * v["open_days_per_week"] * (w - 1)
+        return cost.learned_fold_rate(v["fold_rate_per_hr"], folded, lv["first_batch"], lv["learning_rate"])
+
+    def week(w):
+        return {"fold_rate_per_hr": rate(w), "hand_labor_per_dumpling": v["wage_hr"] / rate(w)}
+    summary = {"status": "not_computed", "missing": gaps} if gaps else {"status": "computed"}
+    return (lambda w: v["wage_hr"] / rate(w)), {**summary, "week_1": week(1), f"week_{WEEKS}": week(WEEKS)}
+
+
 def run(shocks=None, qty_per_day=None, config=None):
     cfg = config or {}
     s = _shocks(shocks)
@@ -83,9 +105,10 @@ def run(shocks=None, qty_per_day=None, config=None):
     extra = buy_now["breakdown"]["case"] * v["passthrough_pct"] * (ing_new / ing_old - 1)
     change_week = math.ceil(v["passthrough_lag_months"] * WEEKS_PER_MONTH) + 1  # first week starting after the lag
 
-    def make_at(qty, ing=ing_old, gas_mult=1):
+    def make_at(qty, ing=ing_old, gas_mult=1, labor=None):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
-        return ing * (1 + v["waste_pct"]) + b["labor"] + b["rent_energy"] + b["delivery"] * gas_mult
+        labor = b["labor"] if labor is None else labor
+        return ing * (1 + v["waste_pct"]) + labor + b["rent_energy"] + b["delivery"] * gas_mult
 
     def buy_at(qty, add=0, gas_mult=1):
         r = cost.buy_cost(cfg, qty, prices)
@@ -101,10 +124,11 @@ def run(shocks=None, qty_per_day=None, config=None):
         weeks, week = run_out(stock[k], use[k])
         out[k] = {"lbs_on_hand": stock[k], "lbs_per_week": use[k], "weeks_of_stock": weeks, "run_out_week": week}
 
+    labor, learning = _learning(cfg, v, q)
     weeks = []
     for w in range(1, WEEKS + 1):
         p = {k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}
-        weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas),
+        weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas, labor(w)),
                       "buy_per_dumpling": buy_at(q, extra if w >= change_week else 0, gas)})
     return {
         "qty_per_day": q,
@@ -114,8 +138,10 @@ def run(shocks=None, qty_per_day=None, config=None):
         "buy_price_change_week": change_week,
         "break_even_qty": {
             "before": break_even(make_at, buy_at),
-            # long run: old inventory gone and the lag passed
+            # long run: old inventory gone and the lag passed.
+            # shortcut: uses today's fold rate, not the learned one; add learning here if break-even should move with it
             "after": break_even(lambda x: make_at(x, ing_new, gas), lambda x: buy_at(x, extra, gas)),
         },
+        "learning": learning,
         "notes": buy_now["notes"],
     }

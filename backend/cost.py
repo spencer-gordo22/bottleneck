@@ -4,6 +4,7 @@ Every number comes from config, data/assumptions.json (ASSUMPTIONS_PATH) or the 
 prices in price_series, never from here.
 """
 import json
+import math
 import re
 from pathlib import Path
 
@@ -110,6 +111,23 @@ def _ingredients(v, pork, flour, cabbage_ratio):
     return (v["pork_g"] * pork + v["wrapper_g"] * flour
             + v["cabbage_g"] * v["cabbage_usd_per_lb"] * cabbage_ratio
             + v["other_filling_g"] * v["other_filling_usd_per_lb"]) / GRAMS_PER_LB
+
+
+LEARNING_KEYS = ["learning_rate", "first_batch"]
+
+
+def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
+    """Hand fold rate after `cumulative` dumplings folded, from base_rate measured at first_batch.
+
+    learning_rate is the share of fold time saved per doubling of cumulative volume: 0.2 = 20% less time per
+    dumpling each doubling (an "80% curve"). time = base time * (cumulative / first_batch) ^ log2(1 - learning_rate).
+    """
+    # potter, origins of efficiency, ch. 7 (learning curve): each doubling of cumulative output cuts unit time
+    if isinstance(learning_rate, bool) or not isinstance(learning_rate, (int, float)) or not 0 <= learning_rate < 1:
+        raise CostError(f"learning_rate must be in [0, 1): 0.2 = 20% faster per doubling, got {learning_rate!r}")
+    if isinstance(first_batch, bool) or not isinstance(first_batch, (int, float)) or first_batch <= 0:
+        raise CostError(f"first_batch must be a number > 0, got {first_batch!r}")
+    return base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
 
 
 def _delivery(v, gas, per_week, qty):

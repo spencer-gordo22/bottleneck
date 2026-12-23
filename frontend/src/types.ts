@@ -99,10 +99,23 @@ export interface Scenario {
   run_out: Record<Ingredient, RunOut>
   /** first week the frozen case price carries the shock */
   buy_price_change_week: number
-  /** dumplings per day; null if blank or the sides never cross. after = long run */
+  /** dumplings per day; null if blank or the sides never cross. after = long run, at today's fold rate */
   break_even_qty: { before: number | null; after: number | null }
+  learning: Learning
   notes: string[]
 }
+
+export interface LearningWeek {
+  fold_rate_per_hr: number
+  hand_labor_per_dumpling: number
+}
+
+/** hand folding only. learning_rate = share of fold time saved per doubling of cumulative volume (0.2 = 80% curve) */
+export type Learning =
+  | { status: 'computed'; week_1: LearningWeek; week_16: LearningWeek }
+  /** learning_rate or first_batch is null: no learning, weeks 1 and 16 are the same */
+  | { status: 'not_computed'; missing: string[]; week_1: LearningWeek; week_16: LearningWeek }
+  | { status: 'not_applicable'; note: string }
 
 export type ScenarioResult = Ok & Scenario
 
