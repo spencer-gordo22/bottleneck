@@ -1,4 +1,4 @@
-/* Design rules: warm off-white page, white cards, hairline borders.
+/* Design rules: warm off-white page, white cards, hairline borders, square corners everywhere.
    Color does one job: orange = make, blue = buy. Everything else is near-black on off-white. */
 :root {
   --bg: #fafaf7;
@@ -12,8 +12,6 @@
   --make-tint: color-mix(in srgb, var(--make) 8%, var(--card));
   --buy-tint: color-mix(in srgb, var(--buy) 8%, var(--card));
 
-  --radius: 12px;
-  --radius-sm: 10px;
   --sidebar: 288px;
 
   --heading: 'Space Grotesk', system-ui, sans-serif;
@@ -101,7 +99,6 @@ p {
   all: unset;
   cursor: pointer;
   padding: 6px 10px;
-  border-radius: 8px;
   color: var(--muted);
 }
 
@@ -136,7 +133,6 @@ p {
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
   padding: 20px;
 }
 
@@ -165,7 +161,6 @@ p {
   display: inline-block;
   font-size: 12px;
   padding: 1px 8px;
-  border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--muted);
 }
@@ -219,7 +214,6 @@ textarea {
   color: var(--text);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 8px;
   padding: 7px 10px;
   width: 100%;
 }
@@ -234,9 +228,9 @@ button {
   color: var(--text);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   padding: 10px 14px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 button:hover {
@@ -273,7 +267,6 @@ button.buy:hover {
 /* errors stay black: color is reserved for make/buy, so the word carries the meaning */
 .error {
   border: 1px solid var(--text);
-  border-radius: var(--radius-sm);
   padding: 10px 14px;
 }
 .error::before {
@@ -313,7 +306,7 @@ code {
 .chart .line {
   fill: none;
   stroke-width: 2.5;
-  stroke-linejoin: round;
+  stroke-linejoin: miter;
 }
 .chart .line.make {
   stroke: var(--make);
@@ -335,11 +328,37 @@ code {
   stroke-width: 2;
 }
 
-/* sliders */
+/* sliders: a flat track and a square handle instead of the browser's round one */
 input[type='range'] {
+  appearance: none;
   padding: 0;
   border: 0;
-  accent-color: var(--text);
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line);
+}
+input[type='range']::-moz-range-track {
+  height: 2px;
+  background: var(--line);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  margin-top: -8px;
+  background: var(--text);
+  border: 0;
+}
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  background: var(--text);
+  border: 0;
+  border-radius: 0;
 }
 .sliders {
   display: grid;
@@ -362,7 +381,6 @@ input[type='range'] {
 }
 .bar {
   height: 14px;
-  border-radius: 999px;
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;

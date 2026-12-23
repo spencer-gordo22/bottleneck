@@ -68,7 +68,7 @@ function Answer({ d, role, onChanged }: { d: Decision; role: Role | null; onChan
   }
   if (choice === null)
     return (
-      <span className="row" title={owner ? undefined : 'Only the owner can answer suggestions.'}>
+      <span className="row" style={{ flexWrap: 'nowrap' }} title={owner ? undefined : 'Only the owner can answer suggestions.'}>
         <button disabled={!owner} onClick={() => setChoice('approve')}>Approve</button>
         <button disabled={!owner} onClick={() => setChoice('reject')}>Turn down</button>
       </span>

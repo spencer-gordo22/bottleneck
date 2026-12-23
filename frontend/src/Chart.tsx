@@ -60,7 +60,7 @@ export function Chart(props: {
             <text className="marker-label" x={sx(m.x)} y={PAD.top - 10 - (i % 2) * 16} textAnchor="middle">
               {m.label}
             </text>
-            {m.y !== undefined && <circle className="marker-dot" cx={sx(m.x)} cy={sy(m.y)} r={5} />}
+            {m.y !== undefined && <rect className="marker-dot" x={sx(m.x) - 5} y={sy(m.y) - 5} width={10} height={10} />}
           </g>
         ))}
         {series.map((s) => (

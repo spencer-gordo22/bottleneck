@@ -79,7 +79,12 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                   <span>
                     {pct(st.utilization)} of what it can handle
                     {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)} of the day</span>}
-                    {slowest && <span className="tag"> busiest step</span>}
+                    {slowest && (
+                      <>
+                        {' '}
+                        <span className="tag">busiest step</span>
+                      </>
+                    )}
                   </span>
                 </div>
               )
