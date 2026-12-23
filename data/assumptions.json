@@ -35,10 +35,10 @@
     "note": "dumplings one person folds by hand per hour"
   },
   "wage_hr": {
-    "value": 16.45,
+    "value": 16.98,
     "unit": "USD/hr",
     "kind": "sourced",
-    "source": "BLS food preparation workers median, may 2024; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
+    "source": "BLS food preparation workers median hourly wage, may 2025; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
     "note": "hourly wage of a folder"
   },
   "machine_price": {
@@ -77,17 +77,17 @@
     "note": "kitchen rent + energy for making, per open day"
   },
   "buy_case_price": {
-    "value": 57.75,
+    "value": 54.99,
     "unit": "USD/case",
     "kind": "sourced",
-    "source": "webstaurantstore passport cuisine pork gyoza, buy 2-3 tier (weekly need ~11 cases); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "webstaurantstore passport cuisine pork gyoza 7.6 lb case, regular price $54.99/case (no quantity tiers; plus member price $46.04 not used), read 2026-12; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "price of one case of frozen dumplings on buy_case_price_date"
   },
   "buy_case_count": {
-    "value": 130,
+    "value": 190,
     "unit": "dumplings/case",
     "kind": "sourced",
-    "source": "same webstaurantstore listing; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~7.4 cases); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "dumplings in one case"
   },
   "buy_case_price_date": {
