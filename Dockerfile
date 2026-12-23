@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/ backend/
 COPY --from=frontend /app/frontend/dist frontend/dist
 COPY data/assumptions.json data/listings_1688.csv data/
+COPY data/prices data/prices
 WORKDIR /app/backend
 EXPOSE 8080
 CMD ["flask", "--app", "app", "run", "--host", "0.0.0.0", "--port", "8080"]

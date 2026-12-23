@@ -74,3 +74,11 @@ CREATE TABLE action_log (
     after_json TEXT,
     reason TEXT
 );
+
+CREATE TABLE price_series (
+    series TEXT NOT NULL,
+    date TEXT NOT NULL,
+    value REAL NOT NULL,
+    unit TEXT NOT NULL,
+    PRIMARY KEY (series, date)
+);

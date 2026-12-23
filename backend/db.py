@@ -3,6 +3,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from import_prices import load_prices
 from import_quotes import import_csv
 
 BACKEND = Path(__file__).resolve().parent
@@ -29,7 +30,7 @@ def get_db(write=False, path=None):
 
 
 def reset_sandbox(path=None):
-    """Rebuild the db from schema.sql, import quotes, seed the sample order."""
+    """Rebuild the db from schema.sql, import quotes and saved price csvs, seed the sample order."""
     path = Path(path or DB_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".building")
@@ -37,6 +38,7 @@ def reset_sandbox(path=None):
     db = _connect(tmp, write=True)
     db.executescript((BACKEND / "schema.sql").read_text())
     import_csv(db)
+    load_prices(db)
     db.execute(
         "INSERT INTO orders (part_type, qty_accepted_needed, due_days, status, is_sample)"
         " VALUES ('frame', 500, 30, 'open', 1)"

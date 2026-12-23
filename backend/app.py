@@ -6,6 +6,7 @@ from werkzeug.exceptions import HTTPException
 
 import actions
 import cost
+import import_prices
 import simulator
 from db import get_db, reset_sandbox
 from errors import ApiError
@@ -118,6 +119,19 @@ def get_decisions():
 @app.get("/api/assumptions")
 def get_assumptions():
     return jsonify(json.loads(simulator.ASSUMPTIONS_PATH.read_text()))
+
+
+@app.get("/api/prices/<series>")
+def get_prices(series):
+    if series not in import_prices.SERIES:
+        raise ApiError(f"unknown price series {series}", 404)
+    db = get_db()
+    try:
+        rows = db.execute("SELECT date, value FROM price_series WHERE series = ? ORDER BY date", (series,))
+        points = [dict(r) for r in rows]
+    finally:
+        db.close()
+    return jsonify(series=series, unit=import_prices.SERIES[series], points=points)
 
 
 @app.post("/api/simulate")

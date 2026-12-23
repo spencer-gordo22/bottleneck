@@ -150,3 +150,18 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
     assert r.status_code == 200 and b"<title>app</title>" in r.data
     monkeypatch.setattr(app, "static_folder", str(tmp_path / "missing"))
     err(client.get("/"), 404)  # not built yet: json, not an html error page
+
+
+def test_prices_route(client):
+    import import_prices
+    db = dbmod.get_db(write=True)
+    db.execute("DELETE FROM price_series")
+    import_prices.load_prices(db, Path(__file__).resolve().parent / "fixtures" / "prices")
+    db.close()
+    r = client.get("/api/prices/APU0000FD4101")
+    assert r.status_code == 200
+    assert r.json == {"series": "APU0000FD4101", "unit": "USD/lb",
+                      "points": [{"date": "2000-01-01", "value": 1.0}, {"date": "2000-04-01", "value": 2.5}]}
+    assert client.get("/api/prices/WPU01130211").json["unit"] == "index (1982=100)"
+    r = client.get("/api/prices/NOPE")
+    assert r.status_code == 404 and r.json["ok"] is False
