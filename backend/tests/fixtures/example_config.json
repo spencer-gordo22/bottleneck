@@ -14,6 +14,7 @@
     "rent_energy_per_day": 100,
     "buy_case_price": 100,
     "buy_case_count": 100,
+    "buy_dumpling_g": 20,
     "buy_case_price_date": "2026-01",
     "delivery_miles": 10,
     "truck_mpg": 10,

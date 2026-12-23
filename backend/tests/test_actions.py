@@ -241,6 +241,14 @@ def test_review_expected_vs_actual_and_flip():
     assert r["prices_then"][cost.PORK]["value"] == 4 and r["prices_now"][cost.PORK]["value"] == 40
 
 
+def test_review_of_a_decision_saved_before_a_new_key(monkeypatch):
+    d = act("buy_machine", "owner", "r")["decision_id"]
+    monkeypatch.setattr(cost, "BUY_KEYS", cost.BUY_KEYS + ["added_later"])  # the model now needs a key its config lacks
+    with pytest.raises(ActionError, match="saved before the model used added_later") as e:
+        review(d)
+    assert e.value.status == 400
+
+
 def test_review_needs_an_expected_result(assume):
     assume({})
     d = act("buy_machine", "owner", "r")["decision_id"]

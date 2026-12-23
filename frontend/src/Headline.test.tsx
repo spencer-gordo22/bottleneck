@@ -14,7 +14,7 @@ const assumptions: Assumptions = {
 
 describe('Headline', () => {
   it('states the finding and both costs with units', () => {
-    const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} />)
+    const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)
     expect(html).toContain('Above 60 dumplings a day, making your own is cheaper.')
     expect(html).toContain('$0.30 a dumpling')
     expect(html).toContain('$0.42 a dumpling')
@@ -22,15 +22,22 @@ describe('Headline', () => {
   })
 
   it('shows where numbers come from on hover', () => {
-    const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} />)
+    const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)
     expect(html).toContain('title="dumplings a day: 90 dumplings a day. Your choice: a made-up guess"')
     expect(html).toMatch(/title="Worked out from: pork in each dumpling, [^"]*latest store prices\."/)
+  })
+
+  it('says the buying cost is scaled to your dumpling weight', () => {
+    const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 2, other_filling_g: 1, buy_dumpling_g: 5 }
+    const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={recipe} />)
+    expect(html).toMatch(/A frozen dumpling weighs <span[^>]*>5 g<\/span> and\s*yours weighs <span[^>]*>10 g<\/span>/)
+    expect(renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)).not.toContain('frozen dumpling weighs')
   })
 
   it('says what is missing instead of a number', () => {
     const empty = { ...summary, make_per_dumpling: null, buy_per_dumpling: null, cheaper: null, break_even_qty: null,
       missing: ['wage_hr'] }
-    const html = renderToStaticMarkup(<Headline summary={empty} qty={null} assumptions={{}} />)
+    const html = renderToStaticMarkup(<Headline summary={empty} qty={null} assumptions={{}} config={{}} />)
     expect(html).toContain('Fill in hourly pay for a folder to see whether making or buying is cheaper.')
     expect(html).toContain('Not worked out yet')
   })

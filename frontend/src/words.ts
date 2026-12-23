@@ -16,6 +16,7 @@ export const LABELS: Record<string, string> = {
   rent_energy_per_day: 'kitchen rent and energy',
   buy_case_price: 'price of a case of frozen dumplings',
   buy_case_count: 'dumplings in a case',
+  buy_dumpling_g: 'weight of one frozen dumpling',
   buy_case_price_date: 'month that case price is from',
   delivery_miles: 'miles per delivery trip',
   truck_mpg: "your van's miles per gallon",
@@ -50,7 +51,8 @@ export const LABELS: Record<string, string> = {
 /** what the make and buy costs are worked out from (shown on hover) */
 export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'fold_rate_per_hr', 'wage_hr',
   'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
-export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'passthrough_pct', 'passthrough_lag_months',
+export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
+  'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
   'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
 
 export const workedOut = (keys: string[]) =>

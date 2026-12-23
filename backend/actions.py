@@ -261,6 +261,9 @@ def review(decision_id):
     if then["status"] != "computed":
         raise ActionError(f"decision {decision_id} has no expected result to review: missing {', '.join(then['missing'])}")
     now = costs(json.loads(d["config_json"]))
+    if now["status"] != "computed":  # a value the model needs now was added after this decision was saved
+        raise ActionError(f"decision {decision_id} was saved before the model used {', '.join(now['missing'])}, "
+                          "so it can't be rechecked the same way")
 
     def side(k):
         e, a = then[k], now[k]

@@ -20,7 +20,7 @@ CFG = {
     "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
-    "buy_case_price": 50, "buy_case_count": 100, "buy_case_price_date": "2025-08",
+    "buy_case_price": 50, "buy_case_count": 100, "buy_dumpling_g": 40, "buy_case_price_date": "2025-08",
     "passthrough_pct": 0.5, "passthrough_lag_months": 1,
 }
 # 2025-10 is missing for pork and flour, like the real fred data
@@ -90,6 +90,14 @@ def test_buy_case_delivery_and_passthrough():
     })
     assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
     assert r["notes"] == [OCT_GAP]
+
+
+def test_buy_is_scaled_to_our_dumpling_weight():
+    # ours weigh 40 g; theirs half that, so one of ours costs two of theirs, and the passthrough on them doubles too
+    same, light = buy_cost(CFG, 100)["breakdown"], buy_cost({**CFG, "buy_dumpling_g": 20}, 100)["breakdown"]
+    assert light["case"] == pytest.approx(2 * same["case"]) == pytest.approx(1.0)
+    assert light["passthrough"] == pytest.approx(2 * same["passthrough"])
+    assert light["delivery"] == same["delivery"]  # deliveries per week don't depend on dumpling size
 
 
 @pytest.mark.parametrize("change", [{"buy_case_price_date": "2025-10"}, {"passthrough_lag_months": 2}])

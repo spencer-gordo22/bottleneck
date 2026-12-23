@@ -27,10 +27,10 @@ RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_u
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
 LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year"]}
-BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_case_price_date",
+BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
 POSITIVE = {"fold_rate_per_hr", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
-            "open_days_per_week", "buy_case_count", "truck_mpg"}  # divisors
+            "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
 
 
 def make_keys(mode="hand"):
@@ -204,7 +204,9 @@ def buy_cost(config, qty, prices=None):
     q = _qty(qty)
     v = _values(cfg, BUY_KEYS)
     prices = prices or load_prices()
-    case = v["buy_case_price"] / v["buy_case_count"]
+    # bought dumplings are priced by weight, scaled to one of ours: a 2x heavier dumpling of ours needs 2 of theirs
+    ours_g = v["pork_g"] + v["cabbage_g"] + v["wrapper_g"] + v["other_filling_g"]
+    case = v["buy_case_price"] / v["buy_case_count"] * ours_g / v["buy_dumpling_g"]
     move, start, end, notes = passthrough_move(v, prices)
     breakdown = {
         "case": case,

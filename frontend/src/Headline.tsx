@@ -1,7 +1,7 @@
 // Top of the page: the one-sentence answer, then make vs buy per dumpling today.
-import type { Assumptions, Summary } from './types'
+import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
-import { BUY_FROM, headline, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
+import { BUY_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
 
 function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: string; value: number | null; from: string[] }) {
   return (
@@ -14,7 +14,14 @@ function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: strin
   )
 }
 
-export function Headline({ summary, qty, assumptions }: { summary: Summary; qty: number | null; assumptions: Assumptions }) {
+const RECIPE = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g']
+
+export function Headline(props: { summary: Summary; qty: number | null; assumptions: Assumptions; config: Config }) {
+  const { summary, qty, assumptions, config } = props
+  const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
+  const parts = RECIPE.map(value)
+  const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
+  const theirs = value('buy_dumpling_g')
   const doing = summary.mode === null ? "You haven't picked making or buying yet." : `Right now you're ${SIDE[summary.mode]}.`
   return (
     <section className="stack">
@@ -29,6 +36,13 @@ export function Headline({ summary, qty, assumptions }: { summary: Summary; qty:
         {qty === null ? 'your volume' : <Num tip={sourceOf('qty_per_day', assumptions.qty_per_day)}>{whole(qty)} dumplings a day</Num>}
         , folding by {summary.labor_mode}. {doing}
       </p>
+      {ours !== null && theirs !== null && (
+        <p className="muted">
+          A frozen dumpling weighs <Num tip={sourceOf('buy_dumpling_g', assumptions.buy_dumpling_g)}>{theirs} g</Num> and
+          yours weighs <Num tip={`Your recipe: ${RECIPE.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}.`}>{Math.round(ours * 10) / 10} g</Num>,
+          so the buying cost is for enough frozen dumplings to match one of yours by weight.
+        </p>
+      )}
     </section>
   )
 }

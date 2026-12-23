@@ -74,7 +74,7 @@ export default function App() {
             const qty = (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null
             return (
               <>
-                <Headline summary={summary} qty={qty} assumptions={assumptions} />
+                <Headline summary={summary} qty={qty} assumptions={assumptions} config={config} />
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
