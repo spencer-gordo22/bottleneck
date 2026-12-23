@@ -1,3 +1,4 @@
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -155,3 +156,39 @@ def test_summary(client, assume):
     s = client.get("/api/summary").json
     assert s["make_per_dumpling"] is None and s["break_even_qty"] is None and s["bottleneck"] is None
     assert "qty_per_day" in s["missing"] and "orders_per_hour" in s["missing"]
+
+
+def test_fresh_deploy_boots_clean(tmp_path, monkeypatch):
+    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "db" / "bottleneck.db")  # empty fly volume
+    c = app.test_client()
+    assert c.get("/api/summary").status_code == 200
+    assert c.get("/api/prices/GASREGW").json["points"]  # saved csvs loaded
+    assert post(c, "/api/actions/switch_mode", role="owner", reason="first", inputs={"to": "make"}).status_code == 200
+
+
+# a db left on the fly volume by the drone version: its tables, with or without price_series
+OLD_SCHEMA = """
+CREATE TABLE orders (id INTEGER PRIMARY KEY, part_type TEXT, qty_accepted_needed INTEGER, status TEXT);
+CREATE TABLE decisions (id INTEGER PRIMARY KEY, order_id INTEGER, choice TEXT, actor TEXT, role TEXT);
+CREATE TABLE action_log (id INTEGER PRIMARY KEY, actor TEXT, action TEXT);
+INSERT INTO orders VALUES (1, 'old', 500, 'open');
+INSERT INTO decisions VALUES (1, 1, 'make', 'ann', 'production_manager');
+"""
+
+
+@pytest.mark.parametrize("with_prices", [False, True])
+def test_old_fly_db_works_after_reset(tmp_path, monkeypatch, with_prices):
+    path = tmp_path / "db" / "bottleneck.db"
+    path.parent.mkdir()
+    conn = sqlite3.connect(path)
+    conn.executescript(OLD_SCHEMA + ("CREATE TABLE price_series (series TEXT, date TEXT, value REAL, unit TEXT);"
+                                     if with_prices else ""))
+    conn.close()
+    monkeypatch.setattr(dbmod, "DB_PATH", path)
+    monkeypatch.setattr(dbmod, "_fresh", set())  # a new process on deploy
+    c = app.test_client()
+    assert c.get("/api/decisions").status_code == 500  # old tables: broken until reset
+    assert c.post("/api/reset", json={"confirm": "reset"}).json == {"ok": True}  # reset never reads the old db
+    assert c.get("/api/decisions").json == []
+    assert c.get("/api/summary").status_code == 200 and c.get("/api/prices/GASREGW").json["points"]
+    assert post(c, "/api/actions/switch_mode", role="owner", reason="r", inputs={"to": "make"}).status_code == 200
