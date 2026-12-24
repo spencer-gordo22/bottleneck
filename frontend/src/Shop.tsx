@@ -5,6 +5,7 @@ import { getObject, getObjects, getObjectTypes } from './api'
 import { ActionForm, WhatChanged, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
+import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
@@ -39,21 +40,15 @@ export function Group({ list, log, onOpen }: { list: ObjectList; log: Decision[]
 function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   // grams live on the link, so where they come from shows here
   const kind = KINDS[link.properties.kind as keyof typeof KINDS]
-  const grams = link.link_name === 'uses' ? ` (${String(link.properties.grams)} g, ${kind})` : ''
   const words = `${LINKS[link.link_name][back ? 1 : 0]} `
   if (link.type === 'type' || link.name === null) {
     // an action can change a kind of object, which has no panel of its own
     return <span className="tag">{words}{TYPES[link.id as keyof typeof TYPES].toLowerCase()}</span>
   }
   const target = { type: link.type, id: link.id, name: link.name }
-  const tip = link.link_name === 'uses' ? `${kind}: ${plain(String(link.properties.source))}` : undefined
-  return (
-    <button className="chip" title={tip} onClick={() => onOpen(target)}>
-      {words}
-      <strong>{nameOf(target, log)}</strong>
-      {grams}
-    </button>
-  )
+  const chip = <button className="chip" onClick={() => onOpen(target)}>{words}<strong>{nameOf(target, log)}</strong></button>
+  if (link.link_name !== 'uses') return chip
+  return <span>{chip} <Source tip={`${kind}: ${plain(String(link.properties.source))}`}>{String(link.properties.grams)} g</Source></span>
 }
 
 /** what pressing an action on this object should start with */

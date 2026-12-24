@@ -65,7 +65,8 @@ describe('ObjectPanel', () => {
   it('shows links both ways as chips; objects can be opened, actions cannot', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
-    expect(html).toContain('<button class="chip" title="from a source: a made-up recipe">used in <strong>House dumpling</strong> (7 g, from a source)</button>')
+    expect(html).toContain('<button class="chip">used in <strong>House dumpling</strong></button>')
+    expect(html).toMatch(/<button [^>]*title="from a source: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<button class="chip">can <strong>Suggest a change to the owner</strong></button>')
   })
