@@ -55,10 +55,10 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
         </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">
           <button aria-pressed={mode === 'hand'} onClick={() => setMode('hand')}>
-            By hand
+            Hand
           </button>
           <button aria-pressed={mode === 'machine'} onClick={() => setMode('machine')}>
-            By machine
+            Machine
           </button>
         </div>
         {mode === 'hand' && (
@@ -99,7 +99,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                     {slowest && (
                       <>
                         {' '}
-                        <span className="tag">busiest step</span>
+                        <span className="tag">busiest</span>
                       </>
                     )}
                   </span>

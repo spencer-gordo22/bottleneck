@@ -8,7 +8,7 @@ export function Market({ data, price, from }: {
 }) {
   const { competitors, median_per_piece: median } = data
   const rows: Bar[] = competitors.map((c) => ({
-    name: c.name, value: c.per_piece, tag: c.dumpling, href: c.url,
+    name: c.name, value: c.per_piece, tag: c.dumpling === 'jiaozi' ? 'jiaozi' : 'soup', href: c.url,
     tip: `${c.name}, ${c.city}: ${c.pieces} ${c.item}, ${money(c.price)}. Read ${c.read}. ${c.url}`,
   }))
   if (price !== null) rows.push({ name: 'You', value: price, tag: 'jiaozi', best: true, tip: from })
