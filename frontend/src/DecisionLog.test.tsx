@@ -10,5 +10,5 @@ const row = (reason: string): Decision => ({ id: 4, action: 'switch_mode', role:
 const html = (reason: string) => renderToStaticMarkup(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} />)
 
 it('opens the reason behind each decision', () => {
-  expect(html('the made up supplier raised prices')).toMatch(/aria-label="Why decision #4\?"[^>]*title="the made up supplier raised prices">why\?</)
+  expect(html('the made up supplier raised prices')).toMatch(/aria-label="Why\? Decision #4"[^>]*title="the made up supplier raised prices">why\?</)
 })

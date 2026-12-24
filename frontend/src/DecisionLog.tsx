@@ -92,7 +92,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
           {what(d)}
           {d.proposal_status && <span className="muted"> · {STATUS[d.proposal_status]}</span>}
         </td>
-        <td><Source label={`Why decision #${d.id}?`} tip={d.reason}>why?</Source></td>
+        <td><Source label={`Why? Decision #${d.id}`} tip={d.reason}>why?</Source></td>
         <td className="num">
           <div className="stack">
             <button onClick={check} disabled={review?.loading} aria-label={`Check decision #${d.id} against today's prices`}>
@@ -122,8 +122,8 @@ export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role
           <th>When</th>
           <th>Who</th>
           <th>What</th>
-          <th><span className="sr-only">Why</span></th>
-          <th><span className="sr-only">Check</span></th>
+          <th aria-label="Why" />
+          <th aria-label="Check" />
         </tr>
       </thead>
       <tbody>
