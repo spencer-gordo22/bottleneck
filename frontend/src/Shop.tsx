@@ -186,6 +186,7 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
     <section id="shop" className="card stack">
       <span className="label">Your shop</span>
       <h2>Everything in the shop, and where each number comes from</h2>
+      <p>Everything here is an object. Click one to see what it&apos;s connected to, where its numbers come from, and every decision that changed it.</p>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
       {lists.data && <ObjectCards lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}

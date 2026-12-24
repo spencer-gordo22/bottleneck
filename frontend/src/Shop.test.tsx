@@ -1,7 +1,8 @@
 // renders to plain html with react-dom/server: no browser or extra test library. made-up values only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ObjectCards, ObjectPanel } from './Shop'
+import { ObjectCards, ObjectPanel, Shop } from './Shop'
+import { NO_SHOCKS } from './shocks'
 import type { Decision, ObjectDetail, Role } from './types'
 import { LINKS, propValue } from './words'
 
@@ -40,6 +41,14 @@ describe('ObjectCards', () => {
     expect(html).toContain('Kitchen steps')
     expect(html).toContain('Price records')
     expect([...html.matchAll(/<button class="obj-card">([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Fold', 'Steam', 'Gas price'])
+  })
+})
+
+describe('Shop', () => {
+  it('says what the cards are before they load', () => {
+    const html = renderToStaticMarkup(<Shop version={0} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
+      config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
+    expect(html).toContain('<p>Everything here is an object. Click one to see what it&#x27;s connected to, where its numbers come from, and every decision that changed it.</p>')
   })
 })
 
