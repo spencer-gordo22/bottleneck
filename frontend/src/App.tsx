@@ -1,10 +1,11 @@
-// One page: headline, then make or buy, what if prices change, a day in the kitchen, decisions.
+// One page: headline, then your shop, make or buy, what if prices change, a day in the kitchen, decisions.
 import { useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Decisions } from './Decisions'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
+import { Shop } from './Shop'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, Role } from './types'
 import { Loading, Problem } from './ui'
@@ -13,6 +14,7 @@ import { WhatIf } from './WhatIf'
 import { ROLES } from './words'
 
 const SECTIONS = [
+  ['shop', 'Your shop'],
   ['make-or-buy', 'Make or buy'],
   ['what-if', 'What if prices change'],
   ['kitchen', 'A day in the kitchen'],
@@ -75,6 +77,14 @@ export default function App() {
             return (
               <>
                 <Headline summary={summary} qty={qty} assumptions={assumptions} config={config} />
+                <Shop
+                  version={version}
+                  role={role}
+                  shocks={shocks}
+                  config={config}
+                  assumptions={assumptions}
+                  onChanged={() => setVersion((v) => v + 1)}
+                />
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
