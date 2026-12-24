@@ -128,21 +128,28 @@ export const SIDE: Record<Choice | 'tie', string> = {
   tie: 'making and buying cost the same',
 }
 
-/** the one sentence at the top of the page */
-export function headline(s: Summary, qtyPerDay: number | null): string {
+export const VENDOR = "(assumes the vendor's 4,800/hr claim)"
+
+/** the answer at the top of the page; without fold (summary.hand) it is for folding by hand */
+export function headline(
+  s: Summary['hand'] & Partial<Pick<Summary, 'fold' | 'break_even_fold'>>, qtyPerDay: number | null,
+): string {
+  const how = (fold?: Summary['fold']) => (fold === 'machine' ? ' with a folding machine' : '')
   if (s.cheaper === null) {
     const missing = s.missing.map((k) => LABELS[k] ?? k)
     return missing.length
       ? `Fill in ${missing.join(', ')} to see whether making or buying is cheaper.`
       : 'Not enough to compare making and buying yet.'
   }
-  if (s.cheaper === 'tie') return `At your volume, ${SIDE.tie}.`
-  const side = SIDE[s.cheaper]
+  if (s.cheaper === 'tie') return `At your volume, ${SIDE.tie}${s.fold === 'machine' ? ` ${VENDOR}` : ''}.`
+  const side = SIDE[s.cheaper] + (s.cheaper === 'make' ? how(s.fold) : '')
   const cap = side[0].toUpperCase() + side.slice(1)
-  if (s.break_even_qty === null || qtyPerDay === null) return `${cap} is cheaper at your volume.`
+  if (s.break_even_qty === null || qtyPerDay === null) return `${cap} is cheaper at your volume${s.fold === 'machine' ? ` ${VENDOR}` : ''}.`
   const buyBelow = (s.cheaper === 'buy') === qtyPerDay < s.break_even_qty
-  const [below, above] = buyBelow ? ['Buy', 'make'] : ['Make', 'buy']
-  return `${below} them if you sell under ${whole(s.break_even_qty)} a day, ${above} them if you sell more. You sell ${whole(qtyPerDay)}, so ${side} is cheaper.`
+  const made = `them${how(s.break_even_fold)}`
+  const [below, above] = buyBelow ? ['Buy them', `make ${made}`] : [`Make ${made}`, 'buy them']
+  const claim = s.fold === 'machine' || s.break_even_fold === 'machine' ? ` ${VENDOR}` : ''
+  return `${below} if you sell under ${whole(s.break_even_qty)} a day, ${above} if you sell more. You sell ${whole(qtyPerDay)}, so ${side} is cheaper${claim}.`
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }

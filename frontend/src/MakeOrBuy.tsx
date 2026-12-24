@@ -1,11 +1,11 @@
 // Section 1: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep } from './api'
 import { Chart, type Marker } from './Chart'
-import type { Assumptions, Config, SweepPoint } from './types'
+import type { Assumptions, Config, SweepPoint, SweepResult } from './types'
 import { Loading, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
-import { FINISHED, money, note, payback, SIDE, whole } from './words'
+import { FINISHED, money, note, payback, SIDE, VENDOR, whole } from './words'
 import { biggest, breakEven as inWords, movers, VOLUMES } from './whatMoves'
 
 /** make cost at x, read off the line between the two nearest points */
@@ -16,14 +16,24 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
   return a.make_per_dumpling + ((x - a.qty) / (b.qty - a.qty)) * (b.make_per_dumpling - a.make_per_dumpling)
 }
 
-/** the same sweep again with one input changed at a time */
+/** where one way of making costs the same as buying */
+function crossed(d: SweepResult): string {
+  const at = d.break_even_qty
+  const first = d.points.find((p) => p.cheaper && p.cheaper !== 'tie')?.cheaper
+  if (at.length === 1 && first && first !== 'tie')
+    return `the lines cross at ${whole(at[0])} dumplings a day. Below that, ${SIDE[first]} is cheaper; above it, ${SIDE[first === 'make' ? 'buy' : 'make']} is.`
+  if (at.length === 0 && first) return `${SIDE[first]} is cheaper at every volume shown.`
+  return `the lines cross at ${at.map(whole).join(' and ')} dumplings a day.`
+}
+
+/** the same sweep again, for the cheaper way of folding, with one input changed at a time */
 function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
   const inputs = movers(FINISHED.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
       name: m.name,
       at: await Promise.all(m.settings.map(async ([, change]) =>
-        (await costSweep({ quantities: VOLUMES, config: { ...config, ...change } })).break_even_qty[0] ?? null)),
+        (await costSweep({ quantities: VOLUMES, config: { ...config, ...change, labor_mode: 'cheaper' } })).break_even_qty[0] ?? null)),
     }))),
     JSON.stringify([config, inputs]),
   )
@@ -39,7 +49,7 @@ function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assum
             <thead>
               <tr>
                 <th>If you change</th>
-                <th colSpan={2}>Making and buying cost the same at</th>
+                <th colSpan={2}>Making, the cheaper way, and buying cost the same at</th>
               </tr>
             </thead>
             <tbody>
@@ -65,11 +75,11 @@ export function MakeOrBuy({ config, qty, breakEven, assumptions }: {
   config: Config; qty: number | null; breakEven: number | null; assumptions: Assumptions
 }) {
   const quantities = volumes(qty, breakEven)
-  const sweep = useLoad(() => costSweep({ quantities, config }), JSON.stringify([quantities, config]))
-  const d = sweep.data
-  const markers: Marker[] = (d?.break_even_qty ?? []).map((x) => ({ x, y: makeAt(d!.points, x), label: 'break-even' }))
-  const first = d?.points.find((p) => p.cheaper && p.cheaper !== 'tie')?.cheaper
-  const crossings = d?.break_even_qty ?? []
+  const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
+  const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
+  const [d, machine] = sweep.data ?? []
+  const markers = (s: SweepResult, how: string): Marker[] =>
+    s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `break-even by ${how}` }))
 
   return (
     <section id="make-or-buy" className="card stack">
@@ -77,26 +87,22 @@ export function MakeOrBuy({ config, qty, breakEven, assumptions }: {
       <h2>What one dumpling costs, depending on how many you sell a day</h2>
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
-      {d && (
+      {d && machine && (
         <>
           <Chart
             title="Cost per dumpling for making and buying, by dumplings sold a day"
             series={[
-              { name: 'Making your own', tone: 'make', points: d.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
+              { name: 'Making your own by hand', tone: 'make', points: d.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
+              { name: 'Making your own by machine', tone: 'make dashed', points: machine.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
               { name: 'Buying from the supplier', tone: 'buy', points: d.points.map((p) => ({ x: p.qty, y: p.buy_per_dumpling })) },
             ]}
-            markers={markers}
+            markers={[...markers(machine, 'machine'), ...markers(d, 'hand')]}
             xLabel="dumplings a day"
             xFormat={whole}
             yFormat={money}
           />
-          <p>
-            {crossings.length === 1 && first && first !== 'tie'
-              ? `The lines cross at ${whole(crossings[0])} dumplings a day. Below that, ${SIDE[first]} is cheaper; above it, ${SIDE[first === 'make' ? 'buy' : 'make']} is.`
-              : crossings.length === 0 && first
-                ? `${SIDE[first][0].toUpperCase()}${SIDE[first].slice(1)} is cheaper at every volume shown.`
-                : `The lines cross at ${crossings.map(whole).join(' and ')} dumplings a day.`}
-          </p>
+          <p>With a folding machine {VENDOR}, {crossed(machine)}</p>
+          <p>Folding by hand, {crossed(d)}</p>
           <WhatMoves config={config} assumptions={assumptions} />
           <p>{payback(d.machine_payback)}</p>
           {d.notes.map((n) => (

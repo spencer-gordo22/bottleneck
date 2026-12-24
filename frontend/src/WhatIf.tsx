@@ -43,6 +43,7 @@ export function WhatIf(props: {
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
   }
   const be = d?.break_even_qty
+  const making = `making your own by ${config.labor_mode ?? 'hand'}` // the way the shop folds now, unlike the headline
 
   return (
     <section id="what-if" className="card stack">
@@ -73,10 +74,10 @@ export function WhatIf(props: {
         <>
           <p>
             {!moved
-              ? `Move a slider to see what a price change does. Today, making and buying cost the same at ${be?.before == null ? 'no volume' : `${whole(be.before)} dumplings a day`}.`
+              ? `Move a slider to see what a price change does. Today, ${making} and buying cost the same at ${be?.before == null ? 'no volume' : `${whole(be.before)} dumplings a day`}.`
               : be?.after == null
-                ? 'With these prices, making and buying never cost the same at any volume.'
-                : `With these prices, making and buying cost the same at ${whole(be.after)} dumplings a day, instead of ${be.before == null ? 'never' : whole(be.before)} today.`}
+                ? `With these prices, ${making} and buying never cost the same at any volume.`
+                : `With these prices, ${making} and buying cost the same at ${whole(be.after)} dumplings a day, instead of ${be.before == null ? 'never' : whole(be.before)} today.`}
           </p>
           <Chart
             title="Cost per dumpling for making and buying over the next 16 weeks"

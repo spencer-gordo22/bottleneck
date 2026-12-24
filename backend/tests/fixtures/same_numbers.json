@@ -1200,20 +1200,36 @@
  },
  "summary": {
   "bottleneck": "fold",
-  "break_even_qty": 62.4839077076793,
+  "break_even_fold": "machine",
+  "break_even_qty": 59.49594081825195,
   "buy_per_dumpling": 2.078925,
   "cheaper": "make",
+  "fold": "machine",
+  "hand": {
+   "break_even_qty": 62.4839077076793,
+   "cheaper": "make",
+   "make_per_dumpling": 0.35843051746218746,
+   "missing": []
+  },
   "labor_mode": "hand",
-  "make_per_dumpling": 0.35843051746218746,
+  "make_per_dumpling": 0.28209718412885415,
   "missing": [],
   "mode": null,
   "ok": true
  },
  "summary_after": {
   "bottleneck": "steam",
+  "break_even_fold": "machine",
   "break_even_qty": 56.26073500221045,
   "buy_per_dumpling": 2.2081863636363637,
   "cheaper": "make",
+  "fold": "machine",
+  "hand": {
+   "break_even_qty": 59.102959888188366,
+   "cheaper": "make",
+   "make_per_dumpling": 0.3778311965344567,
+   "missing": []
+  },
   "labor_mode": "machine",
   "make_per_dumpling": 0.3014978632011234,
   "missing": [],

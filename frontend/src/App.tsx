@@ -86,7 +86,7 @@ export default function App() {
                   log={log}
                   onChanged={() => setVersion((v) => v + 1)}
                 />
-                <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} assumptions={assumptions} />
+                <MakeOrBuy config={config} qty={qty} breakEven={Math.max(summary.break_even_qty ?? 0, summary.hand.break_even_qty ?? 0)} assumptions={assumptions} />
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions

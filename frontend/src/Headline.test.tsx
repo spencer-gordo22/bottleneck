@@ -6,7 +6,8 @@ import type { Assumptions, Summary } from './types'
 
 const summary: Summary = {
   ok: true, mode: 'buy', labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.42,
-  cheaper: 'make', break_even_qty: 60, bottleneck: 'fold', missing: [],
+  cheaper: 'make', break_even_qty: 60, bottleneck: 'fold', missing: [], fold: 'hand', break_even_fold: 'hand',
+  hand: { make_per_dumpling: 0.3, cheaper: 'make', break_even_qty: 60, missing: [] },
 }
 const assumptions: Assumptions = {
   qty_per_day: { value: 90, unit: 'dumplings/day', kind: 'assumed', source: 'a made-up guess', note: '' },
@@ -20,6 +21,16 @@ describe('Headline', () => {
     expect(html).toContain('$0.30 a dumpling')
     expect(html).toContain('$0.42 a dumpling')
     expect(html).toContain("Right now you&#x27;re buying from the supplier.")
+  })
+
+  it('says so when a machine is the cheaper way, and keeps the answer by hand underneath', () => {
+    const machine: Summary = { ...summary, fold: 'machine', break_even_fold: 'machine', make_per_dumpling: 0.2, break_even_qty: 40,
+      hand: { make_per_dumpling: 0.5, cheaper: 'buy', break_even_qty: 120, missing: [] } }
+    const text = (s: Summary) => renderToStaticMarkup(<Headline summary={s} qty={90} assumptions={assumptions} config={{}} />).replace(/<[^>]+>/g, '')
+    expect(text(machine)).toContain('so making your own with a folding machine is cheaper (assumes the vendor&#x27;s 4,800/hr claim).')
+    expect(text(machine)).toContain('If you only fold by hand: buy them if you sell under 120 a day, make them if you sell more. You sell 90, so buying from the supplier is cheaper.')
+    expect(text(machine)).toContain('$0.20 a dumplingwith a folding machine; $0.50 if you fold by hand')
+    expect(text(summary)).not.toMatch(/only fold by hand|machine|vendor/)
   })
 
   it('shows where numbers come from on hover', () => {
@@ -48,7 +59,8 @@ describe('Headline', () => {
   })
 
   it('says what is missing instead of a number', () => {
-    const empty = { ...summary, make_per_dumpling: null, buy_per_dumpling: null, cheaper: null, break_even_qty: null,
+    const empty = { ...summary, make_per_dumpling: null, buy_per_dumpling: null, cheaper: null, break_even_qty: null, fold: null, break_even_fold: null,
+      hand: { make_per_dumpling: null, cheaper: null, break_even_qty: null, missing: ['wage_hr'] },
       missing: ['wage_hr'] }
     const html = renderToStaticMarkup(<Headline summary={empty} qty={null} assumptions={{}} config={{}} />)
     expect(html).toContain('Fill in hourly pay for a folder to see whether making or buying is cheaper.')

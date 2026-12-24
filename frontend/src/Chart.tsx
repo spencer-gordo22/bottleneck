@@ -2,7 +2,7 @@
 import { linePath, ticks, type Point } from './scale'
 
 export type { Point }
-export type Series = { name: string; tone: 'make' | 'buy'; points: Point[] }
+export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
 /** a vertical line at x; with y, a dot on it too. labels alternate between two rows so close ones don't overlap */
 export type Marker = { x: number; y?: number; label: string }
 

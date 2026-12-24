@@ -81,7 +81,7 @@ Every action needs a reason. The log can't be edited, only added to.
 | Route | What it does |
 |---|---|
 | `GET /` | the page |
-| `GET /api/summary` | cost to make, cost to buy, break-even, busiest step |
+| `GET /api/summary` | cost to make (by hand or by machine, whichever is cheaper), cost to buy, break-even, the same by hand only, busiest step |
 | `GET /api/assumptions` | the assumptions file |
 | `GET /api/prices/<series>` | one price history |
 | `GET /api/objects` | object types and how many of each |

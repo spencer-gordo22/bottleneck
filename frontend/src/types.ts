@@ -24,8 +24,8 @@ export interface ApiErrorBody {
 
 /** Any assumption key from assumptions.json can be overridden here; unset keys fall back to the file. */
 export type Config = {
-  /** fold by hand (default) or by machine */
-  labor_mode?: 'hand' | 'machine'
+  /** fold by hand (default) or by machine; the cost sweep also takes 'cheaper', the cheaper of the two at each volume */
+  labor_mode?: 'hand' | 'machine' | 'cheaper'
 } & { [assumptionKey: string]: number | number[] | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------
@@ -46,13 +46,19 @@ export type Assumptions = Record<string, Assumption>
 export interface Summary extends Ok {
   /** null until the first switch_mode */
   mode: Choice | null
+  /** how the shop folds now */
   labor_mode: 'hand' | 'machine'
+  /** the cheaper way to fold at the shop's qty_per_day; make_per_dumpling is its cost, and buying is compared with it */
+  fold: 'hand' | 'machine' | null
   /** null while any value they need is null; at the shop's qty_per_day */
   make_per_dumpling: number | null
   buy_per_dumpling: number | null
   cheaper: Choice | 'tie' | null
-  /** dumplings per day */
+  /** dumplings per day where buying costs the same as the cheaper way to make, and which way that is there */
   break_even_qty: number | null
+  break_even_fold: 'hand' | 'machine' | null
+  /** the same comparison folding only by hand */
+  hand: Pick<Summary, 'make_per_dumpling' | 'cheaper' | 'break_even_qty' | 'missing'>
   /** from a default simulate run (seed 0) */
   bottleneck: Station | null
   /** assumption keys that are null */

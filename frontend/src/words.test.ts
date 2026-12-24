@@ -41,7 +41,8 @@ describe('plain words', () => {
 
 const base: Summary = {
   ok: true, mode: null, labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.4,
-  cheaper: 'make', break_even_qty: 50.4, bottleneck: 'fold', missing: [],
+  cheaper: 'make', break_even_qty: 50.4, bottleneck: 'fold', missing: [], fold: 'hand', break_even_fold: 'hand',
+  hand: { make_per_dumpling: 0.3, cheaper: 'make', break_even_qty: 50.4, missing: [] },
 }
 
 describe('headline', () => {
@@ -50,6 +51,16 @@ describe('headline', () => {
     expect(headline(base, 80)).toBe(`${both} You sell 80, so making your own is cheaper.`)
     expect(headline({ ...base, cheaper: 'buy' }, 20)).toBe(`${both} You sell 20, so buying from the supplier is cheaper.`)
     expect(headline(base, 20)).toBe('Make them if you sell under 50 a day, buy them if you sell more. You sell 20, so making your own is cheaper.')
+  })
+  it('names the machine, with the claim it rests on, wherever it is the cheaper way', () => {
+    const m = { ...base, fold: 'machine' as const, break_even_fold: 'machine' as const }
+    const both = 'Buy them if you sell under 50 a day, make them with a folding machine if you sell more.'
+    const claim = "(assumes the vendor's 4,800/hr claim)."
+    expect(headline(m, 80)).toBe(`${both} You sell 80, so making your own with a folding machine is cheaper ${claim}`)
+    expect(headline({ ...m, cheaper: 'buy' }, 20)).toBe(`${both} You sell 20, so buying from the supplier is cheaper ${claim}`)
+    expect(headline({ ...m, break_even_qty: null, break_even_fold: null }, 80)).toBe(`Making your own with a folding machine is cheaper at your volume ${claim}`)
+    expect(headline({ ...m, cheaper: 'tie' }, 50)).toContain(claim)
+    expect(headline({ ...m, fold: 'hand', break_even_fold: 'hand' }, 80)).not.toContain('machine')
   })
   it('lists what is missing in plain words', () => {
     expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toBe(

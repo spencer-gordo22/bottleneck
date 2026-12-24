@@ -275,23 +275,42 @@ def review(decision_id):
             "prices_then": json.loads(d["prices_json"]), "prices_now": _prices(), "notes": now["notes"]}
 
 
+def _break_even(cfg, ways):
+    """Where the cheaper way of folding costs the same as buying: (dumplings a day, that way). A way's own break-even
+    counts only if the other way isn't already cheaper than buying there."""
+    for q, way in sorted((e["break_even_qty"], w) for w, e in ways.items() if e["break_even_qty"] is not None):
+        buy = cost.buy_cost(cfg, q)["per_dumpling"]
+        if all(cost.make_cost({**cfg, "labor_mode": w}, q)["per_dumpling"] > buy - 1e-9 for w in ways if w != way):
+            return q, way
+    return None, None
+
+
 def summary():
-    """Headline for the UI from the existing functions: mode, costs now, break-even, bottleneck, what is null."""
+    """Headline for the UI from the existing functions: mode, costs now, break-even, bottleneck, what is null.
+    Buying is compared with the cheaper of folding by hand and by machine, whichever the shop does now."""
     conn = dbmod.get_db()
     try:
         cfg = _base_config(conn)
     finally:
         conn.close()
-    exp = expected(cfg)
     labor = cost._mode(cfg)
+    exp = {w: expected({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
+    ways = {w: e for w, e in exp.items() if e["status"] == "computed"}
+    fold = min(ways, key=lambda w: ways[w]["make_per_dumpling"], default=None)  # at today's volume
+    best = ways.get(fold, {})
+    break_even_qty, break_even_fold = _break_even(cfg, ways)
     sim_gaps = cost.missing(cfg, {}, simulator.required_keys(labor))
     return {
         "mode": cfg.get("mode"),
         "labor_mode": labor,
-        "make_per_dumpling": exp.get("make_per_dumpling"),
-        "buy_per_dumpling": exp.get("buy_per_dumpling"),
-        "cheaper": exp.get("cheaper"),
-        "break_even_qty": exp.get("break_even_qty"),
+        "fold": fold,
+        "make_per_dumpling": best.get("make_per_dumpling"),
+        "buy_per_dumpling": best.get("buy_per_dumpling"),
+        "cheaper": best.get("cheaper"),
+        "break_even_qty": break_even_qty,
+        "break_even_fold": break_even_fold,
+        "hand": {**{k: exp["hand"].get(k) for k in ("make_per_dumpling", "cheaper", "break_even_qty")},
+                 "missing": exp["hand"].get("missing", [])},
         "bottleneck": None if sim_gaps else simulator.run(cfg, labor)["bottleneck"],  # default run: seed 0
-        "missing": list(dict.fromkeys(exp.get("missing", []) + sim_gaps)),
+        "missing": list(dict.fromkeys(exp[labor].get("missing", []) + sim_gaps)),
     }

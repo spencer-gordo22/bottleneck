@@ -314,6 +314,12 @@ code {
 .chart .line.buy {
   stroke: var(--buy);
 }
+.chart .line.dashed {
+  stroke-dasharray: 8 5;
+}
+.tag.dashed {
+  border-style: dashed;
+}
 .chart .marker {
   stroke: var(--muted);
   stroke-dasharray: 4 4;

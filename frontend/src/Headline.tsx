@@ -1,15 +1,19 @@
-// Top of the page: the question, its answer, then make vs buy per dumpling today.
+// Top of the page: the question, its answer (and the answer by hand, when a machine is the cheaper way), then the costs.
+import type { ReactNode } from 'react'
 import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
 import { BUY_FROM, FINISHED, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
 
-function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: string; value: number | null; from: string[] }) {
+function Cost({ tone, title, value, from, children }: {
+  tone: 'make' | 'buy'; title: string; value: number | null; from: string[]; children?: ReactNode
+}) {
   return (
     <div className="card stack">
       <span className={`label ${tone}`}>{title}</span>
       <p className={`big ${tone}`}>
         {value === null ? 'Not worked out yet' : <Num tip={workedOut(from)}>{money(value)} a dumpling</Num>}
       </p>
+      {children}
     </div>
   )
 }
@@ -43,19 +47,33 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
   const parts = FINISHED.map(value)
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
   const theirs = value('buy_dumpling_g')
+  const { hand } = summary
+  const byHand = headline(hand, qty)
   const doing = summary.mode === null ? "You haven't picked making or buying yet." : `Right now you're ${SIDE[summary.mode]}.`
   return (
     <section className="stack">
       <h1>Should you make your own dumplings or buy them frozen?</h1>
       <p className="big">{headline(summary, qty)}</p>
+      {(summary.fold === 'machine' || summary.break_even_fold === 'machine') && (
+        <p>
+          <strong>If you only fold by hand:</strong> {byHand[0].toLowerCase() + byHand.slice(1)}
+        </p>
+      )}
       <div className="grid-2">
-        <Cost tone="make" title="Making your own costs" value={summary.make_per_dumpling} from={[...MAKE_FROM, ...FOLD_FROM[summary.labor_mode]]} />
+        <Cost tone="make" title="Making your own costs" value={summary.make_per_dumpling} from={[...MAKE_FROM, ...FOLD_FROM[summary.fold ?? 'hand']]}>
+          {summary.fold === 'machine' && (
+            <p className="muted">
+              with a folding machine
+              {hand.make_per_dumpling !== null && <>; <Num tip={workedOut([...MAKE_FROM, ...FOLD_FROM.hand])}>{money(hand.make_per_dumpling)}</Num> if you fold by hand</>}
+            </p>
+          )}
+        </Cost>
         <Cost tone="buy" title="Buying from the supplier costs" value={summary.buy_per_dumpling} from={BUY_FROM} />
       </div>
       <p className="muted">
         Today&apos;s prices, at{' '}
         {qty === null ? 'your volume' : <Num tip={sourceOf('qty_per_day', assumptions.qty_per_day)}>{whole(qty)} dumplings a day</Num>}
-        , folding by {summary.labor_mode}. {doing}
+        . {doing}
       </p>
       {summary.labor_mode === 'hand' && qty !== null && <ShiftNote qty={qty} value={value} assumptions={assumptions} />}
       {ours !== null && theirs !== null && (
