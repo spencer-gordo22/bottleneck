@@ -18,7 +18,7 @@ def row(price, pieces=1, dumpling="jiaozi"):  # made-up
 
 def test_every_price_says_where_it_is_from():
     for r in json.loads(competitors.PATH.read_text()):
-        assert set(r) == {"name", "city", "item", "pieces", "price", "per_piece", "dumpling", "kind", "url", "read"}
+        assert set(r) - {"status"} == {"name", "city", "item", "pieces", "price", "per_piece", "dumpling", "kind", "url", "read"}
         assert r["per_piece"] == round(r["price"] / r["pieces"], 2) and r["dumpling"] in ("jiaozi", "soup dumpling")
         assert r["kind"] == "sourced" and r["url"].startswith("https://") and date.fromisoformat(r["read"])
 
