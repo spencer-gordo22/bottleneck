@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
 import type { Assumptions, Config, Station } from './types'
-import { Loading, Num, Problem } from './ui'
+import { Source } from './Source'
+import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { sourceOf, STATIONS } from './words'
 
@@ -35,7 +36,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             {normal !== null && (
               <>
                 {' '}
-                (<Num tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Num>)
+                (<Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>)
               </>
             )}
           </span>
@@ -59,20 +60,18 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </button>
         </div>
         {mode === 'hand' && (
-          <div
-            className="row toggle"
-            role="group"
-            aria-label="How practiced the folder is"
-            title={d?.mode === 'hand'
-              ? `Practice makes folding steadier; both fold at the same average speed here. Time per dumpling varies by about ${pct(d.fold_cv)} for ${isNew ? 'a new' : 'an experienced'} folder, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`
-              : undefined}
-          >
+          <div className="row toggle" role="group" aria-label="How practiced the folder is">
             <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
               Experienced folder
             </button>
             <button aria-pressed={isNew} onClick={() => setIsNew(true)}>
               New folder
             </button>
+            {d?.mode === 'hand' && (
+              <Source label="What practice changes" tip={`Practice makes folding steadier; both fold at the same average speed here. Time per dumpling varies by about ${pct(d.fold_cv)} for ${isNew ? 'a new' : 'an experienced'} folder, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`}>
+                ?
+              </Source>
+            )}
           </div>
         )}
       </div>
@@ -90,8 +89,11 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                   <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization)} of what it can handle`}>
                     <div style={{ width: pct(Math.min(1, st.utilization)) }} />
                   </div>
-                  <span title={s === 'steam' ? 'A half-full steamer counts as half used.' : undefined}>
-                    {pct(st.utilization)} of what it can handle
+                  <span>
+                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ' A half-full steamer counts as half used.' : ''}`}>
+                      {pct(st.utilization)}
+                    </Source>{' '}
+                    of what it can handle
                     {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)} of the day</span>}
                     {slowest && (
                       <>
@@ -105,11 +107,11 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             })}
           </div>
           <p>
-            <Num
+            <Source
               tip={`One example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck].max_queue)} ${d.stations[d.bottleneck].queue_unit} waited at once.`}
             >
               {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
-            </Num>{' '}
+            </Source>{' '}
             {missed === 0 ? 'got served before closing.' : "didn't get served before closing."}
           </p>
         </>
