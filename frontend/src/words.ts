@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary, SweepResult } from './types'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -252,6 +252,19 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
     default:
       return ACTIONS[action as keyof typeof ACTIONS] ?? action
   }
+}
+
+/** what a decision did to one object, e.g. "pork on hand: 4 lb → 9 lb" */
+export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
+  return o.values.map(({ key, old, new: now }) => {
+    if (key === 'mode') {
+      const inUse = (mode: unknown) => (mode === null ? 'not picked yet' : (mode === 'buy') === (o.id === 'frozen') ? 'yes' : 'no')
+      return `in use: ${inUse(old)} → ${inUse(now)}`
+    }
+    if (key === 'labor_mode') return o.type === 'machine' ? 'none → bought' : `folding: by ${old ?? 'hand'} → by ${now}`
+    const show = (value: Assumption['value']) => showValue({ value, unit: assumptions[key]?.unit ?? '' })
+    return `${LABELS[key] ?? key}: ${show(old)} → ${show(now)}`
+  }).join(', ')
 }
 
 const MACHINE_NOTE = "Assumes the vendor's 4,800/hr claim, and that machine makes 14–18 g dumplings, smaller than ours."

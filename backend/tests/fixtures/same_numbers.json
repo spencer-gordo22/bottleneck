@@ -1,5 +1,31 @@
 {
  "buy_machine": {
+  "changed": [
+   {
+    "id": "fold_machine",
+    "name": "Dumpling machine",
+    "type": "machine",
+    "values": [
+     {
+      "key": "labor_mode",
+      "new": "machine",
+      "old": null
+     }
+    ]
+   },
+   {
+    "id": "fold",
+    "name": "Fold",
+    "type": "station",
+    "values": [
+     {
+      "key": "labor_mode",
+      "new": "machine",
+      "old": null
+     }
+    ]
+   }
+  ],
   "changes": {
    "labor_mode": "machine"
   },
@@ -19,6 +45,32 @@
   "status": "applied"
  },
  "change_recipe": {
+  "changed": [
+   {
+    "id": "house",
+    "name": "House dumpling",
+    "type": "recipe",
+    "values": [
+     {
+      "key": "pork_g",
+      "new": 12,
+      "old": 10
+     }
+    ]
+   },
+   {
+    "id": "pork",
+    "name": "Pork",
+    "type": "ingredient",
+    "values": [
+     {
+      "key": "pork_g",
+      "new": 12,
+      "old": 10
+     }
+    ]
+   }
+  ],
   "changes": {
    "pork_g": 12
   },
@@ -651,6 +703,20 @@
   }
  ],
  "order_supplies": {
+  "changed": [
+   {
+    "id": "pork",
+    "name": "Pork",
+    "type": "ingredient",
+    "values": [
+     {
+      "key": "inventory_pork_lbs",
+      "new": 105,
+      "old": 100
+     }
+    ]
+   }
+  ],
   "changes": {
    "inventory_pork_lbs": 105
   },
@@ -670,6 +736,20 @@
   "status": "applied"
  },
  "respond_to_shock": {
+  "changed": [
+   {
+    "id": "shop",
+    "name": "Your shop",
+    "type": "shop",
+    "values": [
+     {
+      "key": "menu_price_per_dumpling",
+      "new": 2,
+      "old": 1
+     }
+    ]
+   }
+  ],
   "changes": {
    "menu_price_per_dumpling": 2
   },
@@ -1276,6 +1356,32 @@
   ]
  },
  "switch_mode": {
+  "changed": [
+   {
+    "id": "frozen",
+    "name": "Frozen dumpling supplier",
+    "type": "supplier",
+    "values": [
+     {
+      "key": "mode",
+      "new": "buy",
+      "old": null
+     }
+    ]
+   },
+   {
+    "id": "ingredients",
+    "name": "Ingredient supplier",
+    "type": "supplier",
+    "values": [
+     {
+      "key": "mode",
+      "new": "buy",
+      "old": null
+     }
+    ]
+   }
+  ],
   "changes": {
    "mode": "buy"
   },

@@ -334,6 +334,25 @@ def test_respond_to_shock_links_the_shocked_series():
     assert changed(d) == {("shop", "shop"): ["menu_price_per_dumpling"]}
 
 
+def test_an_action_returns_each_object_it_changed_old_and_new():
+    def got(r):
+        return [(o["type"], o["id"], [(v["key"], v["old"], v["new"]) for v in o["values"]]) for o in r["changed"]]
+    assert got(act("change_recipe", "owner", "r", {"pork_g": 12, "wrapper_g": 11})) == [
+        ("recipe", "house", [("pork_g", 10, 12), ("wrapper_g", 10, 11)]),
+        ("ingredient", "pork", [("pork_g", 10, 12)]), ("ingredient", "flour", [("wrapper_g", 10, 11)])]
+    act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 5})
+    r = act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 5})  # old is what the last decision left
+    assert got(r) == [("ingredient", "pork", [("inventory_pork_lbs", 25, 30)])] and r["changed"][0]["name"] == "Pork"
+    assert got(act("switch_mode", "owner", "r", {"to": "buy"})) == [
+        ("supplier", "frozen", [("mode", None, "buy")]), ("supplier", "ingredients", [("mode", None, "buy")])]
+    p = act("propose_change", "prep_cook", "r", {"action": "buy_machine"})
+    assert p["changed"] == []
+    assert got(approve(p["decision_id"], "owner", "r")) == [
+        ("machine", "fold_machine", [("labor_mode", None, "machine")]), ("station", "fold", [("labor_mode", None, "machine")])]
+    p = act("propose_change", "prep_cook", "r", {"action": "switch_mode", "inputs": {"to": "make"}})
+    assert reject(p["decision_id"], "owner", "r")["changed"] == []
+
+
 def test_proposals_and_rejections_are_decision_objects_that_change_nothing():
     p = act("propose_change", "prep_cook", "a machine?", {"action": "buy_machine"})["decision_id"]
     r = reject(p, "owner", "not yet")["decision_id"]

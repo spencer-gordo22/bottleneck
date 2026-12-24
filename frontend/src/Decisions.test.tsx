@@ -1,8 +1,9 @@
 // renders to plain html with react-dom/server: no browser or extra test library
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ActionButtons } from './Decisions'
-import type { Role } from './types'
+import { ActionButtons, WhatChanged } from './Decisions'
+import type { ActionResult, Assumptions, ChangedObject, RejectResult, Role } from './types'
+import { oldToNew } from './words'
 
 /** each button's label -> the hover text on its wrapper, or null when it can be pressed */
 function buttons(role: Role | null): Record<string, string | null> {
@@ -37,5 +38,39 @@ describe('ActionButtons', () => {
   it('asks you to pick a role first', () => {
     expect(Object.values(buttons(null)).every((why) => why === 'Pick who you are in the sidebar first.')).toBe(true)
     expect(Object.keys(buttons(null))).toHaveLength(7)
+  })
+})
+
+// made-up values
+const A: Assumptions = { pork_g: { value: 4, unit: 'g/dumpling', kind: 'assumed', source: 'made up', note: '' },
+  inventory_pork_lbs: { value: 3, unit: 'lb', kind: 'assumed', source: 'made up', note: '' } }
+const PORK: ChangedObject = { type: 'ingredient', id: 'pork', name: 'Pork', values: [{ key: 'inventory_pork_lbs', old: 3, new: 8 }] }
+
+describe('WhatChanged', () => {
+  const chips = (r: Partial<ActionResult | RejectResult>) => {
+    const html = renderToStaticMarkup(<WhatChanged r={{ ok: true, decision_id: 7, ...r } as ActionResult} assumptions={A} onOpen={() => {}} />)
+    return { html, chips: [...html.matchAll(/<button class="chip">(.*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '')) }
+  }
+
+  it('has a chip for each changed object, old to new, and one for the decision', () => {
+    expect(chips({ status: 'applied', changed: [PORK] }).chips).toEqual(['Pork pork on hand: 3 lb → 8 lb', 'saved as Decision #7'])
+  })
+
+  it('says so when nothing changed, and still links the decision', () => {
+    for (const [status, words] of [['applied', 'Nothing in the shop changed'], ['proposed', 'until they approve'], ['rejected', 'Turned down']] as const) {
+      const r = chips({ status, changed: [] })
+      expect(r.html).toContain(words)
+      expect(r.chips).toEqual(['saved as Decision #7'])
+    }
+  })
+
+  it('puts the supplier in use and the new machine in words', () => {
+    const switched = (id: string, old: string | null) => oldToNew({ type: 'supplier', id, name: '', values: [{ key: 'mode', old, new: 'buy' }] }, A)
+    expect([switched('frozen', 'make'), switched('ingredients', 'make'), switched('frozen', null)]).toEqual(
+      ['in use: no → yes', 'in use: yes → no', 'in use: not picked yet → yes'])
+    const machine = (type: 'machine' | 'station') => oldToNew({ type, id: '', name: '', values: [{ key: 'labor_mode', old: null, new: 'machine' }] }, A)
+    expect([machine('machine'), machine('station')]).toEqual(['none → bought', 'folding: by hand → by machine'])
+    expect(oldToNew({ ...PORK, values: [{ key: 'pork_g', old: 4, new: 5 }, { key: 'pork_g', old: null, new: 6 }] }, A)).toBe(
+      'pork in each dumpling: 4 g per dumpling → 5 g per dumpling, pork in each dumpling: not filled in yet → 6 g per dumpling')
   })
 })

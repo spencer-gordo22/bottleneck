@@ -1,5 +1,5 @@
 // One page: headline, then your shop, make or buy, what if prices change, a day in the kitchen, decisions.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Decisions } from './Decisions'
 import { Headline } from './Headline'
@@ -7,7 +7,7 @@ import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
 import { Shop } from './Shop'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
-import type { Config, Decision, Role } from './types'
+import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { WhatIf } from './WhatIf'
@@ -29,6 +29,12 @@ export default function App() {
   const [role, setRole] = useState<Role | null>(null)
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
   const [version, setVersion] = useState(0) // bumped after each action so everything reloads
+  const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
+  const opener = useRef<Element | null>(null) // the card or chip that opened the panel gets the focus back
+  const show = (o: ObjectRef) => {
+    if (!document.activeElement?.closest('.panel')) opener.current = document.activeElement
+    setOpen(o)
+  }
   const page = useLoad(
     () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
     String(version),
@@ -78,6 +84,9 @@ export default function App() {
               <>
                 <Headline summary={summary} qty={qty} assumptions={assumptions} config={config} />
                 <Shop
+                  open={open}
+                  onOpen={show}
+                  onClose={() => (setOpen(null), (opener.current as HTMLElement | null)?.focus())}
                   version={version}
                   role={role}
                   shocks={shocks}
@@ -90,6 +99,7 @@ export default function App() {
                 <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
+                  onOpen={show}
                   role={role}
                   shocks={shocks}
                   config={config}

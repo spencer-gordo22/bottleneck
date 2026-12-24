@@ -2,9 +2,9 @@
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
-import { ActionForm, type Pick } from './Decisions'
+import { ActionForm, WhatChanged, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
-import type { Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
+import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
@@ -136,13 +136,13 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
   )
 }
 
-function Panel({ target, version, onOpen, onClose, ...shared }: Shared & {
-  target: ObjectRef; version: number; onOpen: (o: ObjectRef) => void; onClose: () => void
+function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: Shared & {
+  target: ObjectRef; version: number; done: ActionResult | null; setDone: (r: ActionResult | null) => void
+  onOpen: (o: ObjectRef) => void; onClose: () => void
 }) {
   const { role } = shared
   const d = useLoad(() => getObject(target.type, target.id, role ?? undefined), JSON.stringify([target, role, version]))
   const [pick, setPick] = useState<Pick | null>(null)
-  const [done, setDone] = useState<string | null>(null)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => panel.current?.focus(), []) // keyboard and screen-reader users land in the panel, also after a chip
   return (
@@ -155,7 +155,7 @@ function Panel({ target, version, onOpen, onClose, ...shared }: Shared & {
       {!d.data && d.loading && <Loading what={target.name} />}
       {d.data && (
         <ObjectPanel d={d.data} log={shared.log} role={role} onOpen={onOpen} onAct={(p) => (setPick(p), setDone(null))}>
-          {done && <p role="status">{done}</p>}
+          {done && <WhatChanged r={done} assumptions={shared.assumptions} onOpen={onOpen} />}
           {pick && role && blockedReason(pick.action, role) === null && (
             <ActionForm
               key={`${pick.action}-${role}`}
@@ -165,7 +165,7 @@ function Panel({ target, version, onOpen, onClose, ...shared }: Shared & {
               config={shared.config}
               assumptions={shared.assumptions}
               onCancel={() => setPick(null)}
-              onDone={(m) => (setPick(null), setDone(m), shared.onChanged())}
+              onDone={(r) => (setPick(null), setDone(r), shared.onChanged())}
             />
           )}
         </ObjectPanel>
@@ -174,23 +174,24 @@ function Panel({ target, version, onOpen, onClose, ...shared }: Shared & {
   )
 }
 
-export function Shop({ version, ...shared }: Shared & { version: number }) {
+export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
+  version: number; open: ObjectRef | null; onOpen: (o: ObjectRef) => void; onClose: () => void
+}) {
   const lists = useLoad(
     async () => Promise.all((await getObjectTypes()).types.map((t) => getObjects(t.type))),
     String(version),
   )
-  const [open, setOpen] = useState<ObjectRef | null>(null)
-  const card = useRef<Element | null>(null) // the card that opened the panel gets the focus back
+  const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
   return (
     <section id="shop" className="card stack">
       <span className="label">Your shop</span>
       <h2>Everything in the shop, and where each number comes from</h2>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
-      {lists.data && <ObjectCards lists={lists.data} log={shared.log} onOpen={(o) => ((card.current = document.activeElement), setOpen(o))} />}
+      {lists.data && <ObjectCards lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}
       {open && (
-        <Panel key={`${open.type}/${open.id}`} target={open} version={version} onOpen={setOpen}
-          onClose={() => (setOpen(null), (card.current as HTMLElement | null)?.focus())} {...shared} />
+        <Panel key={`${open.type}/${open.id}`} target={open} version={version} done={done} setDone={setDone} onOpen={onOpen}
+          onClose={() => (setDone(null), onClose())} {...shared} />
       )}
     </section>
   )

@@ -1,7 +1,7 @@
 // The decision log, newest first: check any decision against today's prices; the owner answers suggestions.
 import { useState, type FormEvent } from 'react'
 import { approveProposal, rejectProposal, reviewDecision } from './api'
-import type { Decision, Review, Role } from './types'
+import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
 import { Problem } from './ui'
 import { money, problem, ROLES, SIDE, STATUS, what, whole } from './words'
 
@@ -44,7 +44,7 @@ function ReviewPanel({ r }: { r: Review }) {
   )
 }
 
-function Answer({ d, role, onChanged }: { d: Decision; role: Role | null; onChanged: () => void }) {
+function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -52,8 +52,7 @@ function Answer({ d, role, onChanged }: { d: Decision; role: Role | null; onChan
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: 'owner', reason })
-      onChanged()
+      onDone(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: 'owner', reason }))
     } catch (err) {
       setError(problem(err))
     }
@@ -77,7 +76,7 @@ function Answer({ d, role, onChanged }: { d: Decision; role: Role | null; onChan
   )
 }
 
-function Row({ d, role, onChanged }: { d: Decision; role: Role | null; onChanged: () => void }) {
+function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   const [review, setReview] = useState<{ loading: boolean; data?: Review; error?: string } | null>(null)
   const check = () => {
     setReview({ loading: true })
@@ -98,7 +97,7 @@ function Row({ d, role, onChanged }: { d: Decision; role: Role | null; onChanged
             <button onClick={check} disabled={review?.loading}>
               {review?.loading ? 'Checking…' : 'Check this decision'}
             </button>
-            {d.proposal_status === 'proposed' && <Answer d={d} role={role} onChanged={onChanged} />}
+            {d.proposal_status === 'proposed' && <Answer d={d} role={role} onDone={onDone} />}
           </div>
         </td>
       </tr>
@@ -113,7 +112,7 @@ function Row({ d, role, onChanged }: { d: Decision; role: Role | null; onChanged
   )
 }
 
-export function DecisionLog({ log, role, onChanged }: { log: Decision[]; role: Role | null; onChanged: () => void }) {
+export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   if (!log.length) return <p className="muted">No decisions yet. Every decision is saved here for good, with why it was made.</p>
   return (
     <table>
@@ -128,7 +127,7 @@ export function DecisionLog({ log, role, onChanged }: { log: Decision[]; role: R
       </thead>
       <tbody>
         {log.map((d) => (
-          <Row key={d.id} d={d} role={role} onChanged={onChanged} />
+          <Row key={d.id} d={d} role={role} onDone={onDone} />
         ))}
       </tbody>
     </table>

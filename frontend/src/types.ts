@@ -251,10 +251,17 @@ export interface ActionRequest<A extends ActionName> {
   inputs?: ActionInputs[A]
 }
 
+/** an object a decision changed. old is null when it was never set: mode before the first switch, labor_mode by hand */
+export interface ChangedObject extends ObjectRef {
+  values: { key: string; old: Assumption['value']; new: Assumption['value'] }[]
+}
+
 export interface ActionResult extends Ok {
   decision_id: number
   status: 'applied' | 'proposed'
   changes: Record<string, unknown>
+  /** empty when nothing in the shop changed: a suggestion, or taking the hit */
+  changed: ChangedObject[]
   expected: Expected
 }
 
@@ -266,6 +273,7 @@ export interface ProposalRequest {
 export interface RejectResult extends Ok {
   decision_id: number
   status: 'rejected'
+  changed: ChangedObject[]
 }
 
 // ---------- GET /api/decisions/<id>/review ----------

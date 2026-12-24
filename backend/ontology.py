@@ -138,8 +138,9 @@ MACHINE = ("machine", "fold_machine")
 INSERT_LINK = "INSERT INTO links (from_type, from_id, link_name, to_type, to_id, properties) VALUES (?, ?, ?, ?, ?, ?)"
 
 
-def record(db, decision_id, action, inputs, changes):
+def record(db, decision_id, action, inputs, changes, before):
     """The decision becomes an object; each change is written to the object holding it, with a changed link to it.
+    Returns each object it changed with its old and new values; before is the shop's config until now.
     Runs in the action's transaction, so a failure here also undoes the log row."""
     d, src = str(decision_id), f"decision #{decision_id}"
     db.execute("INSERT INTO objects (type, id, name) VALUES ('decision', ?, ?)", (d, f"#{d} {action.replace('_', ' ')}"))
@@ -174,6 +175,8 @@ def record(db, decision_id, action, inputs, changes):
         links += [("decision", d, "responds_to", "price_series", SHOCK_SERIES[s], json.dumps({"shock": x}))
                   for s, x in (inputs.get("shocks") or {}).items() if x]
     db.executemany(INSERT_LINK, links)
+    return [{"type": t, "id": i, "name": db.execute("SELECT name FROM objects WHERE type = ? AND id = ?", (t, i)).fetchone()[0],
+             "values": [{"key": k, "old": before.get(k), "new": changes[k]} for k in ks]} for (t, i), ks in touched.items()]
 
 
 def assumptions(db):

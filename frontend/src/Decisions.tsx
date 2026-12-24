@@ -4,9 +4,9 @@ import { doAction } from './api'
 import { DecisionLog } from './DecisionLog'
 import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
-import type { ActionName, ActionRequest, Assumptions, Choice, Config, Decision, Ingredient, Role } from './types'
+import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
 import { Num, Problem } from './ui'
-import { ACTIONS, blockedReason, INGREDIENTS, LABELS, problem, RESPONSES, sourceOf } from './words'
+import { ACTIONS, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf } from './words'
 
 /** an action picked from a button; the panel can also say which ingredient */
 export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
@@ -133,9 +133,37 @@ function Inputs({ action, f, set, shocks, assumptions }: {
   }
 }
 
+const OUTCOME = {
+  applied: 'Done. What changed:',
+  proposed: 'Sent to the owner. Nothing changes until they approve.',
+  rejected: 'Turned down. Nothing in the shop changed.',
+}
+
+/** after a decision: each object it changed, old -> new, and the decision itself. every chip opens that object */
+export function WhatChanged({ r, assumptions, onOpen }: {
+  r: ActionResult | RejectResult; assumptions: Assumptions; onOpen: (o: ObjectRef) => void
+}) {
+  const saved = `Decision #${r.decision_id}`
+  return (
+    <div role="status" className="stack">
+      <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing in the shop changed.' : OUTCOME[r.status]}</p>
+      <div className="row">
+        {r.changed.map((o) => (
+          <button key={`${o.type}/${o.id}`} className="chip" onClick={() => onOpen(o)}>
+            <strong>{o.name}</strong> {oldToNew(o, assumptions)}
+          </button>
+        ))}
+        <button className="chip" onClick={() => onOpen({ type: 'decision', id: String(r.decision_id), name: saved })}>
+          saved as <strong>{saved}</strong>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function ActionForm({ pick, role, shocks, config, assumptions, onDone, onCancel }: {
   pick: Pick; role: Role; shocks: ShockPercents; config: Config; assumptions: Assumptions
-  onDone: (message: string) => void; onCancel: () => void
+  onDone: (r: ActionResult) => void; onCancel: () => void
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const [start] = useState<Fields>({
@@ -153,8 +181,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     setError(null)
     try {
       const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks, start) } as ActionRequest<ActionName>
-      const r = await doAction(pick.action, req)
-      onDone(r.status === 'proposed' ? `Sent to the owner as suggestion #${r.decision_id}.` : `Done. Saved as decision #${r.decision_id}.`)
+      onDone(await doAction(pick.action, req))
     } catch (err) {
       setError(problem(err))
     } finally {
@@ -185,17 +212,18 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
 
 export function Decisions(props: {
   role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void
+  onOpen: (o: ObjectRef) => void
 }) {
   const { role, log, onChanged } = props
   const [pick, setPick] = useState<Pick | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<ActionResult | RejectResult | null>(null)
   return (
     <section id="decisions" className="card stack">
       <span className="label">4 · Decisions</span>
       <h2>Make a call, and check old ones against today&apos;s prices</h2>
       {role === null && <p className="muted">Pick who you are in the sidebar to make a decision.</p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
-      {done && <p role="status">{done}</p>}
+      {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}
       {pick && role && blockedReason(pick.action, role) === null && (
         <ActionForm
           key={`${pick.action}-${pick.to}-${role}`}
@@ -205,10 +233,10 @@ export function Decisions(props: {
           config={props.config}
           assumptions={props.assumptions}
           onCancel={() => setPick(null)}
-          onDone={(m) => (setPick(null), setDone(m), onChanged())}
+          onDone={(r) => (setPick(null), setDone(r), onChanged())}
         />
       )}
-      <DecisionLog log={log} role={role} onChanged={onChanged} />
+      <DecisionLog log={log} role={role} onDone={(r) => (setDone(r), onChanged())} />
     </section>
   )
 }

@@ -432,6 +432,9 @@ input[type='range']::-moz-range-thumb {
 
 .chip {
   font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
   padding: 2px 10px;
 }
 

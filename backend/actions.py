@@ -205,8 +205,8 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
     exp = expected(cfg, (inputs.get("shocks") or {}) if action == "respond_to_shock" else None)
     status = "proposed" if action == "propose_change" else "applied"
     decision_id = _append(db, action, role, reason, status, inputs, changes, cfg, exp, proposal_id)
-    ontology.record(db, decision_id, action, inputs, changes)
-    return {"decision_id": decision_id, "status": status, "changes": changes, "expected": exp}
+    changed = ontology.record(db, decision_id, action, inputs, changes, base)
+    return {"decision_id": decision_id, "status": status, "changes": changes, "changed": changed, "expected": exp}
 
 
 def act(action, role, reason, inputs=None):
@@ -244,8 +244,8 @@ def reject(proposal_id, role, reason):
         p = _open_proposal(db, proposal_id, role, reason)
         cfg = _base_config(db)
         decision_id = _append(db, "reject_proposal", role, reason, "rejected", p, {}, cfg, expected(cfg), proposal_id)
-        ontology.record(db, decision_id, "reject_proposal", p, {})
-        return {"decision_id": decision_id, "status": "rejected"}
+        changed = ontology.record(db, decision_id, "reject_proposal", p, {}, cfg)
+        return {"decision_id": decision_id, "status": "rejected", "changed": changed}
     return _run(go)
 
 

@@ -1,7 +1,8 @@
 """Summary, scenario, simulate (and sweep, and each decision's saved result) don't change by accident.
 tests/fixtures/same_numbers.json first proved that reading inputs from the objects changed nothing (saved at eda7520).
 Save it again only when the numbers change on purpose; last: hand labor paid in shifts, the
-machine's operator and upkeep, then the summary comparing buying with the cheaper way to fold."""
+machine's operator and upkeep, then the summary comparing buying with the cheaper way to fold,
+then actions returning what they changed."""
 import json
 import sys
 from pathlib import Path
