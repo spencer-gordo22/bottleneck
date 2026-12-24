@@ -9,22 +9,27 @@ export const Num = ({ children, tip }: { children: ReactNode; tip: string }) => 
   </span>
 )
 
-export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean }
+export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string }
 
-/** one bar a row, as long as its price */
-export function Bars({ rows }: { rows: Bar[] }) {
+/** one bar a row, as long as its price; line = a price to mark across all of them */
+export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: string } }) {
   const longest = Math.max(...rows.map((r) => r.value))
   return (
-    <div className="hbars">
+    <div className={`hbars${line ? ' named' : ''}`}>
       {rows.map((r) => (
         <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`} title={r.tip}>
-          <span>{r.name}</span>
+          <span className="name">
+            {r.href ? <a href={r.href}>{r.name}</a> : r.name}
+            {r.tag && <> <span className="tag">{r.tag}</span></>}
+          </span>
           <div className="bar" aria-hidden="true">
             <div style={{ width: `${(r.value / longest) * 100}%` }} />
+            {line && <i style={{ left: `${(line.at / longest) * 100}%` }} />}
           </div>
           <span>{money(r.value)}</span>
         </div>
       ))}
+      {line && <p className="muted key">{line.label}</p>}
     </div>
   )
 }

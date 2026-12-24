@@ -1,4 +1,4 @@
-// One page: headline, then the ontology, fixed costs, price shocks, bottlenecks and decisions.
+// One page: the best plan, then the ontology, fixed costs, price shocks, california prices, bottlenecks and decisions.
 import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
@@ -8,6 +8,7 @@ import { DocPage } from './Docs'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
+import { Market } from './Market'
 import { planRequest, volume, type Typed } from './plan'
 import { Shop } from './Shop'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
@@ -21,6 +22,7 @@ const SECTIONS = [
   ['shop', 'Ontology'],
   ['make-or-buy', 'Fixed costs'],
   ['what-if', 'Price shocks'],
+  ['market', 'CA prices'],
   ['kitchen', 'Bottlenecks'],
   ['decisions', 'Decisions'],
 ] as const
@@ -120,6 +122,7 @@ export default function App() {
                 />
                 <MakeOrBuy config={config} qty={qty} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
+                <Market data={competitors} price={plan.data?.menu_price ?? competitors.menu_price} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}

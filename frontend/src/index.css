@@ -453,6 +453,26 @@ input[type='range']::-moz-range-thumb {
   gap: 12px;
   align-items: center;
 }
+.hbars.named .hbar {
+  grid-template-columns: 250px minmax(0, 1fr) 48px;
+}
+.hbar .bar {
+  position: relative;
+}
+/* the marked price, across every bar */
+.hbar .bar > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--text);
+}
+.hbars .key::before {
+  content: '';
+  display: inline-block;
+  height: 12px;
+  margin-right: 8px;
+  border-left: 2px dashed var(--text);
+}
 .hbar.make .bar > div {
   background: var(--make);
 }
@@ -464,6 +484,9 @@ input[type='range']::-moz-range-thumb {
 }
 .hbar.best {
   font-weight: 600;
+}
+.hbar.best:not(.make, .buy) .bar > div {
+  background: var(--text);
 }
 
 /* two-way toggle, e.g. hand / machine */
@@ -613,6 +636,17 @@ input[type='range']::-moz-range-thumb {
   }
   .controls {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* the name goes over its bar */
+  .hbars.named {
+    gap: 14px;
+  }
+  .hbars.named .hbar {
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 2px 12px;
+  }
+  .hbars.named .name {
+    grid-column: 1 / -1;
   }
   .tile:last-child:nth-child(odd) {
     grid-column: 1 / -1;
