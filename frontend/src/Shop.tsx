@@ -191,7 +191,7 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   return (
     <section id="shop" className="card stack">
       <h2>The ontology: objects, links, actions</h2>
-      <p>Every number is an object you can click to see its links, source and history.</p>
+      <p>Every number is an object: click to see its links, source and history.</p>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
       {lists.data?.map((l) => <Group key={l.type} list={l} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />)}
