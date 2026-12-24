@@ -7,7 +7,7 @@ export const LABELS: Record<string, string> = {
   cabbage_g: 'cabbage in each dumpling',
   wrapper_g: 'flour in each wrapper',
   wrapper_dough_g: 'dough in each wrapper, flour and water',
-  other_filling_g: 'ginger, scallion and seasoning in each dumpling',
+  other_filling_g: 'seasoning: soy, sesame oil, wine, hoisin, ginger, scallion',
   fold_rate_per_hr: 'dumplings one person folds an hour',
   wage_hr: 'hourly pay for a folder',
   min_shift_hours: 'shortest shift a folder is paid for',

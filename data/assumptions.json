@@ -28,11 +28,11 @@
     "note": "flour and water in one wrapper. only used for the finished weight of one of our dumplings against a frozen one; flour cost uses wrapper_g (dry)"
   },
   "other_filling_g": {
-    "value": 1,
+    "value": 4.15,
     "unit": "g/dumpling",
-    "kind": "assumed",
-    "source": "my choice: ginger, scallion, soy, small amount",
-    "note": "ginger, scallion, seasoning etc. per dumpling"
+    "kind": "sourced",
+    "source": "ATK chinese pork dumplings, 40 per batch: soy 1.5T (27g, $0.045, kari-out 4gal case $30.49 webstaurantstore), toasted sesame oil 1.5T (20g, $0.217 at $0.29/fl oz, o'food 1L x10 case webstaurantstore), veg oil 1T (13.6g, $0.033, great value 1gal $8.52 walmart), shaoxing wine 1T (15g, $0.207, NPG 1000ml $13.99 walmart retail), hoisin 1T (18g, $0.107, lee kum kee 5lb $13.49 webstaurantstore), ginger 1T (6g, $0.015, usda terminal market china 30lb $35), 4 scallions (60g, $0.333, NYC wholesale $0.50/bunch foodomarket, ~6 per bunch), salt + white pepper (6.5g, $0.01 assumed). total 166g / $0.97 per 40 = 4.15g, $2.64/lb. tbsp->gram conversions and 15g per scallion are assumed.",
+    "note": "seasoning: soy, sesame oil, wine, hoisin, ginger, scallion, per dumpling"
   },
   "fold_rate_per_hr": {
     "value": 175,
@@ -203,10 +203,10 @@
     "note": "cabbage price at the latest month; fred WPU01130211 is an index, used only for price moves"
   },
   "other_filling_usd_per_lb": {
-    "value": 3.0,
+    "value": 2.64,
     "unit": "USD/lb",
-    "kind": "assumed",
-    "source": "my choice: ginger, scallion, soy, small amount",
+    "kind": "sourced",
+    "source": "ATK chinese pork dumplings, 40 per batch: soy 1.5T (27g, $0.045, kari-out 4gal case $30.49 webstaurantstore), toasted sesame oil 1.5T (20g, $0.217 at $0.29/fl oz, o'food 1L x10 case webstaurantstore), veg oil 1T (13.6g, $0.033, great value 1gal $8.52 walmart), shaoxing wine 1T (15g, $0.207, NPG 1000ml $13.99 walmart retail), hoisin 1T (18g, $0.107, lee kum kee 5lb $13.49 webstaurantstore), ginger 1T (6g, $0.015, usda terminal market china 30lb $35), 4 scallions (60g, $0.333, NYC wholesale $0.50/bunch foodomarket, ~6 per bunch), salt + white pepper (6.5g, $0.01 assumed). total 166g / $0.97 per 40 = 4.15g, $2.64/lb. tbsp->gram conversions and 15g per scallion are assumed.",
     "note": "price of other filling; no fred series, held flat"
   },
   "min_pork_share": {
