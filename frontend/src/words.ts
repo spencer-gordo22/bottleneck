@@ -244,13 +244,15 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
   }
 }
 
+const MACHINE_NOTE = "Assumes the vendor's 4,800/hr claim, and that machine makes 14–18 g dumplings, smaller than ours."
+
 /** when a folding machine beats folding by hand */
 export function payback({ qty, missing }: SweepResult['machine_payback']): string {
   if (missing.length) return `Fill in ${missing.map((k) => LABELS[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
-  if (qty === null) return "A folding machine wouldn't pay for itself at any number of dumplings a day."
+  if (qty === null) return `A folding machine wouldn't pay for itself at any number of dumplings a day. ${MACHINE_NOTE}`
   if (qty === 0)
-    return 'A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift.'
-  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less.`
+    return `A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift. ${MACHINE_NOTE}`
+  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less. ${MACHINE_NOTE}`
 }
 
 export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
