@@ -330,6 +330,12 @@ code {
   border-bottom: 1px dotted var(--muted);
   padding: 0;
 }
+.title .source-of {
+  width: 22px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
 .popover {
   position: fixed;
   z-index: 20;

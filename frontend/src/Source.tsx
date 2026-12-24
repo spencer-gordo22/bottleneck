@@ -49,3 +49,11 @@ export function Source({ children, tip, label }: { children: ReactNode; tip: str
     </span>
   )
 }
+
+/** a section's title, with what it's about behind a question mark */
+export const Title = ({ children, about }: { children: string; about: string }) => (
+  <div className="row title">
+    <h2>{children}</h2>
+    <Source label={`About: ${children}`} tip={about}>?</Source>
+  </div>
+)

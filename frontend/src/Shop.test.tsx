@@ -49,7 +49,7 @@ describe('Shop', () => {
   it('says what the objects are before they load', () => {
     const html = renderToStaticMarkup(<Shop version={0} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
-    expect(html).toContain('<p>Every number is an object: click to see its links, source and history.</p>')
+    expect(html).toMatch(/<h2>The ontology: objects, links, actions<\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
   })
 })
 
