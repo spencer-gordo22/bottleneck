@@ -9,7 +9,6 @@ const row = (reason: string): Decision => ({ id: 4, action: 'switch_mode', role:
   expected_json: { status: 'not_computed', missing: [] } })
 const html = (reason: string) => renderToStaticMarkup(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} />)
 
-it('shows the first words of a long reason, and all of it on tap', () => {
-  expect(html('the made up supplier raised prices')).toMatch(/title="the made up supplier raised prices">the made up…</)
-  expect(html('ran low')).toContain('<td>ran low</td>')
+it('opens the reason behind each decision', () => {
+  expect(html('the made up supplier raised prices')).toMatch(/aria-label="Why decision #4\?"[^>]*title="the made up supplier raised prices">why\?</)
 })
