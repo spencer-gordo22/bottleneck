@@ -67,7 +67,7 @@ def _mode(cfg):
 
 
 def _require_all(cfg, keys):
-    gaps = missing(cfg, _assumptions(), keys)
+    gaps = missing(cfg, {}, keys) and missing(cfg, _assumptions(), keys)
     if gaps:
         raise CostError(f"missing assumptions: {', '.join(gaps)} (not in config, and assumptions.json value is null)")
 
@@ -75,7 +75,7 @@ def _require_all(cfg, keys):
 def _values(cfg, keys):
     """Each key from config, else assumptions.json; every missing one is named in one error."""
     _require_all(cfg, keys)
-    assumptions = _assumptions()
+    assumptions = _assumptions() if missing(cfg, {}, keys) else {}  # a sweep fills cfg first, so it reads the db once
     out = {}
     for k in keys:
         v = cfg[k] if cfg.get(k) is not None else assumptions[k]["value"]
@@ -283,19 +283,22 @@ def crossings(points):
 
 
 def sweep(config=None, quantities=()):
-    """Make and buy cost per dumpling at each volume (dumplings per day), and where they cross."""
+    """Make and buy cost per dumpling at each volume (dumplings per day), and where they cross. labor_mode "cheaper"
+    takes the cheaper of hand and machine at each volume."""
     if not quantities or not isinstance(quantities, (list, tuple)):
         raise CostError("quantities is required: pass the dumplings-per-day volumes to sweep")
     if not all(isinstance(q, int) and not isinstance(q, bool) and q >= 1 for q in quantities):
         raise CostError(f"quantities must be whole numbers >= 1, got {quantities!r}")
     cfg = _filled(config)
-    _require_all(cfg, list(dict.fromkeys(make_keys(_mode(cfg)) + BUY_KEYS)))  # one error naming both sides' gaps
+    ways = LABOR_MODES if cfg.get("labor_mode") == "cheaper" else (_mode(cfg),)
+    _require_all(cfg, list(dict.fromkeys([k for w in ways for k in make_keys(w)] + BUY_KEYS)))  # one error naming both sides' gaps
     prices = load_prices()
     points, notes = [], []
     for q in sorted(set(quantities)):
-        m, b = make_cost(cfg, q, prices), buy_cost(cfg, q, prices)
+        mp = min(make_cost({**cfg, "labor_mode": w}, q, prices)["per_dumpling"] for w in ways)
+        b = buy_cost(cfg, q, prices)
         notes = b["notes"]  # passthrough does not depend on volume
-        mp, bp = m["per_dumpling"], b["per_dumpling"]
+        bp = b["per_dumpling"]
         cheaper = None if bp is None else "make" if mp < bp else "buy" if bp < mp else "tie"
         points.append({"qty": q, "make_per_dumpling": mp, "buy_per_dumpling": bp, "cheaper": cheaper})
     diffs = [(p["qty"], p["make_per_dumpling"] - p["buy_per_dumpling"]) for p in points if p["buy_per_dumpling"] is not None]
