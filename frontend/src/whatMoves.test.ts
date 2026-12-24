@@ -18,8 +18,8 @@ describe('what moves this answer', () => {
   })
 
   it('says so when there is no break-even', () => {
-    expect(breakEven(120.4)).toBe('about 120 a day')
-    expect(breakEven(null)).toBe('no break-even up to 10,000 a day')
+    expect(breakEven(120.4)).toBe('120')
+    expect(breakEven(null)).toBe('never')
   })
 
   it('sweeps whole volumes, low to high', () => {

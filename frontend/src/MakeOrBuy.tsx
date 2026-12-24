@@ -51,7 +51,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
           <thead>
             <tr>
               <th>If you change</th>
-              <th colSpan={2}>Making, the cheaper way, and buying cost the same at</th>
+              <th colSpan={2}>Making, the cheaper way, and buying cost the same at, dumplings a day</th>
             </tr>
           </thead>
           <tbody>
@@ -60,17 +60,17 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
                 <td>{row.name[0].toUpperCase() + row.name.slice(1)}</td>
                 {row.at.map((q, j) => (
                   <td key={j}>
-                    {inWords(q)} <span className="muted">{inputs[i].settings[j][0]}</span>
+                    <span className="muted">{inputs[i].settings[j][0]} →</span> {inWords(q)}
                   </td>
                 ))}
               </tr>
             ))}
             {earn.data?.length === 2 && (
               <tr>
-                <td>Menu price</td>
+                <td>Menu price, profit a day</td>
                 {earn.data.map((p) => (
                   <td key={p.menu_price}>
-                    earns {money(p.profit_per_day)} a day <span className="muted">at {money(p.menu_price)}</span>
+                    <span className="muted">{money(p.menu_price)} →</span> {money(p.profit_per_day)}
                   </td>
                 ))}
               </tr>
