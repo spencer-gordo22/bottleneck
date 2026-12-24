@@ -18,6 +18,7 @@ Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0
 - The shop is stored as objects (pork, the recipe, the fold station) and the links between them.
 - Actions, like changing the recipe, are checked against your role and logged with a reason. Roles are a demo picker, not a login.
 - The models read their numbers from those objects, so a decision changes the results.
+- The optimizer (`backend/optimize.py`, `/api/optimize`) picks the cheapest of buying, folding by hand and folding by machine, at your volume and price shocks.
 - Ingredient and gas prices come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as a guess. Other places' menu prices are in `data/competitors.json`.
 - The cost model, price shocks and kitchen simulator are built on ideas from Brian Potter's *The Origins of Efficiency*.
 
