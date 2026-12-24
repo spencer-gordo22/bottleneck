@@ -282,6 +282,14 @@ def test_learning_doubling_cuts_time_by_learning_rate():
     assert cost.learned_fold_rate(100, 400, 50, 0) == 100  # 0 = no learning
 
 
+def test_practice_makes_folding_steadier_on_the_same_doublings():
+    cv = lambda n: cost.learned_fold_cv(0.5, 0.1, n, 50, 0.2)  # noqa: E731  made-up values
+    assert cv(0) == cv(50) == pytest.approx(0.5)  # new until the curve starts at first_batch
+    assert cv(100) == pytest.approx(0.1 + 0.4 * 0.8)  # one doubling leaves 80% of the gap, as it does of the fold time
+    assert cv(200) == pytest.approx(0.1 + 0.4 * 0.8 ** 2)
+    assert cv(50 * 2 ** 60) == pytest.approx(0.1, abs=1e-4)  # falls toward the experienced folder, never past it
+
+
 @pytest.mark.parametrize("lr,fb", [(1, 50), (-0.1, 50), (True, 50), (0.2, 0), (0.2, None)])
 def test_learning_rejects_bad_values(lr, fb):
     with pytest.raises(CostError):

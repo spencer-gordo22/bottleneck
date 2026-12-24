@@ -318,12 +318,19 @@
     "source": "my choice: no source found",
     "note": "minutes to plate and hand over one order"
   },
+  "fold_cv_new": {
+    "value": 0.35,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "spread of a new folder's hand fold time as a share of its mean (std / mean), up to first_batch dumplings folded. each doubling after that closes learning_rate of the gap to fold_cv_hand"
+  },
   "fold_cv_hand": {
     "value": 0.2,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "my choice: no source found",
-    "note": "spread of hand fold time as a share of its mean (std / mean)"
+    "source": "my choice",
+    "note": "spread of an experienced folder's hand fold time as a share of its mean (std / mean); practice brings fold_cv_new down toward this"
   },
   "fold_cv_machine": {
     "value": 0.05,

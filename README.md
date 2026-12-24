@@ -89,7 +89,7 @@ Every action needs a reason. The log can't be edited, only added to.
 | `GET /api/objects/<type>/<id>` | one object: numbers, sources, links, history. Add `?role=owner` to see what that role can do |
 | `POST /api/cost/sweep` | cost at each volume. Send `quantities` |
 | `POST /api/scenario` | 16 weeks after a price change. Send `shocks` and `qty_per_day` |
-| `POST /api/simulate` | one day in the kitchen. Send `mode` (`hand` or `machine`) and `seed` if you want |
+| `POST /api/simulate` | one day in the kitchen. Send `mode` (`hand` or `machine`) and `seed` if you want. `dumplings_folded` in `config` is how practiced the folder is: 0 is new, left out is experienced |
 | `POST /api/actions/<action>` | do an action. Send `role`, `reason` and `inputs` |
 | `POST /api/proposals/<id>/approve` | owner says yes. Send `role` and `reason` |
 | `POST /api/proposals/<id>/reject` | owner says no. Send `role` and `reason` |

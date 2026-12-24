@@ -9,6 +9,7 @@ import { pct, sourceOf, STATIONS, whole } from './words'
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [mode, setMode] = useState(laborMode)
+  const [isNew, setIsNew] = useState(false) // a new folder is less steady
   const [sent, setSent] = useState(scale) // only ask the server once the slider stops moving
   useEffect(() => {
     const t = setTimeout(() => setSent(scale), 300)
@@ -20,8 +21,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     () =>
       base === null
         ? Promise.reject(new Error('fill in orders_per_hour first'))
-        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent) }, mode }),
-    JSON.stringify([sent, mode, base, config]),
+        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent), ...(isNew && { dumplings_folded: 0 }) }, mode }),
+    JSON.stringify([sent, mode, isNew, base, config]),
   )
   const d = day.data
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
@@ -62,6 +63,16 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             Fold by machine
           </button>
         </div>
+        {mode === 'hand' && (
+          <div className="row toggle" role="group" aria-label="How practiced the folder is">
+            <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
+              Experienced folder
+            </button>
+            <button aria-pressed={isNew} onClick={() => setIsNew(true)}>
+              New folder
+            </button>
+          </div>
+        )}
       </div>
       {day.error && <Problem what="run the kitchen day" error={day.error} />}
       {!d && day.loading && <Loading what="the kitchen day" />}
@@ -98,6 +109,13 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             At the busiest step, {STATIONS[d.bottleneck].toLowerCase()}, up to {whole(d.stations[d.bottleneck].max_queue)}{' '}
             {d.stations[d.bottleneck].queue_unit} waited at once.
           </p>
+          {d.mode === 'hand' && (
+            <p className="muted">
+              Time per dumpling varies by about {pct(d.fold_cv)} for {isNew ? 'a new' : 'an experienced'} folder, and dumplings
+              waited {whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded. Practice makes folding
+              steadier; both fold at the same average speed here, so you only see what being steady changes.
+            </p>
+          )}
           <p className="muted">
             One example day: orders come in at random times through each hour, and the same settings always give the same day.
             &ldquo;Of what it can handle&rdquo; counts a half-full steamer as half used.

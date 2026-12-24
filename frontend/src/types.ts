@@ -26,6 +26,8 @@ export interface ApiErrorBody {
 export type Config = {
   /** fold by hand (default) or by machine; the cost sweep also takes 'cheaper', the cheaper of the two at each volume */
   labor_mode?: 'hand' | 'machine' | 'cheaper'
+  /** simulate, by hand: dumplings the folder has folded so far, 0 = new; left out = experienced */
+  dumplings_folded?: number
 } & { [assumptionKey: string]: number | number[] | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------
@@ -166,6 +168,8 @@ export interface StationStats {
 export interface SimulationResult extends Ok {
   mode: 'hand' | 'machine'
   seed: number
+  /** how much fold times vary (std / mean), for this folder or the machine */
+  fold_cv: number
   service_minutes: number
   stations: Record<Station, StationStats>
   /** the station using the largest share of its capacity */

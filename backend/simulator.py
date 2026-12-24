@@ -31,9 +31,16 @@ def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def _practice_keys(cfg, mode):
+    """What a hand folder still learning needs. dumplings_folded is how many they've folded so far; left out, they are
+    experienced and fold_cv_hand is used as it is."""
+    return ["fold_cv_new", *cost.LEARNING_KEYS] if mode == "hand" and cfg.get("dumplings_folded") is not None else []
+
+
 def _values(cfg, mode):
     """Each key from config, else assumptions.json; every missing one is named in one error."""
-    keys = required_keys(mode)
+    practice = _practice_keys(cfg, mode)
+    keys = required_keys(mode) + practice
     assumptions = cost._assumptions()
     gaps = cost.missing(cfg, assumptions, keys)
     if gaps:
@@ -49,9 +56,13 @@ def _values(cfg, mode):
     for k in (FOLD_KEYS[mode][0], "steam_minutes", "serve_minutes_per_order"):
         if not _num(v[k]) or v[k] <= 0:
             raise SimulatorError(f"{k} must be a number > 0, got {v[k]!r}")
-    for k in (FOLD_KEYS[mode][1], "serve_cv", "steam_max_wait_minutes"):
+    if practice:
+        v["dumplings_folded"] = cfg["dumplings_folded"]
+    for k in (FOLD_KEYS[mode][1], "serve_cv", "steam_max_wait_minutes", *(practice and [*practice, "dumplings_folded"])):
         if not _num(v[k]) or v[k] < 0:
             raise SimulatorError(f"{k} must be a number >= 0, got {v[k]!r}")
+    v["fold_cv"] = v[FOLD_KEYS[mode][1]] if not practice else cost.learned_fold_cv(
+        v["fold_cv_new"], v["fold_cv_hand"], v["dumplings_folded"], v["first_batch"], v["learning_rate"])
     return v
 
 
@@ -69,7 +80,7 @@ def run(config=None, mode="hand", seed=0):
     rng = random.Random(seed)
 
     # potter, origins of efficiency, ch. 2 (new process): hand vs machine folding, each with its own numbers
-    times = {"fold": (60 / v[FOLD_KEYS[mode][0]], v[FOLD_KEYS[mode][1]]),
+    times = {"fold": (60 / v[FOLD_KEYS[mode][0]], v["fold_cv"]),
              "serve": (v["serve_minutes_per_order"], v["serve_cv"])}
 
     def draw(station):
@@ -181,6 +192,7 @@ def run(config=None, mode="hand", seed=0):
     return {
         "mode": mode,
         "seed": seed,
+        "fold_cv": v["fold_cv"],
         "service_minutes": close,
         "stations": stations,
         # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity

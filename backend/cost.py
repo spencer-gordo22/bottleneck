@@ -143,6 +143,14 @@ def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
     return base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
 
 
+def learned_fold_cv(new_cv, practiced_cv, cumulative, first_batch, learning_rate):
+    """How uneven hand fold times are (std / mean) after `cumulative` dumplings folded. new_cv up to first_batch, then
+    each doubling leaves 1 - learning_rate of the gap to practiced_cv, on the same curve as the fold time."""
+    # potter, origins of efficiency, ch. 6, 7: practice makes the work steadier as well as faster
+    gap = 1 / learned_fold_rate(1, max(cumulative, first_batch), first_batch, learning_rate)
+    return practiced_cv + (new_cv - practiced_cv) * gap
+
+
 def hand_hours(v, qty, rate=None):
     """Hours of hand folding paid a day, all folders together. Folding is done ahead in one prep block, and each folder
     is paid a shift: at least min_shift_hours, however few dumplings there are."""

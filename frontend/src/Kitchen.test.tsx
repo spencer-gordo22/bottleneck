@@ -11,3 +11,9 @@ it('opens on a day 5 times as busy as normal, and says why above the slider', ()
   expect(html.indexOf('At a normal day nothing is stretched; slide up to see where the kitchen breaks.')).toBeLessThan(html.indexOf('type="range"'))
   expect(html).toContain('At a normal day nothing is stretched')
 })
+
+it('offers a new or an experienced folder, by hand only', () => {
+  const by = (mode: 'hand' | 'machine') => renderToStaticMarkup(<Kitchen config={{}} assumptions={{}} laborMode={mode} />)
+  expect(by('hand')).toMatch(/aria-pressed="true">Experienced folder<.*aria-pressed="false">New folder</)
+  expect(by('machine')).not.toContain('New folder')
+})

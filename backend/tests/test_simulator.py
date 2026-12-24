@@ -1,4 +1,5 @@
 import json
+import statistics
 import sys
 from pathlib import Path
 
@@ -55,6 +56,35 @@ def test_machine_mode_raises_fold_throughput(seed):
 def test_same_seed_same_result():
     assert run(DAY, "hand", 7) == run(DAY, "hand", 7)
     assert run(DAY, "hand", 7) != run(DAY, "hand", 8)
+
+
+PRACTICE = {"fold_cv_new": 0.6, "learning_rate": 0.2, "first_batch": 100}  # made-up
+
+
+def test_a_new_folder_varies_more_and_the_seed_still_fixes_the_day(monkeypatch):
+    day = {**DAY, **PRACTICE, "serve_cv": 0}  # only folding is random
+    drawn, real = [], simulator.random.Random.lognormvariate
+    monkeypatch.setattr(simulator.random.Random, "lognormvariate", lambda *a: drawn.append(real(*a)) or drawn[-1])
+
+    def spread(**folder):
+        drawn.clear()
+        a = run({**day, **folder}, "hand", 7)
+        times = list(drawn)
+        assert a == run({**day, **folder}, "hand", 7)  # same seed, same day
+        assert statistics.stdev(times) / statistics.mean(times) == pytest.approx(a["fold_cv"], rel=0.2)
+        assert statistics.mean(times) == pytest.approx(60 / DAY["fold_rate_per_hr"], rel=0.1)  # steadier, not faster
+        return a["fold_cv"]
+    new, one_doubling, experienced = spread(dumplings_folded=0), spread(dumplings_folded=200), spread()
+    assert (new, one_doubling, experienced) == pytest.approx((0.6, 0.3 + 0.3 * 0.8, 0.3))
+
+
+def test_folder_experience_is_checked_and_only_matters_by_hand():
+    with pytest.raises(SimulatorError, match="fold_cv_new, learning_rate, first_batch"):
+        run({**DAY, "dumplings_folded": 0}, "hand")
+    for bad in ({"dumplings_folded": -1}, {"dumplings_folded": "x"}, {"dumplings_folded": 0, "first_batch": "x"}):
+        with pytest.raises(SimulatorError, match=list(bad)[-1]):
+            run({**DAY, **PRACTICE, **bad}, "hand")
+    assert run({**DAY, "dumplings_folded": 0}, "machine", 1) == run(DAY, "machine", 1)
 
 
 def test_output_shape_and_counts():
