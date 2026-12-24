@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Choice, LinkName, ObjectProperty, ObjectType, Role, Station, Summary } from './types'
+import type { ActionName, Assumption, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary } from './types'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -79,9 +79,10 @@ const UNIT_WORDS: Record<string, string> = {
   'min/order': 'minutes an order',
   min: 'minutes',
   'YYYY-MM': '',
+  'index (1982=100)': '(100 = the price in 1982)',
 }
 const MONEY_UNITS: Record<string, string> = {
-  USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/dumpling': ' a dumpling',
+  USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
 
 export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -232,7 +233,22 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
   }
 }
 
+export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
+
+/** a logged decision in one line */
+export function what(d: Decision): string {
+  if (d.action === 'reject_proposal') return `Turn down suggestion #${d.proposal_id}`
+  const p = phrase(d.action, d.inputs_json)
+  return d.proposal_id === null ? p : `${p} (approving suggestion #${d.proposal_id})`
+}
+
 // ---------- your shop (the objects) ----------
+
+/** an object's name on a card or chip; decisions get the same words as the rest of the page */
+export function nameOf(o: { type: string; id: string; name: string }, log: Decision[]): string {
+  const d = o.type === 'decision' ? log.find((x) => String(x.id) === o.id) : undefined
+  return d ? `#${d.id} ${ACTIONS[d.action]}` : o.name
+}
 
 export const TYPES: Record<ObjectType, string> = {
   shop: 'Your shop',
@@ -256,7 +272,7 @@ export const LINKS: Record<LinkName, [string, string]> = {
   can_do: ['can', 'done by'],
   installed_at: ['works at', 'has'],
   changed: ['changed', 'changed by'],
-  responds_to: ['responded to', 'responded to by'],
+  responds_to: ['answered a change in', 'answered by'],
 }
 
 export const KINDS: Record<ObjectProperty['kind'], string> = {
@@ -266,7 +282,7 @@ export const KINDS: Record<ObjectProperty['kind'], string> = {
   decided: 'set by a decision',
 }
 
-const MORE_LABELS: Record<string, string> = { latest_price: 'latest price', active: 'in use now' }
+const MORE_LABELS: Record<string, string> = { latest_price: 'latest reading', active: 'in use now' }
 export const propLabel = (key: string) => LABELS[key] ?? MORE_LABELS[key] ?? key.replace(/_/g, ' ')
 
 /** a property's value in words; yes/no for the supplier in use */

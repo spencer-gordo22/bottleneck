@@ -2,7 +2,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ObjectCards, ObjectPanel } from './Shop'
-import type { ObjectDetail, Role } from './types'
+import type { Decision, ObjectDetail, Role } from './types'
+import { LINKS, propValue } from './words'
 
 const PORK: ObjectDetail = {
   ok: true,
@@ -23,12 +24,16 @@ const PORK: ObjectDetail = {
     status: 'applied', link_name: 'changed', properties: { keys: ['inventory_pork_lbs'] } }],
 }
 
+const LOG: Decision[] = [{ id: 8, action: 'propose_change', role: 'prep_cook', at: '2026-01-02 10:00:00', reason: 'hands hurt',
+  status: 'proposed', proposal_id: null, inputs_json: { action: 'buy_machine', inputs: {} }, changes_json: {}, config_json: {},
+  prices_json: {}, expected_json: { status: 'not_computed', missing: [] }, proposal_status: 'proposed' }]
+
 const panel = (d: ObjectDetail, role: Role | null) =>
-  renderToStaticMarkup(<ObjectPanel d={d} role={role} onOpen={() => {}} onAct={() => {}} />)
+  renderToStaticMarkup(<ObjectPanel d={d} log={LOG} role={role} onOpen={() => {}} onAct={() => {}} />)
 
 describe('ObjectCards', () => {
   it('shows one card per object under its kind in plain words', () => {
-    const html = renderToStaticMarkup(<ObjectCards onOpen={() => {}} lists={[
+    const html = renderToStaticMarkup(<ObjectCards log={LOG} onOpen={() => {}} lists={[
       { ok: true, type: 'station', objects: [{ type: 'station', id: 'fold', name: 'Fold' }, { type: 'station', id: 'steam', name: 'Steam' }] },
       { ok: true, type: 'price_series', objects: [{ type: 'price_series', id: 'GASREGW', name: 'Gas price' }] },
     ]} />)
@@ -50,7 +55,7 @@ describe('ObjectPanel', () => {
   it('shows links both ways as chips; objects can be opened, actions cannot', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
-    expect(html).toContain('<button class="chip" title="from a source: a made-up recipe">used in <strong>House dumpling</strong> (7 g)</button>')
+    expect(html).toContain('<button class="chip" title="from a source: a made-up recipe">used in <strong>House dumpling</strong> (7 g, from a source)</button>')
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: null, properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<span class="tag">can suggest a change to the owner</span>')
   })
@@ -70,9 +75,18 @@ describe('ObjectPanel', () => {
   })
 
   it('puts the open form right under the buttons, above the numbers', () => {
-    const html = renderToStaticMarkup(<ObjectPanel d={PORK} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
+    const html = renderToStaticMarkup(<ObjectPanel d={PORK} log={LOG} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
     expect(html.indexOf('the form')).toBeGreaterThan(html.indexOf('Order supplies'))
     expect(html.indexOf('the form')).toBeLessThan(html.indexOf('Numbers'))
+  })
+
+  it('says what a decision was, who made it, why, and where it stands', () => {
+    const html = panel({ ...PORK, type: 'decision', id: '8', name: '#8 propose change', properties: [], links_in: [], links_out: [], actions: [], history: [] }, 'owner')
+    expect(html).toContain('<h2>#8 Suggest a change to the owner</h2>')
+    expect(html).toContain('Suggest: buy a folding machine · waiting for the owner')
+    expect(html).toContain('Prep cook: “hands hurt”')
+    expect(html).not.toContain('Numbers')
+    expect(html).not.toContain('Decisions about it')
   })
 
   it('names the switch after the supplier', () => {
@@ -80,5 +94,23 @@ describe('ObjectPanel', () => {
       actions: [{ action: 'switch_mode', roles: ['owner'], allowed: true }] }
     expect(panel(frozen, 'owner')).toContain('<button>Switch to buying</button>')
     expect(panel({ ...frozen, id: 'ingredients' }, 'owner')).toContain('<button>Switch to making</button>')
+  })
+})
+
+describe('shop words', () => {
+  it('reads each link from both ends', () => {
+    expect(LINKS).toEqual({
+      uses: ['uses', 'used in'], priced_by: ['price from', 'price of'], bought_from: ['bought from', 'sells'], sells: ['sells', 'sold by'],
+      can_do: ['can', 'done by'], installed_at: ['works at', 'has'], changed: ['changed', 'changed by'],
+      responds_to: ['answered a change in', 'answered by'],
+    })
+  })
+
+  it('shows yes/no, fuel prices and an index in words', () => {
+    const p = { key: 'k', source: 's', kind: 'sourced' as const }
+    expect(propValue({ ...p, value: true, unit: 'yes/no' })).toBe('yes')
+    expect(propValue({ ...p, value: false, unit: 'yes/no' })).toBe('no')
+    expect(propValue({ ...p, value: 2.5, unit: 'USD/gal' })).toBe('$2.50 a gallon')
+    expect(propValue({ ...p, value: 200, unit: 'index (1982=100)' })).toBe('200 (100 = the price in 1982)')
   })
 })

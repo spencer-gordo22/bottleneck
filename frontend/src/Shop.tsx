@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
 import { ActionForm, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
-import type { Assumptions, Config, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
+import type { Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { ACTIONS, blockedReason, KINDS, LINKS, plain, propLabel, propValue, ROLES, TYPES } from './words'
+import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
 
-type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; onChanged: () => void }
+type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
-export function ObjectCards({ lists, onOpen }: { lists: ObjectList[]; onOpen: (o: ObjectRef) => void }) {
+export function ObjectCards({ lists, log, onOpen }: { lists: ObjectList[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   return (
     <div className="stack">
       {lists.map((l) => (
@@ -20,7 +20,7 @@ export function ObjectCards({ lists, onOpen }: { lists: ObjectList[]; onOpen: (o
           <div className="obj-cards">
             {l.objects.map((o) => (
               <button key={o.id} className="obj-card" onClick={() => onOpen(o)}>
-                {o.name}
+                {nameOf(o, log)}
               </button>
             ))}
           </div>
@@ -30,20 +30,21 @@ export function ObjectCards({ lists, onOpen }: { lists: ObjectList[]; onOpen: (o
   )
 }
 
-function Chip({ link, back, onOpen }: { link: ObjectLink; back: boolean; onOpen: (o: ObjectRef) => void }) {
-  const grams = link.link_name === 'uses' ? ` (${String(link.properties.grams)} g)` : ''
+function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+  // grams live on the link, so where they come from shows here
+  const kind = KINDS[link.properties.kind as keyof typeof KINDS]
+  const grams = link.link_name === 'uses' ? ` (${String(link.properties.grams)} g, ${kind})` : ''
   const words = `${LINKS[link.link_name][back ? 1 : 0]} `
   if (link.type === 'action' || link.name === null) {
     // a role's can_do points at an action, which has no panel of its own
     return <span className="tag">{words}{link.type === 'action' ? ACTIONS[link.id as keyof typeof ACTIONS].toLowerCase() : link.id}</span>
   }
   const target = { type: link.type, id: link.id, name: link.name }
-  // grams live on the link, so their source shows on hover here
-  const tip = link.link_name === 'uses' ? `${KINDS[link.properties.kind as keyof typeof KINDS]}: ${plain(String(link.properties.source))}` : undefined
+  const tip = link.link_name === 'uses' ? `${kind}: ${plain(String(link.properties.source))}` : undefined
   return (
     <button className="chip" title={tip} onClick={() => onOpen(target)}>
       {words}
-      <strong>{link.name}</strong>
+      <strong>{nameOf(target, log)}</strong>
       {grams}
     </button>
   )
@@ -57,16 +58,25 @@ function pickFor(d: ObjectDetail, action: Pick['action']): Pick {
 }
 
 /** children (the open form) sit right under the buttons, where they can be seen */
-export function ObjectPanel({ d, role, onOpen, onAct, children }: {
-  d: ObjectDetail; role: Role | null; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
+export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
+  d: ObjectDetail; log: Decision[]; role: Role | null; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
 }) {
   const links = [...d.links_out.map((l) => [l, false] as const), ...d.links_in.map((l) => [l, true] as const)]
+  const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined
   return (
     <div className="stack">
       <div>
         <span className="label">{TYPES[d.type]}</span>
-        <h2>{d.name}</h2>
+        <h2>{nameOf(d, log)}</h2>
       </div>
+      {decision && (
+        <p>
+          {what(decision)}
+          {decision.proposal_status && ` · ${STATUS[decision.proposal_status]}`}
+          <br />
+          <span className="muted">{ROLES[decision.role]}: “{decision.reason}”</span>
+        </p>
+      )}
 
       {d.actions.length > 0 && (
         <div className="row">
@@ -84,9 +94,8 @@ export function ObjectPanel({ d, role, onOpen, onAct, children }: {
       )}
       {children}
 
-      <div>
+      {d.properties.length > 0 && <div>
         <span className="label">Numbers</span>
-        {d.properties.length === 0 && <p className="muted">No numbers of its own.</p>}
         <dl className="props">
           {d.properties.map((p) => (
             <div key={p.key}>
@@ -100,19 +109,19 @@ export function ObjectPanel({ d, role, onOpen, onAct, children }: {
             </div>
           ))}
         </dl>
-      </div>
+      </div>}
 
       <div>
         <span className="label">Linked to</span>
         {links.length === 0 ? <p className="muted">Nothing.</p> : (
           <div className="row">
-            {links.map(([l, back]) => <Chip key={`${back}-${l.link_name}-${l.type}-${l.id}`} link={l} back={back} onOpen={onOpen} />)}
+            {links.map(([l, back]) => <Chip key={`${back}-${l.link_name}-${l.type}-${l.id}`} link={l} back={back} log={log} onOpen={onOpen} />)}
           </div>
         )}
       </div>
 
-      <div>
-        <span className="label">Decisions that changed it</span>
+      {d.type !== 'decision' && <div>
+        <span className="label">Decisions about it</span>
         {d.history.length === 0 ? <p className="muted">None yet.</p> : (
           <ul className="history">
             {d.history.map((h) => (
@@ -122,7 +131,7 @@ export function ObjectPanel({ d, role, onOpen, onAct, children }: {
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
@@ -145,7 +154,7 @@ function Panel({ target, version, onOpen, onClose, ...shared }: Shared & {
       {d.error && <Problem what={`load ${target.name}`} error={d.error} />}
       {!d.data && d.loading && <Loading what={target.name} />}
       {d.data && (
-        <ObjectPanel d={d.data} role={role} onOpen={onOpen} onAct={(p) => (setPick(p), setDone(null))}>
+        <ObjectPanel d={d.data} log={shared.log} role={role} onOpen={onOpen} onAct={(p) => (setPick(p), setDone(null))}>
           {done && <p role="status">{done}</p>}
           {pick && role && blockedReason(pick.action, role) === null && (
             <ActionForm
@@ -178,7 +187,7 @@ export function Shop({ version, ...shared }: Shared & { version: number }) {
       <h2>Everything in the shop, and where each number comes from</h2>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
-      {lists.data && <ObjectCards lists={lists.data} onOpen={(o) => ((card.current = document.activeElement), setOpen(o))} />}
+      {lists.data && <ObjectCards lists={lists.data} log={shared.log} onOpen={(o) => ((card.current = document.activeElement), setOpen(o))} />}
       {open && (
         <Panel key={`${open.type}/${open.id}`} target={open} version={version} onOpen={setOpen}
           onClose={() => (setOpen(null), (card.current as HTMLElement | null)?.focus())} {...shared} />

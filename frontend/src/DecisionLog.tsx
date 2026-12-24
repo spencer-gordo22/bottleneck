@@ -3,15 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { approveProposal, rejectProposal, reviewDecision } from './api'
 import type { Decision, Review, Role } from './types'
 import { Problem } from './ui'
-import { money, phrase, problem, ROLES, SIDE, whole } from './words'
-
-const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
-
-function what(d: Decision): string {
-  if (d.action === 'reject_proposal') return `Turn down suggestion #${d.proposal_id}`
-  const p = phrase(d.action, d.inputs_json)
-  return d.proposal_id === null ? p : `${p} (approving suggestion #${d.proposal_id})`
-}
+import { money, problem, ROLES, SIDE, STATUS, what, whole } from './words'
 
 const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 const change = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`)

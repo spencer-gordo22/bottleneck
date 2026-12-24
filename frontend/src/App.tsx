@@ -83,6 +83,7 @@ export default function App() {
                   shocks={shocks}
                   config={config}
                   assumptions={assumptions}
+                  log={log}
                   onChanged={() => setVersion((v) => v + 1)}
                 />
                 <MakeOrBuy config={config} qty={qty} breakEven={summary.break_even_qty} />
