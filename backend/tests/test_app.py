@@ -163,36 +163,31 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
 
 def test_summary(client, assume):
     s = client.get("/api/summary").json
-    assert s["ok"] and s["labor_mode"] == "hand" and s["cheaper"] == "make"
-    assert s["fold"] == s["break_even_fold"] == "machine"  # cheaper than by hand here, though the shop folds by hand
-    assert s["make_per_dumpling"] == pytest.approx(cost.make_cost({**VALUES, "labor_mode": "machine"}, 300)["per_dumpling"])
+    assert s["ok"] and s["labor_mode"] == "hand"
     # by machine: 10 a day for the machine, 50 rent, 0.4 vs 0.8 a day for delivery, 20 / 500 to run it
     assert s["break_even_qty"] == pytest.approx((10 + 50 + 0.4 - 0.8) / (0.5 + (0.5 * 15 - 77) / cost.GRAMS_PER_LB - 20 / 500))
-    assert s["hand"]["make_per_dumpling"] == pytest.approx(cost.make_cost(VALUES, 300)["per_dumpling"])
-    assert s["hand"]["cheaper"] == "buy" and 300 < s["hand"]["break_even_qty"] < 400
+    assert 300 < s["hand"]["break_even_qty"] < 400
 
     assume({})
     s = client.get("/api/summary").json
-    assert s["make_per_dumpling"] is None and s["break_even_qty"] is None
-    assert s["fold"] is None and s["hand"]["cheaper"] is None
+    assert s["break_even_qty"] is None and s["hand"]["break_even_qty"] is None
 
 
 def test_summary_compares_buying_with_the_cheaper_way_to_fold(client, assume):
     def got(**changed):
         assume({**VALUES, **changed})
         s = client.get("/api/summary").json
-        return s, s["hand"]
+        return s["break_even_qty"], s["hand"]["break_even_qty"]
     # a machine no faster than a person never wins, and one with no price can't be compared: the answer is by hand
     for no_machine in ({"machine_rate_per_hr": 100}, {"machine_price": None}):
-        s, hand = got(**no_machine)
-        assert s["fold"] == s["break_even_fold"] == "hand"
-        assert all(s[k] == hand[k] for k in ("make_per_dumpling", "cheaper", "break_even_qty"))
+        best, hand = got(**no_machine)
+        assert best == hand > 0
     # a dear machine wins at 1000 a day, but making first beats buying by hand, at a lower volume
-    s, hand = got(machine_price=8000, qty_per_day=1000)
-    assert (s["fold"], s["break_even_fold"], s["break_even_qty"]) == ("machine", "hand", hand["break_even_qty"])
+    best, hand = got(machine_price=8000, qty_per_day=1000)
+    assert best == hand > 0
     # by machine it always beats buying, so where hand folding catches up is not a break-even
-    s, hand = got(machine_price=0, rent_energy_per_day=0, min_shift_hours=4)
-    assert (s["cheaper"], s["break_even_qty"], s["break_even_fold"]) == ("make", None, None) and hand["break_even_qty"] > 0
+    best, hand = got(machine_price=0, rent_energy_per_day=0, min_shift_hours=4)
+    assert best is None and hand > 0
 
 
 def test_fresh_deploy_boots_clean(tmp_path, monkeypatch):

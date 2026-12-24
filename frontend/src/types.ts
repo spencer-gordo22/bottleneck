@@ -73,22 +73,15 @@ export interface Competitors extends Ok {
   of: number
 }
 
-// ---------- GET /api/summary (the headline) ----------
+// ---------- GET /api/summary ----------
 
 export interface Summary extends Ok {
   /** how the shop folds now */
   labor_mode: 'hand' | 'machine'
-  /** the cheaper way to fold at the shop's qty_per_day; make_per_dumpling is its cost, and buying is compared with it */
-  fold: 'hand' | 'machine' | null
-  /** null while any value they need is null; at the shop's qty_per_day */
-  make_per_dumpling: number | null
-  buy_per_dumpling: number | null
-  cheaper: Choice | 'tie' | null
-  /** dumplings per day where buying costs the same as the cheaper way to make, and which way that is there */
+  /** dumplings per day where buying costs the same as the cheaper way to make */
   break_even_qty: number | null
-  break_even_fold: 'hand' | 'machine' | null
   /** the same comparison folding only by hand */
-  hand: Pick<Summary, 'make_per_dumpling' | 'cheaper' | 'break_even_qty'>
+  hand: Pick<Summary, 'break_even_qty'>
 }
 
 // ---------- GET /api/prices/<series> ----------

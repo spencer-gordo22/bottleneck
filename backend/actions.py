@@ -275,18 +275,17 @@ def review(decision_id):
 
 
 def _break_even(cfg, ways):
-    """Where the cheaper way of folding costs the same as buying: (dumplings a day, that way). A way's own break-even
+    """Where the cheaper way of folding costs the same as buying, dumplings a day. A way's own break-even
     counts only if the other way isn't already cheaper than buying there."""
     for q, way in sorted((e["break_even_qty"], w) for w, e in ways.items() if e["break_even_qty"] is not None):
         buy = cost.buy_cost(cfg, q)["per_dumpling"]
         if all(cost.make_cost({**cfg, "labor_mode": w}, q)["per_dumpling"] > buy - 1e-9 for w in ways if w != way):
-            return q, way
-    return None, None
+            return q
+    return None
 
 
 def summary():
-    """Headline for the UI from the existing functions: costs now and break-even.
-    Buying is compared with the cheaper of folding by hand and by machine, whichever the shop does now."""
+    """How the shop folds, and where making starts to beat buying: the cheaper way to fold, and by hand alone."""
     conn = dbmod.get_db()
     try:
         cfg = _base_config(conn)
@@ -294,16 +293,8 @@ def summary():
         conn.close()
     exp = {w: expected({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
     ways = {w: e for w, e in exp.items() if e["status"] == "computed"}
-    fold = min(ways, key=lambda w: ways[w]["make_per_dumpling"], default=None)  # at today's volume
-    best = ways.get(fold, {})
-    break_even_qty, break_even_fold = _break_even(cfg, ways)
     return {
         "labor_mode": cost._mode(cfg),
-        "fold": fold,
-        "make_per_dumpling": best.get("make_per_dumpling"),
-        "buy_per_dumpling": best.get("buy_per_dumpling"),
-        "cheaper": best.get("cheaper"),
-        "break_even_qty": break_even_qty,
-        "break_even_fold": break_even_fold,
-        "hand": {**{k: exp["hand"].get(k) for k in ("make_per_dumpling", "cheaper", "break_even_qty")}},
+        "break_even_qty": _break_even(cfg, ways),
+        "hand": {"break_even_qty": exp["hand"].get("break_even_qty")},
     }

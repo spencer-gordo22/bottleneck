@@ -7,9 +7,7 @@ import type { Summary } from './types'
 
 it('is a title with what it is about behind it, then the chart', () => {
   const summary: Summary = {
-    ok: true, labor_mode: 'hand', make_per_dumpling: 0.2, buy_per_dumpling: 0.6, cheaper: 'make', break_even_qty: 40,
-    fold: 'machine', break_even_fold: 'machine',
-    hand: { make_per_dumpling: 0.7, cheaper: 'buy', break_even_qty: 120 },
+    ok: true, labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 },
   }
   const html = renderToStaticMarkup(<MakeOrBuy summary={summary} qty={100} price={0.5} shocks={NO_SHOCKS} assumptions={{}} config={{ menu_price_per_dumpling: 0.5 }} />)
   expect(html).toMatch(/<h2>Fixed costs vs volume \(Potter ch\. 4\)<\/h2>.*title="What one dumpling costs[^"]*4,800\/hr claim[^"]*">\?</)

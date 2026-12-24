@@ -1291,33 +1291,19 @@
   }
  },
  "summary": {
-  "break_even_fold": "machine",
   "break_even_qty": 71.09035679852886,
-  "buy_per_dumpling": 1.7673346696638659,
-  "cheaper": "make",
-  "fold": "machine",
   "hand": {
-   "break_even_qty": 74.58492778192411,
-   "cheaper": "make",
-   "make_per_dumpling": 0.35843051746218746
+   "break_even_qty": 74.58492778192411
   },
   "labor_mode": "hand",
-  "make_per_dumpling": 0.28209718412885415,
   "ok": true
  },
  "summary_after": {
-  "break_even_fold": "machine",
   "break_even_qty": 67.59000979649177,
-  "buy_per_dumpling": 1.8695392922857146,
-  "cheaper": "make",
-  "fold": "machine",
   "hand": {
-   "break_even_qty": 70.93422340496046,
-   "cheaper": "make",
-   "make_per_dumpling": 0.3778311965344567
+   "break_even_qty": 70.93422340496046
   },
   "labor_mode": "machine",
-  "make_per_dumpling": 0.3014978632011234,
   "ok": true
  },
  "sweep": {
