@@ -88,7 +88,7 @@ def _learning(cfg, v, q):
 
 
 def run(shocks=None, qty_per_day=None, config=None):
-    cfg = config or {}
+    cfg = cost._filled(config)
     s = _shocks(shocks)
     q = cost._qty(qty_per_day)
     keys = cost.make_keys(cost._mode(cfg)) + cost.BUY_KEYS + [k for k, _ in INVENTORY.values()]

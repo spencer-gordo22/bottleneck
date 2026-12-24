@@ -8,6 +8,8 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS.parent))
 
+import cost  # noqa: E402
+import db as dbmod  # noqa: E402
 from app import app  # noqa: E402
 from test_actions import assume, shop  # noqa: E402,F401  autouse: fresh db, made-up prices, made-up values
 
@@ -58,3 +60,23 @@ def test_without_config_the_models_use_the_shops_decided_state(assume):
     for path, body in [("/api/scenario", {"shocks": {"pork": 0.2}, "qty_per_day": 150}),
                        ("/api/simulate", {"mode": "hand", "seed": 2}), ("/api/cost/sweep", {"quantities": [100]})]:
         assert c.post(path, json=body).json == c.post(path, json={**body, "config": state}).json
+
+
+def test_a_decision_saved_midway_does_not_mix_into_a_result(assume, monkeypatch):
+    assume(VALUES)
+    calls = [("/api/cost/sweep", {"quantities": [50, 100]}), ("/api/scenario", {"shocks": {"pork": 0.2}, "qty_per_day": 150})]
+    c = app.test_client()
+    before = [c.post(p, json=b).json for p, b in calls]
+    real = cost.make_cost
+
+    def and_then_the_wage_doubles(*args):
+        out = real(*args)
+        conn = dbmod.get_db(write=True)
+        with conn:
+            conn.execute("UPDATE object_properties SET value = ? WHERE key = 'wage_hr'", (str(VALUES["wage_hr"] * 2),))
+        conn.close()
+        return out
+    monkeypatch.setattr(cost, "make_cost", and_then_the_wage_doubles)
+    for (path, body), expected in zip(calls, before):
+        assume(VALUES)  # the wage back to where it started
+        assert c.post(path, json=body).json == expected

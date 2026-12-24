@@ -102,9 +102,9 @@ def record(db, decision_id, action, inputs, changes):
     touched = {}
     for k, v in changes.items():
         if k in GRAMS:
-            db.execute("""UPDATE links SET properties = json_set(properties, '$.grams', ?, '$.source', ?, '$.kind', 'decided')
+            db.execute("""UPDATE links SET properties = json_set(properties, '$.grams', json(?), '$.source', ?, '$.kind', 'decided')
                           WHERE from_type = 'recipe' AND from_id = 'house' AND link_name = 'uses' AND to_id = ?""",
-                       (v, src, GRAMS[k]))
+                       (json.dumps(v), src, GRAMS[k]))  # as json text: some sqlite versions round a bound float
             targets = [("recipe", "house"), ("ingredient", GRAMS[k])]
         elif k in HOME:
             db.execute("UPDATE object_properties SET value = ?, source = ?, kind = 'decided' "

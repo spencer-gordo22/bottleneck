@@ -3,6 +3,7 @@ latest csv prices and the cost model's expected result at that moment. The log i
 Shop state (mode, machine, recipe, inventory, menu price) lives in the objects, which each action writes
 (ontology.record); replaying the log gives the same state (state(), checked in the tests)."""
 import json
+import math
 
 import cost
 import db as dbmod
@@ -43,7 +44,7 @@ def _require(value, name):
 
 def _number(inputs, key, strict=False):
     v = inputs.get(key)
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (strict and v == 0):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v < math.inf or (strict and v == 0):
         raise ActionError(f"{key} must be a number {'> 0' if strict else '>= 0'}, got {v!r}")
     return v
 

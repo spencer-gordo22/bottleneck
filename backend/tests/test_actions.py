@@ -389,3 +389,24 @@ def test_recipe_amounts_left_as_they_were_keep_their_source():
     assert [i for i, k in kinds.items() if k == "decided"] == ["pork"]
     with pytest.raises(ActionError, match="already has those amounts"):
         act("change_recipe", "owner", "no change", {"pork_g": 12})
+
+
+def test_a_failed_object_write_undoes_the_log_row(monkeypatch):
+    def boom(*args):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(ontology, "record", boom)
+    with pytest.raises(RuntimeError):
+        act("switch_mode", "owner", "r", {"to": "buy"})
+    assert rows() == []
+
+
+def test_decided_grams_are_stored_exactly():
+    act("change_recipe", "owner", "r", {"pork_g": 500 / 41})
+    assert objects(ontology.config)["pork_g"] == current_state()["pork_g"] == 500 / 41
+
+
+@pytest.mark.parametrize("grams", [float("nan"), float("inf")])
+def test_amounts_must_be_real_numbers(grams):
+    with pytest.raises(ActionError, match="must be a number"):
+        act("change_recipe", "owner", "r", {"other_filling_g": grams})
+    assert rows() == []

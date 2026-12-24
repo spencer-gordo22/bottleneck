@@ -47,6 +47,12 @@ def _assumptions():
         conn.close()
 
 
+def _filled(config):
+    """config with its gaps filled from one read of the objects, so a decision saved midway can't mix into a result."""
+    return {**{k: a["value"] for k, a in _assumptions().items()},
+            **{k: v for k, v in (config or {}).items() if v is not None}}
+
+
 def missing(cfg, assumptions, keys):
     return [k for k in keys if cfg.get(k) is None and assumptions.get(k, {}).get("value") is None]
 
@@ -241,7 +247,7 @@ def sweep(config=None, quantities=()):
         raise CostError("quantities is required: pass the dumplings-per-day volumes to sweep")
     if not all(isinstance(q, int) and not isinstance(q, bool) and q >= 1 for q in quantities):
         raise CostError(f"quantities must be whole numbers >= 1, got {quantities!r}")
-    cfg = config or {}
+    cfg = _filled(config)
     _require_all(cfg, list(dict.fromkeys(make_keys(_mode(cfg)) + BUY_KEYS)))  # one error naming both sides' gaps
     prices = load_prices()
     points, notes = [], []
