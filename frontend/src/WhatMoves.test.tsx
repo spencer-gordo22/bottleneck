@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+// made-up values only
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ASSUMPTIONS, fakeShop } from './fakeShop'
+import { MakeOrBuy } from './MakeOrBuy'
+import { NO_SHOCKS } from './shocks'
+import type { Assumptions, Summary } from './types'
+
+let sent: [string, unknown][]
+beforeEach(() => {
+  sent = fakeShop()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const show = (price: number | null) => render(
+  <MakeOrBuy config={{}} qty={100} price={price} shocks={{ ...NO_SHOCKS, pork: 50 }} assumptions={ASSUMPTIONS as unknown as Assumptions}
+    summary={{ break_even_qty: 40, hand: { break_even_qty: 120 } } as Summary} />)
+const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent)
+
+it('says what the menu price earns a day 10% either side, with the shocks and volume set above', async () => {
+  show(1)
+  const row = (await screen.findByRole('button', { name: 'Menu price, profit' })).closest('tr')!
+  expect(cells(row)).toEqual(['Menu price, profit', '$0.90 → $66.00', '$1.10 → $86.00']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
+  const bodies = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body)
+  expect(bodies).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
+})
+
+it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {
+  show(null)
+  const table = await screen.findByRole('table')
+  expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(['Rent, energy, water', 'Weight match', 'Supplier passthrough'])
+})
