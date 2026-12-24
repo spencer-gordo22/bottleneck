@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks } from './scale'
-import { blockedReason, breakEvenMove, change, LABELS, lagFor, moneyUp, note, payback, pct1, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -36,16 +36,6 @@ describe('plain words', () => {
   it('explains a server that cannot be reached', () => {
     expect(problem(new ApiError('could not reach the server: x', 0))).toMatch(/Can't reach/)
     expect(problem(new ApiError('qty_per_day is null', 400))).toBe('dumplings a day is null')
-  })
-})
-
-describe('money', () => {
-  it('rounds a price up to the cent, so charging it reaches the target', () => {
-    expect([1.1107, 1.2, 0.1 + 0.2, 2].map(moneyUp)).toEqual(['$1.12', '$1.20', '$0.30', '$2.00'])
-  })
-  it('keeps a tenth of a percent, and the sign of a change', () => {
-    expect([0.697, 0.6998, 0.7, 0.57, -0.05].map(pct1)).toEqual(['69.7%', '69.9%', '70%', '57%', '-5%'])
-    expect([0.1, -0.1, 0].map(change)).toEqual(['+$0.10', '−$0.10', '$0.00'])
   })
 })
 

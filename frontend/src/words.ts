@@ -1,4 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
+import { money, pct, whole } from './format'
 import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
 import { signed } from './shocks'
 
@@ -102,16 +103,6 @@ const UNIT_WORDS: Record<string, string> = {
 const MONEY_UNITS: Record<string, string> = {
   USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
-
-export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
-export const dollars = (n: number) => `${n < 0 ? '−' : ''}$${whole(Math.abs(n))}`
-export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
-/** down to a tenth, so 69.98% doesn't read as having reached 70% */
-export const pct1 = (fraction: number) => `${Math.floor(fraction * 1000 + 1e-6) / 10}%`
-/** a price rounded up to the cent, so charging it does reach the target */
-export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
-export const change = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
 
 export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine' }
 
