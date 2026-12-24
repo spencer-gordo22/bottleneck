@@ -76,8 +76,6 @@ describe('headline', () => {
 describe('payback', () => {
   it('says when a folding machine beats folding by hand', () => {
     expect(payback({ qty: 193.75, missing: [] })).toMatch(/^A folding machine pays for itself at 194 dumplings a day. Below that, folding by hand costs less\./)
-    for (const qty of [193.75, 0, null])
-      expect(payback({ qty, missing: [] })).toContain("Assumes the vendor's 4,800/hr claim, and that machine makes 14–18 g dumplings, smaller than ours.")
     expect(payback({ qty: 0, missing: [] })).toMatch(/^A folding machine pays for itself from the first dumpling a day/)
     expect(payback({ qty: null, missing: [] })).toMatch(/wouldn't pay for itself/)
     expect(payback({ qty: null, missing: ['machine_price'] })).toBe('Fill in price of a folding machine to see when a folding machine pays for itself.')

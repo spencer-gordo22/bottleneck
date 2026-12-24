@@ -12,15 +12,4 @@ export const movers = (ours: number): { name: string; settings: [string, Config]
   { name: 'how much of a price change the supplier passes on', settings: [['at 30%', { passthrough_pct: 0.3 }], ['at 90%', { passthrough_pct: 0.9 }]] },
 ]
 
-/** a break-even at each of an input's two settings; null = making and buying never cost the same */
-export type Moved = { name: string; at: (number | null)[] }
-
-/** how far apart the two break-evens are; having one at one setting only counts as the biggest move */
-const spread = ({ at: [a, b] }: Moved) => (a === b ? 0 : a === null || b === null ? Infinity : Math.abs(a - b))
-
 export const breakEven = (q: number | null) => (q === null ? 'no break-even up to 10,000 a day' : `about ${whole(q)} a day`)
-
-export function biggest(rows: Moved[]): string {
-  const [first, second] = [...rows].sort((x, y) => (spread(y) > spread(x) ? 1 : spread(y) < spread(x) ? -1 : 0))
-  return `The two that move it most are ${first.name} and ${second.name}.`
-}

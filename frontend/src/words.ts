@@ -136,8 +136,6 @@ export const SIDE: Record<Choice | 'tie', string> = {
   tie: 'making and buying cost the same',
 }
 
-export const VENDOR = "(assumes the vendor's 4,800/hr claim)"
-
 /** the answer at the top of the page: where making beats buying, by machine and by hand, one short line each. the machine
  *  gets a line when it is the way to fold that beats buying first */
 export function headline(s: Summary, qtyPerDay: number | null): string[] {
@@ -271,15 +269,13 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
   }).join(', ')
 }
 
-const MACHINE_NOTE = "Assumes the vendor's 4,800/hr claim, and that machine makes 14–18 g dumplings, smaller than ours."
-
 /** when a folding machine beats folding by hand */
 export function payback({ qty, missing }: SweepResult['machine_payback']): string {
   if (missing.length) return `Fill in ${missing.map((k) => LABELS[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
-  if (qty === null) return `A folding machine wouldn't pay for itself at any number of dumplings a day. ${MACHINE_NOTE}`
+  if (qty === null) return `A folding machine wouldn't pay for itself at any number of dumplings a day.`
   if (qty === 0)
-    return `A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift. ${MACHINE_NOTE}`
-  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less. ${MACHINE_NOTE}`
+    return `A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift.`
+  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less.`
 }
 
 export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
