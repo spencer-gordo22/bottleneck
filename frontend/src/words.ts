@@ -298,21 +298,21 @@ export function what(d: Decision): string {
 
 /** an object's name on a card or chip; actions and decisions get the same words as the buttons */
 export function nameOf(o: { type: string; id: string; name: string }, log: Decision[]): string {
-  if (o.type === 'action') return ACTIONS[o.id as ActionName]
+  if (o.type === 'action') return ACTIONS[o.id as ActionName] ?? o.name
   const d = o.type === 'decision' ? log.find((x) => String(x.id) === o.id) : undefined
   return d ? `#${d.id} ${ACTIONS[d.action]}` : o.name
 }
 
 export const TYPES: Record<ObjectType, string> = {
-  shop: 'Your shop',
+  shop: 'Shop',
   ingredient: 'Ingredients',
   recipe: 'Recipe',
   supplier: 'Suppliers',
   dumpling: 'Frozen dumpling',
-  station: 'Kitchen steps',
-  price_series: 'Price records',
+  station: 'Stations',
+  price_series: 'Prices',
   role: 'People',
-  action: 'What people can do',
+  action: 'Actions',
   machine: 'Machines',
   decision: 'Decisions',
 }

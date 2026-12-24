@@ -36,7 +36,7 @@ describe('Group', () => {
   const stations = [{ type: 'station' as const, id: 'fold', name: 'Fold' }, { type: 'station' as const, id: 'steam', name: 'Steam' }]
   it('starts closed: a button with the kind and how many there are', () => {
     expect(renderToStaticMarkup(<Group list={{ ok: true, type: 'station', objects: stations }} log={LOG} onOpen={() => {}} />)).toBe(
-      '<div class="stack"><button class="group" aria-expanded="false">Kitchen steps (2)</button></div>')
+      '<div class="stack"><button class="group" aria-expanded="false">Stations (2)</button></div>')
   })
 
   it('has one card per object', () => {
@@ -105,7 +105,7 @@ describe('ObjectPanel', () => {
       properties: [{ key: 'rules', value: 'a made-up rule', unit: '', source: 'built into the app', kind: 'rule' }],
       links_out: [{ link_name: 'can_change', type: 'type', id: 'ingredient', name: null, properties: {} }],
       links_in: [{ link_name: 'can_do', type: 'role', id: 'owner', name: 'Owner', properties: {} }] }, 'owner')
-    expect(html).toContain('What people can do')
+    expect(html).toContain('<span class="label">Actions</span>')
     expect(html).toContain('How it works')
     expect(html).toContain('a made-up rule')
     expect(html).toContain('<span class="tag">can change ingredients</span>')
