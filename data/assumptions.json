@@ -256,7 +256,7 @@
     "unit": "USD/dumpling",
     "kind": "sourced",
     "source": "dumpling kitchen denver, pork dumpling 10 pcs $10.99; https://www.doordash.com/en-US/store/dumpling-kitchen-denver-25055521/",
-    "note": "menu price; set by respond_to_shock raise_menu_price, not used in cost math yet"
+    "note": "menu price; set by respond_to_shock raise_menu_price. used for what you keep on each dumpling, not in the costs or break-even"
   },
   "first_batch": {
     "value": 10000,

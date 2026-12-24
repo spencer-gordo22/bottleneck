@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
-import { BUY_FROM, FINISHED, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, headline, LABELS, MAKE_FROM, margin, money, SIDE, sourceOf, whole, workedOut } from './words'
 
 function Cost({ tone, title, value, from, children }: {
   tone: 'make' | 'buy'; title: string; value: number | null; from: string[]; children?: ReactNode
@@ -48,6 +48,13 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
   const theirs = value('buy_dumpling_g')
   const { hand } = summary
+  const price = value('menu_price_per_dumpling')
+  const kept = (cost: number | null) => price !== null && cost !== null && (
+    <p>
+      At <Num tip={sourceOf('menu_price_per_dumpling', assumptions.menu_price_per_dumpling)}>{money(price)}</Num> on the menu, you{' '}
+      <strong>{margin(price, cost, qty)}</strong>.
+    </p>
+  )
   const byHand = headline(hand, qty)
   const doing = summary.mode === null ? "You haven't picked making or buying yet." : `Right now you're ${SIDE[summary.mode]}.`
   return (
@@ -67,9 +74,17 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
               {hand.make_per_dumpling !== null && <>; <Num tip={workedOut([...MAKE_FROM, ...FOLD_FROM.hand])}>{money(hand.make_per_dumpling)}</Num> if you fold by hand</>}
             </p>
           )}
+          {kept(summary.make_per_dumpling)}
         </Cost>
-        <Cost tone="buy" title="Buying from the supplier costs" value={summary.buy_per_dumpling} from={BUY_FROM} />
+        <Cost tone="buy" title="Buying from the supplier costs" value={summary.buy_per_dumpling} from={BUY_FROM}>
+          {kept(summary.buy_per_dumpling)}
+        </Cost>
       </div>
+      <p className="muted">
+        {price === null
+          ? `Fill in ${LABELS.menu_price_per_dumpling} to see what you keep on each one.`
+          : 'What you keep is before serving, the dining room and your other bills.'}
+      </p>
       <p className="muted">
         Today&apos;s prices, at{' '}
         {qty === null ? 'your volume' : <Num tip={sourceOf('qty_per_day', assumptions.qty_per_day)}>{whole(qty)} dumplings a day</Num>}

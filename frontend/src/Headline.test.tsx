@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
-import type { Assumptions, Summary } from './types'
+import type { Assumptions, Config, Summary } from './types'
 
 const summary: Summary = {
   ok: true, mode: 'buy', labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.42,
@@ -31,6 +31,17 @@ describe('Headline', () => {
     expect(text(machine)).toContain('If you only fold by hand: buy them if you sell under 120 a day, make them if you sell more. You sell 90, so buying from the supplier is cheaper.')
     expect(text(machine)).toContain('$0.20 a dumplingwith a folding machine; $0.50 if you fold by hand')
     expect(text(summary)).not.toMatch(/only fold by hand|machine|vendor/)
+  })
+
+  it('shows what you keep on each dumpling and each day, at the menu price now', () => {
+    const text = (config: Config, s = summary) =>
+      renderToStaticMarkup(<Headline summary={s} qty={90} assumptions={assumptions} config={config} />).replace(/<[^>]+>/g, '')
+    const at = text({ menu_price_per_dumpling: 0.8 })
+    expect(at).toContain('At $0.80 on the menu, you keep $0.50 a dumpling, $45 a day.') // 0.80 - 0.30, x 90
+    expect(at).toContain('At $0.80 on the menu, you keep $0.38 a dumpling, $34 a day.') // 0.80 - 0.42, x 90
+    expect(text({ menu_price_per_dumpling: 0.8 }, { ...summary, buy_per_dumpling: null }).match(/you keep \$/g)).toHaveLength(1)
+    expect(text({})).toContain('Fill in menu price per dumpling to see what you keep on each one.')
+    expect(text({})).not.toContain('on the menu')
   })
 
   it('shows where numbers come from on hover', () => {

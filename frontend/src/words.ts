@@ -104,6 +104,13 @@ export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFract
 export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
 export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
 
+/** the menu price less what a dumpling costs, e.g. "keep $0.50 a dumpling, $100 a day" */
+export function margin(price: number, cost: number, qtyPerDay: number | null): string {
+  const each = price - cost
+  const day = qtyPerDay === null ? '' : `, $${whole(Math.abs(each * qtyPerDay))} a day`
+  return `${each < 0 ? 'lose' : 'keep'} ${money(Math.abs(each))} a dumpling${day}`
+}
+
 /** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   const { value: v, unit } = a

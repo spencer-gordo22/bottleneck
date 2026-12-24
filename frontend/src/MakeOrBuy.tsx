@@ -1,11 +1,11 @@
 // Section 1: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep } from './api'
 import { Chart, type Marker } from './Chart'
-import type { Assumptions, Config, SweepPoint, SweepResult } from './types'
+import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
 import { Loading, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
-import { FINISHED, money, note, payback, SIDE, VENDOR, whole } from './words'
+import { FINISHED, margin, money, note, payback, SIDE, VENDOR, whole } from './words'
 import { biggest, breakEven as inWords, movers, VOLUMES } from './whatMoves'
 
 /** make cost at x, read off the line between the two nearest points */
@@ -71,10 +71,12 @@ function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assum
   )
 }
 
-export function MakeOrBuy({ config, qty, breakEven, assumptions }: {
-  config: Config; qty: number | null; breakEven: number | null; assumptions: Assumptions
+export function MakeOrBuy({ config, qty, summary, assumptions }: {
+  config: Config; qty: number | null; summary: Summary; assumptions: Assumptions
 }) {
-  const quantities = volumes(qty, breakEven)
+  const { make_per_dumpling: make, buy_per_dumpling: buy, fold } = summary
+  const price = (config.menu_price_per_dumpling ?? assumptions.menu_price_per_dumpling?.value ?? null) as number | null
+  const quantities = volumes(qty, Math.max(summary.break_even_qty ?? 0, summary.hand.break_even_qty ?? 0))
   const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
   const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
   const [d, machine] = sweep.data ?? []
@@ -85,6 +87,12 @@ export function MakeOrBuy({ config, qty, breakEven, assumptions }: {
     <section id="make-or-buy" className="card stack">
       <span className="label">1 · Make or buy</span>
       <h2>What one dumpling costs, depending on how many you sell a day</h2>
+      {price !== null && make !== null && buy !== null && (
+        <p>
+          At {money(price)} on the menu{qty !== null && ` and ${whole(qty)} sold a day`}, you {margin(price, make, qty)} by making
+          your own{fold === 'machine' && ` with a folding machine ${VENDOR}`}. You {margin(price, buy, qty)} by buying from the supplier.
+        </p>
+      )}
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
