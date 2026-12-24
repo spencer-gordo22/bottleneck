@@ -45,11 +45,11 @@ const base: Summary = {
 }
 
 describe('headline', () => {
-  it('says above break-even when you sell more than it', () => {
-    expect(headline(base, 80)).toBe('Above 50 dumplings a day, making your own is cheaper.')
-  })
-  it('says below break-even when you sell less', () => {
-    expect(headline({ ...base, cheaper: 'buy' }, 20)).toBe('Below 50 dumplings a day, buying from the supplier is cheaper.')
+  it('says which side wins below and above break-even, and which one you are on', () => {
+    const both = 'Buy them if you sell under 50 a day, make them if you sell more.'
+    expect(headline(base, 80)).toBe(`${both} You sell 80, so making your own is cheaper.`)
+    expect(headline({ ...base, cheaper: 'buy' }, 20)).toBe(`${both} You sell 20, so buying from the supplier is cheaper.`)
+    expect(headline(base, 20)).toBe('Make them if you sell under 50 a day, buy them if you sell more. You sell 20, so making your own is cheaper.')
   })
   it('lists what is missing in plain words', () => {
     expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toBe(

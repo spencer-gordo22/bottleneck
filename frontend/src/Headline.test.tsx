@@ -15,7 +15,8 @@ const assumptions: Assumptions = {
 describe('Headline', () => {
   it('states the finding and both costs with units', () => {
     const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)
-    expect(html).toContain('Above 60 dumplings a day, making your own is cheaper.')
+    expect(html).toContain('<h1>Should you make your own dumplings or buy them frozen?</h1>')
+    expect(html).toContain('Buy them if you sell under 60 a day, make them if you sell more. You sell 90, so making your own is cheaper.')
     expect(html).toContain('$0.30 a dumpling')
     expect(html).toContain('$0.42 a dumpling')
     expect(html).toContain("Right now you&#x27;re buying from the supplier.")

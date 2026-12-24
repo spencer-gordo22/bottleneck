@@ -1,4 +1,4 @@
-// Top of the page: the one-sentence answer, then make vs buy per dumpling today.
+// Top of the page: the question, its answer, then make vs buy per dumpling today.
 import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
 import { BUY_FROM, FINISHED, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
@@ -46,8 +46,8 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
   const doing = summary.mode === null ? "You haven't picked making or buying yet." : `Right now you're ${SIDE[summary.mode]}.`
   return (
     <section className="stack">
-      <span className="label">The short answer</span>
-      <h1>{headline(summary, qty)}</h1>
+      <h1>Should you make your own dumplings or buy them frozen?</h1>
+      <p className="big">{headline(summary, qty)}</p>
       <div className="grid-2">
         <Cost tone="make" title="Making your own costs" value={summary.make_per_dumpling} from={[...MAKE_FROM, ...FOLD_FROM[summary.labor_mode]]} />
         <Cost tone="buy" title="Buying from the supplier costs" value={summary.buy_per_dumpling} from={BUY_FROM} />

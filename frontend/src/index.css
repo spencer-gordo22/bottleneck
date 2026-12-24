@@ -44,9 +44,9 @@ h3 {
   letter-spacing: -0.01em;
 }
 
-/* the headline states a finding, so it is big but plain */
+/* the headline asks the question the page answers, so it is big but plain */
 h1 {
-  font-size: 32px;
+  font-size: 40px;
   line-height: 1.2;
   letter-spacing: -0.02em;
   max-width: 28ch;

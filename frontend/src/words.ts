@@ -140,10 +140,9 @@ export function headline(s: Summary, qtyPerDay: number | null): string {
   const side = SIDE[s.cheaper]
   const cap = side[0].toUpperCase() + side.slice(1)
   if (s.break_even_qty === null || qtyPerDay === null) return `${cap} is cheaper at your volume.`
-  const be = whole(s.break_even_qty)
-  return qtyPerDay >= s.break_even_qty
-    ? `Above ${be} dumplings a day, ${side} is cheaper.`
-    : `Below ${be} dumplings a day, ${side} is cheaper.`
+  const buyBelow = (s.cheaper === 'buy') === qtyPerDay < s.break_even_qty
+  const [below, above] = buyBelow ? ['Buy', 'make'] : ['Make', 'buy']
+  return `${below} them if you sell under ${whole(s.break_even_qty)} a day, ${above} them if you sell more. You sell ${whole(qtyPerDay)}, so ${side} is cheaper.`
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
