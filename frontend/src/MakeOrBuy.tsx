@@ -3,7 +3,7 @@ import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
-import { Source } from './Source'
+import { Title } from './Source'
 import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
 import { volumes } from './scale'
@@ -92,13 +92,10 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
 
   return (
     <section id="make-or-buy" className="card stack">
-      <h2>Fixed costs vs volume (Potter ch. 4)</h2>
-      <p>
-        <Source tip={`${d ? `${payback(d.machine_payback)} ` : ''}That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
-          What one dumpling costs
-        </Source>
-        , depending on how many you sell a day.
-      </p>
+      <Title about={`What one dumpling costs, depending on how many you sell a day: costs you pay anyway, like a shift or the machine, are spread over more dumplings.${
+        d ? ` ${payback(d.machine_payback)}` : ''} That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
+        Fixed costs vs volume (Potter ch. 4)
+      </Title>
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
