@@ -3,13 +3,15 @@ import type { Competitors } from './types'
 import { Bars, type Bar } from './ui'
 import { money } from './words'
 
-export function Market({ data, price }: { data: Competitors; /** your menu price now */ price: number | null }) {
+export function Market({ data, price, from }: {
+  data: Competitors; /** your menu price now */ price: number | null; /** where it comes from */ from: string
+}) {
   const { competitors, median_per_piece: median } = data
   const rows: Bar[] = competitors.map((c) => ({
     name: c.name, value: c.per_piece, tag: c.dumpling, href: c.url,
     tip: `${c.name}, ${c.city}: ${c.pieces} ${c.item}, ${money(c.price)}. Read ${c.read}. ${c.url}`,
   }))
-  if (price !== null) rows.push({ name: 'You', value: price, tag: 'jiaozi', best: true, tip: `Your menu price for one dumpling: ${money(price)}.` })
+  if (price !== null) rows.push({ name: 'You', value: price, tag: 'jiaozi', best: true, tip: from })
   rows.sort((a, b) => a.value - b.value)
   // compared as shown, to the cent
   const off = price === null || median === null ? null : Math.round(price * 100) - Math.round(median * 100)

@@ -44,7 +44,7 @@ describe('money', () => {
     expect([1.1107, 1.2, 0.1 + 0.2, 2].map(moneyUp)).toEqual(['$1.12', '$1.20', '$0.30', '$2.00'])
   })
   it('keeps a tenth of a percent, and the sign of a change', () => {
-    expect([0.697, 0.7, -0.05].map(pct1)).toEqual(['69.7%', '70%', '-5%'])
+    expect([0.697, 0.6998, 0.7, 0.57, -0.05].map(pct1)).toEqual(['69.7%', '69.9%', '70%', '57%', '-5%'])
     expect([0.1, -0.1, 0].map(change)).toEqual(['+$0.10', '−$0.10', '$0.00'])
   })
 })
@@ -61,7 +61,7 @@ describe('price shocks', () => {
   it('says what the shock does to the best plan', () => {
     const p = { best: 'machine', best_today: 'machine', full_hit_week: 6, headroom_pct: null } as OptimizeResult
     expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full hit in 6 weeks.', 'No switch up to +200%.'])
-    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full hit in 1 week.', 'Switch point: +35% on everything.'])
+    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full hit right away.', 'Switch point: +35% on everything.'])
     expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe('Switch point: -20% on everything.')
     expect(shockLines({ ...p, full_hit_week: null })).toEqual([]) // no shock
   })

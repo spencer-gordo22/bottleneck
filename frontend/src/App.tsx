@@ -16,7 +16,7 @@ import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { WhatIf } from './WhatIf'
-import { ROLES } from './words'
+import { origin, ROLES } from './words'
 
 const SECTIONS = [
   ['shop', 'Ontology'],
@@ -123,7 +123,7 @@ export default function App() {
                 />
                 <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
-                <Market data={competitors} price={price} />
+                <Market data={competitors} price={price} from={origin('menu_price_per_dumpling', assumptions, config, typedNumber(asked.price) !== null)} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}

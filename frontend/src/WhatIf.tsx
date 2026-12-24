@@ -11,7 +11,7 @@ const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
 /** what the second and third line under the sliders mean */
 const SHOCK_TIPS = [
-  'The first week where the old stock is used up and the supplier has changed its price, whichever is later.',
+  'The first week every cost has moved: your ingredients once the old stock is used up, frozen once the supplier changes its price, fuel right away.',
   'Pork, flour, cabbage and fuel all moved together, 5% at a time from -50% to +200%, until another plan costs less than today’s best one.',
 ]
 

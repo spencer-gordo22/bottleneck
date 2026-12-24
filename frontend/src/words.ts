@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
 import { signed } from './shocks'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
@@ -107,8 +107,8 @@ export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFract
 export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
 export const dollars = (n: number) => `${n < 0 ? '−' : ''}$${whole(Math.abs(n))}`
 export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
-/** to a tenth, so 69.7% doesn't read as having reached 70% */
-export const pct1 = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`
+/** down to a tenth, so 69.98% doesn't read as having reached 70% */
+export const pct1 = (fraction: number) => `${Math.floor(fraction * 1000 + 1e-6) / 10}%`
 /** a price rounded up to the cent, so charging it does reach the target */
 export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
 export const change = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
@@ -131,6 +131,14 @@ export function sourceOf(key: string, a: Assumption | undefined): string {
   if (!a) return LABELS[key] ?? key
   const where = a.kind === 'sourced' ? 'Source' : 'Your choice'
   return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}: ${a.source}`
+}
+
+/** hover text for a number that can also come from a decision, or from a box at the top */
+export function origin(key: string, assumptions: Assumptions, config: Config, typed: boolean): string {
+  const a = assumptions[key]
+  const shops = config[key] === undefined || !a ? sourceOf(key, a)
+    : `${LABELS[key]}: ${showValue({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
+  return typed ? `You typed this. The shop's own ${shops}` : shops
 }
 
 export const SIDE: Record<Choice | 'tie', string> = {
@@ -200,7 +208,7 @@ export function shockLines(p: OptimizeResult): string[] {
   if (p.full_hit_week === null) return []
   return [
     p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
-    `Full hit in ${p.full_hit_week} week${p.full_hit_week === 1 ? '' : 's'}.`,
+    p.full_hit_week === 1 ? 'Full hit right away.' : `Full hit in ${p.full_hit_week} weeks.`,
     p.headroom_pct === null ? 'No switch up to +200%.' : `Switch point: ${signed(p.headroom_pct)} on everything.`,
   ]
 }
