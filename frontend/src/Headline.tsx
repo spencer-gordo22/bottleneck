@@ -1,11 +1,11 @@
 // Top of the page: the question, the best plan, and what it earns.
 import type { ReactNode } from 'react'
-import { pct } from './format'
+import { change, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Bars, Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, change, dollars, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, money, moneyUp, origin, pct1, PLAN, whole, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, moneyUp, origin, PLAN, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -73,16 +73,16 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               label="margin"
               tone={p.margin < p.target_margin ? 'warn' : ''}
               tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-              small={p.margin < p.target_margin ? `${moneyUp(p.price_for_target)} for ${pct1(p.target_margin)}` : undefined}
+              small={p.margin < p.target_margin ? `${moneyUp(p.price_for_target)} for ${pct(p.target_margin)}` : undefined}
             >
-              {pct1(p.margin)}
+              {pct(p.margin)}
             </Tile>
             <Tile
               label="profit / day"
-              tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${dollars(p.profit_per_year)} a year. ${BEFORE}\n` +
+              tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${money(p.profit_per_year)} a year. ${BEFORE}\n` +
                 `${from('qty_per_day')}\n${from('open_days_per_year')}`}
             >
-              {dollars(p.profit_per_day)}
+              {money(p.profit_per_day)}
             </Tile>
             {median !== null && (
               <Tile
@@ -90,7 +90,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                 tip={`The middle price for one jiaozi is ${money(median)}.\n` +
                   jiaozi.map((c) => `${c.name}: ${money(c.per_piece)}, read ${c.read}. ${c.url}`).join('\n')}
               >
-                {change(p.menu_price - median)}
+                {change(median, p.menu_price)}
               </Tile>
             )}
           </div>

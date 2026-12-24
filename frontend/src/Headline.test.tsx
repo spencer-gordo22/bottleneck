@@ -30,7 +30,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Headline', () => {
   it('is the question, the best plan in one line, five numbers, three to change, a bar for each way and one small line', () => {
     expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
-      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
+      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
       '|Buy frozen|$0.42|By hand|$0.50|Machine|$0.20' +
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
@@ -43,14 +43,14 @@ describe('Headline', () => {
   it('names each plan in plain words, and says a loss is a loss', () => {
     expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 48% margin.')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand. $0.50 a dumpling')
-    expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
+    expect(text({ profit_per_day: -12.4 })).toContain('|−$12.40|profit / day|')
   })
 
   it('turns the margin amber under the target, with the price that reaches it', () => {
     expect(html()).not.toContain('warn')
     const low = { margin: 0.697, price_for_target: 1.1107 }
-    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>69\.7%</)
-    expect(text(low)).toContain('|69.7%|margin|$1.12 for 70%|') // up to the cent: $1.11 would still miss it
+    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>70%</)
+    expect(text(low)).toContain('|70%|margin|$1.12 for 70%|') // up to the cent: $1.11 would still miss it
     expect(text({ margin: 0.5, price_for_target: 1.2 })).toContain('|$1.20 for 70%|')
   })
 
@@ -59,7 +59,7 @@ describe('Headline', () => {
     expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)
     expect(tips).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu"')
     expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*margin you aim for: 70%\. Your choice: a made-up target">75%</)
-    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400 a year\. [^"]*a made-up guess[^"]*">\$54</)
+    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400\.00 a year\. [^"]*a made-up guess[^"]*">\$54\.00</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
