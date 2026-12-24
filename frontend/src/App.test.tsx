@@ -30,3 +30,20 @@ describe('price shock sliders', () => {
     expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), money((1 - cost) * 100)])
   })
 })
+
+describe('menu price', () => {
+  it('changes the margin and the profit a day', async () => {
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
+    await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 90% margin.') // (2 - 0.20) / 2
+    expect([tile('menu price'), tile('margin'), tile('profit / day')]).toEqual(['$2.00', '90%', '$180.00']) // 1.80 x 100
+  })
+
+  it('goes back to the shop’s own price when cleared', async () => {
+    const box = screen.getByRole('spinbutton', { name: 'menu price, $' })
+    fireEvent.change(box, { target: { value: '2' } })
+    await screen.findByText(/90% margin/)
+    fireEvent.change(box, { target: { value: '' } })
+    await screen.findByText(/80% margin/)
+    expect(asked().at(-1)).not.toHaveProperty('menu_price')
+  })
+})
