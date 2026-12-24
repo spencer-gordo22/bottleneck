@@ -38,6 +38,7 @@
     "inventory_cabbage_lbs": 100,
     "qty_per_day": 1000,
     "menu_price_per_dumpling": 1,
+    "target_margin": 0.5,
     "first_batch": 1000,
     "orders_per_hour": [
       10,

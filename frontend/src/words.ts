@@ -40,6 +40,7 @@ export const LABELS: Record<string, string> = {
   inventory_cabbage_lbs: 'cabbage on hand',
   qty_per_day: 'dumplings a day',
   menu_price_per_dumpling: 'menu price per dumpling',
+  target_margin: 'margin you aim for',
   first_batch: 'dumplings folded before the fold speed was timed',
   orders_per_hour: 'orders each hour',
   dumplings_per_order: 'dumplings in an order',
@@ -340,6 +341,7 @@ export const KINDS: Record<ObjectProperty['kind'], string> = {
   sourced: 'from a source',
   observed: 'counted',
   assumed: 'your guess',
+  'my choice': 'your choice',
   decided: 'set by a decision',
   rule: 'how the app works',
 }

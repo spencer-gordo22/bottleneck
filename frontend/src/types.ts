@@ -36,7 +36,7 @@ export interface Assumption {
   /** a month like "2026-01" for buy_case_price_date, a list for orders_per_hour */
   value: number | number[] | string | null
   unit: string
-  kind: 'sourced' | 'observed' | 'assumed'
+  kind: 'sourced' | 'observed' | 'assumed' | 'my choice'
   source: string
   note: string
 }
@@ -356,7 +356,7 @@ export interface ObjectProperty {
   unit: string
   /** "decision #N" once a decision set it */
   source: string
-  kind: 'sourced' | 'observed' | 'assumed' | 'decided' | 'rule'
+  kind: Assumption['kind'] | 'decided' | 'rule'
 }
 
 export interface ObjectLink {
