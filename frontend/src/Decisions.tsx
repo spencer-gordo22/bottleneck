@@ -23,7 +23,13 @@ const BUTTONS: (Pick & { label: string; tone?: Choice })[] = [
   { action: 'propose_change', label: ACTIONS.propose_change },
 ]
 
-/** one button per action; greyed out, with the reason on hover, when this role can't do it */
+/** why buttons are greyed out, for anyone who can't hover; nothing when none are */
+export function WhyGrey({ buttons }: { buttons: { label: string; why: string | null }[] }) {
+  const grey = buttons.filter((b) => b.why !== null)
+  return grey.length > 0 && <Source tip={grey.map((b) => `${b.label}: ${b.why}`).join('\n')}>Greyed out?</Source>
+}
+
+/** one button per action; greyed out when this role can't do it */
 export function ActionButtons({ role, onPick }: { role: Role | null; onPick: (p: Pick) => void }) {
   return (
     <div className="row">
@@ -38,6 +44,7 @@ export function ActionButtons({ role, onPick }: { role: Role | null; onPick: (p:
           </span>
         )
       })}
+      {role !== null && <WhyGrey buttons={BUTTONS.map((b) => ({ label: b.label, why: blockedReason(b.action, role) }))} />}
     </div>
   )
 }

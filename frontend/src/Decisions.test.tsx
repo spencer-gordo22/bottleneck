@@ -9,7 +9,7 @@ import { oldToNew } from './words'
 function buttons(role: Role | null): Record<string, string | null> {
   const html = renderToStaticMarkup(<ActionButtons role={role} onPick={() => {}} />)
   const out: Record<string, string | null> = {}
-  for (const m of html.matchAll(/<span(?: title="([^"]*)")?><button([^>]*)>([^<]+)<\/button><\/span>/g)) {
+  for (const m of html.matchAll(/<span(?: title="([^"]*)")?><button(?![^>]*source-of)([^>]*)>([^<]+)<\/button><\/span>/g)) {
     expect(m[2].includes('disabled') === (m[1] !== undefined)).toBe(true) // greyed out exactly when it has a reason
     out[m[3]] = m[1] ?? null
   }
@@ -33,6 +33,13 @@ describe('ActionButtons', () => {
     const b = buttons('prep_cook')
     expect(Object.entries(b).filter(([, why]) => why === null).map(([label]) => label)).toEqual(['Suggest change'])
     expect(b['Order supplies']).toBe('Only the owner or kitchen manager can do this.')
+  })
+
+  it('says why without hovering too, only when something is greyed out', () => {
+    const html = (role: Role | null) => renderToStaticMarkup(<ActionButtons role={role} onPick={() => {}} />)
+    expect(html('prep_cook')).toMatch(/title="[^"]*Order supplies: Only the owner or kitchen manager can do this\.[^"]*">Greyed out\?</)
+    expect(html('owner')).not.toContain('Greyed out')
+    expect(html(null)).not.toContain('Greyed out') // the line above the buttons says to pick a role
   })
 
   it('asks you to pick a role first', () => {
