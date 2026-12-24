@@ -14,6 +14,11 @@ it('writes volumes in whole dumplings', () => {
   expect([93.4, 93.6, 1234.2, -0.4].map(whole)).toEqual(['93', '94', '1,234', '0'])
 })
 
+it('says n/a for a missing or broken number', () => {
+  expect([money, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(6).fill('n/a'))
+  expect([change(NaN, 1), change(1, Infinity)]).toEqual(['n/a', 'n/a'])
+})
+
 it('takes a difference from the two prices as shown', () => {
   expect(change(1.203, 1.1)).toBe('−$0.10')
   expect(change(1.204, 1.206)).toBe('+$0.01') // $1.20 and $1.21 on the page
