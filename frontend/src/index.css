@@ -91,9 +91,6 @@ p {
 .doc td {
   vertical-align: top;
 }
-.doc.small {
-  font-size: 13px;
-}
 
 /* layout: quiet left sidebar for controls, wide main area */
 .app {

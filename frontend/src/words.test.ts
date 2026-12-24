@@ -46,29 +46,30 @@ const base: Summary = {
 }
 
 describe('headline', () => {
-  it('says which side wins below and above break-even, and which one you are on', () => {
-    const both = 'Buy them if you sell under 50 a day, make them if you sell more.'
-    expect(headline(base, 80)).toBe(`${both} You sell 80, so making your own is cheaper.`)
-    expect(headline({ ...base, cheaper: 'buy' }, 20)).toBe(`${both} You sell 20, so buying from the supplier is cheaper.`)
-    expect(headline(base, 20)).toBe('Make them if you sell under 50 a day, buy them if you sell more. You sell 20, so making your own is cheaper.')
+  const m = { ...base, fold: 'machine' as const, break_even_fold: 'machine' as const,
+    hand: { ...base.hand, cheaper: 'buy' as const, break_even_qty: 120.6 } }
+  it('says where the machine and folding by hand beat buying, from the numbers now', () => {
+    expect(headline(m, 80)).toEqual(['Machine wins above 50 a day.', 'By hand, buying wins until 121.'])
+    expect(headline({ ...m, cheaper: 'buy' }, 20)).toEqual(headline(m, 80)) // the side you are on doesn't change where they cross
+    expect(headline({ ...m, cheaper: 'tie' }, 50)).toEqual(headline(m, 80))
   })
-  it('names the machine, with the claim it rests on, wherever it is the cheaper way', () => {
-    const m = { ...base, fold: 'machine' as const, break_even_fold: 'machine' as const }
-    const both = 'Buy them if you sell under 50 a day, make them with a folding machine if you sell more.'
-    const claim = "(assumes the vendor's 4,800/hr claim)."
-    expect(headline(m, 80)).toBe(`${both} You sell 80, so making your own with a folding machine is cheaper ${claim}`)
-    expect(headline({ ...m, cheaper: 'buy' }, 20)).toBe(`${both} You sell 20, so buying from the supplier is cheaper ${claim}`)
-    expect(headline({ ...m, break_even_qty: null, break_even_fold: null }, 80)).toBe(`Making your own with a folding machine is cheaper at your volume ${claim}`)
-    expect(headline({ ...m, cheaper: 'tie' }, 50)).toContain(claim)
-    expect(headline({ ...m, fold: 'hand', break_even_fold: 'hand' }, 80)).not.toContain('machine')
+  it('leaves the machine out when folding by hand is the way that beats buying first', () => {
+    expect(headline(base, 80)).toEqual(['By hand, buying wins until 50.'])
+    expect(headline({ ...m, break_even_fold: 'hand' }, 80)).toEqual(['By hand, buying wins until 121.'])
+  })
+  it('turns around when making is the cheaper side at low volumes', () => {
+    expect(headline({ ...m, hand: { ...m.hand, cheaper: 'make' } }, 20)).toEqual(['Machine wins below 50 a day.', 'By hand, buying wins above 121.'])
+  })
+  it('says so when they never cross', () => {
+    const never = { ...m, break_even_qty: null, break_even_fold: null, hand: { ...m.hand, break_even_qty: null } }
+    expect(headline(never, 80)).toEqual(['Machine wins at any volume.', 'By hand, buying wins at any volume.'])
+    expect(headline({ ...never, cheaper: 'buy' }, 80)[0]).toBe('Machine loses to buying at any volume.')
   })
   it('lists what is missing in plain words', () => {
-    expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toBe(
-      'Fill in dumplings a day, hourly pay for a folder to see whether making or buying is cheaper.',
-    )
-  })
-  it('falls back when there is no break-even', () => {
-    expect(headline({ ...base, break_even_qty: null }, 80)).toBe('Making your own is cheaper at your volume.')
+    expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toEqual([
+      'Fill in dumplings a day, hourly pay for a folder to see whether making or buying is cheaper.'])
+    expect(headline({ ...m, hand: { ...m.hand, cheaper: null, missing: ['min_shift_hours'] } }, 80)[1]).toBe(
+      'By hand, fill in shortest shift a folder is paid for to compare.')
   })
 })
 

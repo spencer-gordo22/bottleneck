@@ -138,26 +138,22 @@ export const SIDE: Record<Choice | 'tie', string> = {
 
 export const VENDOR = "(assumes the vendor's 4,800/hr claim)"
 
-/** the answer at the top of the page; without fold (summary.hand) it is for folding by hand */
-export function headline(
-  s: Summary['hand'] & Partial<Pick<Summary, 'fold' | 'break_even_fold'>>, qtyPerDay: number | null,
-): string {
-  const how = (fold?: Summary['fold']) => (fold === 'machine' ? ' with a folding machine' : '')
-  if (s.cheaper === null) {
-    const missing = s.missing.map((k) => LABELS[k] ?? k)
-    return missing.length
-      ? `Fill in ${missing.join(', ')} to see whether making or buying is cheaper.`
-      : 'Not enough to compare making and buying yet.'
-  }
-  if (s.cheaper === 'tie') return `At your volume, ${SIDE.tie}${s.fold === 'machine' ? ` ${VENDOR}` : ''}.`
-  const side = SIDE[s.cheaper] + (s.cheaper === 'make' ? how(s.fold) : '')
-  const cap = side[0].toUpperCase() + side.slice(1)
-  if (s.break_even_qty === null || qtyPerDay === null) return `${cap} is cheaper at your volume${s.fold === 'machine' ? ` ${VENDOR}` : ''}.`
-  const buyBelow = (s.cheaper === 'buy') === qtyPerDay < s.break_even_qty
-  const made = `them${how(s.break_even_fold)}`
-  const [below, above] = buyBelow ? ['Buy them', `make ${made}`] : [`Make ${made}`, 'buy them']
-  const claim = s.fold === 'machine' || s.break_even_fold === 'machine' ? ` ${VENDOR}` : ''
-  return `${below} if you sell under ${whole(s.break_even_qty)} a day, ${above} if you sell more. You sell ${whole(qtyPerDay)}, so ${side} is cheaper${claim}.`
+/** the answer at the top of the page: where making beats buying, by machine and by hand, one short line each. the machine
+ *  gets a line when it is the way to fold that beats buying first */
+export function headline(s: Summary, qtyPerDay: number | null): string[] {
+  const names = (keys: string[]) => keys.map((k) => LABELS[k] ?? k).join(', ')
+  if (s.cheaper === null)
+    return [s.missing.length ? `Fill in ${names(s.missing)} to see whether making or buying is cheaper.` : 'Not enough to compare making and buying yet.']
+  // buying wins at low volumes, where making's fixed costs are spread thin, unless today's cheaper side says otherwise
+  const flipped = ({ cheaper, break_even_qty: at }: Pick<Summary, 'cheaper' | 'break_even_qty'>) =>
+    at !== null && qtyPerDay !== null && ((cheaper === 'make' && qtyPerDay < at) || (cheaper === 'buy' && qtyPerDay > at))
+  const { hand } = s
+  const byHand = hand.cheaper === null ? `By hand, fill in ${names(hand.missing)} to compare.`
+    : hand.break_even_qty === null ? `By hand, ${hand.cheaper === 'buy' ? 'buying' : 'making'} wins at any volume.`
+      : `By hand, buying wins ${flipped(hand) ? 'above' : 'until'} ${whole(hand.break_even_qty)}.`
+  if ((s.break_even_fold ?? s.fold) !== 'machine') return [byHand]
+  return [s.break_even_qty === null ? `Machine ${s.cheaper === 'buy' ? 'loses to buying' : 'wins'} at any volume.`
+    : `Machine wins ${flipped(s) ? 'below' : 'above'} ${whole(s.break_even_qty)} a day.`, byHand]
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
