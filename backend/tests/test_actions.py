@@ -12,10 +12,19 @@ import actions  # noqa: E402
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import ontology  # noqa: E402
-from actions import ALLOWED, ROLES, ActionError, act, approve, reject, review, state  # noqa: E402
+from actions import ROLES, ActionError, act, approve, reject, review, state  # noqa: E402
 from errors import ApiError  # noqa: E402
 from test_cost import CFG, PRICES, set_prices  # noqa: E402  made-up values and prices
 
+# who may do what, written out here so a change to the seed or the links can't slip through
+ALLOWED = {
+    "buy_machine": {"owner"},
+    "switch_mode": {"owner"},
+    "respond_to_shock": {"owner"},
+    "change_recipe": {"owner", "kitchen_manager"},
+    "order_supplies": {"owner", "kitchen_manager"},
+    "propose_change": {"owner", "kitchen_manager", "prep_cook"},
+}
 # made-up shop values on top of the made-up cost config; 300/day is where make is cheaper
 VALUES = {**CFG, "qty_per_day": 300, "min_pork_share": 0.5,
           "inventory_pork_lbs": 20, "inventory_flour_lbs": 20, "inventory_cabbage_lbs": 20}
@@ -423,3 +432,24 @@ def test_actions_change_exactly_the_object_types_they_link_to():
     for a, t in objects(lambda db: db.execute("SELECT from_id, to_id FROM links WHERE link_name = 'can_change'").fetchall()):
         linked[a].add(t)
     assert did == linked
+
+
+def test_permissions_match_what_they_were_and_come_from_the_links():
+    assert set(ALLOWED) == set(actions.HANDLERS)
+    assert objects(lambda db: {a: ontology.allowed(db, a) for a in ALLOWED}) == ALLOWED
+
+    def link(sql):
+        conn = dbmod.get_db(write=True)
+        with conn:
+            conn.execute(sql)
+        conn.close()
+    link("DELETE FROM links WHERE link_name = 'can_do' AND to_id = 'order_supplies' AND from_id = 'kitchen_manager'")
+    with pytest.raises(ActionError, match="may not do this") as e:
+        act("order_supplies", "kitchen_manager", "r", VALID["order_supplies"])
+    assert e.value.status == 403 and rows() == []
+    link("DELETE FROM links WHERE link_name = 'can_do'")  # no links: nobody may do anything
+    for action in ALLOWED:
+        with pytest.raises(ActionError, match="may not do this"):
+            act(action, "owner", "r", VALID[action])
+    link("INSERT INTO links VALUES ('role', 'prep_cook', 'can_do', 'action', 'buy_machine', '{}')")
+    assert act("buy_machine", "prep_cook", "r")["status"] == "applied"  # the link is what decides

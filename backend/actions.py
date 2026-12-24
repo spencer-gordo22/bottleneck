@@ -13,14 +13,6 @@ import simulator
 from errors import ApiError
 
 ROLES = {"owner", "kitchen_manager", "prep_cook"}
-ALLOWED = {
-    "buy_machine": {"owner"},
-    "switch_mode": {"owner"},
-    "respond_to_shock": {"owner"},
-    "change_recipe": {"owner", "kitchen_manager"},
-    "order_supplies": {"owner", "kitchen_manager"},
-    "propose_change": ROLES,
-}
 MODES = ("make", "buy")
 RECIPE = ("pork_g", "cabbage_g", "wrapper_g", "other_filling_g")
 RESPONSES = ("absorb", "raise_menu_price", "change_recipe", "switch_mode")
@@ -170,8 +162,8 @@ def _respond_to_shock(st, cfg, inputs):
 
 def _propose_change(st, cfg, inputs):
     target = inputs.get("action")
-    if target not in ALLOWED or target == "propose_change":
-        choices = ", ".join(a for a in ALLOWED if a != "propose_change")
+    if target not in HANDLERS or target == "propose_change":
+        choices = ", ".join(a for a in HANDLERS if a != "propose_change")
         raise ActionError(f"action must be one of {choices}, got {target!r}")
     if not isinstance(inputs.get("inputs", {}), dict):
         raise ActionError("inputs must be an object")
@@ -203,7 +195,7 @@ def _append(db, action, role, reason, status, inputs, changes, cfg, expected_res
 
 
 def _perform(db, action, role, reason, inputs, proposal_id=None):
-    _check_role(role, ALLOWED[action])
+    _check_role(role, ontology.allowed(db, action))  # the can_do links
     _require(reason, "reason")
     if not isinstance(inputs, dict):
         raise ActionError("inputs must be an object")
@@ -218,7 +210,7 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
 
 
 def act(action, role, reason, inputs=None):
-    if action not in ALLOWED:
+    if action not in HANDLERS:
         raise ActionError(f"unknown action {action!r}", 404)
     return _run(lambda db: _perform(db, action, role, reason, {} if inputs is None else inputs))
 

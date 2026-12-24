@@ -13,6 +13,7 @@ import import_prices  # noqa: E402
 import ontology  # noqa: E402
 
 import actions  # noqa: E402
+from test_actions import ALLOWED  # noqa: E402
 
 GRAMS = ontology.GRAMS
 
@@ -104,7 +105,7 @@ def test_seeded_links(fake):
 
 def test_roles_can_do_what_the_server_allows(fake):
     got = rows("SELECT from_id, to_id FROM links WHERE link_name = 'can_do' AND to_type = 'action'")
-    assert sorted(got) == sorted((r, a) for a, roles in actions.ALLOWED.items() for r in roles)
+    assert sorted(got) == sorted((r, a) for a, roles in ALLOWED.items() for r in roles)
     assert ("prep_cook", "buy_machine") not in got and ("prep_cook", "propose_change") in got
 
 

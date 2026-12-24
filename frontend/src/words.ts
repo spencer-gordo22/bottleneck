@@ -147,7 +147,7 @@ export function headline(s: Summary, qtyPerDay: number | null): string {
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
 
-/** copy of backend/actions.py ALLOWED, only to grey out buttons; the server still checks every request */
+/** copy of the can_do links (backend/ontology.py ACTIONS), only to grey out buttons; the server still checks every request */
 export const ALLOWED: Record<ActionName, Role[]> = {
   buy_machine: ['owner'],
   switch_mode: ['owner'],

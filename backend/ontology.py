@@ -7,34 +7,41 @@ import db as dbmod
 import import_prices
 from errors import ApiError
 
-# what each action is, for its object: name, properties in plain words, and the object types it can change
+# what each action is, for its object: name, who can do it, the object types it can change, and properties in plain
+# words. this only seeds: the permission check reads the can_do links (allowed)
 ACTIONS = {
     "buy_machine": {
-        "name": "Buy a folding machine", "can_change": ["machine", "station"],
+        "name": "Buy a folding machine", "roles": ["owner"],
+        "can_change": ["machine", "station"],
         "description": "switches folding from hand to a machine", "inputs": "nothing",
         "changes": "adds the machine and puts it at the fold station", "rules": "the shop can only have one machine"},
     "switch_mode": {
-        "name": "Switch between making and buying", "can_change": ["supplier"],
+        "name": "Switch between making and buying", "roles": ["owner"],
+        "can_change": ["supplier"],
         "description": "picks whether you make your dumplings or buy them frozen", "inputs": "make or buy",
         "changes": "which supplier is in use", "rules": "has to differ from what you do now"},
     "respond_to_shock": {
-        "name": "Respond to the price change", "can_change": ["shop", "supplier", "recipe", "ingredient"],
+        "name": "Respond to the price change", "roles": ["owner"],
+        "can_change": ["shop", "supplier", "recipe", "ingredient"],
         "description": "records what you do when store prices move, with the next 16 weeks worked out",
         "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
         "changes": "the menu price, the recipe or the supplier in use, depending on what you'll do",
         "rules": "a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
     "change_recipe": {
-        "name": "Change the recipe", "can_change": ["recipe", "ingredient"],
+        "name": "Change the recipe", "roles": ["kitchen_manager", "owner"],
+        "can_change": ["recipe", "ingredient"],
         "description": "changes how much goes into each dumpling",
         "inputs": "new grams of pork, cabbage, flour or other filling", "changes": "the grams of each ingredient in the recipe",
         "rules": "pork can't go below the least pork share on the recipe, and at least one amount has to change"},
     "order_supplies": {
-        "name": "Order supplies", "can_change": ["ingredient"],
+        "name": "Order supplies", "roles": ["kitchen_manager", "owner"],
+        "can_change": ["ingredient"],
         "description": "adds to what you have on hand", "inputs": "pork, flour or cabbage, and how many lb",
         "changes": "how much of that ingredient is on hand",
         "rules": "has to be more than 0 lb, and what's on hand now has to be filled in"},
     "propose_change": {
-        "name": "Suggest a change to the owner", "can_change": [],
+        "name": "Suggest a change to the owner", "roles": ["kitchen_manager", "owner", "prep_cook"],
+        "can_change": [],
         "description": "asks the owner to do one of the other actions", "inputs": "the action, and whatever that action needs",
         "changes": "nothing until the owner approves", "rules": "only the owner can approve it or turn it down"},
 }
@@ -102,7 +109,6 @@ def seed(db):
 
 
 def links(a):
-    import actions  # here, not at the top: actions imports db, which imports this module
     out = [("recipe", "house", "uses", "ingredient", i, json.dumps(
         {"grams": a[k]["value"], "key": k, "unit": a[k]["unit"], "source": a[k]["source"], "kind": a[k]["kind"]}))
         for k, i in GRAMS.items()]
@@ -110,7 +116,7 @@ def links(a):
     out += [("ingredient", i, "priced_by", "price_series", s, "{}") for i, s in priced_by.items()]
     out += [("ingredient", i, "bought_from", "supplier", "ingredients", "{}") for i in NAMES["ingredient"]]
     out += [("supplier", "frozen", "sells", "dumpling", "frozen", "{}")]
-    out += [("role", r, "can_do", "action", act, "{}") for act, roles in actions.ALLOWED.items() for r in sorted(roles)]
+    out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
     return out
 
@@ -214,9 +220,14 @@ def of_type(t):
     return {"type": t, "objects": got}
 
 
-def _actions(t, i, role):
-    import actions
-    if role is not None and role not in actions.ROLES:
+def allowed(db, action):
+    """The roles with a can_do link to this action. No link, no permission."""
+    return {r for (r,) in db.execute("SELECT from_id FROM links WHERE from_type = 'role' AND link_name = 'can_do' "
+                                     "AND to_type = 'action' AND to_id = ?", (action,))}
+
+
+def _actions(db, t, i, role):
+    if role is not None and role not in NAMES["role"]:
         raise ApiError(f"unknown role {role!r}")
     names = ACTIONS_FOR.get(t, [])
     if t == "ingredient" and i not in STOCKED:
@@ -225,15 +236,14 @@ def _actions(t, i, role):
         names = []
     if t == "price_series" and i not in SHOCK_SERIES.values():
         names = []
-    return [{"action": a, "roles": sorted(actions.ALLOWED[a]), "allowed": None if role is None else role in actions.ALLOWED[a]}
-            for a in names]
+    who = {a: allowed(db, a) for a in names}
+    return [{"action": a, "roles": sorted(who[a]), "allowed": None if role is None else role in who[a]} for a in names]
 
 
 def one(t, i, role=None):
     """An object with its properties and sources, links both ways, and the actions on it a role can take."""
-    acts = _actions(t, i, role)
-
     def go(db):
+        acts = _actions(db, t, i, role)
         o = db.execute("SELECT type, id, name FROM objects WHERE type = ? AND id = ?", (t, i)).fetchone()
         if o is None:
             raise ApiError(f"no {t} {i!r}", 404)
