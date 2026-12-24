@@ -1,13 +1,14 @@
 // Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
+import { money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
 import { Loading, Num, Problem } from './ui'
 import { planRequest } from './plan'
 import { volumes } from './scale'
 import type { ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { dollars, FINISHED, money, payback, whole } from './words'
+import { dollars, FINISHED, payback } from './words'
 import { breakEven as inWords, movers, pricesAround, VOLUMES } from './whatMoves'
 
 type Props = {
