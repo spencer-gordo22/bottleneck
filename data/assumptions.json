@@ -58,16 +58,16 @@
   "machine_price": {
     "value": 4084,
     "unit": "USD",
-    "kind": "sourced",
-    "source": "TXMACHINE 4800 pcs/h listing; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
+    "kind": "assumed",
+    "source": "typical listing price, unverified",
     "note": "purchase price of a dumpling machine"
   },
   "machine_rate_per_hr": {
     "value": 4800,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "same TXMACHINE listing, vendor claim, not tested; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
-    "note": "machine output per hour"
+    "source": "alibaba listing, 4800 pcs/h, makes 14-18 g dumplings, smaller than ours; vendor claim, not tested; https://www.alibaba.com/product-detail/dumpling-machine-automatic-maker-manually-dumpling_1600261230280.html",
+    "note": "machine output per hour. the listing asked for a captcha when checked in 2026-12, so its figures are as the owner gave them"
   },
   "machine_life_years": {
     "value": 5,
