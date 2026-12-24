@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, Method, ObjectProperty, ObjectType, Role, Station, SweepResult } from './types'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -74,7 +74,7 @@ export const workedOut = (keys: string[]) =>
 
 /** swap setting names inside a server message for plain words */
 export const plain = (message: string) =>
-  message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k)
+  message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
 
 const UNIT_WORDS: Record<string, string> = {
   'g/dumpling': 'g per dumpling',
@@ -105,13 +105,13 @@ const MONEY_UNITS: Record<string, string> = {
 export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
 export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
+/** to a tenth, so 69.7% doesn't read as having reached 70% */
+export const pct1 = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`
+/** a price rounded up to the cent, so charging it does reach the target */
+export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
+export const change = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
 
-/** the menu price less what a dumpling costs, e.g. "keep $0.50 a dumpling, $100 a day" */
-export function margin(price: number, cost: number, qtyPerDay: number | null): string {
-  const each = price - cost
-  const day = qtyPerDay === null ? '' : `, $${whole(Math.abs(each * qtyPerDay))} a day`
-  return `${each < 0 ? 'lose' : 'keep'} ${money(Math.abs(each))} a dumpling${day}`
-}
+export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine' }
 
 /** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
@@ -135,24 +135,6 @@ export const SIDE: Record<Choice | 'tie', string> = {
   make: 'making your own',
   buy: 'buying from the supplier',
   tie: 'making and buying cost the same',
-}
-
-/** the answer at the top of the page: where making beats buying, by machine and by hand, one short line each. the machine
- *  gets a line when it is the way to fold that beats buying first */
-export function headline(s: Summary, qtyPerDay: number | null): string[] {
-  const names = (keys: string[]) => keys.map((k) => LABELS[k] ?? k).join(', ')
-  if (s.cheaper === null)
-    return [s.missing.length ? `Fill in ${names(s.missing)} to see whether making or buying is cheaper.` : 'Not enough to compare making and buying yet.']
-  // buying wins at low volumes, where making's fixed costs are spread thin, unless today's cheaper side says otherwise
-  const flipped = ({ cheaper, break_even_qty: at }: Pick<Summary, 'cheaper' | 'break_even_qty'>) =>
-    at !== null && qtyPerDay !== null && ((cheaper === 'make' && qtyPerDay < at) || (cheaper === 'buy' && qtyPerDay > at))
-  const { hand } = s
-  const byHand = hand.cheaper === null ? `By hand, fill in ${names(hand.missing)} to compare.`
-    : hand.break_even_qty === null ? `By hand, ${hand.cheaper === 'buy' ? 'buying' : 'making'} wins at any volume.`
-      : `By hand, buying wins ${flipped(hand) ? 'above' : 'until'} ${whole(hand.break_even_qty)}.`
-  if ((s.break_even_fold ?? s.fold) !== 'machine') return [byHand]
-  return [s.break_even_qty === null ? `Machine ${s.cheaper === 'buy' ? 'loses to buying' : 'wins'} at any volume.`
-    : `Machine wins ${flipped(s) ? 'below' : 'above'} ${whole(s.break_even_qty)} a day.`, byHand]
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }

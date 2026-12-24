@@ -4,11 +4,14 @@ import type {
   ActionRequest,
   ActionResult,
   Assumptions,
+  Competitors,
   Decision,
   ObjectDetail,
   ObjectList,
   ObjectType,
   ObjectTypes,
+  OptimizeRequest,
+  OptimizeResult,
   PriceSeries,
   PriceSeriesId,
   ProposalRequest,
@@ -58,6 +61,8 @@ const post = <T>(path: string, body: unknown) =>
 /** one call for the headline: mode, costs now, break-even, bottleneck, what is still null */
 export const getSummary = () => request<Summary>('/api/summary')
 export const getDecisions = () => request<Decision[]>('/api/decisions')
+/** what other california dumpling places charge a piece */
+export const getCompetitors = () => request<Competitors>('/api/competitors')
 export const getAssumptions = () => request<Assumptions>('/api/assumptions')
 export const getPrices = (series: PriceSeriesId) => request<PriceSeries>(`/api/prices/${series}`)
 /** saved expected vs today's prices, same config */
@@ -74,6 +79,8 @@ export const getObject = (type: ObjectType, id: string, role?: Role) =>
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)
 /** one service day: fold -> steam -> serve */
 export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
+/** the best plan: buy, by hand or by machine. anything left out is the shop's own value */
+export const optimize = (req: OptimizeRequest) => post<OptimizeResult>('/api/optimize', req)
 export const runScenario = (req: ScenarioRequest) => post<ScenarioResult>('/api/scenario', req)
 
 // actions (role-checked and appended to the decision log on the server)

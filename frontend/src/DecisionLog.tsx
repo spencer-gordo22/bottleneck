@@ -3,10 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { approveProposal, rejectProposal, reviewDecision } from './api'
 import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
 import { Problem } from './ui'
-import { money, problem, ROLES, SIDE, STATUS, what, whole } from './words'
+import { change, money, problem, ROLES, SIDE, STATUS, what, whole } from './words'
 
 const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
-const change = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`)
 
 function ReviewPanel({ r }: { r: Review }) {
   const verdict = r.cheaper_now === null || r.cheaper_then === null
@@ -31,7 +30,7 @@ function ReviewPanel({ r }: { r: Review }) {
               <td className={tone}>{label}</td>
               <td className="num">{s.expected === null ? '—' : `${money(s.expected)} a dumpling`}</td>
               <td className="num">{s.actual === null ? '—' : `${money(s.actual)} a dumpling`}</td>
-              <td className="num">{change(s.difference)}</td>
+              <td className="num">{s.difference === null ? '—' : change(s.difference)}</td>
             </tr>
           ))}
         </tbody>

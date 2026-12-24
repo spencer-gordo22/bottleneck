@@ -2,58 +2,71 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
-import type { Assumptions, Config, Summary } from './types'
+import type { Assumptions, Competitor, Competitors, Config, OptimizeResult } from './types'
 
-const summary: Summary = {
-  ok: true, mode: 'buy', labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.42,
-  cheaper: 'make', break_even_qty: 60, bottleneck: 'fold', missing: [], fold: 'hand', break_even_fold: 'hand',
-  hand: { make_per_dumpling: 0.3, cheaper: 'make', break_even_qty: 60, missing: [] },
+const plan: OptimizeResult = {
+  ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, fuel: 0 },
+  costs: { buy: 0.42, hand: 0.5, machine: 0.2 }, best: 'machine', best_today: 'machine', runner_up: 'buy',
+  gap: { usd: 0.22, share: 0.52 }, margin: 0.75, keep_per_dumpling: 0.6, profit_per_day: 54, profit_per_year: 5400,
+  price_for_target: 0.2 / 0.3, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
 }
+const place = (name: string, per_piece: number, dumpling: Competitor['dumpling']): Competitor => ({
+  name, city: 'Nowhere', item: 'made-up dumplings', pieces: 1, price: per_piece, per_piece, dumpling, kind: 'sourced', url: `https://${name}.test`, read: '2030-01-02',
+})
+const competitors: Competitors = {
+  ok: true, competitors: [place('a', 0.9, 'jiaozi'), place('b', 3, 'soup dumpling')], median_per_piece: 0.9, menu_price: 0.8, rank: 1, of: 2,
+}
+const a = (value: number, unit: string, source: string) => ({ value, unit, kind: 'assumed' as const, source, note: '' })
 const assumptions: Assumptions = {
-  qty_per_day: { value: 90, unit: 'dumplings/day', kind: 'assumed', source: 'a made-up guess', note: '' },
+  qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
+  target_margin: a(0.7, 'fraction', 'a made-up target'), open_days_per_year: a(100, 'days/year', 'made up'),
 }
 
-const html = (s: Summary, config: Config = {}) => renderToStaticMarkup(<Headline summary={s} qty={90} assumptions={assumptions} config={config} />)
-const text = (s: Summary, config: Config = {}) => html(s, config).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
-const machine: Summary = { ...summary, fold: 'machine', break_even_fold: 'machine', make_per_dumpling: 0.2, break_even_qty: 40,
-  hand: { make_per_dumpling: 0.5, cheaper: 'buy', break_even_qty: 120, missing: [] } }
+const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors) => renderToStaticMarkup(
+  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others} />)
+const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the question, two short lines, two cost cards and one small line', () => {
-    expect(text(machine, { menu_price_per_dumpling: 0.8 })).toBe('|Should you make your own dumplings or buy them frozen?' +
-      '|Machine wins above 40 a day.|By hand, buying wins until 120.' +
-      '|Making your own by machine costs|$0.20 a dumpling|keep $0.60 a dumpling, $54 a day|$0.50| if you fold by hand' + // 0.80 - 0.20, x 90
-      '|Buying from the supplier costs|$0.42 a dumpling|keep $0.38 a dumpling, $34 a day' + // 0.80 - 0.42, x 90
+  it('is the question, the best plan in one line, five numbers and one small line', () => {
+    expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
+      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
-    expect(text(summary)).not.toMatch(/machine|vendor|if you fold by hand/i) // by hand is the cheaper way
   })
 
-  it('says when you lose on each one, and asks for a missing menu price', () => {
-    expect(text(machine, { menu_price_per_dumpling: 0.3 })).toContain('|lose $0.12 a dumpling, $11 a day|')
-    expect(text(machine)).toContain('|Fill in menu price per dumpling to see what you keep on each one. Machine numbers')
-    expect(text({ ...machine, buy_per_dumpling: null }, { menu_price_per_dumpling: 0.8 }).match(/keep \$/g)).toHaveLength(1)
+  it('names each plan in plain words, and says a loss is a loss', () => {
+    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 47.5% margin.')
+    expect(text({ best: 'hand' })).toContain('Best plan: make by hand. $0.50 a dumpling')
+    expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
   })
 
-  it('shows where numbers come from on hover', () => {
-    const tips = html(machine, { menu_price_per_dumpling: 0.8 })
-    expect(tips).toContain('dumplings a day: 90 dumplings a day. Your choice: a made-up guess"')
-    expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*latest store prices\."/)
-    expect(tips).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*shortest shift a folder is paid for[^"]*">\$0\.50</)
+  it('turns the margin amber under the target, with the price that reaches it', () => {
+    expect(html()).not.toContain('warn')
+    const low = { margin: 0.697, price_for_target: 1.1107 }
+    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>69\.7%</)
+    expect(text(low)).toContain('|69.7%|margin|$1.12 for 70%|') // up to the cent: $1.11 would still miss it
+    expect(text({ margin: 0.5, price_for_target: 1.2 })).toContain('|$1.20 for 70%|')
+  })
+
+  it('shows where every number comes from on hover', () => {
+    const tips = html()
+    expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)
+    expect(tips).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu"')
+    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*margin you aim for: 70%\. Your choice: a made-up target">75%</)
+    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400 a year\. [^"]*a made-up guess[^"]*">\$54</)
+    expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
+    expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
   it('says on hover that the buying cost is scaled to your dumpling weight', () => {
     const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 1, wrapper_dough_g: 2, other_filling_g: 1, buy_dumpling_g: 5 } // the wrapper counts wet
-    expect(html(summary, recipe)).toMatch(/title="[^"]*A frozen dumpling weighs 5 g and yours weighs 10 g \([^"]*to match one of yours by weight\.[^"]*">\$0\.42 a dumpling</)
-    expect(text(summary, recipe)).not.toContain('weighs')
-    expect(html(summary)).not.toContain('frozen dumpling weighs')
+    expect(html({ best: 'buy' }, recipe)).toMatch(/title="[^"]*A frozen dumpling weighs 5 g and yours weighs 10 g \([^"]*to match one of yours by weight\.[^"]*">\$0\.42</)
+    expect(text({ best: 'buy' }, recipe)).not.toContain('weighs')
   })
 
-  it('says what is missing instead of a number', () => {
-    const empty = { ...summary, make_per_dumpling: null, buy_per_dumpling: null, cheaper: null, break_even_qty: null, fold: null, break_even_fold: null,
-      hand: { make_per_dumpling: null, cheaper: null, break_even_qty: null, missing: ['wage_hr'] },
-      missing: ['wage_hr'] }
-    const html = renderToStaticMarkup(<Headline summary={empty} qty={null} assumptions={{}} config={{}} />)
-    expect(html).toContain('Fill in hourly pay for a folder to see whether making or buying is cheaper.')
-    expect(html).toContain('Not worked out yet')
+  it('says what is wrong instead of a number', () => {
+    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} competitors={competitors} />)
+    expect(failed).toContain('work out the best plan. fill in the wage')
+    expect(failed).not.toContain('tile')
+    expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('CA median') // nothing to compare with
   })
 })

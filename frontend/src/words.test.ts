@@ -1,9 +1,8 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks } from './scale'
-import { blockedReason, breakEvenMove, headline, LABELS, lagFor, note, payback, phrase, plain, problem, showValue, sourceOf, stockFor } from './words'
+import { blockedReason, breakEvenMove, change, LABELS, lagFor, moneyUp, note, payback, pct1, phrase, plain, problem, showValue, sourceOf, stockFor } from './words'
 import { ApiError } from './api'
-import type { Summary } from './types'
 import assumptions from '../../data/assumptions.json'
 
 const keys = Object.keys(assumptions) // key names only
@@ -39,37 +38,13 @@ describe('plain words', () => {
   })
 })
 
-const base: Summary = {
-  ok: true, mode: null, labor_mode: 'hand', make_per_dumpling: 0.3, buy_per_dumpling: 0.4,
-  cheaper: 'make', break_even_qty: 50.4, bottleneck: 'fold', missing: [], fold: 'hand', break_even_fold: 'hand',
-  hand: { make_per_dumpling: 0.3, cheaper: 'make', break_even_qty: 50.4, missing: [] },
-}
-
-describe('headline', () => {
-  const m = { ...base, fold: 'machine' as const, break_even_fold: 'machine' as const,
-    hand: { ...base.hand, cheaper: 'buy' as const, break_even_qty: 120.6 } }
-  it('says where the machine and folding by hand beat buying, from the numbers now', () => {
-    expect(headline(m, 80)).toEqual(['Machine wins above 50 a day.', 'By hand, buying wins until 121.'])
-    expect(headline({ ...m, cheaper: 'buy' }, 20)).toEqual(headline(m, 80)) // the side you are on doesn't change where they cross
-    expect(headline({ ...m, cheaper: 'tie' }, 50)).toEqual(headline(m, 80))
+describe('money', () => {
+  it('rounds a price up to the cent, so charging it reaches the target', () => {
+    expect([1.1107, 1.2, 0.1 + 0.2, 2].map(moneyUp)).toEqual(['$1.12', '$1.20', '$0.30', '$2.00'])
   })
-  it('leaves the machine out when folding by hand is the way that beats buying first', () => {
-    expect(headline(base, 80)).toEqual(['By hand, buying wins until 50.'])
-    expect(headline({ ...m, break_even_fold: 'hand' }, 80)).toEqual(['By hand, buying wins until 121.'])
-  })
-  it('turns around when making is the cheaper side at low volumes', () => {
-    expect(headline({ ...m, hand: { ...m.hand, cheaper: 'make' } }, 20)).toEqual(['Machine wins below 50 a day.', 'By hand, buying wins above 121.'])
-  })
-  it('says so when they never cross', () => {
-    const never = { ...m, break_even_qty: null, break_even_fold: null, hand: { ...m.hand, break_even_qty: null } }
-    expect(headline(never, 80)).toEqual(['Machine wins at any volume.', 'By hand, buying wins at any volume.'])
-    expect(headline({ ...never, cheaper: 'buy' }, 80)[0]).toBe('Machine loses to buying at any volume.')
-  })
-  it('lists what is missing in plain words', () => {
-    expect(headline({ ...base, cheaper: null, missing: ['qty_per_day', 'wage_hr'] }, null)).toEqual([
-      'Fill in dumplings a day, hourly pay for a folder to see whether making or buying is cheaper.'])
-    expect(headline({ ...m, hand: { ...m.hand, cheaper: null, missing: ['min_shift_hours'] } }, 80)[1]).toBe(
-      'By hand, fill in shortest shift a folder is paid for to compare.')
+  it('keeps a tenth of a percent, and the sign of a change', () => {
+    expect([0.697, 0.7, -0.05].map(pct1)).toEqual(['69.7%', '70%', '-5%'])
+    expect([0.1, -0.1, 0].map(change)).toEqual(['+$0.10', '−$0.10', '$0.00'])
   })
 })
 

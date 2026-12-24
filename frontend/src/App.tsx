@@ -2,7 +2,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
-import { getAssumptions, getDecisions, getSummary } from './api'
+import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
 import { Headline } from './Headline'
@@ -47,9 +47,10 @@ export default function App() {
     setOpen(o)
   }
   const page = useLoad(
-    () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
+    () => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]),
     String(version),
   )
+  const plan = useLoad(() => optimize({}), String(version))
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -95,12 +96,12 @@ export default function App() {
         {!page.data && page.loading && <Loading what="your shop" />}
         {page.data &&
           (() => {
-            const [summary, assumptions, log] = page.data
+            const [summary, assumptions, log, competitors] = page.data
             const config = shopState(log)
             const qty = (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null
             return (
               <>
-                <Headline summary={summary} qty={qty} assumptions={assumptions} config={config} />
+                <Headline plan={plan} assumptions={assumptions} config={config} competitors={competitors} />
                 <Shop
                   open={open}
                   onOpen={show}

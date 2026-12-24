@@ -11,6 +11,9 @@
   /* tints only ever for make/buy, so the one-job rule holds */
   --make-tint: color-mix(in srgb, var(--make) 8%, var(--card));
   --buy-tint: color-mix(in srgb, var(--buy) 8%, var(--card));
+  /* amber, only for a margin under the target */
+  --warn: #eab308;
+  --warn-tint: color-mix(in srgb, var(--warn) 14%, var(--card));
 
   --sidebar: 288px;
 
@@ -447,6 +450,23 @@ input[type='range']::-moz-range-thumb {
 
 .big {
   font: 600 24px/1.2 var(--heading);
+}
+
+/* the best plan in numbers: big number, small label */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.tile {
+  padding: 16px;
+}
+.tile .label {
+  margin: 6px 0 0;
+}
+.tile.warn {
+  border-color: var(--warn);
+  background: var(--warn-tint);
 }
 .grid-2 {
   display: grid;
