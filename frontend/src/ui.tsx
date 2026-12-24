@@ -1,6 +1,6 @@
 // Small shared pieces: a number with its source on hover, a bar chart, loading and error text.
 import type { ReactNode } from 'react'
-import { money } from './words'
+import { money } from './format'
 
 /** a number on screen; hover shows where it comes from */
 export const Num = ({ children, tip }: { children: ReactNode; tip: string }) => (
