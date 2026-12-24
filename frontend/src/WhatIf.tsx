@@ -42,8 +42,8 @@ export function WhatIf(props: {
       const w = d.run_out[ing].run_out_week
       if (w !== null) weeks.set(w, [...(weeks.get(w) ?? []), ing])
     }
-    const labels = new Map([...weeks].map(([w, ings]) => [w, [`${ings.join(' and ')} run${ings.length > 1 ? '' : 's'} out`]]))
-    labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier price changes'])
+    const labels = new Map([...weeks].map(([w, ings]) => [w, [`${ings.join(', ')} out`]]))
+    labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier reprices'])
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
   }
   const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)

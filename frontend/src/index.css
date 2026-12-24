@@ -321,6 +321,7 @@ code {
 /* a number that opens its source, and the box it opens */
 .source-of {
   font: inherit;
+  text-transform: inherit;
   letter-spacing: inherit;
   color: inherit;
   text-align: inherit;

@@ -94,7 +94,7 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
   const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
   const [d, machine] = sweep.data ?? []
   const markers = (s: SweepResult, how: string): Marker[] =>
-    s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `break-even by ${how}` }))
+    s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)}` }))
 
   return (
     <section id="make-or-buy" className="card stack">
