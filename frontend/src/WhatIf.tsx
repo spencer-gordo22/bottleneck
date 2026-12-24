@@ -3,7 +3,8 @@ import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
 import type { Assumptions, Config, Ingredient, OptimizeResult, ShockInput } from './types'
-import { Loading, Num, Problem } from './ui'
+import { Source } from './Source'
+import { Loading, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
 import { breakEvenMove, INGREDIENTS, lagFor, note, shockLines, sourceOf, stockFor } from './words'
@@ -73,7 +74,7 @@ export function WhatIf(props: {
         <div aria-live="polite">
           {shockLines(plan).map((line, i) => (
             <p key={line}>
-              {i === 0 ? <strong>{line}</strong> : <Num tip={SHOCK_TIPS[i - 1]}>{line}</Num>}
+              {i === 0 ? <strong>{line}</strong> : <Source tip={SHOCK_TIPS[i - 1]}>{line}</Source>}
             </p>
           ))}
         </div>
@@ -96,17 +97,17 @@ export function WhatIf(props: {
             yFormat={money}
           />
           <p className="muted">
-            <Num
+            <Source
               tip={RUN_OUT_ORDER.map((ing) => {
                 const week = d.run_out[ing].run_out_week
                 return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${sourceOf(STOCK[ing], assumptions[STOCK[ing]])}`
               }).join('\n')}
             >
               {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
-            </Num>{' '}
+            </Source>{' '}
             delays the hit; the supplier passes on{' '}
-            <Num tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))}</Num>{' '}
-            <Num tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Num>.
+            <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))}</Source>{' '}
+            <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>.
           </p>
         </>
       )}
