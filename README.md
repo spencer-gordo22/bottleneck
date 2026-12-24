@@ -1,73 +1,117 @@
 # bottleneck
 
-Make-or-buy for a dumpling shop. The cost model, a 16-week price-shock scenario and a one-day service simulator
-(after Brian Potter, *The Origins of Efficiency*) read prices from saved FRED csvs in `data/prices/`, and every
-model value from `data/assumptions.json`. All of those values are null until sourced, and anything null is listed
-as missing, never guessed. Every action goes into an append-only decision log.
+Should a dumpling shop make its own dumplings or buy them frozen? This app works out what each one costs, what happens
+when prices change, and which kitchen step gets busy first. The ideas come from Brian Potter's *The Origins of
+Efficiency*. The shop is stored as an ontology: things (pork, the recipe, the fold station) and the links between them.
+The models read their numbers from those things, and every decision you make updates them.
 
-Stack: Flask + SQLite (`backend/`), React + TypeScript + Vite (`frontend/`), deployed on Fly.
+It's Flask and SQLite in `backend/`, React and TypeScript in `frontend/`, and it runs on Fly.
 
-## Setup
+## Run it
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
-(cd frontend && npm install && npm run build)   # flask serves frontend/dist at /
-git config core.hooksPath .githooks             # run every test before each commit and push
-.venv/bin/flask --app backend/app run           # http://127.0.0.1:5000
+(cd frontend && npm install && npm run build)
+.venv/bin/flask --app backend/app run
 ```
 
-- Tests: `.venv/bin/python -m pytest backend/tests` and `(cd frontend && npm test)`.
-- Refresh prices: `.venv/bin/python backend/import_prices.py` downloads the csvs and reloads them into the local db,
-  keeping the decision log. The app itself never calls FRED.
-- `backend/tests/fixtures/example_config.json` holds fake values for tests only. Never copy it into `data/assumptions.json`.
+Then open http://127.0.0.1:5000. The database gets made the first time you load the page.
+
+To run the tests:
+
+```sh
+.venv/bin/python -m pytest backend/tests
+(cd frontend && npm test)
+```
+
+`git config core.hooksPath .githooks` runs them before every commit and push.
+
+## Where the numbers come from
+
+`data/assumptions.json` has every input with its unit and source, marked sourced, observed or assumed. Store prices are
+FRED csvs in `data/prices/`. To download new ones, run `.venv/bin/python backend/import_prices.py`.
+
+Both get loaded when the app starts. If a decision changed a number, the decision wins over the file.
+
+## Objects and links
+
+| Object | What it is |
+|---|---|
+| `shop` | dumplings a day, days open, rent, menu price, orders |
+| `ingredient` | pork, flour, cabbage, other filling |
+| `recipe` | the house dumpling |
+| `supplier` | one for frozen dumplings, one for ingredients |
+| `dumpling` | the frozen dumpling you'd buy |
+| `station` | fold, steam, serve |
+| `price_series` | the five FRED price histories |
+| `role` | owner, kitchen manager, prep cook |
+| `machine` | shows up once you buy one |
+| `decision` | one for every logged decision |
+
+| Link | From → to |
+|---|---|
+| `uses` | recipe → ingredient, with the grams |
+| `priced_by` | ingredient → price series |
+| `bought_from` | ingredient → supplier |
+| `sells` | supplier → frozen dumpling |
+| `can_do` | role → action |
+| `installed_at` | machine → station |
+| `changed` | decision → whatever it changed |
+| `responds_to` | decision → the price series that moved |
+
+## Roles and actions
+
+There's no login. You pick a role, and the server checks what that role can do.
+
+| Action | Who can do it | What to send in `inputs` |
+|---|---|---|
+| `buy_machine` | owner | nothing |
+| `switch_mode` | owner | `to`: `make` or `buy` |
+| `respond_to_shock` | owner | `shocks`, and a `response`: `absorb`, `raise_menu_price`, `change_recipe` or `switch_mode` |
+| `change_recipe` | owner, kitchen manager | any of `pork_g`, `cabbage_g`, `wrapper_g`, `other_filling_g` |
+| `order_supplies` | owner, kitchen manager | `ingredient` (pork, flour or cabbage) and `lbs` |
+| `propose_change` | anyone | `action` and its `inputs`; nothing changes until the owner approves |
+
+Every action needs a reason. The log can't be edited, only added to.
 
 ## Routes
 
-Every response is JSON. Errors are `{"ok": false, "error": "..."}` with 400, 403, 404, 405, 409 or 500.
-Shapes are in `frontend/src/types.ts`, and the contract tests check every route against them.
-`config` (optional) overrides values from `assumptions.json` for that call only.
+| Route | What it does |
+|---|---|
+| `GET /` | the page |
+| `GET /api/summary` | cost to make, cost to buy, break-even, busiest step |
+| `GET /api/assumptions` | the assumptions file |
+| `GET /api/prices/<series>` | one price history |
+| `GET /api/objects` | object types and how many of each |
+| `GET /api/objects/<type>` | every object of one type |
+| `GET /api/objects/<type>/<id>` | one object: numbers, sources, links, history. Add `?role=owner` to see what that role can do |
+| `POST /api/cost/sweep` | cost at each volume. Send `quantities` |
+| `POST /api/scenario` | 16 weeks after a price change. Send `shocks` and `qty_per_day` |
+| `POST /api/simulate` | one day in the kitchen. Send `mode` (`hand` or `machine`) and `seed` if you want |
+| `POST /api/actions/<action>` | do an action. Send `role`, `reason` and `inputs` |
+| `POST /api/proposals/<id>/approve` | owner says yes. Send `role` and `reason` |
+| `POST /api/proposals/<id>/reject` | owner says no. Send `role` and `reason` |
+| `GET /api/decisions` | the decision log, newest first |
+| `GET /api/decisions/<id>/review` | an old decision checked against today's prices |
+| `POST /api/reset` | wipes the decision log and rebuilds the database. Needs the token below |
 
-| Route | Body | What it does |
-|---|---|---|
-| `GET /` | | The frontend. |
-| `GET /api/summary` | | Headline: mode, make vs buy cost per dumpling now, break-even, simulator bottleneck, missing values. |
-| `GET /api/assumptions` | | Every model value with unit, kind, source and note. |
-| `GET /api/prices/<series>` | | One saved FRED series: `APU0000FD4101` pork, `APU0000701111` flour, `APU0000703112` beef, `WPU01130211` cabbage index, `GASREGW` gas. |
-| `POST /api/cost/sweep` | `{quantities: [int], config?}` | Make and buy cost per dumpling at each dumplings-per-day volume, and the break-even. |
-| `POST /api/scenario` | `{shocks: {pork?, flour?, cabbage?, gas?}, qty_per_day, config?}` | 16 weeks after a permanent price shock: weekly costs, inventory run-out, break-even before and after, learning curve. |
-| `POST /api/simulate` | `{config?, mode?: "hand" \| "machine", seed?}` | One service day, fold → steam → serve: utilization, queues, waits, bottleneck, served vs ordered. |
-| `POST /api/actions/<action>` | `{role, reason, inputs}` | Role-checked action, appended to the log with config, prices and expected costs. Actions below. |
-| `POST /api/proposals/<id>/approve` | `{role, reason}` | Owner applies a proposal as its action. |
-| `POST /api/proposals/<id>/reject` | `{role, reason}` | Owner rejects a proposal. |
-| `GET /api/decisions` | | The whole decision log, newest first. Proposals include their status. |
-| `GET /api/decisions/<id>/review` | | Saved expected cost vs today's prices with the same config, and whether the cheaper side flipped. |
-| `POST /api/reset` | `{confirm: "reset"}` | Rebuilds the db and wipes the decision log, the one exception to append-only. Needs a `Reset-Token` header matching the `RESET_TOKEN` env var, else 403. Off when `RESET_TOKEN` isn't set. |
+The three model routes also take a `config` if you want to try different numbers without saving them.
 
-Actions (`role` is `owner`, `kitchen_manager` or `prep_cook`; there's no login, and any other role gets a 403):
+## Deploy and reset
 
-| Action | Who | `inputs` | What it does |
-|---|---|---|---|
-| `buy_machine` | owner | `{}` | Switch folding to the machine. |
-| `switch_mode` | owner | `{to: "make" \| "buy"}` | Make or buy the dumplings. |
-| `respond_to_shock` | owner | `{shocks, response, ...}` | `absorb`, `raise_menu_price` (`menu_price_per_dumpling`), `change_recipe` (grams) or `switch_mode` (`to`). Logs the 16-week scenario. |
-| `change_recipe` | owner, kitchen_manager | `{pork_g?, cabbage_g?, wrapper_g?, other_filling_g?}` | New grams. Rejected below `min_pork_share` (pork ÷ (pork + cabbage)). |
-| `order_supplies` | owner, kitchen_manager | `{ingredient: "pork" \| "flour" \| "cabbage", lbs}` | Adds to inventory. Refused while that inventory is null. |
-| `propose_change` | anyone | `{action, inputs?}` | Logged as proposed, changes nothing until the owner approves. |
+`fly deploy` puts it live and keeps the decision log.
 
-## Deploy
+Reset is off until you set a token:
 
 ```sh
-fly deploy
+fly secrets set RESET_TOKEN=pick-something-long
+curl -X POST https://bottleneck.fly.dev/api/reset \
+  -H 'Reset-Token: pick-something-long' \
+  -H 'Content-Type: application/json' -d '{"confirm": "reset"}'
 ```
 
-To reset the live database, set a token first (this restarts the app), then send it as a `Reset-Token` header. Write it
-with a hyphen: the server drops headers that have an underscore in the name.
+The header is `Reset-Token` with a hyphen. The server ignores header names with an underscore.
 
-```sh
-fly secrets set RESET_TOKEN="$RESET_TOKEN"
-curl -X POST https://bottleneck.fly.dev/api/reset -H "Reset-Token: $RESET_TOKEN" -H 'Content-Type: application/json' -d '{"confirm": "reset"}'
-```
+## Writeup and predictions
 
-Run the reset once after the first deploy of the dumpling version. The volume still holds the drone database, and
-every other route returns 500 until it's rebuilt. A fresh volume builds its database on the first request and
-needs no reset. Later deploys keep the decision log and reload prices from the new csvs when the app starts.
+`WRITEUP.md` is the writeup. `predictions.md` has the guesses I wrote down before filling in any numbers.
