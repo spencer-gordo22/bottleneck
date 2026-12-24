@@ -1,5 +1,7 @@
+import hmac
 import json
 import logging
+import os
 
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -140,6 +142,10 @@ def post_scenario():
 
 @app.post("/api/reset")
 def reset():
+    # sent as Reset-Token: the server drops headers with an underscore in the name
+    token = os.environ.get("RESET_TOKEN", "")
+    if not token or not hmac.compare_digest(request.headers.get("Reset-Token", "").encode(), token.encode()):
+        raise ApiError("reset needs the right Reset-Token header" if token else "reset is off: RESET_TOKEN is not set", 403)
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or body.get("confirm") != "reset":
         raise ApiError('send {"confirm": "reset"} to wipe the decision log and rebuild the db')

@@ -9,7 +9,6 @@ import type {
   ObjectList,
   ObjectType,
   ObjectTypes,
-  Ok,
   PriceSeries,
   PriceSeriesId,
   ProposalRequest,
@@ -85,6 +84,3 @@ export const approveProposal = (id: number, req: ProposalRequest) =>
   post<ActionResult>(`/api/proposals/${id}/approve`, req)
 export const rejectProposal = (id: number, req: ProposalRequest) =>
   post<RejectResult>(`/api/proposals/${id}/reject`, req)
-
-/** wipes the decision log and rebuilds the db (the one exception to append-only) */
-export const resetDatabase = () => post<Ok>('/api/reset', { confirm: 'reset' })

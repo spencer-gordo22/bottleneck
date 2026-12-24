@@ -55,7 +55,7 @@ def test_fixture_is_labeled_and_stays_in_tests():
 
 
 @pytest.mark.skipif(not TSC.exists(), reason="frontend/node_modules missing: run npm install in frontend")
-def test_every_route_matches_types_ts(shop, tmp_path):
+def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     client, assume = shop
     checks = []  # (TypeScript type, response json)
 
@@ -111,6 +111,8 @@ def test_every_route_matches_types_ts(shop, tmp_path):
     call("T.Summary", "get", "/api/summary")
     call("T.Decision[]", "get", "/api/decisions")
     call("T.ApiErrorBody", "get", "/api/decisions/999/review", status=404)
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
+    client.environ_base["HTTP_RESET_TOKEN"] = "made-up"
     call("T.Ok", "post", "/api/reset", {"confirm": "reset"})
 
     src = [f"import type * as T from '{FRONTEND / 'src' / 'types.ts'}'"]

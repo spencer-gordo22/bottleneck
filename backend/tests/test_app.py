@@ -109,7 +109,28 @@ def test_first_open_reloads_prices_and_keeps_the_log(client, monkeypatch):
     assert len(client.get("/api/decisions").json) == 1
 
 
-def test_reset_needs_confirm_and_wipes(client):
+TOKEN = {"Reset-Token": "made-up"}
+
+
+def test_reset_is_locked_without_the_right_token(client, monkeypatch):
+    post(client, "/api/actions/buy_machine", role="owner", reason="r")
+
+    def reset(headers=None):
+        return client.post("/api/reset", json={"confirm": "reset"}, headers=headers)
+    for unset in (lambda: monkeypatch.delenv("RESET_TOKEN", raising=False), lambda: monkeypatch.setenv("RESET_TOKEN", "")):
+        unset()  # no token on the server: off, whatever is sent
+        assert "reset is off" in err(reset(TOKEN), 403) and "reset is off" in err(reset({"Reset-Token": ""}), 403)
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
+    for headers in (None, {"Reset-Token": ""}, {"Reset-Token": "wrong"}, {"Reset-Token": "made-up2"}, {"Reset-Token": "é"}):
+        assert "Reset-Token" in err(reset(headers), 403)
+    assert len(client.get("/api/decisions").json) == 1  # nothing wiped
+    assert reset(TOKEN).json == {"ok": True}
+    assert client.get("/api/decisions").json == []
+
+
+def test_reset_needs_confirm_and_wipes(client, monkeypatch):
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
+    client.environ_base["HTTP_RESET_TOKEN"] = "made-up"
     post(client, "/api/actions/buy_machine", role="owner", reason="r")
     assert "confirm" in err(post(client, "/api/reset"), 400)
     assert "confirm" in err(client.post("/api/reset", data="not json", content_type="text/plain"), 400)
@@ -186,9 +207,10 @@ def test_old_fly_db_works_after_reset(tmp_path, monkeypatch, with_prices):
     conn.close()
     monkeypatch.setattr(dbmod, "DB_PATH", path)
     monkeypatch.setattr(dbmod, "_fresh", set())  # a new process on deploy
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
     c = app.test_client()
     assert c.get("/api/decisions").status_code == 500  # old tables: broken until reset
-    assert c.post("/api/reset", json={"confirm": "reset"}).json == {"ok": True}  # reset never reads the old db
+    assert c.post("/api/reset", json={"confirm": "reset"}, headers=TOKEN).json == {"ok": True}  # reset never reads the old db
     assert c.get("/api/decisions").json == []
     assert c.get("/api/summary").status_code == 200 and c.get("/api/prices/GASREGW").json["points"]
     assert post(c, "/api/actions/switch_mode", role="owner", reason="r", inputs={"to": "make"}).status_code == 200

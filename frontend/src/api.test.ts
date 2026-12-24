@@ -63,7 +63,6 @@ describe('routes', () => {
       { ...who, inputs: { to: 'buy' } }],
     ['approveProposal', () => api.approveProposal(7, who), '/api/proposals/7/approve', who],
     ['rejectProposal', () => api.rejectProposal(7, who), '/api/proposals/7/reject', who],
-    ['resetDatabase', api.resetDatabase, '/api/reset', { confirm: 'reset' }],
   ]
 
   it.each(cases)('%s calls the right route', async (_name, call, path, body) => {

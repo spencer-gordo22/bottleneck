@@ -41,7 +41,7 @@ Shapes are in `frontend/src/types.ts`, and the contract tests check every route 
 | `POST /api/proposals/<id>/reject` | `{role, reason}` | Owner rejects a proposal. |
 | `GET /api/decisions` | | The whole decision log, newest first. Proposals include their status. |
 | `GET /api/decisions/<id>/review` | | Saved expected cost vs today's prices with the same config, and whether the cheaper side flipped. |
-| `POST /api/reset` | `{confirm: "reset"}` | Rebuilds the db and wipes the decision log, the one exception to append-only. |
+| `POST /api/reset` | `{confirm: "reset"}` | Rebuilds the db and wipes the decision log, the one exception to append-only. Needs a `Reset-Token` header matching the `RESET_TOKEN` env var, else 403. Off when `RESET_TOKEN` isn't set. |
 
 Actions (`role` is `owner`, `kitchen_manager` or `prep_cook`; there's no login, and any other role gets a 403):
 
@@ -58,7 +58,14 @@ Actions (`role` is `owner`, `kitchen_manager` or `prep_cook`; there's no login, 
 
 ```sh
 fly deploy
-curl -X POST https://bottleneck.fly.dev/api/reset -H 'Content-Type: application/json' -d '{"confirm": "reset"}'
+```
+
+To reset the live database, set a token first (this restarts the app), then send it as a `Reset-Token` header. Write it
+with a hyphen: the server drops headers that have an underscore in the name.
+
+```sh
+fly secrets set RESET_TOKEN="$RESET_TOKEN"
+curl -X POST https://bottleneck.fly.dev/api/reset -H "Reset-Token: $RESET_TOKEN" -H 'Content-Type: application/json' -d '{"confirm": "reset"}'
 ```
 
 Run the reset once after the first deploy of the dumpling version. The volume still holds the drone database, and
