@@ -1,0 +1,52 @@
+// For tests only: stands in for the server with made-up values, so whole sections can load, be clicked and typed in.
+import { vi } from 'vitest'
+import type { OptimizeRequest, OptimizeResult, ShockPct } from './types'
+
+const a = (value: number | number[], unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
+export const ASSUMPTIONS = {
+  qty_per_day: a(100, 'dumplings/day'), menu_price_per_dumpling: a(1, 'USD/dumpling'), target_margin: a(0.5, 'fraction'),
+  orders_per_hour: a([2, 3], 'orders/hour, list'), pork_g: a(4, 'g/dumpling'), cabbage_g: a(3, 'g/dumpling'),
+  wrapper_dough_g: a(2, 'g/dumpling'), other_filling_g: a(1, 'g/dumpling'), passthrough_pct: a(0.5, 'fraction'), passthrough_lag_months: a(1, 'months'),
+}
+
+/** what +50% on one price adds to a machine-made dumpling, so each slider gives its own answer */
+export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, fuel: 0.01 }
+
+export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, shocks = {} }: OptimizeRequest): OptimizeResult {
+  const all = { pork: 0, flour: 0, cabbage: 0, fuel: 0, ...shocks }
+  const machine = 0.2 + Object.entries(ADDS).reduce((sum, [k, add]) => sum + (add * all[k as keyof ShockPct]) / 50, 0)
+  const keep = menu_price - machine
+  return {
+    ok: true, qty_per_day, menu_price, target_margin, shocks: all, costs: { buy: 0.5, hand: 0.6, machine }, best: 'machine', best_today: 'machine',
+    runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
+    profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300, price_for_target: machine / (1 - target_margin),
+    break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
+  }
+}
+
+const station = { utilization: 0.2, busy: 0.2, max_queue: 1, queue_unit: 'orders', avg_wait_minutes: 0, processed: 1 }
+const run_out = { lbs_on_hand: 1, lbs_per_week: 1, weeks_of_stock: 1, run_out_week: 1 }
+const ANSWERS: Record<string, (body: never) => unknown> = {
+  '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 }, missing: [] }),
+  '/api/assumptions': () => ASSUMPTIONS,
+  '/api/decisions': () => [],
+  '/api/competitors': () => ({ ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }),
+  '/api/objects': () => ({ ok: true, types: [] }),
+  '/api/optimize': plan,
+  '/api/cost/sweep': ({ quantities }: { quantities: number[] }) => ({ ok: true, notes: [], break_even_qty: [40], machine_payback: { qty: 0, missing: [] },
+    points: quantities.map((qty) => ({ qty, make_per_dumpling: 20 / qty, buy_per_dumpling: 0.5, cheaper: 'make' })) }),
+  '/api/scenario': () => ({ ok: true, notes: [], weeks: [1, 2].map((week) => ({ week, make_per_dumpling: 0.2, buy_per_dumpling: 0.5 })),
+    run_out: { pork: run_out, flour: run_out, cabbage: run_out }, buy_price_change_week: 2, break_even_qty: { before: 40, after: 40 } }),
+  '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
+}
+
+/** answers every route the page asks for; returns what was sent, as [path, body] */
+export function fakeShop(): [string, unknown][] {
+  const sent: [string, unknown][] = []
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const body = init?.body ? JSON.parse(String(init.body)) : {}
+    sent.push([path, body])
+    return Response.json(ANSWERS[path](body as never))
+  })
+  return sent
+}
