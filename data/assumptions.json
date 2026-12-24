@@ -20,6 +20,13 @@
     "source": "ATK: 354 g flour / 40; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "grams of flour in one wrapper (dry weight), priced at fred flour APU0000701111"
   },
+  "wrapper_dough_g": {
+    "value": 14.75,
+    "unit": "g/dumpling",
+    "kind": "assumed",
+    "source": "ATK: (354 g flour + 236 g water) / 40 = 14.75, 1 cup boiling water = 236 g; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
+    "note": "flour and water in one wrapper. only used for the finished weight of one of our dumplings against a frozen one; flour cost uses wrapper_g (dry)"
+  },
   "other_filling_g": {
     "value": 1,
     "unit": "g/dumpling",

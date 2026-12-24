@@ -4,6 +4,7 @@
     "pork_g": 10,
     "cabbage_g": 10,
     "wrapper_g": 10,
+    "wrapper_dough_g": 10,
     "other_filling_g": 5,
     "fold_rate_per_hr": 100,
     "wage_hr": 10,

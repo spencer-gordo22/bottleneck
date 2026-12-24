@@ -28,7 +28,7 @@ describe('Headline', () => {
   })
 
   it('says the buying cost is scaled to your dumpling weight', () => {
-    const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 2, other_filling_g: 1, buy_dumpling_g: 5 }
+    const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 1, wrapper_dough_g: 2, other_filling_g: 1, buy_dumpling_g: 5 } // the wrapper counts wet
     const html = renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={recipe} />)
     expect(html).toMatch(/A frozen dumpling weighs <span[^>]*>5 g<\/span> and\s*yours weighs <span[^>]*>10 g<\/span>/)
     expect(renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)).not.toContain('frozen dumpling weighs')

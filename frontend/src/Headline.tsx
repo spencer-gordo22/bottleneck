@@ -1,7 +1,7 @@
 // Top of the page: the one-sentence answer, then make vs buy per dumpling today.
 import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
-import { BUY_FROM, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
 
 function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: string; value: number | null; from: string[] }) {
   return (
@@ -37,12 +37,10 @@ function ShiftNote({ qty, value, assumptions }: { qty: number; value: (k: string
   )
 }
 
-const RECIPE = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g']
-
 export function Headline(props: { summary: Summary; qty: number | null; assumptions: Assumptions; config: Config }) {
   const { summary, qty, assumptions, config } = props
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
-  const parts = RECIPE.map(value)
+  const parts = FINISHED.map(value)
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
   const theirs = value('buy_dumpling_g')
   const doing = summary.mode === null ? "You haven't picked making or buying yet." : `Right now you're ${SIDE[summary.mode]}.`
@@ -63,7 +61,7 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
       {ours !== null && theirs !== null && (
         <p className="muted">
           A frozen dumpling weighs <Num tip={sourceOf('buy_dumpling_g', assumptions.buy_dumpling_g)}>{theirs} g</Num> and
-          yours weighs <Num tip={`Your recipe: ${RECIPE.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}.`}>{Math.round(ours * 10) / 10} g</Num>,
+          yours weighs <Num tip={`Your recipe: ${FINISHED.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}.`}>{Math.round(ours * 10) / 10} g</Num>,
           so the buying cost is for enough frozen dumplings to match one of yours by weight.
         </p>
       )}

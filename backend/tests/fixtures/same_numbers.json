@@ -95,6 +95,7 @@
     "truck_mpg": 10,
     "wage_hr": 10,
     "waste_pct": 0.1,
+    "wrapper_dough_g": 10,
     "wrapper_g": 10
    },
    "expected_json": {
@@ -319,6 +320,7 @@
     "truck_mpg": 10,
     "wage_hr": 10,
     "waste_pct": 0.1,
+    "wrapper_dough_g": 10,
     "wrapper_g": 10
    },
    "expected_json": {
@@ -415,6 +417,7 @@
     "truck_mpg": 10,
     "wage_hr": 10,
     "waste_pct": 0.1,
+    "wrapper_dough_g": 10,
     "wrapper_g": 10
    },
    "expected_json": {
@@ -508,6 +511,7 @@
     "truck_mpg": 10,
     "wage_hr": 10,
     "waste_pct": 0.1,
+    "wrapper_dough_g": 10,
     "wrapper_g": 10
    },
    "expected_json": {
@@ -604,6 +608,7 @@
     "truck_mpg": 10,
     "wage_hr": 10,
     "waste_pct": 0.1,
+    "wrapper_dough_g": 10,
     "wrapper_g": 10
    },
    "expected_json": {

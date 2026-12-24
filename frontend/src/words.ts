@@ -6,6 +6,7 @@ export const LABELS: Record<string, string> = {
   pork_g: 'pork in each dumpling',
   cabbage_g: 'cabbage in each dumpling',
   wrapper_g: 'flour in each wrapper',
+  wrapper_dough_g: 'dough in each wrapper, flour and water',
   other_filling_g: 'ginger, scallion and seasoning in each dumpling',
   fold_rate_per_hr: 'dumplings one person folds an hour',
   wage_hr: 'hourly pay for a folder',
@@ -60,8 +61,11 @@ export const FOLD_FROM = {
 }
 export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
 export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
-  'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
+  'wrapper_dough_g', 'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
   'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
+
+/** what one of your dumplings weighs, water in the dough included */
+export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']
 
 export const workedOut = (keys: string[]) =>
   `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}, and the latest store prices.`

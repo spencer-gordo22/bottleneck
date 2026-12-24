@@ -5,7 +5,7 @@ import type { Assumptions, Config, SweepPoint } from './types'
 import { Loading, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
-import { money, note, payback, SIDE, whole } from './words'
+import { FINISHED, money, note, payback, SIDE, whole } from './words'
 import { biggest, breakEven as inWords, movers, VOLUMES } from './whatMoves'
 
 /** make cost at x, read off the line between the two nearest points */
@@ -16,11 +16,9 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
   return a.make_per_dumpling + ((x - a.qty) / (b.qty - a.qty)) * (b.make_per_dumpling - a.make_per_dumpling)
 }
 
-const GRAMS = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g']
-
 /** the same sweep again with one input changed at a time */
 function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
-  const inputs = movers(GRAMS.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
+  const inputs = movers(FINISHED.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
       name: m.name,

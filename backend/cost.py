@@ -28,7 +28,8 @@ DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
 LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
                           "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year"]}
-BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "buy_case_price_date",
+BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
+                                          "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
 POSITIVE = {"fold_rate_per_hr", "folders", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
             "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
@@ -255,7 +256,8 @@ def buy_cost(config, qty, prices=None):
     v = _values(cfg, BUY_KEYS)
     prices = prices or load_prices()
     # bought dumplings are priced by weight, scaled to one of ours: a 2x heavier dumpling of ours needs 2 of theirs
-    ours_g = v["pork_g"] + v["cabbage_g"] + v["wrapper_g"] + v["other_filling_g"]
+    # shortcut: the dough weight doesn't follow a change to wrapper_g (dry flour); update both if the wrapper changes
+    ours_g = v["pork_g"] + v["cabbage_g"] + v["wrapper_dough_g"] + v["other_filling_g"]
     case = v["buy_case_price"] / v["buy_case_count"] * ours_g / v["buy_dumpling_g"]
     move, start, end, notes = passthrough_move(v, prices)
     breakdown = {

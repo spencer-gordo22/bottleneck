@@ -26,7 +26,7 @@ HOME = {key: (t, i) for t, i, keys in [
     ("ingredient", "flour", ["inventory_flour_lbs"]),
     ("ingredient", "cabbage", ["inventory_cabbage_lbs", "cabbage_usd_per_lb"]),
     ("ingredient", "other_filling", ["other_filling_usd_per_lb"]),
-    ("recipe", "house", ["min_pork_share", "waste_pct"]),
+    ("recipe", "house", ["wrapper_dough_g", "min_pork_share", "waste_pct"]),
     ("supplier", "frozen", ["buy_case_price", "buy_case_count", "buy_case_price_date", "buy_deliveries_per_week",
                             "passthrough_pct", "passthrough_lag_months"]),
     ("supplier", "ingredients", ["make_deliveries_per_week"]),
