@@ -448,6 +448,9 @@ input[type='range']::-moz-range-thumb {
 .app:has(.panel) {
   padding-right: min(420px, 100vw);
 }
+.app:has(.panel) .bar-row {
+  grid-template-columns: 80px minmax(60px, 1fr) minmax(0, 2fr);
+}
 
 .panel-top {
   justify-content: flex-end;
