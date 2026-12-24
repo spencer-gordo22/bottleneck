@@ -12,8 +12,6 @@ import type {
   ObjectTypes,
   OptimizeRequest,
   OptimizeResult,
-  PriceSeries,
-  PriceSeriesId,
   ProposalRequest,
   RejectResult,
   Review,
@@ -64,7 +62,6 @@ export const getDecisions = () => request<Decision[]>('/api/decisions')
 /** what other california dumpling places charge a piece */
 export const getCompetitors = () => request<Competitors>('/api/competitors')
 export const getAssumptions = () => request<Assumptions>('/api/assumptions')
-export const getPrices = (series: PriceSeriesId) => request<PriceSeries>(`/api/prices/${series}`)
 /** saved expected vs today's prices, same config */
 export const reviewDecision = (id: number) => request<Review>(`/api/decisions/${id}/review`)
 

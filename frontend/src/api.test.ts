@@ -52,7 +52,6 @@ describe('routes', () => {
     ['optimize', () => api.optimize({ qty_per_day: 5 }), '/api/optimize', { qty_per_day: 5 }],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
-    ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
     ['reviewDecision', () => api.reviewDecision(4), '/api/decisions/4/review', undefined],
     ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
     ['getObjects', () => api.getObjects('ingredient'), '/api/objects/ingredient', undefined],
