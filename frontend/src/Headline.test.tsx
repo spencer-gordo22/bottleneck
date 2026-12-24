@@ -33,11 +33,11 @@ describe('Headline', () => {
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
       '|Frozen|$0.42|Hand|$0.50|Machine|$0.20' +
-      '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
+      '|Vendor claim: 4,800/hr|')
   })
 
   it('says when the numbers are with a price shock', () => {
-    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, fuel: 10 } })).toContain('|With the price shocks set below. Machine numbers')
+    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, fuel: 10 } })).toContain('|With the price shocks set below. |Vendor claim')
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {
@@ -63,6 +63,7 @@ describe('Headline', () => {
     expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*margin you aim for: 70%\. Your choice: a made-up target">75%</)
     expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400\.00 a year\. [^"]*a made-up guess[^"]*">\$54\.00</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
+    expect(tips).toMatch(/title="Machine numbers assume the vendor&#x27;s claim, not tested[^"]*">Vendor claim/)
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
