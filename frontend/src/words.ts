@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Choice, Role, Station, Summary } from './types'
+import type { ActionName, Assumption, Choice, LinkName, ObjectProperty, ObjectType, Role, Station, Summary } from './types'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -231,3 +231,44 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
       return ACTIONS[action as keyof typeof ACTIONS] ?? action
   }
 }
+
+// ---------- your shop (the objects) ----------
+
+export const TYPES: Record<ObjectType, string> = {
+  shop: 'Your shop',
+  ingredient: 'Ingredients',
+  recipe: 'Recipe',
+  supplier: 'Suppliers',
+  dumpling: 'Frozen dumpling',
+  station: 'Kitchen steps',
+  price_series: 'Price records',
+  role: 'People',
+  machine: 'Machines',
+  decision: 'Decisions',
+}
+
+/** a link read from its own end ("uses Pork") and from the other end ("used in House dumpling") */
+export const LINKS: Record<LinkName, [string, string]> = {
+  uses: ['uses', 'used in'],
+  priced_by: ['price from', 'price of'],
+  bought_from: ['bought from', 'sells'],
+  sells: ['sells', 'sold by'],
+  can_do: ['can', 'done by'],
+  installed_at: ['works at', 'has'],
+  changed: ['changed', 'changed by'],
+  responds_to: ['responded to', 'responded to by'],
+}
+
+export const KINDS: Record<ObjectProperty['kind'], string> = {
+  sourced: 'from a source',
+  observed: 'counted',
+  assumed: 'your guess',
+  decided: 'set by a decision',
+}
+
+const MORE_LABELS: Record<string, string> = { latest_price: 'latest price', active: 'in use now' }
+export const propLabel = (key: string) => LABELS[key] ?? MORE_LABELS[key] ?? key.replace(/_/g, ' ')
+
+/** a property's value in words; yes/no for the supplier in use */
+export const propValue = (p: ObjectProperty) =>
+  typeof p.value === 'boolean' ? (p.value ? 'yes' : 'no') : showValue({ value: p.value, unit: p.unit })

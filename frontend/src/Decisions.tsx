@@ -4,11 +4,12 @@ import { doAction } from './api'
 import { DecisionLog } from './DecisionLog'
 import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
-import type { ActionName, ActionRequest, Assumptions, Choice, Config, Decision, Role } from './types'
+import type { ActionName, ActionRequest, Assumptions, Choice, Config, Decision, Ingredient, Role } from './types'
 import { Num, Problem } from './ui'
 import { ACTIONS, blockedReason, INGREDIENTS, LABELS, problem, RESPONSES, sourceOf } from './words'
 
-type Pick = { action: ActionName; to?: Choice }
+/** an action picked from a button; the panel can also say which ingredient */
+export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
 
 const BUTTONS: (Pick & { label: string; tone?: Choice })[] = [
   { action: 'switch_mode', to: 'make', label: 'Switch to making', tone: 'make' },
@@ -132,13 +133,13 @@ function Inputs({ action, f, set, shocks, assumptions }: {
   }
 }
 
-function ActionForm({ pick, role, shocks, config, assumptions, onDone, onCancel }: {
+export function ActionForm({ pick, role, shocks, config, assumptions, onDone, onCancel }: {
   pick: Pick; role: Role; shocks: ShockPercents; config: Config; assumptions: Assumptions
   onDone: (message: string) => void; onCancel: () => void
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const [f, setF] = useState<Fields>({
-    to: pick.to ?? 'make', ingredient: 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
+    to: pick.to ?? 'make', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
     target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, now(k)])),
   })
   const [busy, setBusy] = useState(false)
