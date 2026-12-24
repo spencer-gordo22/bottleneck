@@ -6,7 +6,7 @@ import type { Assumptions, Config, Ingredient, ShockInput } from './types'
 import { Loading, Num, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { INGREDIENTS, money, note, sourceOf, whole } from './words'
+import { breakEvenMove, INGREDIENTS, lagFor, money, note, pct, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
@@ -42,8 +42,7 @@ export function WhatIf(props: {
     labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier price changes'])
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
   }
-  const be = d?.break_even_qty
-  const making = `making your own by ${config.labor_mode ?? 'hand'}` // the way the shop folds now, unlike the headline
+  const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)
 
   return (
     <section id="what-if" className="card stack">
@@ -71,13 +70,8 @@ export function WhatIf(props: {
       {!d && run.loading && <Loading what="the next 16 weeks" />}
       {d && (
         <>
-          <p>
-            {!moved
-              ? `Move a slider to see what a price change does. Today, ${making} and buying cost the same at ${be?.before == null ? 'no volume' : `${whole(be.before)} dumplings a day`}.`
-              : be?.after == null
-                ? `With these prices, ${making} and buying never cost the same at any volume.`
-                : `With these prices, ${making} and buying cost the same at ${whole(be.after)} dumplings a day, instead of ${be.before == null ? 'never' : whole(be.before)} today.`}
-          </p>
+          {/* the way the shop folds now, unlike the headline */}
+          <p>{breakEvenMove(config.labor_mode ?? 'hand', d.break_even_qty, moved)}</p>
           <Chart
             title="Cost per dumpling for making and buying over the next 16 weeks"
             series={[
@@ -89,29 +83,19 @@ export function WhatIf(props: {
             xFormat={(w) => `week ${w}`}
             yFormat={money}
           />
-          <ul className="stack">
-            {RUN_OUT_ORDER.map((ing) => ({ ing, r: d.run_out[ing] })).map(({ ing, r }) => (
-              <li key={ing}>
-                {INGREDIENTS[ing]} on hand (<Num tip={sourceOf(STOCK[ing], assumptions[STOCK[ing]])}>{whole(r.lbs_on_hand)} lb</Num>){' '}
-                {r.run_out_week === null ? 'lasts past week 16.' : `runs out in week ${r.run_out_week}. After that you pay the new price.`}
-              </li>
-            ))}
-            <li>The supplier&apos;s case price follows store prices from week {d.buy_price_change_week}.</li>
-            {d.learning.status === 'computed' && (
-              <li className="muted">
-                Folders get faster with practice: from {whole(d.learning.week_1.fold_rate_per_hr)} to{' '}
-                {whole(d.learning.week_16.fold_rate_per_hr)} dumplings an hour by week 16.{' '}
-                {d.learning.week_16.hand_labor_per_dumpling < d.learning.week_1.hand_labor_per_dumpling
-                  ? `That takes folding from ${money(d.learning.week_1.hand_labor_per_dumpling)} to ${money(d.learning.week_16.hand_labor_per_dumpling)} a dumpling.`
-                  : "That doesn't make a dumpling cheaper here, because you pay for the whole shift either way."}
-              </li>
-            )}
-          </ul>
-          {d.notes.map((n) => (
-            <p key={n} className="muted">
-              {note(n)}
-            </p>
-          ))}
+          <p className="muted">
+            <Num
+              tip={RUN_OUT_ORDER.map((ing) => {
+                const week = d.run_out[ing].run_out_week
+                return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${sourceOf(STOCK[ing], assumptions[STOCK[ing]])}`
+              }).join('\n')}
+            >
+              {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
+            </Num>{' '}
+            delays the hit; the supplier passes on{' '}
+            <Num tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))}</Num>{' '}
+            <Num tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Num>.
+          </p>
         </>
       )}
     </section>

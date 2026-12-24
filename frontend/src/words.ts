@@ -210,6 +210,20 @@ export function note(n: string): string {
   return plain(n)
 }
 
+/** the break-even before and after a price change; null = the two never cost the same */
+export function breakEvenMove(how: string, { before, after }: { before: number | null; after: number | null }, moved: boolean): string {
+  const [was, now] = [before, after].map((q) => (q === null ? 'none' : whole(q)))
+  if (!moved) return `Move a slider: break-even by ${how} is ${was}${before === null ? '' : ' a day'} now.`
+  if (was === now) return `Break-even by ${how} stays at ${now}${after === null ? '' : ' a day'}.`
+  return `Break-even by ${how} moves from ${was} to ${now}${after === null ? '' : ' a day'}.`
+}
+
+/** how long the first ingredient to run out lasts, as the start of a sentence; Infinity = the recipe uses none of them */
+export const stockFor = (weeks: number) =>
+  weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? 'Less than a week of stock' : weeks < 1.5 ? 'A week of stock' : `${whole(weeks)} weeks of stock`
+
+export const lagFor = (months: number) => (months === 0 ? 'right away' : months === 1 ? 'after a month' : `after ${months} months`)
+
 export const RESPONSES: Record<string, string> = {
   absorb: 'keep prices as they are',
   raise_menu_price: 'raise the menu price',
