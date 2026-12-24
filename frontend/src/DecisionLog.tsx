@@ -3,10 +3,17 @@ import { useState, type FormEvent } from 'react'
 import { approveProposal, rejectProposal, reviewDecision } from './api'
 import { change, money, whole } from './format'
 import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
+import { Source } from './Source'
 import { Problem } from './ui'
 import { problem, ROLES, SIDE, STATUS, what } from './words'
 
 const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
+
+/** the first three words of a reason; the rest opens on tap */
+const short = (reason: string) => {
+  const words = reason.split(/\s+/)
+  return words.length > 3 ? `${words.slice(0, 3).join(' ')}…` : reason
+}
 
 function ReviewPanel({ r }: { r: Review }) {
   const verdict = r.cheaper_now === null || r.cheaper_then === null
@@ -91,7 +98,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
           {what(d)}
           {d.proposal_status && <span className="muted"> · {STATUS[d.proposal_status]}</span>}
         </td>
-        <td>{d.reason}</td>
+        <td>{short(d.reason) === d.reason ? d.reason : <Source tip={d.reason}>{short(d.reason)}</Source>}</td>
         <td className="num">
           <div className="stack">
             <button onClick={check} disabled={review?.loading} aria-label={`Check decision #${d.id} against today's prices`}>
