@@ -2,7 +2,7 @@
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
-import { ActionForm, WhatChanged, type Pick } from './Decisions'
+import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
 import { Source, Title } from './Source'
@@ -63,6 +63,10 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
   d: ObjectDetail; log: Decision[]; role: Role | null; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
 }) {
   const links = [...d.links_out.map((l) => [l, false] as const), ...d.links_in.map((l) => [l, true] as const)]
+  const buttons = d.actions.map(({ action, allowed }) => ({
+    action, why: allowed ? null : blockedReason(action, role),
+    label: action === 'switch_mode' ? (d.id === 'frozen' ? 'Switch to buying' : 'Switch to making') : ACTIONS[action],
+  }))
   const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined
   return (
     <div className="stack">
@@ -79,18 +83,16 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
         </p>
       )}
 
-      {d.actions.length > 0 && (
+      {buttons.length > 0 && (
         <div className="row">
-          {d.actions.map((a) => {
-            const why = a.allowed ? null : blockedReason(a.action, role)
-            return (
-              <span key={a.action} title={why ?? undefined}>
-                <button disabled={why !== null} onClick={() => onAct(pickFor(d, a.action))}>
-                  {a.action === 'switch_mode' ? (d.id === 'frozen' ? 'Switch to buying' : 'Switch to making') : ACTIONS[a.action]}
-                </button>
-              </span>
-            )
-          })}
+          {buttons.map(({ action, label, why }) => (
+            <span key={action} title={why ?? undefined}>
+              <button disabled={why !== null} onClick={() => onAct(pickFor(d, action))}>
+                {label}
+              </button>
+            </span>
+          ))}
+          <WhyGrey buttons={buttons} />
         </div>
       )}
       {children}
