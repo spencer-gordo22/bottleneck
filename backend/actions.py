@@ -9,7 +9,6 @@ import cost
 import db as dbmod
 import ontology
 import scenario
-import simulator
 from errors import ApiError
 
 ROLES = {"owner", "kitchen_manager", "prep_cook"}
@@ -286,31 +285,25 @@ def _break_even(cfg, ways):
 
 
 def summary():
-    """Headline for the UI from the existing functions: mode, costs now, break-even, bottleneck, what is null.
+    """Headline for the UI from the existing functions: costs now and break-even.
     Buying is compared with the cheaper of folding by hand and by machine, whichever the shop does now."""
     conn = dbmod.get_db()
     try:
         cfg = _base_config(conn)
     finally:
         conn.close()
-    labor = cost._mode(cfg)
     exp = {w: expected({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
     ways = {w: e for w, e in exp.items() if e["status"] == "computed"}
     fold = min(ways, key=lambda w: ways[w]["make_per_dumpling"], default=None)  # at today's volume
     best = ways.get(fold, {})
     break_even_qty, break_even_fold = _break_even(cfg, ways)
-    sim_gaps = cost.missing(cfg, {}, simulator.required_keys(labor))
     return {
-        "mode": cfg.get("mode"),
-        "labor_mode": labor,
+        "labor_mode": cost._mode(cfg),
         "fold": fold,
         "make_per_dumpling": best.get("make_per_dumpling"),
         "buy_per_dumpling": best.get("buy_per_dumpling"),
         "cheaper": best.get("cheaper"),
         "break_even_qty": break_even_qty,
         "break_even_fold": break_even_fold,
-        "hand": {**{k: exp["hand"].get(k) for k in ("make_per_dumpling", "cheaper", "break_even_qty")},
-                 "missing": exp["hand"].get("missing", [])},
-        "bottleneck": None if sim_gaps else simulator.run(cfg, labor)["bottleneck"],  # default run: seed 0
-        "missing": list(dict.fromkeys(exp[labor].get("missing", []) + sim_gaps)),
+        "hand": {**{k: exp["hand"].get(k) for k in ("make_per_dumpling", "cheaper", "break_even_qty")}},
     }

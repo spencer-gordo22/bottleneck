@@ -163,25 +163,18 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
 
 def test_summary(client, assume):
     s = client.get("/api/summary").json
-    assert s["ok"] and s["mode"] is None and s["labor_mode"] == "hand" and s["cheaper"] == "make"
+    assert s["ok"] and s["labor_mode"] == "hand" and s["cheaper"] == "make"
     assert s["fold"] == s["break_even_fold"] == "machine"  # cheaper than by hand here, though the shop folds by hand
     assert s["make_per_dumpling"] == pytest.approx(cost.make_cost({**VALUES, "labor_mode": "machine"}, 300)["per_dumpling"])
     # by machine: 10 a day for the machine, 50 rent, 0.4 vs 0.8 a day for delivery, 20 / 500 to run it
     assert s["break_even_qty"] == pytest.approx((10 + 50 + 0.4 - 0.8) / (0.5 + (0.5 * 15 - 77) / cost.GRAMS_PER_LB - 20 / 500))
     assert s["hand"]["make_per_dumpling"] == pytest.approx(cost.make_cost(VALUES, 300)["per_dumpling"])
-    assert s["hand"]["cheaper"] == "buy" and 300 < s["hand"]["break_even_qty"] < 400 and s["hand"]["missing"] == []
-    assert s["bottleneck"] is None and "steamer_capacity" in s["missing"]  # simulator values still null
-
-    assume({**VALUES, **DAY})
-    post(client, "/api/actions/switch_mode", role="owner", reason="r", inputs={"to": "buy"})
-    s = client.get("/api/summary").json
-    assert s["mode"] == "buy" and s["bottleneck"] == "steam" and s["missing"] == []
+    assert s["hand"]["cheaper"] == "buy" and 300 < s["hand"]["break_even_qty"] < 400
 
     assume({})
     s = client.get("/api/summary").json
-    assert s["make_per_dumpling"] is None and s["break_even_qty"] is None and s["bottleneck"] is None
-    assert s["fold"] is None and s["hand"]["cheaper"] is None and "wage_hr" in s["hand"]["missing"]
-    assert "qty_per_day" in s["missing"] and "orders_per_hour" in s["missing"]
+    assert s["make_per_dumpling"] is None and s["break_even_qty"] is None
+    assert s["fold"] is None and s["hand"]["cheaper"] is None
 
 
 def test_summary_compares_buying_with_the_cheaper_way_to_fold(client, assume):

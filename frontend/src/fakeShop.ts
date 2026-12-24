@@ -27,7 +27,7 @@ export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, s
 const station = { utilization: 0.2, busy: 0.2, max_queue: 1, queue_unit: 'orders', avg_wait_minutes: 0, processed: 1 }
 const run_out = { lbs_on_hand: 1, lbs_per_week: 1, weeks_of_stock: 1, run_out_week: 1 }
 const ANSWERS: Record<string, (body: never) => unknown> = {
-  '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 }, missing: [] }),
+  '/api/summary': () => ({ ok: true, labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }),
   '/api/assumptions': () => ASSUMPTIONS,
   '/api/decisions': () => [],
   '/api/competitors': () => ({ ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }),

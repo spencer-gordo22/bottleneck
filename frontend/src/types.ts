@@ -76,8 +76,6 @@ export interface Competitors extends Ok {
 // ---------- GET /api/summary (the headline) ----------
 
 export interface Summary extends Ok {
-  /** null until the first switch_mode */
-  mode: Choice | null
   /** how the shop folds now */
   labor_mode: 'hand' | 'machine'
   /** the cheaper way to fold at the shop's qty_per_day; make_per_dumpling is its cost, and buying is compared with it */
@@ -90,11 +88,7 @@ export interface Summary extends Ok {
   break_even_qty: number | null
   break_even_fold: 'hand' | 'machine' | null
   /** the same comparison folding only by hand */
-  hand: Pick<Summary, 'make_per_dumpling' | 'cheaper' | 'break_even_qty' | 'missing'>
-  /** from a default simulate run (seed 0) */
-  bottleneck: Station | null
-  /** assumption keys that are null */
-  missing: string[]
+  hand: Pick<Summary, 'make_per_dumpling' | 'cheaper' | 'break_even_qty'>
 }
 
 // ---------- GET /api/prices/<series> ----------
