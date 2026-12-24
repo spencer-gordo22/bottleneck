@@ -30,9 +30,10 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     <section id="kitchen" className="card stack">
       <h2>Bottlenecks and variability (Potter ch. 6)</h2>
       <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
-        <label className="field" style={{ flex: 1 }}>
+        {/* the orders open their source, so they can't sit inside the label */}
+        <div className="field" style={{ flex: 1 }}>
           <span>
-            How busy: <strong>{scale}×</strong> a normal day
+            <label htmlFor="busy">How busy:</label> <strong>{scale}×</strong> a normal day
             {normal !== null && (
               <>
                 {' '}
@@ -41,6 +42,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             )}
           </span>
           <input
+            id="busy"
             type="range"
             min={1}
             max={10}
@@ -50,7 +52,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             aria-valuetext={`${scale} times a normal day`}
             onChange={(e) => setScale(Number(e.target.value))}
           />
-        </label>
+        </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">
           <button aria-pressed={mode === 'hand'} onClick={() => setMode('hand')}>
             Fold by hand
