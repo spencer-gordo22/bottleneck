@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cost  # noqa: E402
+import db as dbmod  # noqa: E402
 import simulator  # noqa: E402
 from simulator import SimulatorError, required_keys, run  # noqa: E402
 
@@ -29,6 +30,8 @@ def null_assumptions(tmp_path, monkeypatch):
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
+    dbmod.reset_sandbox().close()  # the simulator reads the objects, seeded from the all-null file
 
 
 @pytest.mark.parametrize("seed", SEEDS)

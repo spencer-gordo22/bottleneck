@@ -1,6 +1,7 @@
 """Shop actions. Each is role-checked and appended to the decision log with its inputs, the full config, the
-latest csv prices and the cost model's expected result at that moment. The log is never edited (db triggers);
-shop state (mode, machine, recipe, inventory, menu price) is replayed from it, never stored separately."""
+latest csv prices and the cost model's expected result at that moment. The log is never edited (db triggers).
+Shop state (mode, machine, recipe, inventory, menu price) lives in the objects, which each action writes
+(ontology.record); replaying the log gives the same state (state(), checked in the tests)."""
 import json
 
 import cost
@@ -56,8 +57,9 @@ def state(db):
 
 
 def _base_config(db):
-    # assumptions.json overlaid with shop state. no request overrides, so rules like min_pork_share can't be bypassed
-    return {**{k: v["value"] for k, v in cost._assumptions().items()}, **state(db)}
+    # the objects, on this connection so it sees the action's transaction. no request overrides, so rules like
+    # min_pork_share can't be bypassed
+    return ontology.config(db)
 
 
 def _prices():
@@ -201,8 +203,8 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
     _require(reason, "reason")
     if not isinstance(inputs, dict):
         raise ActionError("inputs must be an object")
-    st, base = state(db), _base_config(db)
-    changes = HANDLERS[action](st, base, inputs)
+    base = _base_config(db)
+    changes = HANDLERS[action](base, base, inputs)  # base holds mode and labor_mode once decided
     cfg = {**base, **changes}  # the config the decision leads to
     exp = expected(cfg, (inputs.get("shocks") or {}) if action == "respond_to_shock" else None)
     status = "proposed" if action == "propose_change" else "applied"
@@ -281,14 +283,14 @@ def summary():
     """Headline for the UI from the existing functions: mode, costs now, break-even, bottleneck, what is null."""
     conn = dbmod.get_db()
     try:
-        mode, cfg = state(conn).get("mode"), _base_config(conn)
+        cfg = _base_config(conn)
     finally:
         conn.close()
     exp = expected(cfg)
     labor = cost._mode(cfg)
     sim_gaps = cost.missing(cfg, {}, simulator.required_keys(labor))
     return {
-        "mode": mode,
+        "mode": cfg.get("mode"),
         "labor_mode": labor,
         "make_per_dumpling": exp.get("make_per_dumpling"),
         "buy_per_dumpling": exp.get("buy_per_dumpling"),

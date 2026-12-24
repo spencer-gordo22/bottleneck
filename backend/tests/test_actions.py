@@ -365,3 +365,15 @@ def test_object_route_lists_the_decisions_that_touched_it():
     assert [(x["id"], x["link_name"]) for x in c.get(f"/api/objects/price_series/{cost.PORK}").json["history"]] == [
         (d3, "responds_to")]
     assert c.get("/api/objects/shop/shop").json["history"] == []
+
+
+def test_a_file_edit_reaches_the_objects_on_restart_but_decided_values_stay(monkeypatch):
+    d = act("order_supplies", "owner", "restock", {"ingredient": "pork", "lbs": 5})["decision_id"]
+    a = json.loads(cost.ASSUMPTIONS_PATH.read_text())
+    a["wage_hr"]["value"], a["inventory_pork_lbs"]["value"] = 99, 1  # made-up edits to the file
+    cost.ASSUMPTIONS_PATH.write_text(json.dumps(a))
+    assert cost._assumptions()["wage_hr"]["value"] == VALUES["wage_hr"]  # the file is not read on its own
+    monkeypatch.setattr(dbmod, "_fresh", set())  # a new process
+    now = cost._assumptions()
+    assert now["wage_hr"]["value"] == 99
+    assert now["inventory_pork_lbs"] == {"value": 25, "unit": "lb", "source": f"decision #{d}", "kind": "decided"}

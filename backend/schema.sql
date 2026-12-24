@@ -1,6 +1,6 @@
 PRAGMA foreign_keys = ON;
 
--- the decision log: every action and proposal, append-only. shop state is replayed from changes_json.
+-- the decision log: every action and proposal, append-only. replaying changes_json gives the shop state the objects hold.
 CREATE TABLE decisions (
     id INTEGER PRIMARY KEY,
     action TEXT NOT NULL,

@@ -46,3 +46,15 @@ def outputs(assume):
 
 def test_same_numbers_as_before_objects(assume):
     assert outputs(assume) == json.loads(GOLDEN.read_text())
+
+
+def test_without_config_the_models_use_the_shops_decided_state(assume):
+    assume(VALUES)
+    c = app.test_client()
+    for action, inputs in [("change_recipe", {"pork_g": 12}), ("order_supplies", {"ingredient": "pork", "lbs": 5})]:
+        c.post(f"/api/actions/{action}", json={"role": "owner", "reason": "r", "inputs": inputs})
+    state = {"pork_g": 12, "inventory_pork_lbs": VALUES["inventory_pork_lbs"] + 5}
+    # hand or machine stays a choice each request makes (default hand), as before
+    for path, body in [("/api/scenario", {"shocks": {"pork": 0.2}, "qty_per_day": 150}),
+                       ("/api/simulate", {"mode": "hand", "seed": 2}), ("/api/cost/sweep", {"quantities": [100]})]:
+        assert c.post(path, json=body).json == c.post(path, json={**body, "config": state}).json

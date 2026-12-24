@@ -1,4 +1,5 @@
-"""The shop as objects with properties. Seeded from data/assumptions.json and the saved price csvs."""
+"""The shop as objects with properties and links: the inputs the cost model, scenario and simulator read, and the
+shop's current state that actions write. data/assumptions.json and the saved price csvs only seed them."""
 import json
 
 import cost
@@ -131,15 +132,21 @@ def record(db, decision_id, action, inputs, changes):
     db.executemany(INSERT_LINK, links)
 
 
-def config(db):
-    """The shop's values now, from the objects: every assumption key, plus mode and labor_mode once decided."""
-    out = {}
-    for k, v, t, i in db.execute("SELECT key, value, object_type, object_id FROM object_properties"):
-        if HOME.get(k) == (t, i):
-            out[k] = json.loads(v)
+def assumptions(db):
+    """Every model input as {value, unit, source, kind}, read from the objects; the recipe grams from the uses links."""
+    out = {k: {"value": json.loads(v), "unit": u, "source": src, "kind": kind}
+           for k, v, u, src, kind, t, i in db.execute(
+               "SELECT key, value, unit, source, kind, object_type, object_id FROM object_properties")
+           if HOME.get(k) == (t, i)}
     for (p,) in db.execute("SELECT properties FROM links WHERE from_type = 'recipe' AND link_name = 'uses'"):
         p = json.loads(p)
-        out[p["key"]] = p["grams"]
+        out[p["key"]] = {"value": p["grams"], "unit": p["unit"], "source": p["source"], "kind": p["kind"]}
+    return out
+
+
+def config(db):
+    """The shop's values now, from the objects: every assumption key, plus mode and labor_mode once decided."""
+    out = {k: a["value"] for k, a in assumptions(db).items()}
     active = [i for (i,) in db.execute("SELECT object_id FROM object_properties WHERE object_type = 'supplier' "
                                       "AND key = 'active' AND value = 'true'")]
     if active:

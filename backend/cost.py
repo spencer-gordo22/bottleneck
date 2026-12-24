@@ -1,14 +1,14 @@
 """Make vs buy cost per dumpling, and a volume sweep for break-even. Volume (qty) is dumplings per day.
 
-Every number comes from config, data/assumptions.json (ASSUMPTIONS_PATH) or the fred
-prices in price_series, never from here.
+Every number comes from config, the shop's objects (seeded from data/assumptions.json, ASSUMPTIONS_PATH) or the
+fred prices in price_series, never from here.
 """
-import json
 import math
 import re
 from pathlib import Path
 
 import db as dbmod
+import ontology
 from errors import ApiError
 
 ASSUMPTIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "assumptions.json"
@@ -39,7 +39,12 @@ def make_keys(mode="hand"):
 
 
 def _assumptions():
-    return json.loads(ASSUMPTIONS_PATH.read_text())
+    """{key: {value, unit, source, kind}} from the objects; assumptions.json only seeds them (ontology.seed)."""
+    conn = dbmod.get_db()
+    try:
+        return ontology.assumptions(conn)
+    finally:
+        conn.close()
 
 
 def missing(cfg, assumptions, keys):

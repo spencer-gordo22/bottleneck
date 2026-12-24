@@ -26,8 +26,9 @@ def _load_prices(db):
 
 
 def get_db(write=False, path=None):
-    """Open the db, building it on a fresh deploy. The first open in a process reloads prices from the csvs,
-    so new csvs reach a db that already has a decision log."""
+    """Open the db, building it on a fresh deploy. The first open in a process reloads prices from the csvs and
+    copies assumptions.json into the objects again (values a decision set are kept), so new csvs and file edits
+    reach a db that already has a decision log."""
     path = Path(path or DB_PATH)  # read at call time so tests can point it elsewhere
     if path not in _fresh:
         with _lock:
@@ -35,9 +36,12 @@ def get_db(write=False, path=None):
                 reset_sandbox(path).close()
             elif path not in _fresh:
                 conn = _connect(path, write=True)
-                with conn:
-                    _load_prices(conn)
-                conn.close()
+                try:
+                    with conn:
+                        _load_prices(conn)
+                        ontology.seed(conn)
+                finally:
+                    conn.close()
             _fresh.add(path)
     return _connect(path, write)
 

@@ -45,15 +45,15 @@ def set_prices(prices=PRICES, gas=GAS):
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path, monkeypatch):
-    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
-    dbmod.reset_sandbox().close()
-    set_prices()
     a = json.loads(cost.ASSUMPTIONS_PATH.read_text())
     for v in a.values():
         v["value"] = None
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
+    dbmod.reset_sandbox().close()  # seeds the objects from the all-null file
+    set_prices()
 
 
 def test_make_by_hand_matches_hand_calculation():

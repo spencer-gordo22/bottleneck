@@ -38,6 +38,10 @@ def shop(tmp_path, monkeypatch):
         p = tmp_path / f"assumptions-{len(list(tmp_path.glob('assumptions-*')))}.json"
         p.write_text(json.dumps(a))
         monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+        conn = dbmod.get_db(write=True)  # copy the new file into the objects, as a restart would
+        with conn:
+            ontology.seed(conn)
+        conn.close()
     assume(EXAMPLE["values"])
     return app.test_client(), assume
 
