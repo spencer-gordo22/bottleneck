@@ -32,3 +32,24 @@ CREATE TABLE price_series (
     unit TEXT NOT NULL,
     PRIMARY KEY (series, date)
 );
+
+-- the shop as objects with properties, seeded from assumptions.json and the price csvs (ontology.py).
+-- values are json text: a number, a month string, a list or null
+CREATE TABLE objects (
+    type TEXT NOT NULL,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (type, id)
+);
+
+CREATE TABLE object_properties (
+    object_type TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    source TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    PRIMARY KEY (object_type, object_id, key),
+    FOREIGN KEY (object_type, object_id) REFERENCES objects(type, id)
+);

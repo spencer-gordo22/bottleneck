@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 
 import import_prices
+import ontology
 
 BACKEND = Path(__file__).resolve().parent
 # own folder so the fly volume can mount here without hiding assumptions.json and the price csvs in data/
@@ -50,6 +51,7 @@ def reset_sandbox(path=None):
     db = _connect(tmp, write=True)
     db.executescript((BACKEND / "schema.sql").read_text())
     _load_prices(db)
+    ontology.seed(db)
     db.commit()
     os.replace(tmp, path)  # readers never see a half-built db
     _fresh.add(path)
