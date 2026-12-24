@@ -206,17 +206,16 @@ export function shockLines(p: OptimizeResult): string[] {
 
 /** the break-even before and after a price change; null = the two never cost the same */
 export function breakEvenMove(how: string, { before, after }: { before: number | null; after: number | null }, moved: boolean): string {
-  const [was, now] = [before, after].map((q) => (q === null ? 'none' : whole(q)))
-  if (!moved) return `Move a slider: break-even by ${how} is ${was}${before === null ? '' : ' a day'} now.`
-  if (was === now) return `Break-even by ${how} stays at ${now}${after === null ? '' : ' a day'}.`
-  return `Break-even by ${how} moves from ${was} to ${now}${after === null ? '' : ' a day'}.`
+  const [was, now] = [before, after].map((q) => (q === null ? 'never' : whole(q)))
+  const unit = after === null ? '' : ' / day'
+  return `${how[0].toUpperCase()}${how.slice(1)} break-even: ${was === now ? '' : `${was} → `}${now}${unit}${moved && was === now ? ', no change' : ''}`
 }
 
-/** how long the first ingredient to run out lasts, as the start of a sentence; Infinity = the recipe uses none of them */
+/** how long the first ingredient to run out lasts; Infinity = the recipe uses none of them */
 export const stockFor = (weeks: number) =>
-  weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? 'Less than a week of stock' : weeks < 1.5 ? 'A week of stock' : `${whole(weeks)} weeks of stock`
+  weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? '<1 week stock' : weeks < 1.5 ? '1 week stock' : `${whole(weeks)} weeks stock`
 
-export const lagFor = (months: number) => (months === 0 ? 'right away' : months === 1 ? 'after a month' : `after ${months} months`)
+export const lagFor = (months: number) => (months === 0 ? 'no lag' : months === 1 ? '1 month lag' : `${months} months lag`)
 
 export const RESPONSES: Record<string, string> = {
   absorb: 'keep prices as they are',

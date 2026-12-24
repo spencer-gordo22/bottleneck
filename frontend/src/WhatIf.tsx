@@ -98,16 +98,17 @@ export function WhatIf(props: {
           />
           <p className="muted">
             <Source
-              tip={RUN_OUT_ORDER.map((ing) => {
+              tip={`Making keeps its old cost until the stock runs out.\n${RUN_OUT_ORDER.map((ing) => {
                 const week = d.run_out[ing].run_out_week
                 return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${sourceOf(STOCK[ing], assumptions[STOCK[ing]])}`
-              }).join('\n')}
+              }).join('\n')}`}
             >
               {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
-            </Source>{' '}
-            delays the hit; the supplier passes on{' '}
-            <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))}</Source>{' '}
-            <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>.
+            </Source>
+            {' · '}
+            <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))} passthrough</Source>
+            {' · '}
+            <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>
           </p>
         </>
       )}

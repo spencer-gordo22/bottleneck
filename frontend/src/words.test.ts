@@ -41,11 +41,11 @@ describe('plain words', () => {
 
 describe('price shocks', () => {
   it('says where the break-even moves', () => {
-    expect(breakEvenMove('hand', { before: 120.4, after: 99.6 }, true)).toBe('Break-even by hand moves from 120 to 100 a day.')
-    expect(breakEvenMove('machine', { before: 120.4, after: null }, true)).toBe('Break-even by machine moves from 120 to none.')
-    expect(breakEvenMove('hand', { before: null, after: 50 }, true)).toBe('Break-even by hand moves from none to 50 a day.')
-    expect(breakEvenMove('hand', { before: 120.4, after: 120.1 }, true)).toBe('Break-even by hand stays at 120 a day.')
-    expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Move a slider: break-even by hand is 120 a day now.')
+    expect(breakEvenMove('hand', { before: 120.4, after: 99.6 }, true)).toBe('Hand break-even: 120 → 100 / day')
+    expect(breakEvenMove('machine', { before: 120.4, after: null }, true)).toBe('Machine break-even: 120 → never')
+    expect(breakEvenMove('hand', { before: null, after: 50 }, true)).toBe('Hand break-even: never → 50 / day')
+    expect(breakEvenMove('hand', { before: 120.4, after: 120.1 }, true)).toBe('Hand break-even: 120 / day, no change')
+    expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Hand break-even: 120 / day')
   })
 
   it('says what the shock does to the best plan', () => {
@@ -57,8 +57,8 @@ describe('price shocks', () => {
   })
 
   it('says how long stock and the supplier hold it off', () => {
-    expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', 'Less than a week of stock', 'A week of stock', '2 weeks of stock', 'No stock'])
-    expect([0, 1, 3].map(lagFor)).toEqual(['right away', 'after a month', 'after 3 months'])
+    expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', '<1 week stock', '1 week stock', '2 weeks stock', 'No stock'])
+    expect([0, 1, 3].map(lagFor)).toEqual(['no lag', '1 month lag', '3 months lag'])
   })
 })
 
