@@ -349,3 +349,19 @@ def test_objects_hold_what_the_log_replays_to():
     assert {k: now[k] for k in replayed} == replayed
     # what no decision touched is still the file's value (keys VALUES leaves out are null in the file)
     assert {k: v for k, v in now.items() if k not in replayed} == {k: VALUES.get(k) for k in now if k not in replayed}
+
+
+def test_object_route_lists_the_decisions_that_touched_it():
+    from app import app
+    c = app.test_client()
+    d1 = act("order_supplies", "owner", "restock", {"ingredient": "pork", "lbs": 5})["decision_id"]
+    act("order_supplies", "owner", "flour too", {"ingredient": "flour", "lbs": 5})
+    d3 = act("respond_to_shock", "owner", "pork up", {"shocks": {"pork": 0.2}, "response": "absorb"})["decision_id"]
+    d4 = act("change_recipe", "owner", "more pork", {"pork_g": 12})["decision_id"]
+    h = c.get("/api/objects/ingredient/pork").json["history"]
+    assert [(x["id"], x["action"], x["link_name"], x["properties"]) for x in h] == [
+        (d4, "change_recipe", "changed", {"keys": ["pork_g"]}), (d1, "order_supplies", "changed", {"keys": ["inventory_pork_lbs"]})]
+    assert h[0]["reason"] == "more pork" and h[0]["role"] == "owner"
+    assert [(x["id"], x["link_name"]) for x in c.get(f"/api/objects/price_series/{cost.PORK}").json["history"]] == [
+        (d3, "responds_to")]
+    assert c.get("/api/objects/shop/shop").json["history"] == []

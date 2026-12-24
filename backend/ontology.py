@@ -202,6 +202,10 @@ def one(t, i, role=None):
             LEFT JOIN objects o ON o.type = l.from_type AND o.id = l.from_id
             WHERE l.to_type = ? AND l.to_id = ? ORDER BY l.rowid""", (t, i))
         links = lambda rows: [{**dict(r), "properties": json.loads(r["properties"])} for r in rows]  # noqa: E731
-        return {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts}
-
+        history = [{**dict(r), "properties": json.loads(r["properties"])} for r in db.execute(
+            """SELECT d.id, d.action, d.role, d.at, d.reason, d.status, l.link_name, l.properties FROM links l
+               JOIN decisions d ON d.id = CAST(l.from_id AS INTEGER)
+               WHERE l.from_type = 'decision' AND l.to_type = ? AND l.to_id = ? ORDER BY d.id DESC""", (t, i))]
+        return {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts,
+                "history": history}
     return _read(go)

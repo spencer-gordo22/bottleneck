@@ -93,6 +93,10 @@ def test_every_route_matches_types_ts(shop, tmp_path):
     call("T.ActionResult", "post", f"/api/proposals/{p1}/approve", {"role": "owner", "reason": "contract"})
     call("T.RejectResult", "post", f"/api/proposals/{p2}/reject", {"role": "owner", "reason": "contract"})
     call("T.Review", "get", "/api/decisions/1/review")
+    for path in ("ingredient/pork", "recipe/house", "supplier/frozen", "machine/fold_machine", "station/fold",
+                 "price_series/APU0000FD4101", "decision/1", "shop/shop"):
+        call("T.ObjectDetail", "get", f"/api/objects/{path}?role=owner")
+    call("T.ObjectTypes", "get", "/api/objects")
     call("T.Summary", "get", "/api/summary")
 
     no_learning = {**EXAMPLE["values"], "learning_rate": None}

@@ -283,8 +283,30 @@ export interface Review extends Ok {
 
 // ---------- GET /api/objects (the shop as objects, read only) ----------
 
-export type ObjectType = 'shop' | 'ingredient' | 'recipe' | 'supplier' | 'dumpling' | 'station' | 'price_series' | 'role'
-export type LinkName = 'uses' | 'priced_by' | 'bought_from' | 'sells' | 'can_do'
+export type ObjectType =
+  | 'shop'
+  | 'ingredient'
+  | 'recipe'
+  | 'supplier'
+  | 'dumpling'
+  | 'station'
+  | 'price_series'
+  | 'role'
+  /** made by buy_machine */
+  | 'machine'
+  /** one per logged decision; id is the decision id */
+  | 'decision'
+export type LinkName =
+  | 'uses'
+  | 'priced_by'
+  | 'bought_from'
+  | 'sells'
+  | 'can_do'
+  | 'installed_at'
+  /** decision -> what it changed, properties.keys = the values it set */
+  | 'changed'
+  /** respond_to_shock decision -> the price series it shocked, properties.shock = the fraction */
+  | 'responds_to'
 
 export interface ObjectTypes extends Ok {
   /** in the order they were made */
@@ -306,8 +328,9 @@ export interface ObjectProperty {
   key: string
   value: number | number[] | string | boolean | null
   unit: string
+  /** "decision #N" once a decision set it */
   source: string
-  kind: 'sourced' | 'observed' | 'assumed'
+  kind: 'sourced' | 'observed' | 'assumed' | 'decided'
 }
 
 export interface ObjectLink {
@@ -336,6 +359,19 @@ export interface ObjectDetail extends Ok, ObjectRef {
   /** links to this object */
   links_in: ObjectLink[]
   actions: ObjectAction[]
+  /** decisions that changed or responded to this object, newest first */
+  history: ObjectHistory[]
+}
+
+export interface ObjectHistory {
+  id: number
+  action: Decision['action']
+  role: Role
+  at: string
+  reason: string
+  status: Decision['status']
+  link_name: 'changed' | 'responds_to'
+  properties: Record<string, unknown>
 }
 
 // ---------- POST request bodies ----------
