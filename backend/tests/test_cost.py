@@ -82,6 +82,13 @@ def test_shift_minimum_kicks_in_at_low_volume():
     assert day(100) == pytest.approx(make_cost({**c, "fold_rate_per_hr": 200}, 100)["breakdown"]["labor"] * 100)
 
 
+def test_every_folder_is_paid():
+    c = {**CFG, "min_shift_hours": 3, "folders": 2}  # two shifts fold 600
+    day = lambda q: make_cost(c, q)["breakdown"]["labor"] * q  # noqa: E731
+    assert day(100) == pytest.approx(day(600)) == pytest.approx(2 * 3 * 20)
+    assert day(800) == pytest.approx(8 * 20) and make_cost(c, 800)["labor_hours_per_day"] == 8  # 4 hours each
+
+
 def test_machine_spreads_its_price_over_life_and_volume():
     r = make_cost({**CFG, "labor_mode": "machine"}, 10)
     operator = 20 / 500  # wage over the machine's rate
@@ -100,9 +107,9 @@ def test_machine_cost_includes_upkeep_and_operator_time():
     assert r["labor_hours_per_day"] == pytest.approx(1 + 50 / 500)
 
 
-@pytest.mark.parametrize("shift", [0, 1])  # no minimum, and one that costs less a day (20) than the machine (31)
-def test_payback_is_where_hand_and_machine_cost_the_same(shift):
-    c = {**MACHINE, "min_shift_hours": shift}
+@pytest.mark.parametrize("shift,folders", [(0, 1), (1, 1), (0.5, 2)])  # shifts cost less a day (0-20) than the machine (31)
+def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders):
+    c = {**MACHINE, "min_shift_hours": shift, "folders": folders}
     by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
     q = cost.machine_payback(c)["qty"]
     assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
@@ -113,7 +120,7 @@ def test_payback_is_where_hand_and_machine_cost_the_same(shift):
 
 def test_payback_at_any_volume_never_and_missing():
     c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
-    assert cost.machine_payback(c)["qty"] == 0
+    assert cost.machine_payback(c)["qty"] == cost.machine_payback({**c, "min_shift_hours": 1, "folders": 2})["qty"] == 0
     assert all(make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] < make_cost(c, q)["per_dumpling"] for q in (1, 200, 5000))
     assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "missing": []}  # no faster than hand
     assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "missing": ["machine_price"]}

@@ -41,6 +41,8 @@ describe('Headline', () => {
     expect(text(75)).toContain('you pay for a shift of at least 3 hours. Your 75 dumplings only take about 1.5 hours')
     expect(text(75)).toContain('Up to 150 a day, folding more adds no pay.')
     expect(text(200)).toContain('Your 200 dumplings take about 4 hours, so you pay for the time it takes.')
+    shift.folders = 2
+    expect(text(75)).toContain('you pay 2 people for a shift each of at least 3 hours. Your 75 dumplings only take about 0.8 hours each')
     expect(text(75, { ...summary, labor_mode: 'machine' })).not.toContain('shift')
   })
 

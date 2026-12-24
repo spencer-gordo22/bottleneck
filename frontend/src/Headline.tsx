@@ -19,10 +19,11 @@ function ShiftNote({ qty, value, assumptions }: { qty: number; value: (k: string
   const [least, rate, folders] = ['min_shift_hours', 'fold_rate_per_hr', 'folders'].map(value)
   if (!least || !rate || !folders) return null
   const hours = qty / (rate * folders)
-  const took = <Num tip={`${whole(qty)} dumplings a day, at ${whole(rate * folders)} an hour.`}>about {Math.round(hours * 10) / 10} hours</Num>
+  const took = <Num tip={`${whole(qty)} dumplings a day, at ${whole(rate * folders)} an hour.`}>about {Math.round(hours * 10) / 10} hours{folders > 1 && ' each'}</Num>
   return (
     <p className="muted">
-      Folding by hand is done ahead, in one go, and you pay for a shift of at least{' '}
+      Folding by hand is done ahead, in one go, and you pay{' '}
+      {folders === 1 ? 'for a shift' : `${folders} people for a shift each`} of at least{' '}
       <Num tip={sourceOf('min_shift_hours', assumptions.min_shift_hours)}>{least} hours</Num>.{' '}
       {hours < least ? (
         <>

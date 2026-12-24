@@ -143,10 +143,9 @@ def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
 
 
 def hand_hours(v, qty, rate=None):
-    """Hours of hand folding paid a day. Folding is done ahead in one prep block, and it is paid as a shift: at least
-    min_shift_hours, however few dumplings there are."""
-    # shortcut: pays one person's hours; multiply by folders before setting folders above 1
-    return max(v["min_shift_hours"], qty / ((rate or v["fold_rate_per_hr"]) * v["folders"]))
+    """Hours of hand folding paid a day, all folders together. Folding is done ahead in one prep block, and each folder
+    is paid a shift: at least min_shift_hours, however few dumplings there are."""
+    return v["folders"] * max(v["min_shift_hours"], qty / ((rate or v["fold_rate_per_hr"]) * v["folders"]))
 
 
 def shift_volume(cfg):
@@ -173,10 +172,10 @@ def machine_payback(config):
         return {"qty": None, "missing": gaps}
     v = _values(cfg, keys)
     fixed = _machine_fixed(v) + v["wage_hr"] * v["machine_setup_clean_hours_per_day"]
-    if fixed <= v["wage_hr"] * v["min_shift_hours"]:  # a day of the machine costs less than one hand shift
+    if fixed <= v["wage_hr"] * v["min_shift_hours"] * v["folders"]:  # a machine day costs less than the hand shifts
         return {"qty": 0, "missing": []}
     # past the full shift each dumpling costs fold time by hand and machine time by machine
-    saved = v["wage_hr"] / (v["fold_rate_per_hr"] * v["folders"]) - v["wage_hr"] / v["machine_rate_per_hr"]
+    saved = v["wage_hr"] / v["fold_rate_per_hr"] - v["wage_hr"] / v["machine_rate_per_hr"]
     return {"qty": fixed / saved if saved > 0 else None, "missing": []}
 
 
