@@ -31,7 +31,6 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   return (
     <section id="kitchen" className="card stack">
       <h2>Bottlenecks and variability (Potter ch. 6)</h2>
-      <p>At a normal day nothing is stretched; slide up to see where the kitchen breaks.</p>
       <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
         <label className="field" style={{ flex: 1 }}>
           <span>
@@ -63,7 +62,14 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </button>
         </div>
         {mode === 'hand' && (
-          <div className="row toggle" role="group" aria-label="How practiced the folder is">
+          <div
+            className="row toggle"
+            role="group"
+            aria-label="How practiced the folder is"
+            title={d?.mode === 'hand'
+              ? `Practice makes folding steadier; both fold at the same average speed here. Time per dumpling varies by about ${pct(d.fold_cv)} for ${isNew ? 'a new' : 'an experienced'} folder, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`
+              : undefined}
+          >
             <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
               Experienced folder
             </button>
@@ -87,7 +93,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                   <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization)} of what it can handle`}>
                     <div style={{ width: pct(Math.min(1, st.utilization)) }} />
                   </div>
-                  <span>
+                  <span title={s === 'steam' ? 'A half-full steamer counts as half used.' : undefined}>
                     {pct(st.utilization)} of what it can handle
                     {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)} of the day</span>}
                     {slowest && (
@@ -102,22 +108,12 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             })}
           </div>
           <p>
-            {missed === 0
-              ? `All ${whole(d.orders_ordered)} orders got served before closing.`
-              : `${whole(missed)} of ${whole(d.orders_ordered)} orders didn't get served before closing.`}{' '}
-            At the busiest step, {STATIONS[d.bottleneck].toLowerCase()}, up to {whole(d.stations[d.bottleneck].max_queue)}{' '}
-            {d.stations[d.bottleneck].queue_unit} waited at once.
-          </p>
-          {d.mode === 'hand' && (
-            <p className="muted">
-              Time per dumpling varies by about {pct(d.fold_cv)} for {isNew ? 'a new' : 'an experienced'} folder, and dumplings
-              waited {whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded. Practice makes folding
-              steadier; both fold at the same average speed here, so you only see what being steady changes.
-            </p>
-          )}
-          <p className="muted">
-            One example day: orders come in at random times through each hour, and the same settings always give the same day.
-            &ldquo;Of what it can handle&rdquo; counts a half-full steamer as half used.
+            <Num
+              tip={`One example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck].max_queue)} ${d.stations[d.bottleneck].queue_unit} waited at once.`}
+            >
+              {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
+            </Num>{' '}
+            {missed === 0 ? 'got served before closing.' : "didn't get served before closing."}
           </p>
         </>
       )}
