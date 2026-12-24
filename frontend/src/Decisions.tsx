@@ -222,7 +222,7 @@ export function Decisions(props: {
   return (
     <section id="decisions" className="card stack">
       <h2>Actions and the decision log</h2>
-      {role === null && <p className="muted">Pick your role under “Who are you?” to make a decision.</p>}
+      {role === null && <p className="muted"><Source tip="Pick your role under “Who are you?” to make a decision. Each role can do different things.">Pick a role first</Source></p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}
       {pick && role && blockedReason(pick.action, role) === null && (
