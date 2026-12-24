@@ -5,5 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   // npm run dev talks to flask (README: flask --app backend/app run)
-  server: { proxy: { '/api': 'http://127.0.0.1:5000' } },
+  server: {
+    proxy: { '/api': 'http://127.0.0.1:5000' },
+    fs: { allow: ['.', '../WRITEUP.md'] }, // the page reads it (src/Docs.tsx)
+  },
 })

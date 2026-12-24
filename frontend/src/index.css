@@ -74,6 +74,17 @@ p {
   color: var(--muted);
 }
 
+/* text from our markdown files (Docs.tsx) */
+.doc {
+  max-width: 72ch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.doc.small {
+  font-size: 13px;
+}
+
 /* layout: quiet left sidebar for controls, wide main area */
 .app {
   display: grid;

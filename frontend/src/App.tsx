@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Decisions } from './Decisions'
+import { WriteupSummary } from './Docs'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
@@ -73,6 +74,7 @@ export default function App() {
       </aside>
 
       <main className="main">
+        <WriteupSummary />
         {page.error && <Problem what="load the shop" error={page.error} />}
         {!page.data && page.loading && <Loading what="your shop" />}
         {page.data &&

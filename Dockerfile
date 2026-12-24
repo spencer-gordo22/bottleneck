@@ -5,6 +5,8 @@ RUN npm install
 COPY frontend/ ./
 # tsc -b also checks words.test.ts, which reads the setting names from here
 COPY data/assumptions.json /app/data/
+# the page is built with these in it (src/Docs.tsx)
+COPY WRITEUP.md /app/
 RUN npm run build
 
 FROM python:3.12-slim
