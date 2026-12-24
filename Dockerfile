@@ -15,7 +15,7 @@ COPY backend/requirements.txt backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/ backend/
 COPY --from=frontend /app/frontend/dist frontend/dist
-COPY data/assumptions.json data/
+COPY data/assumptions.json data/competitors.json data/
 COPY data/prices data/prices
 WORKDIR /app/backend
 EXPOSE 8080

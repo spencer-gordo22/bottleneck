@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Kingdom of Dumpling",
+    "city": "San Francisco",
+    "item": "pork & green chive dumplings",
+    "pieces": 12,
+    "price": 13.95,
+    "per_piece": 1.16,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://menupages.com/kingdom-of-dumpling/1713-taraval-st-san-francisco",
+    "read": "2026-12-24"
+  },
+  {
+    "name": "Lazy Susan",
+    "city": "San Francisco",
+    "item": "pork & veggie dumplings",
+    "pieces": 8,
+    "price": 9.95,
+    "per_piece": 1.24,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://www.toasttab.com/local/san-francisco-ca-restaurants/dish/pork-dumplings",
+    "read": "2026-12-24"
+  },
+  {
+    "name": "Din Tai Fung",
+    "city": "Santa Monica",
+    "item": "kurobuta pork xiao long bao",
+    "pieces": 10,
+    "price": 17.50,
+    "per_piece": 1.75,
+    "dumpling": "soup dumpling",
+    "kind": "sourced",
+    "url": "https://www.trycaviar.com/en/store/din-tai-fung-santa-monica-33451481",
+    "read": "2026-12-24"
+  },
+  {
+    "name": "Dumpling Home",
+    "city": "San Francisco",
+    "item": "juicy pork bao",
+    "pieces": 6,
+    "price": 15.95,
+    "per_piece": 2.66,
+    "dumpling": "soup dumpling",
+    "kind": "sourced",
+    "url": "https://order.toasttab.com/online/dumpling-home",
+    "read": "2026-12-24"
+  }
+]
