@@ -1,12 +1,12 @@
 // Price shocks: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
-import { money } from './format'
+import { money, pct } from './format'
 import type { Assumptions, Config, Ingredient, OptimizeResult, ShockInput } from './types'
 import { Loading, Num, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { breakEvenMove, INGREDIENTS, lagFor, note, pct, shockLines, sourceOf, stockFor } from './words'
+import { breakEvenMove, INGREDIENTS, lagFor, note, shockLines, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
