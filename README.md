@@ -116,4 +116,5 @@ The header is `Reset-Token` with a hyphen. The server ignores header names with 
 
 ## Writeup and predictions
 
-`WRITEUP.md` is the writeup. `predictions.md` has the guesses I wrote down before filling in any numbers.
+`WRITEUP.md` is the writeup. `predictions.md` has the guesses I wrote down before filling in any numbers. Both have a page on the
+site, which gets the files when it's built, so deploy again after editing them.

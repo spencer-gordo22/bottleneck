@@ -1,8 +1,10 @@
 // One page: headline, then your shop, make or buy, what if prices change, a day in the kitchen, decisions.
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
+import predictions from '../../predictions.md?raw'
+import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getDecisions, getSummary } from './api'
 import { Decisions } from './Decisions'
-import { WriteupSummary } from './Docs'
+import { DocPage, WriteupSummary } from './Docs'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
@@ -22,6 +24,14 @@ const SECTIONS = [
   ['decisions', 'Decisions'],
 ] as const
 
+/** the address of each markdown file's page */
+const PAGES: Record<string, string> = { '#writeup': writeup, '#predictions': predictions }
+const onHash = (changed: () => void) => {
+  window.addEventListener('hashchange', changed)
+  return () => window.removeEventListener('hashchange', changed)
+}
+const getHash = () => location.hash
+
 /** the shop as the decision log left it: every change, oldest first (the server does the same) */
 const shopState = (log: Decision[]): Config =>
   Object.assign({}, ...[...log].reverse().map((d) => d.changes_json)) as Config
@@ -40,6 +50,8 @@ export default function App() {
     () => Promise.all([getSummary(), getAssumptions(), getDecisions()]),
     String(version),
   )
+  const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
+  if (doc !== undefined) return <DocPage text={doc} />
 
   return (
     <div className="app">
@@ -71,6 +83,10 @@ export default function App() {
             <span className="tag buy">Buying</span>
           </div>
         </div>
+        <nav aria-label="Background">
+          <a href="#writeup">Writeup</a>
+          <a href="#predictions">Predictions</a>
+        </nav>
       </aside>
 
       <main className="main">

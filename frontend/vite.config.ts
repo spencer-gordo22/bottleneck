@@ -7,6 +7,6 @@ export default defineConfig({
   // npm run dev talks to flask (README: flask --app backend/app run)
   server: {
     proxy: { '/api': 'http://127.0.0.1:5000' },
-    fs: { allow: ['.', '../WRITEUP.md'] }, // the page reads it (src/Docs.tsx)
+    fs: { allow: ['.', '../WRITEUP.md', '../predictions.md'] }, // the page reads them
   },
 })
