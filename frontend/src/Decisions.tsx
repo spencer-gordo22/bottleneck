@@ -4,7 +4,7 @@ import { doAction } from './api'
 import { DecisionLog } from './DecisionLog'
 import { money, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
-import type { ShockPercents } from './shocks'
+import { signed, type ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
 import { Num, Problem } from './ui'
 import { ACTIONS, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf } from './words'
@@ -97,7 +97,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
         <div className="stack">
           <p>
             Price change set in the price shocks section:{' '}
-            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${v > 0 ? '+' : ''}${v}%`).join(', ') : 'none yet (move a slider there first)'}
+            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${signed(v)}`).join(', ') : 'none yet (move a slider there first)'}
           </p>
           <label className="field">
             <span>What will you do?</span>

@@ -246,7 +246,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
     case 'respond_to_shock': {
       const shocks = Object.entries((inputs.shocks ?? {}) as Record<string, number>)
         .filter(([, v]) => v !== 0)
-        .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`)
+        .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${signed(v * 100)}`)
       const r = inputs.response
       const what =
         r === 'raise_menu_price' ? `raise the menu price to ${money(Number(inputs.menu_price_per_dumpling))}`
