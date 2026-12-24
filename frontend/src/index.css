@@ -738,6 +738,10 @@ input[type='range']::-moz-range-thumb {
   }
   .bar-row > span {
     grid-column: 1 / -1;
+    padding-bottom: 10px; /* keeps the taps of two numbers apart */
+  }
+  th {
+    padding-top: 10px;
   }
   table {
     display: block;
