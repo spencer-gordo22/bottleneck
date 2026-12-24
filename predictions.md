@@ -46,3 +46,18 @@ the old drone predictions are in git history (commit 3e4bfc9). i switched domain
 ## p10: lunch rush bottleneck
 - prediction: folding if its done by hand. depends on how many ppl are folding vs steamer size, but a successful shop usually already has enough steamer.
 - potter: variability and bottlenecks (ch. 6)
+
+## results (checked after filling in numbers, 2026-12-24)
+
+| # | prediction | result | |
+|---|---|---|---|
+| p1 | small shop buys, busy shop makes | true by hand (230/day) and by machine (100/day) | right |
+| p2 | buying wrappers saves time and money | not tested | — |
+| p3 | break-even ~100/day | 100 with the machine, 230 by hand | right number, wrong reason |
+| p4 | machine only worth it at high volume | pays off from the first dumpling, it replaces a whole shift | wrong |
+| p5 | high passthrough makes making more attractive when pork spikes | held before the labor fix (120 -> 107), not rechecked since | partly |
+| p6 | shock hits the make side ~a week later | yes, but i picked the week of inventory myself | right (by design) |
+| p7 | big gains at first then it levels off | 175 -> 252/hr by week 16, but it doesn't lower cost at 200/day since the shift is paid either way | shape right, effect wrong |
+| p8 | gas shock barely matters | not tested | — |
+| p9 | bigger steamer only helps with more folders | by hand folding is the limit, with the machine the steamer becomes it | partly |
+| p10 | folding is the bottleneck by hand | yes, but only when busy (99% at 10x) | right |
