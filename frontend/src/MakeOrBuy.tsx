@@ -106,12 +106,12 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
           <Chart
             title="Cost per dumpling for making and buying, by dumplings sold a day"
             series={[
-              { name: 'Making your own by hand', tone: 'make', points: d.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
-              { name: 'Making your own by machine', tone: 'make dashed', points: machine.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
-              { name: 'Buying from the supplier', tone: 'buy', points: d.points.map((p) => ({ x: p.qty, y: p.buy_per_dumpling })) },
+              { name: 'Hand', tone: 'make', points: d.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
+              { name: 'Machine', tone: 'make dashed', points: machine.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
+              { name: 'Frozen', tone: 'buy', points: d.points.map((p) => ({ x: p.qty, y: p.buy_per_dumpling })) },
             ]}
             markers={[...markers(machine, 'machine'), ...markers(d, 'hand')]}
-            xLabel="dumplings a day"
+            xLabel="dumplings / day"
             xFormat={whole}
             yFormat={money}
           />

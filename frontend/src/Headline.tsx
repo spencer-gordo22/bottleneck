@@ -119,7 +119,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
       </div>
       {p && (
         <Bars
-          rows={([['buy', 'Buy frozen'], ['hand', 'By hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
+          rows={([['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
             const each = p.costs[m]
             return each === null ? [] : [{ name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
           })}

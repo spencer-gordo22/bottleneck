@@ -88,12 +88,12 @@ export function WhatIf(props: {
           <Chart
             title="Cost per dumpling for making and buying over the next 16 weeks"
             series={[
-              { name: 'Making your own', tone: 'make', points: d.weeks.map((w) => ({ x: w.week, y: w.make_per_dumpling })) },
-              { name: 'Buying from the supplier', tone: 'buy', points: d.weeks.map((w) => ({ x: w.week, y: w.buy_per_dumpling })) },
+              { name: 'Make', tone: 'make', points: d.weeks.map((w) => ({ x: w.week, y: w.make_per_dumpling })) },
+              { name: 'Buy', tone: 'buy', points: d.weeks.map((w) => ({ x: w.week, y: w.buy_per_dumpling })) },
             ]}
             markers={markers}
             xLabel="week"
-            xFormat={(w) => `week ${w}`}
+            xFormat={String}
             yFormat={money}
           />
           <p className="muted">
