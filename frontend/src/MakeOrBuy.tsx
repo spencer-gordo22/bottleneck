@@ -5,7 +5,7 @@ import type { Config, SweepPoint } from './types'
 import { Loading, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
-import { money, note, SIDE, whole } from './words'
+import { money, note, payback, SIDE, whole } from './words'
 
 /** make cost at x, read off the line between the two nearest points */
 function makeAt(points: SweepPoint[], x: number): number | undefined {
@@ -49,6 +49,7 @@ export function MakeOrBuy({ config, qty, breakEven }: { config: Config; qty: num
                 ? `${SIDE[first][0].toUpperCase()}${SIDE[first].slice(1)} is cheaper at every volume shown.`
                 : `The lines cross at ${crossings.map(whole).join(' and ')} dumplings a day.`}
           </p>
+          <p>{payback(d.machine_payback)}</p>
           {d.notes.map((n) => (
             <p key={n} className="muted">
               {note(n)}

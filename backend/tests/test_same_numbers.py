@@ -1,6 +1,7 @@
 """Summary, scenario, simulate (and sweep, and each decision's saved result) don't change by accident.
 tests/fixtures/same_numbers.json first proved that reading inputs from the objects changed nothing (saved at eda7520).
-Save it again only when the cost model is changed on purpose; last: hand labor paid in shifts."""
+Save it again only when the cost model is changed on purpose; last: hand labor paid in shifts, then the
+machine's operator and upkeep."""
 import json
 import sys
 from pathlib import Path

@@ -1,7 +1,7 @@
 // Top of the page: the one-sentence answer, then make vs buy per dumpling today.
 import type { Assumptions, Config, Summary } from './types'
 import { Num } from './ui'
-import { BUY_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
+import { BUY_FROM, FOLD_FROM, headline, LABELS, MAKE_FROM, money, SIDE, sourceOf, whole, workedOut } from './words'
 
 function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: string; value: number | null; from: string[] }) {
   return (
@@ -50,7 +50,7 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
       <span className="label">The short answer</span>
       <h1>{headline(summary, qty)}</h1>
       <div className="grid-2">
-        <Cost tone="make" title="Making your own costs" value={summary.make_per_dumpling} from={MAKE_FROM} />
+        <Cost tone="make" title="Making your own costs" value={summary.make_per_dumpling} from={[...MAKE_FROM, ...FOLD_FROM[summary.labor_mode]]} />
         <Cost tone="buy" title="Buying from the supplier costs" value={summary.buy_per_dumpling} from={BUY_FROM} />
       </div>
       <p className="muted">

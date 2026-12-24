@@ -76,6 +76,20 @@
     "source": "my choice",
     "note": "years the machine is used before replacement"
   },
+  "machine_setup_clean_hours_per_day": {
+    "value": 0.5,
+    "unit": "hours/day",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "paid time to set up and clean the machine, every open day"
+  },
+  "machine_maintenance_pct_per_year": {
+    "value": 0.1,
+    "unit": "fraction",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "yearly upkeep as a share of the machine's price"
+  },
   "waste_pct": {
     "value": 0.05,
     "unit": "fraction",

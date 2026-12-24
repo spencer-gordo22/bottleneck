@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary } from './types'
+import type { ActionName, Assumption, Choice, Decision, LinkName, ObjectProperty, ObjectType, Role, Station, Summary, SweepResult } from './types'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -14,6 +14,8 @@ export const LABELS: Record<string, string> = {
   machine_price: 'price of a folding machine',
   machine_rate_per_hr: 'dumplings the machine folds an hour',
   machine_life_years: 'years the machine lasts',
+  machine_setup_clean_hours_per_day: 'time to set up and clean the machine',
+  machine_maintenance_pct_per_year: "machine upkeep a year, as a share of its price",
   waste_pct: 'share of ingredients thrown out',
   rent_energy_per_day: 'kitchen rent and energy',
   buy_case_price: 'price of a case of frozen dumplings',
@@ -51,8 +53,12 @@ export const LABELS: Record<string, string> = {
 }
 
 /** what the make and buy costs are worked out from (shown on hover) */
-export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'fold_rate_per_hr', 'wage_hr',
-  'min_shift_hours', 'folders', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
+export const FOLD_FROM = {
+  hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'folders'],
+  machine: ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr',
+    'wage_hr', 'machine_setup_clean_hours_per_day'],
+}
+export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
 export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
   'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
   'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
@@ -82,6 +88,7 @@ const UNIT_WORDS: Record<string, string> = {
   min: 'minutes',
   'YYYY-MM': '',
   'hours/shift': 'hours',
+  'hours/day': 'hours a day',
   count: '',
   'index (1982=100)': '(100 = the price in 1982)',
 }
@@ -235,6 +242,15 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
     default:
       return ACTIONS[action as keyof typeof ACTIONS] ?? action
   }
+}
+
+/** when a folding machine beats folding by hand */
+export function payback({ qty, missing }: SweepResult['machine_payback']): string {
+  if (missing.length) return `Fill in ${missing.map((k) => LABELS[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
+  if (qty === null) return "A folding machine wouldn't pay for itself at any number of dumplings a day."
+  if (qty === 0)
+    return 'A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift.'
+  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less.`
 }
 
 export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const

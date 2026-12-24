@@ -17,6 +17,7 @@ CFG = {
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
     "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "folders": 1,  # no minimum unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
+    "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0,
     "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
@@ -83,9 +84,39 @@ def test_shift_minimum_kicks_in_at_low_volume():
 
 def test_machine_spreads_its_price_over_life_and_volume():
     r = make_cost({**CFG, "labor_mode": "machine"}, 10)
-    assert r["breakdown"]["labor"] == pytest.approx(1000 / (1 * 100 * 10))
+    operator = 20 / 500  # wage over the machine's rate
+    assert r["breakdown"]["labor"] == pytest.approx(1000 / (1 * 100 * 10) + operator)
     assert r["labor_hours_per_day"] == pytest.approx(10 / 500)
-    assert make_cost({**CFG, "labor_mode": "machine"}, 20)["breakdown"]["labor"] == pytest.approx(0.5)
+    assert make_cost({**CFG, "labor_mode": "machine"}, 20)["breakdown"]["labor"] == pytest.approx(0.5 + operator)
+
+
+# made-up: price 1000 over 100 days = 10 a day, upkeep 10% a year = 1 a day, an hour of setup and cleaning = 20 a day
+MACHINE = {**CFG, "machine_setup_clean_hours_per_day": 1, "machine_maintenance_pct_per_year": 0.1}
+
+
+def test_machine_cost_includes_upkeep_and_operator_time():
+    r = make_cost({**MACHINE, "labor_mode": "machine"}, 50)
+    assert r["breakdown"]["labor"] * 50 == pytest.approx(10 + 1 + 20 + 20 * 50 / 500)
+    assert r["labor_hours_per_day"] == pytest.approx(1 + 50 / 500)
+
+
+@pytest.mark.parametrize("shift", [0, 1])  # no minimum, and one that costs less a day (20) than the machine (31)
+def test_payback_is_where_hand_and_machine_cost_the_same(shift):
+    c = {**MACHINE, "min_shift_hours": shift}
+    by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
+    q = cost.machine_payback(c)["qty"]
+    assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
+    assert by("machine", q) == pytest.approx(by("hand", q))
+    assert by("machine", q - 1) > by("hand", q - 1) and by("machine", q + 1) < by("hand", q + 1)
+    assert sweep(c, [100])["machine_payback"] == {"qty": q, "missing": []}
+
+
+def test_payback_at_any_volume_never_and_missing():
+    c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
+    assert cost.machine_payback(c)["qty"] == 0
+    assert all(make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] < make_cost(c, q)["per_dumpling"] for q in (1, 200, 5000))
+    assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "missing": []}  # no faster than hand
+    assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "missing": ["machine_price"]}
 
 
 def test_buy_case_delivery_and_passthrough():

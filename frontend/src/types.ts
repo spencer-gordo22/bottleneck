@@ -88,6 +88,9 @@ export interface SweepResult extends Ok {
   points: SweepPoint[]
   /** where the cheaper side switches, linearly interpolated; empty if it never does */
   break_even_qty: number[]
+  /** dumplings a day where folding by machine starts to cost less than by hand: 0 = from the first one, null = never
+   *  (or some values are missing) */
+  machine_payback: { qty: number | null; missing: string[] }
   notes: string[]
 }
 
