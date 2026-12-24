@@ -1,6 +1,7 @@
 // "What moves this answer": the break-even with one input at a time set to two values, from the same cost sweep.
+import { whole } from './format'
 import type { Config } from './types'
-import { LABELS, whole } from './words'
+import { LABELS } from './words'
 
 /** 100 volumes from 10 to 10,000 a day, closer together at the low end where costs bend most */
 export const VOLUMES = [...new Set(Array.from({ length: 100 }, (_, i) => Math.round(10 * 1000 ** (i / 99))))]

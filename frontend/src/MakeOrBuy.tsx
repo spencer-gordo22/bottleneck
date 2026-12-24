@@ -8,7 +8,7 @@ import { planRequest } from './plan'
 import { volumes } from './scale'
 import type { ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { dollars, FINISHED, payback } from './words'
+import { FINISHED, payback } from './words'
 import { breakEven as inWords, movers, pricesAround, VOLUMES } from './whatMoves'
 
 type Props = {
@@ -69,7 +69,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
                 <td>Menu price</td>
                 {earn.data.map((p) => (
                   <td key={p.menu_price}>
-                    earns {dollars(p.profit_per_day)} a day <span className="muted">at {money(p.menu_price)}</span>
+                    earns {money(p.profit_per_day)} a day <span className="muted">at {money(p.menu_price)}</span>
                   </td>
                 ))}
               </tr>
