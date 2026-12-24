@@ -184,7 +184,7 @@ export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
 
 /** why a button is greyed out, or null if this role may press it */
 export function blockedReason(action: ActionName, role: Role | null): string | null {
-  if (role === null) return 'Pick who you are in the sidebar first.'
+  if (role === null) return 'Pick your role under “Who are you?” first.'
   if (ALLOWED[action].includes(role)) return null
   const who = ALLOWED[action].map((r) => ROLES[r].toLowerCase())
   return `Only the ${who.join(' or ')} can do this.`

@@ -80,7 +80,7 @@ describe('ObjectPanel', () => {
     const allowed = panel({ ...PORK, actions: PORK.actions.map((a) => ({ ...a, allowed: true })) }, 'owner')
     expect(allowed).toContain('<span><button>Order supplies</button></span>')
     expect(panel({ ...PORK, actions: PORK.actions.map((a) => ({ ...a, allowed: null })) }, null)).toContain(
-      'title="Pick who you are in the sidebar first."')
+      'title="Pick your role under “Who are you?” first."')
   })
 
   it('puts the open form right under the buttons, above the numbers', () => {

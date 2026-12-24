@@ -153,6 +153,18 @@ p {
   }
 }
 
+/* phones: the answer comes first, the sidebar goes under it */
+@media (max-width: 639px) {
+  .sidebar {
+    order: 1;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  h1 {
+    font-size: 28px;
+  }
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);
