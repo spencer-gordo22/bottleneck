@@ -1,16 +1,22 @@
 // Price shocks: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
-import type { Assumptions, Config, Ingredient, ShockInput } from './types'
+import type { Assumptions, Config, Ingredient, OptimizeResult, ShockInput } from './types'
 import { Loading, Num, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { breakEvenMove, INGREDIENTS, lagFor, money, note, pct, sourceOf, stockFor } from './words'
+import { breakEvenMove, INGREDIENTS, lagFor, money, note, pct, shockLines, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
+/** what the second and third line under the sliders mean */
+const SHOCK_TIPS = [
+  'The first week where the old stock is used up and the supplier has changed its price, whichever is later.',
+  'Pork, flour, cabbage and fuel all moved together, 5% at a time from -50% to +200%, until another plan costs less than today’s best one.',
+]
 
 export function WhatIf(props: {
+  plan: OptimizeResult | null
   shocks: ShockPercents
   /** the shocks once the sliders stop moving */
   sent: ShockPercents
@@ -19,7 +25,7 @@ export function WhatIf(props: {
   qty: number | null
   assumptions: Assumptions
 }) {
-  const { shocks, sent, onChange, config, qty, assumptions } = props
+  const { plan, shocks, sent, onChange, config, qty, assumptions } = props
   const run = useLoad(
     () => (qty === null ? Promise.reject(new Error('fill in dumplings a day first')) : runScenario({ shocks: toFractions(sent), qty_per_day: qty, config })),
     JSON.stringify([sent, qty, config]),
@@ -62,6 +68,15 @@ export function WhatIf(props: {
           </label>
         ))}
       </div>
+      {plan && plan.full_hit_week !== null && (
+        <div aria-live="polite">
+          {shockLines(plan).map((line, i) => (
+            <p key={line}>
+              {i === 0 ? <strong>{line}</strong> : <Num tip={SHOCK_TIPS[i - 1]}>{line}</Num>}
+            </p>
+          ))}
+        </div>
+      )}
       {run.error && <Problem what="run the next 16 weeks" error={run.error} />}
       {!d && run.loading && <Loading what="the next 16 weeks" />}
       {d && (

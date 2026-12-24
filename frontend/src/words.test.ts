@@ -1,8 +1,9 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks } from './scale'
-import { blockedReason, breakEvenMove, change, LABELS, lagFor, moneyUp, note, payback, pct1, phrase, plain, problem, showValue, sourceOf, stockFor } from './words'
+import { blockedReason, breakEvenMove, change, LABELS, lagFor, moneyUp, note, payback, pct1, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor } from './words'
 import { ApiError } from './api'
+import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
 
 const keys = Object.keys(assumptions) // key names only
@@ -55,6 +56,14 @@ describe('price shocks', () => {
     expect(breakEvenMove('hand', { before: null, after: 50 }, true)).toBe('Break-even by hand moves from none to 50 a day.')
     expect(breakEvenMove('hand', { before: 120.4, after: 120.1 }, true)).toBe('Break-even by hand stays at 120 a day.')
     expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Move a slider: break-even by hand is 120 a day now.')
+  })
+
+  it('says what the shock does to the best plan', () => {
+    const p = { best: 'machine', best_today: 'machine', full_hit_week: 6, headroom_pct: null } as OptimizeResult
+    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full hit in 6 weeks.', 'No switch up to +200%.'])
+    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full hit in 1 week.', 'Switch point: +35% on everything.'])
+    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe('Switch point: -20% on everything.')
+    expect(shockLines({ ...p, full_hit_week: null })).toEqual([]) // no shock
   })
 
   it('says how long stock and the supplier hold it off', () => {

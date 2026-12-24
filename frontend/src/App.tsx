@@ -119,7 +119,7 @@ export default function App() {
                   onChanged={() => setVersion((v) => v + 1)}
                 />
                 <MakeOrBuy config={config} qty={qty} summary={summary} assumptions={assumptions} />
-                <WhatIf shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
+                <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}

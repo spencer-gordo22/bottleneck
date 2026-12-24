@@ -1,5 +1,6 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, Method, ObjectProperty, ObjectType, Role, Station, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
+import { signed } from './shocks'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
 export const LABELS: Record<string, string> = {
@@ -191,6 +192,16 @@ export function note(n: string): string {
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
   if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so how much the supplier passes on can't be worked out.`
   return plain(n)
+}
+
+/** what a price change does to the best plan, one short line each; none without one */
+export function shockLines(p: OptimizeResult): string[] {
+  if (p.full_hit_week === null) return []
+  return [
+    p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
+    `Full hit in ${p.full_hit_week} week${p.full_hit_week === 1 ? '' : 's'}.`,
+    p.headroom_pct === null ? 'No switch up to +200%.' : `Switch point: ${signed(p.headroom_pct)} on everything.`,
+  ]
 }
 
 /** the break-even before and after a price change; null = the two never cost the same */
