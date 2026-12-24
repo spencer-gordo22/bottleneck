@@ -52,6 +52,9 @@ describe('routes', () => {
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
     ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
     ['reviewDecision', () => api.reviewDecision(4), '/api/decisions/4/review', undefined],
+    ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
+    ['getObjects', () => api.getObjects('ingredient'), '/api/objects/ingredient', undefined],
+    ['getObject', () => api.getObject('ingredient', 'pork', 'owner'), '/api/objects/ingredient/pork?role=owner', undefined],
     ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep', { quantities: [10, 20] }],
     ['simulate', () => api.simulate({ mode: 'machine', seed: 2 }), '/api/simulate', { mode: 'machine', seed: 2 }],
     ['runScenario', () => api.runScenario({ shocks: { pork: 0.2 }, qty_per_day: 100 }), '/api/scenario',
@@ -75,6 +78,12 @@ describe('routes', () => {
       expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
       expect(JSON.parse(init?.body as string)).toEqual(body)
     }
+  })
+
+  it('leaves the role off when none is given', async () => {
+    const fetchMock = fakeFetch(200, { ok: true })
+    await api.getObject('price_series', 'GASREGW')
+    expect(fetchMock.mock.calls[0]).toEqual(['/api/objects/price_series/GASREGW', undefined])
   })
 
   it('has a test case for every exported route function', () => {

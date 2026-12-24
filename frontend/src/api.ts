@@ -5,12 +5,17 @@ import type {
   ActionResult,
   Assumptions,
   Decision,
+  ObjectDetail,
+  ObjectList,
+  ObjectType,
+  ObjectTypes,
   Ok,
   PriceSeries,
   PriceSeriesId,
   ProposalRequest,
   RejectResult,
   Review,
+  Role,
   ScenarioRequest,
   ScenarioResult,
   SimulateRequest,
@@ -58,6 +63,13 @@ export const getAssumptions = () => request<Assumptions>('/api/assumptions')
 export const getPrices = (series: PriceSeriesId) => request<PriceSeries>(`/api/prices/${series}`)
 /** saved expected vs today's prices, same config */
 export const reviewDecision = (id: number) => request<Review>(`/api/decisions/${id}/review`)
+
+// the shop as objects (read only)
+export const getObjectTypes = () => request<ObjectTypes>('/api/objects')
+export const getObjects = (type: ObjectType) => request<ObjectList>(`/api/objects/${type}`)
+/** with a role, each action says whether that role may take it */
+export const getObject = (type: ObjectType, id: string, role?: Role) =>
+  request<ObjectDetail>(`/api/objects/${type}/${encodeURIComponent(id)}${role ? `?role=${role}` : ''}`)
 
 // models (read-only, any role)
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)

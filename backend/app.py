@@ -7,6 +7,7 @@ from werkzeug.exceptions import HTTPException
 import actions
 import cost
 import import_prices
+import ontology
 import scenario
 import simulator
 from db import get_db, reset_sandbox
@@ -82,6 +83,21 @@ def get_decisions():
 @app.get("/api/decisions/<int:decision_id>/review")
 def get_review(decision_id):
     return jsonify(ok=True, **actions.review(decision_id))
+
+
+@app.get("/api/objects")
+def get_object_types():
+    return jsonify(ok=True, **ontology.types())
+
+
+@app.get("/api/objects/<t>")
+def get_objects(t):
+    return jsonify(ok=True, **ontology.of_type(t))
+
+
+@app.get("/api/objects/<t>/<i>")
+def get_object(t, i):
+    return jsonify(ok=True, **ontology.one(t, i, request.args.get("role")))
 
 
 @app.get("/api/summary")

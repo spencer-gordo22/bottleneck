@@ -17,6 +17,7 @@ sys.path.insert(0, str(TESTS.parent))
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
+import ontology  # noqa: E402
 from app import app  # noqa: E402
 
 FIXTURE = TESTS / "fixtures" / "example_config.json"
@@ -72,6 +73,12 @@ def test_every_route_matches_types_ts(shop, tmp_path):
     for mode in ("hand", "machine"):
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "seed": 1})
     call("T.Summary", "get", "/api/summary")
+    call("T.ObjectTypes", "get", "/api/objects")
+    for t in ontology.NAMES:
+        for o in call("T.ObjectList", "get", f"/api/objects/{t}")["objects"]:
+            call("T.ObjectDetail", "get", f"/api/objects/{t}/{o['id']}?role=prep_cook")
+    call("T.ObjectDetail", "get", "/api/objects/ingredient/pork")
+    call("T.ApiErrorBody", "get", "/api/objects/ingredient/gold", status=404)
 
     shock = {"pork": 0.1}
     action("order_supplies", role="kitchen_manager", ingredient="pork", lbs=10)

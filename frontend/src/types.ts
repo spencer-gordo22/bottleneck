@@ -281,6 +281,63 @@ export interface Review extends Ok {
   notes: string[]
 }
 
+// ---------- GET /api/objects (the shop as objects, read only) ----------
+
+export type ObjectType = 'shop' | 'ingredient' | 'recipe' | 'supplier' | 'dumpling' | 'station' | 'price_series' | 'role'
+export type LinkName = 'uses' | 'priced_by' | 'bought_from' | 'sells' | 'can_do'
+
+export interface ObjectTypes extends Ok {
+  /** in the order they were made */
+  types: { type: ObjectType; count: number }[]
+}
+
+export interface ObjectRef {
+  type: ObjectType
+  id: string
+  name: string
+}
+
+export interface ObjectList extends Ok {
+  type: ObjectType
+  objects: ObjectRef[]
+}
+
+export interface ObjectProperty {
+  key: string
+  value: number | number[] | string | boolean | null
+  unit: string
+  source: string
+  kind: 'sourced' | 'observed' | 'assumed'
+}
+
+export interface ObjectLink {
+  link_name: LinkName
+  /** the object at the other end; 'action' for a role's can_do, which is not an object */
+  type: ObjectType | 'action'
+  id: string
+  /** null when the other end is not an object */
+  name: string | null
+  /** uses: grams with their source */
+  properties: Record<string, unknown>
+}
+
+export interface ObjectAction {
+  action: ActionName
+  /** who may do it */
+  roles: Role[]
+  /** for the ?role= asked about; null when none was given */
+  allowed: boolean | null
+}
+
+export interface ObjectDetail extends Ok, ObjectRef {
+  properties: ObjectProperty[]
+  /** links from this object */
+  links_out: ObjectLink[]
+  /** links to this object */
+  links_in: ObjectLink[]
+  actions: ObjectAction[]
+}
+
 // ---------- POST request bodies ----------
 
 export interface SweepRequest {

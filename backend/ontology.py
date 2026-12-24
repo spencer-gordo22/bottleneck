@@ -2,7 +2,9 @@
 import json
 
 import cost
+import db as dbmod
 import import_prices
+from errors import ApiError
 
 NAMES = {
     "shop": {"shop": "Your shop"},
@@ -72,3 +74,73 @@ def links(a):
     out += [("supplier", "frozen", "sells", "dumpling", "frozen", "{}")]
     out += [("role", r, "can_do", "action", act, "{}") for act, roles in actions.ALLOWED.items() for r in sorted(roles)]
     return out
+
+
+# what each kind of object can be acted on with (the panel's buttons); propose_change is in the decisions section
+ACTIONS_FOR = {
+    "ingredient": ["order_supplies", "change_recipe"],
+    "recipe": ["change_recipe"],
+    "supplier": ["switch_mode"],
+    "station": ["buy_machine"],
+    "price_series": ["respond_to_shock"],
+}
+STOCKED = ("pork", "flour", "cabbage")  # ingredients with an on-hand amount to order more of
+# the price series each scenario shock moves
+SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "GASREGW"}
+
+
+def _read(fn):
+    conn = dbmod.get_db()
+    try:
+        return fn(conn)
+    finally:
+        conn.close()
+
+
+def types():
+    return _read(lambda db: {"types": [dict(r) for r in db.execute(
+        "SELECT type, COUNT(*) AS count FROM objects GROUP BY type ORDER BY MIN(rowid)")]})
+
+
+def of_type(t):
+    got = _read(lambda db: [dict(r) for r in db.execute("SELECT type, id, name FROM objects WHERE type = ? ORDER BY rowid", (t,))])
+    if not got:
+        raise ApiError(f"no objects of type {t!r}", 404)
+    return {"type": t, "objects": got}
+
+
+def _actions(t, i, role):
+    import actions
+    if role is not None and role not in actions.ROLES:
+        raise ApiError(f"unknown role {role!r}")
+    names = ACTIONS_FOR.get(t, [])
+    if t == "ingredient" and i not in STOCKED:
+        names = [a for a in names if a != "order_supplies"]
+    if t == "station" and i != "fold":
+        names = []
+    if t == "price_series" and i not in SHOCK_SERIES.values():
+        names = []
+    return [{"action": a, "roles": sorted(actions.ALLOWED[a]), "allowed": None if role is None else role in actions.ALLOWED[a]}
+            for a in names]
+
+
+def one(t, i, role=None):
+    """An object with its properties and sources, links both ways, and the actions on it a role can take."""
+    acts = _actions(t, i, role)
+
+    def go(db):
+        o = db.execute("SELECT type, id, name FROM objects WHERE type = ? AND id = ?", (t, i)).fetchone()
+        if o is None:
+            raise ApiError(f"no {t} {i!r}", 404)
+        props = [{**dict(r), "value": json.loads(r["value"])} for r in db.execute(
+            "SELECT key, value, unit, source, kind FROM object_properties WHERE object_type = ? AND object_id = ? ORDER BY rowid",
+            (t, i))]
+        out = db.execute("""SELECT l.link_name, l.to_type AS type, l.to_id AS id, o.name, l.properties FROM links l
+            LEFT JOIN objects o ON o.type = l.to_type AND o.id = l.to_id
+            WHERE l.from_type = ? AND l.from_id = ? ORDER BY l.rowid""", (t, i))
+        into = db.execute("""SELECT l.link_name, l.from_type AS type, l.from_id AS id, o.name, l.properties FROM links l
+            LEFT JOIN objects o ON o.type = l.from_type AND o.id = l.from_id
+            WHERE l.to_type = ? AND l.to_id = ? ORDER BY l.rowid""", (t, i))
+        links = lambda rows: [{**dict(r), "properties": json.loads(r["properties"])} for r in rows]  # noqa: E731
+        return {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts}
+    return _read(go)

@@ -118,3 +118,57 @@ def test_reseed_keeps_decided_grams(fake):
     conn.close()
     grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
     assert grams["pork"] == 7 and grams["flour"] == fake["wrapper_g"]["value"]
+
+
+@pytest.fixture
+def client(fake):
+    from app import app
+    return app.test_client()
+
+
+def test_types_route_counts_each_type(client):
+    r = client.get("/api/objects").json
+    assert r["ok"] and r["types"][0] == {"type": "shop", "count": 1}
+    assert {t["type"]: t["count"] for t in r["types"]} == {t: len(ids) for t, ids in ontology.NAMES.items()}
+
+
+def test_type_route_lists_objects(client):
+    r = client.get("/api/objects/station").json
+    assert r["objects"] == [{"type": "station", "id": i, "name": n} for i, n in ontology.NAMES["station"].items()]
+    assert client.get("/api/objects/spaceship").status_code == 404
+
+
+def test_object_route_has_properties_links_both_ways_and_actions(client, fake):
+    r = client.get("/api/objects/ingredient/pork?role=prep_cook").json
+    assert r["name"] == "Pork"
+    assert r["properties"] == [{"key": "inventory_pork_lbs", "value": fake["inventory_pork_lbs"]["value"],
+                                "unit": fake["inventory_pork_lbs"]["unit"], "source": fake["inventory_pork_lbs"]["source"],
+                                "kind": "assumed"}]
+    assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
+        ("priced_by", "price_series", "APU0000FD4101"), ("bought_from", "supplier", "ingredients")]
+    assert r["links_out"][0]["name"] == "Pork price"
+    (uses,) = r["links_in"]
+    assert (uses["link_name"], uses["type"], uses["id"]) == ("uses", "recipe", "house")
+    assert uses["properties"]["grams"] == fake["pork_g"]["value"]
+    assert r["actions"] == [{"action": "order_supplies", "roles": ["kitchen_manager", "owner"], "allowed": False},
+                            {"action": "change_recipe", "roles": ["kitchen_manager", "owner"], "allowed": False}]
+    owner = client.get("/api/objects/ingredient/pork?role=owner").json["actions"]
+    assert [a["allowed"] for a in owner] == [True, True]
+    assert [a["allowed"] for a in client.get("/api/objects/ingredient/pork").json["actions"]] == [None, None]
+
+
+def test_object_route_actions_fit_the_object(client):
+    def acts(path):
+        return [a["action"] for a in client.get(f"/api/objects/{path}").json["actions"]]
+    assert acts("ingredient/other_filling") == ["change_recipe"]  # nothing on hand to order
+    assert acts("station/fold") == ["buy_machine"] and acts("station/steam") == []
+    assert acts("price_series/GASREGW") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
+    assert acts("role/owner") == []
+    can = client.get("/api/objects/role/prep_cook").json["links_out"]
+    assert [(x["type"], x["id"], x["name"]) for x in can] == [("action", "propose_change", None)]
+
+
+def test_object_route_errors(client):
+    assert client.get("/api/objects/ingredient/gold").status_code == 404
+    r = client.get("/api/objects/ingredient/pork?role=chef")
+    assert r.status_code == 400 and "unknown role" in r.json["error"]
