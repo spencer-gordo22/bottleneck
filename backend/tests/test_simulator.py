@@ -96,3 +96,35 @@ def test_simulate_route():
     assert c.post("/api/simulate", json={"config": DAY}).json["mode"] == "hand"  # default
     r = c.post("/api/simulate", json={"config": {}, "mode": "hand"})
     assert r.status_code == 400 and "missing assumptions" in r.json["error"]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_a_day_worked_out_by_hand(seed, monkeypatch):
+    # no setting turns random arrivals off, so this pins them: each hour's one order comes in at half past
+    monkeypatch.setattr(simulator.random.Random, "expovariate", lambda self, rate: 0.5 / rate)
+    r = run({
+        "orders_per_hour": [1, 1, 1], "dumplings_per_order": 6,
+        "fold_rate_per_hr": 60, "fold_cv_hand": 0,  # 1 minute a dumpling
+        "steamer_capacity": 6, "steam_minutes": 10, "steam_max_wait_minutes": 15,
+        "serve_minutes_per_order": 2, "serve_cv": 0,
+    }, "hand", seed)
+    # one order, in minutes past the hour. each is out before the next one comes in, so all three go the same way:
+    #   30      6 dumplings ordered
+    #   31-36   one folded each minute              fold busy 6 x 1 = 6
+    #   36      the 6th fills the steamer (15 minute limit not reached), so it starts
+    #   36-46   steaming                            steam busy 10
+    #   46-48   serving                             serve busy 2
+    # the day is 3 x 60 = 180 minutes
+    assert r["service_minutes"] == 180
+    assert (r["orders_ordered"], r["orders_served"], r["dumplings_served"]) == (3, 3, 3 * 6)
+    fold, steam, serve = (r["stations"][s] for s in ("fold", "steam", "serve"))
+    assert fold["busy"] * 180 == pytest.approx(18)  # 3 x 6
+    assert steam["busy"] * 180 == pytest.approx(30)  # 3 x 10
+    assert serve["busy"] * 180 == pytest.approx(6)  # 3 x 2
+    # folded at 31, 32, 33, 34, 35, 36 and steamed at 36: they wait 5 + 4 + 3 + 2 + 1 + 0 = 15 minutes, 15 / 6 = 2.5 each
+    assert steam["avg_wait_minutes"] == pytest.approx(2.5)
+    # all 6 come in at 30 and start folding at 30, 31, ... 35: they wait 0 + 1 + 2 + 3 + 4 + 5 = 15, again 2.5 each
+    assert fold["avg_wait_minutes"] == pytest.approx(2.5)
+    assert serve["avg_wait_minutes"] == pytest.approx(0)  # nobody ahead of it
+    assert steam["utilization"] == pytest.approx(steam["busy"])  # every load is a full 6 of 6
+    assert r["bottleneck"] == "steam"  # 30 > 18 > 6
