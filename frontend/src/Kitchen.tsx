@@ -31,13 +31,13 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
       <h2>Bottlenecks and variability (Potter ch. 6)</h2>
       <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
         {/* the orders open their source, so they can't sit inside the label */}
-        <div className="field" style={{ flex: 1 }}>
+        <div className="field" style={{ flex: '1 1 230px' }}>
           <span>
             <label htmlFor="busy">Demand:</label> <strong>{scale}×</strong> normal
             {normal !== null && (
               <>
-                {' '}
-                (<Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>)
+                {', '}
+                <Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>
               </>
             )}
           </span>
