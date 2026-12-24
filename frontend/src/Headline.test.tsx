@@ -41,7 +41,7 @@ describe('Headline', () => {
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {
-    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 47.5% margin.')
+    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 48% margin.')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand. $0.50 a dumpling')
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
   })

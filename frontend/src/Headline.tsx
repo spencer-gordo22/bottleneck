@@ -1,5 +1,6 @@
 // Top of the page: the question, the best plan, and what it earns.
 import type { ReactNode } from 'react'
+import { pct } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Bars, Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
@@ -59,7 +60,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
       {p && cost !== null && (
         <>
           <p className="big" aria-live="polite">
-            {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct1(p.margin)} margin.`}
+            {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
           </p>
           <div className="tiles">
             <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
