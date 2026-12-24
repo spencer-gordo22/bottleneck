@@ -1,10 +1,11 @@
 // Bottlenecks: one simulated service day at 1x-10x normal orders, by hand or machine: how busy each step is.
 import { useState } from 'react'
 import { simulate } from './api'
+import { pct, whole } from './format'
 import type { Assumptions, Config, Station } from './types'
 import { Loading, Num, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
-import { pct, sourceOf, STATIONS, whole } from './words'
+import { sourceOf, STATIONS } from './words'
 
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy

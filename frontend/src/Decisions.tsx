@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react'
 import { doAction } from './api'
 import { DecisionLog } from './DecisionLog'
+import { money, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
@@ -66,8 +67,8 @@ function Inputs({ action, f, set, shocks, assumptions }: {
     case 'buy_machine':
       return (
         <p>
-          A machine costs <Num tip={sourceOf('machine_price', assumptions.machine_price)}>${Number(assumptions.machine_price?.value ?? 0).toLocaleString('en-US')}</Num> and
-          folds <Num tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{Number(assumptions.machine_rate_per_hr?.value ?? 0).toLocaleString('en-US')} dumplings an hour</Num>.
+          A machine costs <Num tip={sourceOf('machine_price', assumptions.machine_price)}>{money(Number(assumptions.machine_price?.value ?? 0))}</Num> and
+          folds <Num tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings an hour</Num>.
         </p>
       )
     case 'switch_mode':
