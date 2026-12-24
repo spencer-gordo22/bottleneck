@@ -5,6 +5,7 @@ import json
 
 import cost
 import db as dbmod
+import ontology
 import scenario
 import simulator
 from errors import ApiError
@@ -206,6 +207,7 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
     exp = expected(cfg, (inputs.get("shocks") or {}) if action == "respond_to_shock" else None)
     status = "proposed" if action == "propose_change" else "applied"
     decision_id = _append(db, action, role, reason, status, inputs, changes, cfg, exp, proposal_id)
+    ontology.record(db, decision_id, action, inputs, changes)
     return {"decision_id": decision_id, "status": status, "changes": changes, "expected": exp}
 
 
@@ -244,6 +246,7 @@ def reject(proposal_id, role, reason):
         p = _open_proposal(db, proposal_id, role, reason)
         cfg = _base_config(db)
         decision_id = _append(db, "reject_proposal", role, reason, "rejected", p, {}, cfg, expected(cfg), proposal_id)
+        ontology.record(db, decision_id, "reject_proposal", p, {})
         return {"decision_id": decision_id, "status": "rejected"}
     return _run(go)
 

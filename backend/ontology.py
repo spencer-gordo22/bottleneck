@@ -89,6 +89,66 @@ STOCKED = ("pork", "flour", "cabbage")  # ingredients with an on-hand amount to 
 SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "GASREGW"}
 
 
+MACHINE = ("machine", "fold_machine")
+INSERT_LINK = "INSERT INTO links (from_type, from_id, link_name, to_type, to_id, properties) VALUES (?, ?, ?, ?, ?, ?)"
+
+
+def record(db, decision_id, action, inputs, changes):
+    """The decision becomes an object; each change is written to the object holding it, with a changed link to it.
+    Runs in the action's transaction, so a failure here also undoes the log row."""
+    d, src = str(decision_id), f"decision #{decision_id}"
+    db.execute("INSERT INTO objects (type, id, name) VALUES ('decision', ?, ?)", (d, f"#{d} {action.replace('_', ' ')}"))
+    touched = {}
+    for k, v in changes.items():
+        if k in GRAMS:
+            db.execute("""UPDATE links SET properties = json_set(properties, '$.grams', ?, '$.source', ?, '$.kind', 'decided')
+                          WHERE from_type = 'recipe' AND from_id = 'house' AND link_name = 'uses' AND to_id = ?""",
+                       (v, src, GRAMS[k]))
+            targets = [("recipe", "house"), ("ingredient", GRAMS[k])]
+        elif k in HOME:
+            db.execute("UPDATE object_properties SET value = ?, source = ?, kind = 'decided' "
+                       "WHERE object_type = ? AND object_id = ? AND key = ?", (json.dumps(v), src, *HOME[k], k))
+            targets = [HOME[k]]
+        elif k == "mode":
+            targets = [("supplier", "frozen"), ("supplier", "ingredients")]
+            for t, i in targets:
+                db.execute("""INSERT INTO object_properties (object_type, object_id, key, value, unit, source, kind)
+                              VALUES (?, ?, 'active', ?, 'yes/no', ?, 'decided') ON CONFLICT DO UPDATE
+                              SET value = excluded.value, source = excluded.source""",
+                           (t, i, json.dumps(v == ("buy" if i == "frozen" else "make")), src))
+        elif k == "labor_mode" and v == "machine":
+            db.execute("INSERT INTO objects (type, id, name) VALUES (?, ?, 'Dumpling machine')", MACHINE)
+            db.execute(INSERT_LINK, (*MACHINE, "installed_at", "station", "fold", "{}"))
+            targets = [MACHINE, ("station", "fold")]
+        else:
+            raise ValueError(f"no object holds {k!r}={v!r}")
+        for t in targets:
+            touched.setdefault(t, []).append(k)
+    links = [("decision", d, "changed", t, i, json.dumps({"keys": ks})) for (t, i), ks in touched.items()]
+    if action == "respond_to_shock":
+        links += [("decision", d, "responds_to", "price_series", SHOCK_SERIES[s], json.dumps({"shock": x}))
+                  for s, x in (inputs.get("shocks") or {}).items() if x]
+    db.executemany(INSERT_LINK, links)
+
+
+def config(db):
+    """The shop's values now, from the objects: every assumption key, plus mode and labor_mode once decided."""
+    out = {}
+    for k, v, t, i in db.execute("SELECT key, value, object_type, object_id FROM object_properties"):
+        if HOME.get(k) == (t, i):
+            out[k] = json.loads(v)
+    for (p,) in db.execute("SELECT properties FROM links WHERE from_type = 'recipe' AND link_name = 'uses'"):
+        p = json.loads(p)
+        out[p["key"]] = p["grams"]
+    active = [i for (i,) in db.execute("SELECT object_id FROM object_properties WHERE object_type = 'supplier' "
+                                      "AND key = 'active' AND value = 'true'")]
+    if active:
+        out["mode"] = "buy" if active == ["frozen"] else "make"
+    if db.execute("SELECT 1 FROM objects WHERE type = ? AND id = ?", MACHINE).fetchone():
+        out["labor_mode"] = "machine"
+    return out
+
+
 def _read(fn):
     conn = dbmod.get_db()
     try:
@@ -143,4 +203,5 @@ def one(t, i, role=None):
             WHERE l.to_type = ? AND l.to_id = ? ORDER BY l.rowid""", (t, i))
         links = lambda rows: [{**dict(r), "properties": json.loads(r["properties"])} for r in rows]  # noqa: E731
         return {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts}
+
     return _read(go)

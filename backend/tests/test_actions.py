@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import actions  # noqa: E402
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
+import ontology  # noqa: E402
 from actions import ALLOWED, ROLES, ActionError, act, approve, reject, review, state  # noqa: E402
 from errors import ApiError  # noqa: E402
 from test_cost import CFG, PRICES, set_prices  # noqa: E402  made-up values and prices
@@ -38,6 +39,10 @@ def assume(tmp_path, monkeypatch):
         p = tmp_path / f"assumptions-{len(list(tmp_path.glob('assumptions-*')))}.json"
         p.write_text(json.dumps(a))
         monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
+        conn = dbmod.get_db(write=True)  # copy the new file into the objects, as a restart would
+        with conn:
+            ontology.seed(conn)
+        conn.close()
     return write
 
 
@@ -257,3 +262,90 @@ def test_review_needs_an_expected_result(assume):
     with pytest.raises(ActionError) as e:
         review(999)
     assert e.value.status == 404
+
+
+def objects(fn):
+    conn = dbmod.get_db()
+    try:
+        return fn(conn)
+    finally:
+        conn.close()
+
+
+def changed(decision_id):
+    return objects(lambda db: {(t, i): json.loads(p)["keys"] for t, i, p in db.execute(
+        "SELECT to_type, to_id, properties FROM links WHERE from_type = 'decision' AND from_id = ? AND link_name = 'changed'",
+        (str(decision_id),))})
+
+
+def prop(t, i, k):
+    return objects(lambda db: tuple(db.execute("SELECT value, source, kind FROM object_properties "
+                                               "WHERE object_type = ? AND object_id = ? AND key = ?", (t, i, k)).fetchone()))
+
+
+def test_change_recipe_writes_the_grams_on_the_uses_link():
+    d = act("change_recipe", "kitchen_manager", "more pork", {"pork_g": 12})["decision_id"]
+    link = objects(lambda db: json.loads(db.execute("SELECT properties FROM links WHERE link_name = 'uses' "
+                                                    "AND to_id = 'pork'").fetchone()[0]))
+    assert (link["grams"], link["source"], link["kind"]) == (12, f"decision #{d}", "decided")
+    assert changed(d) == {("recipe", "house"): ["pork_g"], ("ingredient", "pork"): ["pork_g"]}
+    assert objects(lambda db: db.execute("SELECT name FROM objects WHERE type = 'decision' AND id = ?",
+                                         (str(d),)).fetchone()[0]) == f"#{d} change recipe"
+
+
+def test_order_supplies_adds_to_what_is_on_hand():
+    d = act("order_supplies", "owner", "restock", {"ingredient": "flour", "lbs": 5})["decision_id"]
+    assert prop("ingredient", "flour", "inventory_flour_lbs") == ("25", f"decision #{d}", "decided")  # 20 + 5
+    assert changed(d) == {("ingredient", "flour"): ["inventory_flour_lbs"]}
+
+
+def test_buy_machine_makes_a_machine_at_the_fold_station():
+    d = act("buy_machine", "owner", "faster folding")["decision_id"]
+    assert objects(lambda db: [tuple(r) for r in db.execute("SELECT to_type, to_id FROM links WHERE from_type = 'machine' "
+                                                            "AND link_name = 'installed_at'")]) == [("station", "fold")]
+    assert changed(d) == {("machine", "fold_machine"): ["labor_mode"], ("station", "fold"): ["labor_mode"]}
+
+
+def test_switch_mode_marks_the_active_supplier():
+    d1 = act("switch_mode", "owner", "buy", {"to": "buy"})["decision_id"]
+    assert prop("supplier", "frozen", "active")[0] == "true" and prop("supplier", "ingredients", "active")[0] == "false"
+    d2 = act("switch_mode", "owner", "make", {"to": "make"})["decision_id"]
+    assert prop("supplier", "frozen", "active") == ("false", f"decision #{d2}", "decided")
+    assert prop("supplier", "ingredients", "active")[0] == "true"
+    assert changed(d1) == {("supplier", "frozen"): ["mode"], ("supplier", "ingredients"): ["mode"]}
+
+
+def test_respond_to_shock_links_the_shocked_series():
+    d = act("respond_to_shock", "owner", "pork up", {"shocks": {"pork": 0.2, "gas": 0.1, "flour": 0},
+                                                      "response": "raise_menu_price", "menu_price_per_dumpling": 2})["decision_id"]
+    got = objects(lambda db: dict(db.execute("SELECT to_id, properties FROM links WHERE from_id = ? "
+                                             "AND link_name = 'responds_to'", (str(d),)).fetchall()))
+    assert {k: json.loads(v) for k, v in got.items()} == {cost.PORK: {"shock": 0.2}, cost.GAS: {"shock": 0.1}}
+    assert prop("shop", "shop", "menu_price_per_dumpling")[0] == "2"
+    assert changed(d) == {("shop", "shop"): ["menu_price_per_dumpling"]}
+
+
+def test_proposals_and_rejections_are_decision_objects_that_change_nothing():
+    p = act("propose_change", "prep_cook", "a machine?", {"action": "buy_machine"})["decision_id"]
+    r = reject(p, "owner", "not yet")["decision_id"]
+    ids = objects(lambda db: [i for (i,) in db.execute("SELECT id FROM objects WHERE type = 'decision' ORDER BY rowid")])
+    assert ids == [str(p), str(r)] and changed(p) == changed(r) == {}
+
+
+def test_a_failed_action_writes_no_objects():
+    before = objects(lambda db: db.execute("SELECT COUNT(*) FROM objects").fetchone()[0])
+    with pytest.raises(ActionError):
+        act("change_recipe", "owner", "too little pork", {"pork_g": 1})
+    assert objects(lambda db: db.execute("SELECT COUNT(*) FROM objects").fetchone()[0]) == before
+
+
+def test_objects_hold_what_the_log_replays_to():
+    for action, inputs in VALID.items():
+        act(action, "owner", "every action", inputs)
+    act("switch_mode", "owner", "back", {"to": "make"})
+    act("respond_to_shock", "owner", "less pork", {"shocks": {"pork": 0.1}, "response": "change_recipe", "cabbage_g": 9})
+    replayed = current_state()
+    now = objects(ontology.config)
+    assert {k: now[k] for k in replayed} == replayed
+    # what no decision touched is still the file's value (keys VALUES leaves out are null in the file)
+    assert {k: v for k, v in now.items() if k not in replayed} == {k: VALUES.get(k) for k in now if k not in replayed}
