@@ -13,12 +13,10 @@ export function Market({ data, price, from }: {
   }))
   if (price !== null) rows.push({ name: 'You', value: price, tag: 'jiaozi', best: true, tip: from })
   rows.sort((a, b) => a.value - b.value)
-  const off = price === null || median === null ? null : change(median, price)
   return (
     <section id="market" className="card stack">
       <h2>California prices</h2>
-      <Bars rows={rows} line={median === null ? undefined : { at: median, label: `jiaozi median ${money(median)}` }} />
-      {off !== null && <p>{off === '$0.00' ? "You're right at the CA median." : `You're ${off.slice(1)} ${off[0] === '+' ? 'above' : 'below'} the CA median.`}</p>}
+      <Bars rows={rows} line={median === null ? undefined : { at: median, label: `jiaozi median ${money(median)}${price === null ? '' : `, you ${change(median, price)}`}` }} />
     </section>
   )
 }

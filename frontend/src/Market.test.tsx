@@ -28,10 +28,10 @@ it('links each price to its page and says what it is for', () => {
 })
 
 it('says in one line where you are against the median jiaozi, and draws it', () => {
-  expect(html(1.2)).toContain('<p>You&#x27;re $0.30 below the CA median.</p>')
-  expect(html(1.75)).toContain('$0.25 above the CA median')
-  expect(html(1.501)).toContain('right at the CA median')
-  expect(html(1.2)).toMatch(/jiaozi median \$1\.50/)
+  expect(html(1.2)).toContain('>jiaozi median $1.50, you −$0.30</p>')
+  expect(html(1.75)).toContain(', you +$0.25</p>')
+  expect(html(1.501)).toContain(', you $0.00</p>')
+  expect(html(null)).toContain('>jiaozi median $1.50</p>')
   expect(html(1.2)).toContain('left:37.5%') // 1.50 of 4.00
   expect(html(1.2, { ...data, median_per_piece: null })).not.toMatch(/median/)
 })
