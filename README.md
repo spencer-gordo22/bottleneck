@@ -8,15 +8,17 @@ A make or buy tool for a small dumpling shop: should you make your own dumplings
 
 ## The finding
 
-- By hand, buying frozen beats making until about 214 a day, because you have to pay a folder for a whole shift.
-- With a folding machine, making wins above about 93 a day, if the vendor's speed claim is actually true.
+Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0.33 a dumpling, 69.7% margin, about $153 a day before serving, the dining room and other bills.
+
+- Buying frozen costs $0.58 a dumpling and folding by hand $0.61.
+- The machine beats buying above about 93 a day, if the vendor's speed claim is actually true. By hand it takes about 214.
 
 ## How it works
 
 - The shop is stored as objects (pork, the recipe, the fold station) and the links between them.
 - Actions, like changing the recipe, are checked against your role and logged with a reason. Roles are a demo picker, not a login.
 - The models read their numbers from those objects, so a decision changes the results.
-- Ingredient and gas prices come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as a guess.
+- Ingredient and gas prices come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as a guess. Other places' menu prices are in `data/competitors.json`.
 - The cost model, price shocks and kitchen simulator are built on ideas from Brian Potter's *The Origins of Efficiency*.
 
 ## Run it
