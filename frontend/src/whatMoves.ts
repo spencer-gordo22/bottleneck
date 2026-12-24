@@ -6,11 +6,11 @@ import { LABELS } from './words'
 /** 100 volumes from 10 to 10,000 a day, closer together at the low end where costs bend most */
 export const VOLUMES = [...new Set(Array.from({ length: 100 }, (_, i) => Math.round(10 * 1000 ** (i / 99))))]
 
-/** each input with its two settings; ours = the weight of one of your dumplings, which switches the adjustment off */
-export const movers = (ours: number): { name: string; settings: [string, Config][] }[] => [
-  { name: LABELS.rent_energy_per_day, settings: [['$20', { rent_energy_per_day: 20 }], ['$45', { rent_energy_per_day: 45 }]] },
-  { name: 'adjusting for the lighter frozen dumpling', settings: [['with', {}], ['without', { buy_dumpling_g: ours }]] },
-  { name: 'how much of a price change the supplier passes on', settings: [['30%', { passthrough_pct: 0.3 }], ['90%', { passthrough_pct: 0.9 }]] },
+/** each input with what it means and its two settings; ours = the weight of one of your dumplings, which switches the adjustment off */
+export const movers = (ours: number): { name: string; about: string; settings: [string, Config][] }[] => [
+  { name: 'Rent, energy, water', about: `${LABELS.rent_energy_per_day}, at $20 and at $45`, settings: [['$20', { rent_energy_per_day: 20 }], ['$45', { rent_energy_per_day: 45 }]] },
+  { name: 'Weight match', about: 'a frozen dumpling weighs less than yours, so buying is priced for the same weight of food. without it, one frozen dumpling counts as one of yours', settings: [['with', {}], ['without', { buy_dumpling_g: ours }]] },
+  { name: 'Supplier passthrough', about: 'how much of a change in ingredient prices the supplier adds to the case price', settings: [['30%', { passthrough_pct: 0.3 }], ['90%', { passthrough_pct: 0.9 }]] },
 ]
 
 /** the menu price 10% down and 10% up, to the cent */

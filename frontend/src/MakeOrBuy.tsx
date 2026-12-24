@@ -3,7 +3,7 @@ import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
-import { Title } from './Source'
+import { Source, Title } from './Source'
 import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
 import { volumes } from './scale'
@@ -50,14 +50,18 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
         <table>
           <thead>
             <tr>
-              <th>If you change</th>
-              <th colSpan={2}>Making, the cheaper way, and buying cost the same at, dumplings a day</th>
+              <th>Change</th>
+              <th colSpan={2}>
+                <Source tip="Dumplings a day where buying costs the same as making, the cheaper way of the two. Above it, making costs less.">Break-even / day</Source>
+              </th>
             </tr>
           </thead>
           <tbody>
             {run.data.map((row, i) => (
               <tr key={row.name}>
-                <td>{row.name[0].toUpperCase() + row.name.slice(1)}</td>
+                <td>
+                  <Source tip={`${inputs[i].about[0].toUpperCase()}${inputs[i].about.slice(1)}.`}>{row.name}</Source>
+                </td>
                 {row.at.map((q, j) => (
                   <td key={j}>
                     <span className="muted">{inputs[i].settings[j][0]} →</span> {inWords(q)}
@@ -67,7 +71,9 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
             ))}
             {earn.data?.length === 2 && (
               <tr>
-                <td>Menu price, profit a day</td>
+                <td>
+                  <Source tip="What you'd earn a day with the menu price 10% lower and 10% higher, selling as many. The break-even doesn't depend on it.">Menu price, profit</Source>
+                </td>
                 {earn.data.map((p) => (
                   <td key={p.menu_price}>
                     <span className="muted">{money(p.menu_price)} →</span> {money(p.profit_per_day)}
