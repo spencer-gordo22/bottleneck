@@ -18,7 +18,7 @@ export const LABELS: Record<string, string> = {
   machine_setup_clean_hours_per_day: 'time to set up and clean the machine',
   machine_maintenance_pct_per_year: "machine upkeep a year, as a share of its price",
   waste_pct: 'share of ingredients thrown out',
-  rent_energy_per_day: 'kitchen rent and energy',
+  rent_energy_per_day: 'kitchen rent, energy and water a day',
   buy_case_price: 'price of a case of frozen dumplings',
   buy_case_count: 'dumplings in a case',
   buy_dumpling_g: 'weight of one frozen dumpling',
