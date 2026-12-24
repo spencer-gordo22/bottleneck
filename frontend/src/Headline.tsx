@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react'
 import { change, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
-import { Bars, Loading, Num, Problem } from './ui'
+import { Source } from './Source'
+import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
 import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, origin, PLAN, workedOut } from './words'
@@ -15,7 +16,7 @@ function Tile({ label, tip, tone = '', small, children }: {
   return (
     <div className={`card tile ${tone}`}>
       <p className="big">
-        <Num tip={tip}>{children}</Num>
+        <Source tip={tip}>{children}</Source>
       </p>
       <span className="label">{label}</span>
       {small && <p>{small}</p>}

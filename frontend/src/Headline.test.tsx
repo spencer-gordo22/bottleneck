@@ -52,11 +52,11 @@ describe('Headline', () => {
     expect(html(near)).not.toContain('warn') // reads 70% of 70%
     expect(text(near)).toContain('|70%|margin|$1.11 for 70%|')
     const low = { margin: 0.5, price_for_target: 1.2 }
-    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>50%</)
+    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span><button [^>]*>50%</)
     expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
   })
 
-  it('shows where every number comes from on hover', () => {
+  it('says where every number comes from', () => {
     const tips = html()
     expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)
     expect(tips).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu"')
