@@ -1,9 +1,10 @@
 // The decision log, newest first: check any decision against today's prices; the owner answers suggestions.
 import { useState, type FormEvent } from 'react'
 import { approveProposal, rejectProposal, reviewDecision } from './api'
+import { change, money, whole } from './format'
 import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
 import { Problem } from './ui'
-import { change, money, problem, ROLES, SIDE, STATUS, what, whole } from './words'
+import { problem, ROLES, SIDE, STATUS, what } from './words'
 
 const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -30,7 +31,7 @@ function ReviewPanel({ r }: { r: Review }) {
               <td className={tone}>{label}</td>
               <td className="num">{s.expected === null ? '—' : `${money(s.expected)} a dumpling`}</td>
               <td className="num">{s.actual === null ? '—' : `${money(s.actual)} a dumpling`}</td>
-              <td className="num">{s.difference === null ? '—' : change(s.difference)}</td>
+              <td className="num">{s.expected === null || s.actual === null ? '—' : change(s.expected, s.actual)}</td>
             </tr>
           ))}
         </tbody>
