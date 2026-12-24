@@ -45,6 +45,7 @@ Both get loaded when the app starts. If a decision changed a number, the decisio
 | `station` | fold, steam, serve |
 | `price_series` | the five FRED price histories |
 | `role` | owner, kitchen manager, prep cook |
+| `action` | the six things people can do, with their rules |
 | `machine` | shows up once you buy one |
 | `decision` | one for every logged decision |
 
@@ -55,13 +56,14 @@ Both get loaded when the app starts. If a decision changed a number, the decisio
 | `bought_from` | ingredient → supplier |
 | `sells` | supplier → frozen dumpling |
 | `can_do` | role → action |
+| `can_change` | action → the types of object it can change |
 | `installed_at` | machine → station |
 | `changed` | decision → whatever it changed |
 | `responds_to` | decision → the price series that moved |
 
 ## Roles and actions
 
-There's no login. You pick a role, and the server checks what that role can do.
+There's no login. You pick a role, and the server checks its `can_do` links before doing anything.
 
 | Action | Who can do it | What to send in `inputs` |
 |---|---|---|
