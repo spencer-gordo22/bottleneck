@@ -53,7 +53,8 @@ export default function App() {
   )
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const asked = useSettled(typed)
-  const plan = useLoad(() => optimize(planRequest(asked)), JSON.stringify([asked, version]))
+  const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
+  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -118,7 +119,7 @@ export default function App() {
                   onChanged={() => setVersion((v) => v + 1)}
                 />
                 <MakeOrBuy config={config} qty={qty} summary={summary} assumptions={assumptions} />
-                <WhatIf shocks={shocks} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
+                <WhatIf shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}

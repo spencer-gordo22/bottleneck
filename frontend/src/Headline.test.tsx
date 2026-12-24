@@ -36,6 +36,10 @@ describe('Headline', () => {
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
   })
 
+  it('says when the numbers are with a price shock', () => {
+    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, fuel: 10 } })).toContain('|With the price shocks set below. Machine numbers')
+  })
+
   it('names each plan in plain words, and says a loss is a loss', () => {
     expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 47.5% margin.')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand. $0.50 a dumpling')

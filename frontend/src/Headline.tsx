@@ -125,7 +125,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           })}
         />
       )}
-      <p className="muted">Machine numbers assume the vendor&apos;s 4,800/hr claim.</p>
+      <p className="muted">{p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}Machine numbers assume the vendor&apos;s 4,800/hr claim.</p>
     </section>
   )
 }

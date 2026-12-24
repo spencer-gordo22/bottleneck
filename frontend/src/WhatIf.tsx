@@ -4,7 +4,7 @@ import { Chart, type Marker } from './Chart'
 import type { Assumptions, Config, Ingredient, ShockInput } from './types'
 import { Loading, Num, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
-import { useLoad, useSettled } from './useLoad'
+import { useLoad } from './useLoad'
 import { breakEvenMove, INGREDIENTS, lagFor, money, note, pct, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
@@ -12,13 +12,14 @@ const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: '
 
 export function WhatIf(props: {
   shocks: ShockPercents
+  /** the shocks once the sliders stop moving */
+  sent: ShockPercents
   onChange: (s: ShockPercents) => void
   config: Config
   qty: number | null
   assumptions: Assumptions
 }) {
-  const { shocks, onChange, config, qty, assumptions } = props
-  const sent = useSettled(shocks)
+  const { shocks, sent, onChange, config, qty, assumptions } = props
   const run = useLoad(
     () => (qty === null ? Promise.reject(new Error('fill in dumplings a day first')) : runScenario({ shocks: toFractions(sent), qty_per_day: qty, config })),
     JSON.stringify([sent, qty, config]),
