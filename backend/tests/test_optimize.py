@@ -1,0 +1,124 @@
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import cost  # noqa: E402
+import optimize as opt  # noqa: E402
+import scenario  # noqa: E402
+from app import app  # noqa: E402
+from cost import CostError, buy_cost, make_cost  # noqa: E402
+from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
+from test_scenario import C  # noqa: E402  made-up values
+
+NONE = dict.fromkeys(opt.SHOCKS, 0)
+SHOP = {**C, "qty_per_day": 200, "menu_price_per_dumpling": 2, "target_margin": 0.5}  # made-up
+
+
+def best(qty=200, price=2, margin=0.5, shocks=None, **changed):
+    return opt.optimize({**C, **changed}, cost.load_prices(), qty, price, margin, shocks)
+
+
+@pytest.mark.parametrize("qty", [20, 100, 200, 400, 5000])
+def test_ranking_and_costs_match_the_cost_model_with_no_shock(qty):
+    want = {"buy": buy_cost(C, qty)["per_dumpling"],
+            **{w: make_cost({**C, "labor_mode": w}, qty)["per_dumpling"] for w in ("hand", "machine")}}
+    r = best(qty)
+    assert r["costs"] == pytest.approx(want)
+    first, second, _ = sorted(want, key=want.get)
+    assert (r["best"], r["best_today"], r["runner_up"]) == (first, first, second)
+    assert r["gap"] == pytest.approx({"usd": want[second] - want[first], "share": 1 - want[first] / want[second]})
+
+
+def test_money_at_the_menu_price():
+    r = best(200, 2)
+    c = r["costs"][r["best"]]
+    assert r["keep_per_dumpling"] == pytest.approx(2 - c) and r["margin"] == pytest.approx((2 - c) / 2)
+    assert r["profit_per_day"] == pytest.approx((2 - c) * 200)
+    assert r["profit_per_year"] == pytest.approx((2 - c) * 200 * C["open_days_per_year"])
+    assert best(200, 0.01)["profit_per_day"] < 0  # sold under cost is a loss, not an error
+
+
+def test_price_for_target_hits_the_target():
+    p = best(margin=0.6)["price_for_target"]
+    assert best(price=p, margin=0.6)["margin"] == pytest.approx(0.6)
+    assert best(margin=0)["price_for_target"] == pytest.approx(min(best()["costs"].values()))  # no margin: sell at cost
+
+
+def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
+    pct = {"pork": 50, "flour": 20, "cabbage": -10, "fuel": 100}
+    r = best(shocks=pct)
+    stock = {"inventory_cabbage_lbs": 0}  # C holds 20 weeks of cabbage, past the scenario's 16
+    s = {"pork": 0.5, "flour": 0.2, "cabbage": -0.1, "gas": 1}
+    for w in ("hand", "machine"):
+        run = scenario.run(s, 200, {**C, **stock, "labor_mode": w})
+        assert r["costs"][w] == pytest.approx(run["weeks"][15]["make_per_dumpling"])
+        assert r["costs"]["buy"] == pytest.approx(run["weeks"][15]["buy_per_dumpling"])
+        assert r["break_even_qty"][w] == pytest.approx(run["break_even_qty"]["after"])
+
+
+def test_headroom_is_the_first_step_where_the_best_plan_changes():
+    # the machine only just beats buying today. pork, flour and cabbage up x% cost making more than buying (passthrough
+    # 0.5), so buying wins once x eats the gap
+    q = math.ceil(best()["break_even_qty"]["machine"]) + 5
+    r = best(q)
+    assert r["best"] == "machine" and r["headroom_pct"] > 0 and r["headroom_pct"] % 5 == 0
+    after = best(q, shocks=dict.fromkeys(opt.SHOCKS, r["headroom_pct"]))
+    before = best(q, shocks=dict.fromkeys(opt.SHOCKS, r["headroom_pct"] - 5))
+    assert (after["best"], after["best_today"], before["best"]) == ("buy", "machine", "machine")
+    assert best(q, shocks={"pork": 100})["headroom_pct"] == r["headroom_pct"]  # measured from today, not from the sliders
+
+
+def test_headroom_can_be_a_drop_or_never():
+    q = math.floor(best()["break_even_qty"]["machine"]) - 5
+    r = best(q)
+    assert r["best"] == "buy" and r["headroom_pct"] < 0  # buying wins today; only a drop brings the machine in
+    assert best(q, shocks=dict.fromkeys(opt.SHOCKS, r["headroom_pct"]))["best"] == "machine"
+    assert best(20)["best"] == "buy" and best(20)["headroom_pct"] is None
+
+
+def test_full_hit_week():
+    # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
+    assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1
+    assert best(100, shocks={"pork": 10})["full_hit_week"] == 6
+    assert best(100, shocks={"pork": 10}, passthrough_lag_months=0)["full_hit_week"] == 4
+    assert best(100, shocks={"cabbage": 10})["full_hit_week"] == 21
+    assert best(100, shocks={"pork": 10}, pork_g=0, passthrough_lag_months=0)["full_hit_week"] == 1  # none in the recipe
+
+
+def test_blank_buying_cost_leaves_buying_out():
+    r = best(buy_case_price_date="2025-10")
+    assert r["costs"]["buy"] is None and r["best"] in ("hand", "machine") and "buy" not in (r["best"], r["runner_up"])
+    assert r["break_even_qty"] == {"hand": None, "machine": None}
+
+
+def test_reads_no_db(monkeypatch):
+    prices = cost.load_prices()
+    monkeypatch.setattr(cost.dbmod, "get_db", lambda *a, **k: pytest.fail("read the db"))
+    opt.optimize(C, prices, 200, 2, 0.5, {"pork": 20})
+
+
+@pytest.mark.parametrize("bad,says", [
+    ({"qty_per_day": 0}, "qty_per_day must be"), ({"qty_per_day": "200"}, "qty_per_day must be"), ({"qty_per_day": True}, "qty_per_day"),
+    ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
+    ({"target_margin": 0.95}, "target_margin must be"), ({"target_margin": -0.1}, "target_margin must be"),
+    ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
+    ({"shocks": {"gas": 1}}, "unknown shock gas"), ({"shocks": [1]}, "shocks must be"), ({"config": [1]}, "config must be"),
+])
+def test_route_rejects_bad_input(bad, says):
+    r = app.test_client().post("/api/optimize", data=json.dumps({"config": SHOP, **bad}), content_type="application/json")
+    assert r.status_code == 400 and r.json["ok"] is False and says in r.json["error"]
+
+
+def test_route_uses_the_shops_values_for_anything_left_out():
+    client = app.test_client()
+    r = client.post("/api/optimize", json={"config": SHOP})
+    assert r.status_code == 200 and r.json == {"ok": True, **best()}
+    assert r.json["shocks"] == NONE and r.json["target_margin"] == 0.5
+    assert client.post("/api/optimize", json={"config": SHOP, "qty_per_day": 20, "shocks": {"pork": -90}}).json["qty_per_day"] == 20
+    r = client.post("/api/optimize", json={"config": C})  # everything in the file is null in these tests
+    assert r.status_code == 400 and "missing assumptions: qty_per_day" in r.json["error"]
