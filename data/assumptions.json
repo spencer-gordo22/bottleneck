@@ -281,7 +281,7 @@
     "unit": "orders/hour, list",
     "kind": "assumed",
     "source": "my choice: 11am-9pm; 200/day / 6 per order ~ 33 orders; lunch 11-2 is ~38% (limited-service lunch share, statista 2018), dinner peak 5-8; hourly shape assumed",
-    "note": "expected orders in each hour of one service day, in order: [10, 30, 20] = a 3-hour day"
+    "note": "e.g. [10, 30, 20] = a 3-hour day: the expected orders in each hour of one service day, in order"
   },
   "dumplings_per_order": {
     "value": 6,
