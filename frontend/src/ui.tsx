@@ -1,14 +1,6 @@
-// Small shared pieces: a number with its source on hover, a bar chart, loading and error text.
-import type { ReactNode } from 'react'
+// Small shared pieces: a bar chart, loading and error text.
 import { money } from './format'
 import { Source } from './Source'
-
-/** a number on screen; hover shows where it comes from */
-export const Num = ({ children, tip }: { children: ReactNode; tip: string }) => (
-  <span className="num-tip" title={tip}>
-    {children}
-  </span>
-)
 
 export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string }
 

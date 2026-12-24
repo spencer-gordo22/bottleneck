@@ -318,12 +318,6 @@ code {
   font-size: 13px;
 }
 
-/* a number whose source shows on hover */
-.num-tip {
-  border-bottom: 1px dotted var(--muted);
-  cursor: help;
-}
-
 /* a number that opens its source, and the box it opens */
 .source-of {
   font: inherit;
