@@ -418,9 +418,10 @@ code {
 /* sliders: a flat track and a square handle instead of the browser's round one */
 input[type='range'] {
   appearance: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  height: 18px;
+  height: 40px;
   background: transparent;
   cursor: pointer;
 }
