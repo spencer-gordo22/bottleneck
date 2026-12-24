@@ -10,6 +10,7 @@ import actions
 import cost
 import import_prices
 import ontology
+import optimize
 import scenario
 import simulator
 from db import get_db, reset_sandbox
@@ -138,6 +139,11 @@ def post_simulate():
 @app.post("/api/scenario")
 def post_scenario():
     return _call(scenario.run, "shocks", "qty_per_day", "config")
+
+
+@app.post("/api/optimize")
+def post_optimize():
+    return _call(optimize.run, "qty_per_day", "menu_price", "target_margin", "shocks", "config")
 
 
 @app.post("/api/reset")

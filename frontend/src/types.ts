@@ -149,6 +149,53 @@ export type Learning =
 
 export type ScenarioResult = Ok & Scenario
 
+// ---------- POST /api/optimize (the best plan) ----------
+
+/** buy frozen, make by hand, make with a machine */
+export type Method = 'buy' | 'hand' | 'machine'
+/** in %: 20 = +20%, from -90 to 300 */
+export type ShockPct = Record<Ingredient | 'fuel', number>
+
+/** anything left out is the shop's own value */
+export interface OptimizeRequest {
+  /** > 0 */
+  qty_per_day?: number
+  /** > 0 */
+  menu_price?: number
+  /** a fraction from 0 up to 0.95: 0.7 = 70% */
+  target_margin?: number
+  shocks?: Partial<ShockPct>
+  config?: Config
+}
+
+export interface OptimizeResult extends Ok {
+  qty_per_day: number
+  menu_price: number
+  target_margin: number
+  shocks: ShockPct
+  /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank */
+  costs: { buy: number | null; hand: number; machine: number }
+  best: Method
+  /** the best plan with no shock */
+  best_today: Method
+  runner_up: Method
+  /** what the best plan saves a dumpling over the runner-up, in USD and as a share of the runner-up's cost */
+  gap: { usd: number; share: number }
+  /** a fraction of the menu price, before the dining room and other bills */
+  margin: number
+  keep_per_dumpling: number
+  profit_per_day: number
+  profit_per_year: number
+  /** menu price where the best plan makes target_margin */
+  price_for_target: number
+  /** dumplings a day where each way of making costs the same as buying; null if never */
+  break_even_qty: { hand: number | null; machine: number | null }
+  /** smallest rise in all four prices together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
+  headroom_pct: number | null
+  /** first week every cost is at the shocked price; null with no shock */
+  full_hit_week: number | null
+}
+
 // ---------- POST /api/simulate (one service day) ----------
 
 export type Station = 'fold' | 'steam' | 'serve'
