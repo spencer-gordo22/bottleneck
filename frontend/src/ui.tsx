@@ -2,7 +2,7 @@
 import { money } from './format'
 import { Source } from './Source'
 
-export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string }
+export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string; /** next to the name */ note?: string }
 
 /** one bar a row, as long as its price; line = a price to mark across all of them */
 export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: string } }) {
@@ -13,6 +13,7 @@ export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: 
         <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`}>
           <span className="name">
             {r.href ? <a href={r.href}>{r.name}</a> : r.name}
+            {r.note && ` (${r.note})`}
             {r.tag && <> <span className="tag">{r.tag}</span></>}
           </span>
           <div className="bar" aria-hidden="true">

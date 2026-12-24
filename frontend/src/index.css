@@ -486,7 +486,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
 }
 .hbars.named .hbar {
-  grid-template-columns: 250px minmax(0, 1fr) 48px;
+  grid-template-columns: 320px minmax(0, 1fr) 48px;
 }
 .hbar .bar {
   position: relative;

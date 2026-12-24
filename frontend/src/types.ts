@@ -59,6 +59,8 @@ export interface Competitor {
   url: string
   /** the day the price was read, "2026-01-31" */
   read: string
+  /** only when the place may not be open */
+  status?: string
 }
 
 export interface Competitors extends Ok {

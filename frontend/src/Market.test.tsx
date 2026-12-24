@@ -27,6 +27,13 @@ it('links each price to its page and says what it is for', () => {
   expect(html(1.2)).toContain('<a href="https://mid.test">mid</a>')
 })
 
+it('says when a place may be closed, by its name and in its source', () => {
+  const shut = { ...data, competitors: [{ ...data.competitors[1], status: 'a made-up closed sign' }] }
+  expect(html(1.2, shut)).toMatch(/<a href="https:\/\/mid\.test">mid<\/a> \(status unclear\)/)
+  expect(html(1.2, shut)).toContain('Read 2030-01-02. Status: a made-up closed sign. https://mid.test"')
+  expect(html(1.2)).not.toContain('unclear')
+})
+
 it('says in one line where you are against the median jiaozi, and draws it', () => {
   expect(html(1.2)).toContain('>jiaozi median $1.50, you −$0.30</p>')
   expect(html(1.75)).toContain(', you +$0.25</p>')
