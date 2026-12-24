@@ -1,0 +1,1252 @@
+{
+ "buy_machine": {
+  "changes": {
+   "labor_mode": "machine"
+  },
+  "decision_id": 3,
+  "expected": {
+   "break_even_qty": 50.89421545927335,
+   "buy_per_dumpling": 2.2081863636363637,
+   "cheaper": "make",
+   "make_per_dumpling": 0.28116452986779006,
+   "notes": [
+    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+   ],
+   "qty_per_day": 1000,
+   "status": "computed"
+  },
+  "ok": true,
+  "status": "applied"
+ },
+ "change_recipe": {
+  "changes": {
+   "pork_g": 12
+  },
+  "decision_id": 1,
+  "expected": {
+   "break_even_qty": 51.80393831365883,
+   "buy_per_dumpling": 2.2081863636363637,
+   "cheaper": "make",
+   "make_per_dumpling": 0.3778311965344567,
+   "notes": [
+    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+   ],
+   "qty_per_day": 1000,
+   "status": "computed"
+  },
+  "ok": true,
+  "status": "applied"
+ },
+ "decisions": [
+  {
+   "action": "respond_to_shock",
+   "changes_json": {
+    "menu_price_per_dumpling": 2
+   },
+   "config_json": {
+    "buy_case_count": 100,
+    "buy_case_price": 100,
+    "buy_case_price_date": "2025-08",
+    "buy_deliveries_per_week": 1,
+    "buy_dumpling_g": 20,
+    "cabbage_g": 10,
+    "cabbage_usd_per_lb": 1,
+    "delivery_miles": 10,
+    "dumplings_per_order": 10,
+    "first_batch": 1000,
+    "fold_cv_hand": 0.1,
+    "fold_cv_machine": 0.1,
+    "fold_rate_per_hr": 100,
+    "inventory_cabbage_lbs": 100,
+    "inventory_flour_lbs": 100,
+    "inventory_pork_lbs": 105,
+    "labor_mode": "machine",
+    "learning_rate": 0.1,
+    "machine_life_years": 1,
+    "machine_price": 1000,
+    "machine_rate_per_hr": 1000,
+    "make_deliveries_per_week": 1,
+    "menu_price_per_dumpling": 2,
+    "min_pork_share": 0.5,
+    "mode": "buy",
+    "open_days_per_week": 5,
+    "open_days_per_year": 300,
+    "orders_per_hour": [
+     10,
+     20,
+     10
+    ],
+    "other_filling_g": 5,
+    "other_filling_usd_per_lb": 1,
+    "passthrough_lag_months": 1,
+    "passthrough_pct": 0.5,
+    "pork_g": 12,
+    "qty_per_day": 1000,
+    "rent_energy_per_day": 100,
+    "serve_cv": 0.1,
+    "serve_minutes_per_order": 1,
+    "steam_max_wait_minutes": 5,
+    "steam_minutes": 10,
+    "steamer_capacity": 50,
+    "truck_mpg": 10,
+    "wage_hr": 10,
+    "waste_pct": 0.1,
+    "wrapper_g": 10
+   },
+   "expected_json": {
+    "break_even_qty": 50.89421545927335,
+    "buy_per_dumpling": 2.2081863636363637,
+    "cheaper": "make",
+    "make_per_dumpling": 0.28116452986779006,
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "scenario": {
+     "break_even_qty": {
+      "after": 49.690555811312485,
+      "before": 50.89421545927335
+     },
+     "buy_price_change_week": 6,
+     "learning": {
+      "note": "machine rate does not learn",
+      "status": "not_applicable"
+     },
+     "notes": [
+      "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+     ],
+     "qty_per_day": 1000,
+     "run_out": {
+      "cabbage": {
+       "lbs_on_hand": 100,
+       "lbs_per_week": 110.23113109243879,
+       "run_out_week": 1,
+       "weeks_of_stock": 0.90718474
+      },
+      "flour": {
+       "lbs_on_hand": 100,
+       "lbs_per_week": 110.23113109243879,
+       "run_out_week": 1,
+       "weeks_of_stock": 0.90718474
+      },
+      "pork": {
+       "lbs_on_hand": 105,
+       "lbs_per_week": 132.27735731092653,
+       "run_out_week": 1,
+       "weeks_of_stock": 0.7937866475
+      }
+     },
+     "shocks": {
+      "cabbage": 0,
+      "flour": 0,
+      "gas": 0,
+      "pork": 0.1
+     },
+     "weeks": [
+      {
+       "buy_per_dumpling": 2.2081863636363637,
+       "make_per_dumpling": 0.28356493731115157,
+       "week": 1
+      },
+      {
+       "buy_per_dumpling": 2.2081863636363637,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 2
+      },
+      {
+       "buy_per_dumpling": 2.2081863636363637,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 3
+      },
+      {
+       "buy_per_dumpling": 2.2081863636363637,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 4
+      },
+      {
+       "buy_per_dumpling": 2.2081863636363637,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 5
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 6
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 7
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 8
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 9
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 10
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 11
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 12
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 13
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 14
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 15
+      },
+      {
+       "buy_per_dumpling": 2.269008281444583,
+       "make_per_dumpling": 0.29280493731115165,
+       "week": 16
+      }
+     ]
+    },
+    "status": "computed"
+   },
+   "id": 5,
+   "inputs_json": {
+    "menu_price_per_dumpling": 2,
+    "response": "raise_menu_price",
+    "shocks": {
+     "pork": 0.1
+    }
+   },
+   "prices_json": {
+    "APU0000701111": {
+     "date": "2025-12-01",
+     "value": 1.0
+    },
+    "APU0000FD4101": {
+     "date": "2025-12-01",
+     "value": 4.0
+    },
+    "GASREGW": {
+     "date": "2025-12-08",
+     "value": 4.0
+    },
+    "WPU01130211": {
+     "date": "2025-12-01",
+     "value": 200.0
+    }
+   },
+   "proposal_id": null,
+   "reason": "same numbers",
+   "role": "owner",
+   "status": "applied"
+  },
+  {
+   "action": "switch_mode",
+   "changes_json": {
+    "mode": "buy"
+   },
+   "config_json": {
+    "buy_case_count": 100,
+    "buy_case_price": 100,
+    "buy_case_price_date": "2025-08",
+    "buy_deliveries_per_week": 1,
+    "buy_dumpling_g": 20,
+    "cabbage_g": 10,
+    "cabbage_usd_per_lb": 1,
+    "delivery_miles": 10,
+    "dumplings_per_order": 10,
+    "first_batch": 1000,
+    "fold_cv_hand": 0.1,
+    "fold_cv_machine": 0.1,
+    "fold_rate_per_hr": 100,
+    "inventory_cabbage_lbs": 100,
+    "inventory_flour_lbs": 100,
+    "inventory_pork_lbs": 105,
+    "labor_mode": "machine",
+    "learning_rate": 0.1,
+    "machine_life_years": 1,
+    "machine_price": 1000,
+    "machine_rate_per_hr": 1000,
+    "make_deliveries_per_week": 1,
+    "menu_price_per_dumpling": 1,
+    "min_pork_share": 0.5,
+    "mode": "buy",
+    "open_days_per_week": 5,
+    "open_days_per_year": 300,
+    "orders_per_hour": [
+     10,
+     20,
+     10
+    ],
+    "other_filling_g": 5,
+    "other_filling_usd_per_lb": 1,
+    "passthrough_lag_months": 1,
+    "passthrough_pct": 0.5,
+    "pork_g": 12,
+    "qty_per_day": 1000,
+    "rent_energy_per_day": 100,
+    "serve_cv": 0.1,
+    "serve_minutes_per_order": 1,
+    "steam_max_wait_minutes": 5,
+    "steam_minutes": 10,
+    "steamer_capacity": 50,
+    "truck_mpg": 10,
+    "wage_hr": 10,
+    "waste_pct": 0.1,
+    "wrapper_g": 10
+   },
+   "expected_json": {
+    "break_even_qty": 50.89421545927335,
+    "buy_per_dumpling": 2.2081863636363637,
+    "cheaper": "make",
+    "make_per_dumpling": 0.28116452986779006,
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "status": "computed"
+   },
+   "id": 4,
+   "inputs_json": {
+    "to": "buy"
+   },
+   "prices_json": {
+    "APU0000701111": {
+     "date": "2025-12-01",
+     "value": 1.0
+    },
+    "APU0000FD4101": {
+     "date": "2025-12-01",
+     "value": 4.0
+    },
+    "GASREGW": {
+     "date": "2025-12-08",
+     "value": 4.0
+    },
+    "WPU01130211": {
+     "date": "2025-12-01",
+     "value": 200.0
+    }
+   },
+   "proposal_id": null,
+   "reason": "same numbers",
+   "role": "owner",
+   "status": "applied"
+  },
+  {
+   "action": "buy_machine",
+   "changes_json": {
+    "labor_mode": "machine"
+   },
+   "config_json": {
+    "buy_case_count": 100,
+    "buy_case_price": 100,
+    "buy_case_price_date": "2025-08",
+    "buy_deliveries_per_week": 1,
+    "buy_dumpling_g": 20,
+    "cabbage_g": 10,
+    "cabbage_usd_per_lb": 1,
+    "delivery_miles": 10,
+    "dumplings_per_order": 10,
+    "first_batch": 1000,
+    "fold_cv_hand": 0.1,
+    "fold_cv_machine": 0.1,
+    "fold_rate_per_hr": 100,
+    "inventory_cabbage_lbs": 100,
+    "inventory_flour_lbs": 100,
+    "inventory_pork_lbs": 105,
+    "labor_mode": "machine",
+    "learning_rate": 0.1,
+    "machine_life_years": 1,
+    "machine_price": 1000,
+    "machine_rate_per_hr": 1000,
+    "make_deliveries_per_week": 1,
+    "menu_price_per_dumpling": 1,
+    "min_pork_share": 0.5,
+    "open_days_per_week": 5,
+    "open_days_per_year": 300,
+    "orders_per_hour": [
+     10,
+     20,
+     10
+    ],
+    "other_filling_g": 5,
+    "other_filling_usd_per_lb": 1,
+    "passthrough_lag_months": 1,
+    "passthrough_pct": 0.5,
+    "pork_g": 12,
+    "qty_per_day": 1000,
+    "rent_energy_per_day": 100,
+    "serve_cv": 0.1,
+    "serve_minutes_per_order": 1,
+    "steam_max_wait_minutes": 5,
+    "steam_minutes": 10,
+    "steamer_capacity": 50,
+    "truck_mpg": 10,
+    "wage_hr": 10,
+    "waste_pct": 0.1,
+    "wrapper_g": 10
+   },
+   "expected_json": {
+    "break_even_qty": 50.89421545927335,
+    "buy_per_dumpling": 2.2081863636363637,
+    "cheaper": "make",
+    "make_per_dumpling": 0.28116452986779006,
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "status": "computed"
+   },
+   "id": 3,
+   "inputs_json": {},
+   "prices_json": {
+    "APU0000701111": {
+     "date": "2025-12-01",
+     "value": 1.0
+    },
+    "APU0000FD4101": {
+     "date": "2025-12-01",
+     "value": 4.0
+    },
+    "GASREGW": {
+     "date": "2025-12-08",
+     "value": 4.0
+    },
+    "WPU01130211": {
+     "date": "2025-12-01",
+     "value": 200.0
+    }
+   },
+   "proposal_id": null,
+   "reason": "same numbers",
+   "role": "owner",
+   "status": "applied"
+  },
+  {
+   "action": "order_supplies",
+   "changes_json": {
+    "inventory_pork_lbs": 105
+   },
+   "config_json": {
+    "buy_case_count": 100,
+    "buy_case_price": 100,
+    "buy_case_price_date": "2025-08",
+    "buy_deliveries_per_week": 1,
+    "buy_dumpling_g": 20,
+    "cabbage_g": 10,
+    "cabbage_usd_per_lb": 1,
+    "delivery_miles": 10,
+    "dumplings_per_order": 10,
+    "first_batch": 1000,
+    "fold_cv_hand": 0.1,
+    "fold_cv_machine": 0.1,
+    "fold_rate_per_hr": 100,
+    "inventory_cabbage_lbs": 100,
+    "inventory_flour_lbs": 100,
+    "inventory_pork_lbs": 105,
+    "learning_rate": 0.1,
+    "machine_life_years": 1,
+    "machine_price": 1000,
+    "machine_rate_per_hr": 1000,
+    "make_deliveries_per_week": 1,
+    "menu_price_per_dumpling": 1,
+    "min_pork_share": 0.5,
+    "open_days_per_week": 5,
+    "open_days_per_year": 300,
+    "orders_per_hour": [
+     10,
+     20,
+     10
+    ],
+    "other_filling_g": 5,
+    "other_filling_usd_per_lb": 1,
+    "passthrough_lag_months": 1,
+    "passthrough_pct": 0.5,
+    "pork_g": 12,
+    "qty_per_day": 1000,
+    "rent_energy_per_day": 100,
+    "serve_cv": 0.1,
+    "serve_minutes_per_order": 1,
+    "steam_max_wait_minutes": 5,
+    "steam_minutes": 10,
+    "steamer_capacity": 50,
+    "truck_mpg": 10,
+    "wage_hr": 10,
+    "waste_pct": 0.1,
+    "wrapper_g": 10
+   },
+   "expected_json": {
+    "break_even_qty": 51.80393831365883,
+    "buy_per_dumpling": 2.2081863636363637,
+    "cheaper": "make",
+    "make_per_dumpling": 0.3778311965344567,
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "status": "computed"
+   },
+   "id": 2,
+   "inputs_json": {
+    "ingredient": "pork",
+    "lbs": 5
+   },
+   "prices_json": {
+    "APU0000701111": {
+     "date": "2025-12-01",
+     "value": 1.0
+    },
+    "APU0000FD4101": {
+     "date": "2025-12-01",
+     "value": 4.0
+    },
+    "GASREGW": {
+     "date": "2025-12-08",
+     "value": 4.0
+    },
+    "WPU01130211": {
+     "date": "2025-12-01",
+     "value": 200.0
+    }
+   },
+   "proposal_id": null,
+   "reason": "same numbers",
+   "role": "owner",
+   "status": "applied"
+  },
+  {
+   "action": "change_recipe",
+   "changes_json": {
+    "pork_g": 12
+   },
+   "config_json": {
+    "buy_case_count": 100,
+    "buy_case_price": 100,
+    "buy_case_price_date": "2025-08",
+    "buy_deliveries_per_week": 1,
+    "buy_dumpling_g": 20,
+    "cabbage_g": 10,
+    "cabbage_usd_per_lb": 1,
+    "delivery_miles": 10,
+    "dumplings_per_order": 10,
+    "first_batch": 1000,
+    "fold_cv_hand": 0.1,
+    "fold_cv_machine": 0.1,
+    "fold_rate_per_hr": 100,
+    "inventory_cabbage_lbs": 100,
+    "inventory_flour_lbs": 100,
+    "inventory_pork_lbs": 100,
+    "learning_rate": 0.1,
+    "machine_life_years": 1,
+    "machine_price": 1000,
+    "machine_rate_per_hr": 1000,
+    "make_deliveries_per_week": 1,
+    "menu_price_per_dumpling": 1,
+    "min_pork_share": 0.5,
+    "open_days_per_week": 5,
+    "open_days_per_year": 300,
+    "orders_per_hour": [
+     10,
+     20,
+     10
+    ],
+    "other_filling_g": 5,
+    "other_filling_usd_per_lb": 1,
+    "passthrough_lag_months": 1,
+    "passthrough_pct": 0.5,
+    "pork_g": 12,
+    "qty_per_day": 1000,
+    "rent_energy_per_day": 100,
+    "serve_cv": 0.1,
+    "serve_minutes_per_order": 1,
+    "steam_max_wait_minutes": 5,
+    "steam_minutes": 10,
+    "steamer_capacity": 50,
+    "truck_mpg": 10,
+    "wage_hr": 10,
+    "waste_pct": 0.1,
+    "wrapper_g": 10
+   },
+   "expected_json": {
+    "break_even_qty": 51.80393831365883,
+    "buy_per_dumpling": 2.2081863636363637,
+    "cheaper": "make",
+    "make_per_dumpling": 0.3778311965344567,
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "status": "computed"
+   },
+   "id": 1,
+   "inputs_json": {
+    "pork_g": 12
+   },
+   "prices_json": {
+    "APU0000701111": {
+     "date": "2025-12-01",
+     "value": 1.0
+    },
+    "APU0000FD4101": {
+     "date": "2025-12-01",
+     "value": 4.0
+    },
+    "GASREGW": {
+     "date": "2025-12-08",
+     "value": 4.0
+    },
+    "WPU01130211": {
+     "date": "2025-12-01",
+     "value": 200.0
+    }
+   },
+   "proposal_id": null,
+   "reason": "same numbers",
+   "role": "owner",
+   "status": "applied"
+  }
+ ],
+ "order_supplies": {
+  "changes": {
+   "inventory_pork_lbs": 105
+  },
+  "decision_id": 2,
+  "expected": {
+   "break_even_qty": 51.80393831365883,
+   "buy_per_dumpling": 2.2081863636363637,
+   "cheaper": "make",
+   "make_per_dumpling": 0.3778311965344567,
+   "notes": [
+    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+   ],
+   "qty_per_day": 1000,
+   "status": "computed"
+  },
+  "ok": true,
+  "status": "applied"
+ },
+ "respond_to_shock": {
+  "changes": {
+   "menu_price_per_dumpling": 2
+  },
+  "decision_id": 5,
+  "expected": {
+   "break_even_qty": 50.89421545927335,
+   "buy_per_dumpling": 2.2081863636363637,
+   "cheaper": "make",
+   "make_per_dumpling": 0.28116452986779006,
+   "notes": [
+    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+   ],
+   "qty_per_day": 1000,
+   "scenario": {
+    "break_even_qty": {
+     "after": 49.690555811312485,
+     "before": 50.89421545927335
+    },
+    "buy_price_change_week": 6,
+    "learning": {
+     "note": "machine rate does not learn",
+     "status": "not_applicable"
+    },
+    "notes": [
+     "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+    ],
+    "qty_per_day": 1000,
+    "run_out": {
+     "cabbage": {
+      "lbs_on_hand": 100,
+      "lbs_per_week": 110.23113109243879,
+      "run_out_week": 1,
+      "weeks_of_stock": 0.90718474
+     },
+     "flour": {
+      "lbs_on_hand": 100,
+      "lbs_per_week": 110.23113109243879,
+      "run_out_week": 1,
+      "weeks_of_stock": 0.90718474
+     },
+     "pork": {
+      "lbs_on_hand": 105,
+      "lbs_per_week": 132.27735731092653,
+      "run_out_week": 1,
+      "weeks_of_stock": 0.7937866475
+     }
+    },
+    "shocks": {
+     "cabbage": 0,
+     "flour": 0,
+     "gas": 0,
+     "pork": 0.1
+    },
+    "weeks": [
+     {
+      "buy_per_dumpling": 2.2081863636363637,
+      "make_per_dumpling": 0.28356493731115157,
+      "week": 1
+     },
+     {
+      "buy_per_dumpling": 2.2081863636363637,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 2
+     },
+     {
+      "buy_per_dumpling": 2.2081863636363637,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 3
+     },
+     {
+      "buy_per_dumpling": 2.2081863636363637,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 4
+     },
+     {
+      "buy_per_dumpling": 2.2081863636363637,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 5
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 6
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 7
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 8
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 9
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 10
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 11
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 12
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 13
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 14
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 15
+     },
+     {
+      "buy_per_dumpling": 2.269008281444583,
+      "make_per_dumpling": 0.29280493731115165,
+      "week": 16
+     }
+    ]
+   },
+   "status": "computed"
+  },
+  "ok": true,
+  "status": "applied"
+ },
+ "review": {
+  "action": "change_recipe",
+  "buy": {
+   "actual": 2.2081863636363637,
+   "difference": 0.0,
+   "expected": 2.2081863636363637
+  },
+  "cheaper_now": "make",
+  "cheaper_then": "make",
+  "decision_id": 1,
+  "flipped": false,
+  "make": {
+   "actual": 0.3778311965344567,
+   "difference": 0.0,
+   "expected": 0.3778311965344567
+  },
+  "notes": [
+   "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+  ],
+  "ok": true,
+  "prices_now": {
+   "APU0000701111": {
+    "date": "2025-12-01",
+    "value": 1.0
+   },
+   "APU0000FD4101": {
+    "date": "2025-12-01",
+    "value": 4.0
+   },
+   "GASREGW": {
+    "date": "2025-12-08",
+    "value": 4.0
+   },
+   "WPU01130211": {
+    "date": "2025-12-01",
+    "value": 200.0
+   }
+  },
+  "prices_then": {
+   "APU0000701111": {
+    "date": "2025-12-01",
+    "value": 1.0
+   },
+   "APU0000FD4101": {
+    "date": "2025-12-01",
+    "value": 4.0
+   },
+   "GASREGW": {
+    "date": "2025-12-08",
+    "value": 4.0
+   },
+   "WPU01130211": {
+    "date": "2025-12-01",
+    "value": 200.0
+   }
+  },
+  "qty_per_day": 1000
+ },
+ "scenario": {
+  "break_even_qty": {
+   "after": 52.389316652844606,
+   "before": 54.93013077446834
+  },
+  "buy_price_change_week": 6,
+  "learning": {
+   "status": "computed",
+   "week_1": {
+    "fold_rate_per_hr": 100.0,
+    "hand_labor_per_dumpling": 0.1
+   },
+   "week_16": {
+    "fold_rate_per_hr": 146.3524683569294,
+    "hand_labor_per_dumpling": 0.06832819502307032
+   }
+  },
+  "notes": [
+   "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+  ],
+  "ok": true,
+  "qty_per_day": 150,
+  "run_out": {
+   "cabbage": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   },
+   "flour": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   },
+   "pork": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   }
+  },
+  "shocks": {
+   "cabbage": 0,
+   "flour": 0,
+   "gas": 0.1,
+   "pork": 0.2
+  },
+  "weeks": [
+   {
+    "buy_per_dumpling": 2.0839916666666665,
+    "make_per_dumpling": 0.9301638507955208,
+    "week": 1
+   },
+   {
+    "buy_per_dumpling": 2.0839916666666665,
+    "make_per_dumpling": 0.9220092623982667,
+    "week": 2
+   },
+   {
+    "buy_per_dumpling": 2.0839916666666665,
+    "make_per_dumpling": 0.9171623754266746,
+    "week": 3
+   },
+   {
+    "buy_per_dumpling": 2.0839916666666665,
+    "make_per_dumpling": 0.9137611305249592,
+    "week": 4
+   },
+   {
+    "buy_per_dumpling": 2.0839916666666665,
+    "make_per_dumpling": 0.9111638507955208,
+    "week": 5
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.909075383359178,
+    "week": 6
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9258077730108065,
+    "week": 7
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9252519627477648,
+    "week": 8
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9239593132660142,
+    "week": 9
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9228171882665066,
+    "week": 10
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9217958326845969,
+    "week": 11
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9208733856627712,
+    "week": 12
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9200333348190246,
+    "week": 13
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9192629161144235,
+    "week": 14
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9185520679889136,
+    "week": 15
+   },
+   {
+    "buy_per_dumpling": 2.191683974358974,
+    "make_per_dumpling": 0.9178927248908604,
+    "week": 16
+   }
+  ]
+ },
+ "scenario_machine": {
+  "break_even_qty": {
+   "after": 52.89369883730024,
+   "before": 53.805587192723664
+  },
+  "buy_price_change_week": 6,
+  "learning": {
+   "note": "machine rate does not learn",
+   "status": "not_applicable"
+  },
+  "notes": [
+   "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+  ],
+  "ok": true,
+  "qty_per_day": 150,
+  "run_out": {
+   "cabbage": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   },
+   "flour": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   },
+   "pork": {
+    "lbs_on_hand": 100,
+    "lbs_per_week": 16.534669663865817,
+    "run_out_week": 7,
+    "weeks_of_stock": 6.047898266666667
+   }
+  },
+  "shocks": {
+   "cabbage": 0.3,
+   "flour": 0,
+   "gas": 0,
+   "pork": 0
+  },
+  "weeks": [
+   {
+    "buy_per_dumpling": 2.083458333333333,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 1
+   },
+   {
+    "buy_per_dumpling": 2.083458333333333,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 2
+   },
+   {
+    "buy_per_dumpling": 2.083458333333333,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 3
+   },
+   {
+    "buy_per_dumpling": 2.083458333333333,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 4
+   },
+   {
+    "buy_per_dumpling": 2.083458333333333,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 5
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8518527396844097,
+    "week": 6
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8587795222491164,
+    "week": 7
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 8
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 9
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 10
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 11
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 12
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 13
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 14
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 15
+   },
+   {
+    "buy_per_dumpling": 2.1238429487179484,
+    "make_per_dumpling": 0.8591279943365105,
+    "week": 16
+   }
+  ]
+ },
+ "simulate_hand": {
+  "bottleneck": "fold",
+  "dumplings_ordered": 340,
+  "dumplings_served": 270,
+  "mode": "hand",
+  "ok": true,
+  "orders_ordered": 34,
+  "orders_served": 27,
+  "seed": 3,
+  "service_minutes": 180,
+  "stations": {
+   "fold": {
+    "avg_wait_minutes": 23.76330338149625,
+    "busy": 0.9847445839356757,
+    "max_queue": 98,
+    "processed": 297,
+    "queue_unit": "dumplings",
+    "utilization": 0.9847445839356757
+   },
+   "serve": {
+    "avg_wait_minutes": 0.4033982607837347,
+    "busy": 0.14624743007745042,
+    "max_queue": 1,
+    "processed": 27,
+    "queue_unit": "orders",
+    "utilization": 0.14624743007745042
+   },
+   "steam": {
+    "avg_wait_minutes": 5.005313524508549,
+    "busy": 0.9599423322746762,
+    "max_queue": 18,
+    "processed": 293,
+    "queue_unit": "dumplings",
+    "utilization": 0.3119359485289454
+   }
+  }
+ },
+ "simulate_machine": {
+  "bottleneck": "steam",
+  "dumplings_ordered": 430,
+  "dumplings_served": 410,
+  "mode": "machine",
+  "ok": true,
+  "orders_ordered": 43,
+  "orders_served": 41,
+  "seed": 1,
+  "service_minutes": 180,
+  "stations": {
+   "fold": {
+    "avg_wait_minutes": 0.3641282466460626,
+    "busy": 0.14317144574887936,
+    "max_queue": 27,
+    "processed": 430,
+    "queue_unit": "dumplings",
+    "utilization": 0.14317144574887936
+   },
+   "serve": {
+    "avg_wait_minutes": 1.2843106174105552,
+    "busy": 0.2232772845811843,
+    "max_queue": 4,
+    "processed": 41,
+    "queue_unit": "orders",
+    "utilization": 0.2232772845811843
+   },
+   "steam": {
+    "avg_wait_minutes": 6.543875558246178,
+    "busy": 0.8425265802160602,
+    "max_queue": 90,
+    "processed": 430,
+    "queue_unit": "dumplings",
+    "utilization": 0.46850531604321205
+   }
+  }
+ },
+ "summary": {
+  "bottleneck": "fold",
+  "break_even_qty": 54.93013077446834,
+  "buy_per_dumpling": 2.078925,
+  "cheaper": "make",
+  "labor_mode": "hand",
+  "make_per_dumpling": 0.35843051746218746,
+  "missing": [],
+  "mode": null,
+  "ok": true
+ },
+ "summary_after": {
+  "bottleneck": "steam",
+  "break_even_qty": 50.89421545927335,
+  "buy_per_dumpling": 2.2081863636363637,
+  "cheaper": "make",
+  "labor_mode": "machine",
+  "make_per_dumpling": 0.28116452986779006,
+  "missing": [],
+  "mode": "buy",
+  "ok": true
+ },
+ "sweep": {
+  "break_even_qty": [
+   58.975275873109375
+  ],
+  "notes": [
+   "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+  ],
+  "ok": true,
+  "points": [
+   {
+    "buy_per_dumpling": 2.094125,
+    "cheaper": "buy",
+    "make_per_dumpling": 2.2736305174621876,
+    "qty": 50
+   },
+   {
+    "buy_per_dumpling": 2.086125,
+    "cheaper": "make",
+    "make_per_dumpling": 1.2656305174621874,
+    "qty": 100
+   },
+   {
+    "buy_per_dumpling": 2.078925,
+    "cheaper": "make",
+    "make_per_dumpling": 0.35843051746218746,
+    "qty": 1000
+   },
+   {
+    "buy_per_dumpling": 2.078285,
+    "cheaper": "make",
+    "make_per_dumpling": 0.27779051746218747,
+    "qty": 5000
+   }
+  ]
+ },
+ "switch_mode": {
+  "changes": {
+   "mode": "buy"
+  },
+  "decision_id": 4,
+  "expected": {
+   "break_even_qty": 50.89421545927335,
+   "buy_per_dumpling": 2.2081863636363637,
+   "cheaper": "make",
+   "make_per_dumpling": 0.28116452986779006,
+   "notes": [
+    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
+   ],
+   "qty_per_day": 1000,
+   "status": "computed"
+  },
+  "ok": true,
+  "status": "applied"
+ }
+}
