@@ -14,7 +14,7 @@ export function DocPage({ text }: { text: string }) {
   }, [text])
   return (
     <main className="main">
-      <a href="#">← Back to the shop</a>
+      <a className="back" href="#">← Back to the shop</a>
       <Markdown text={text} />
     </main>
   )

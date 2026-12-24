@@ -10,7 +10,7 @@ const at = (hash: string) => (vi.stubGlobal('location', { hash }), renderToStati
 
 it.each([['#writeup', writeup], ['#predictions', predictions]])('opens %s as a page with a way back', (hash, file) => {
   const html = at(hash)
-  expect(html).toContain('<a href="#">← Back to the shop</a>')
+  expect(html).toContain('<a class="back" href="#">← Back to the shop</a>')
   for (const [tag, line] of [['<h1>', /^# /gm], ['<h2>', /^## /gm]] as const) // every heading in the file is there
     expect(html.split(tag)).toHaveLength((file.match(line)?.length ?? 0) + 1)
   expect(html).not.toContain('Who are you?')
