@@ -77,9 +77,9 @@ describe('Headline', () => {
   })
 
   it('draws each cost to scale, with the best one standing out', () => {
-    const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)" title="([^"]*)"><span class="name">([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[3], m[1], Number(m[4])])
+    const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)"><span class="name">([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[2], m[1], Number(m[3])])
     expect(bars).toEqual([['Buy frozen', 'buy', 84], ['By hand', 'make', 100], ['Machine', 'make best', 40]]) // of 0.50
-    expect(html()).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*"><span class="name">By hand</)
+    expect(html()).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
     expect(text({ costs: { buy: null, hand: 0.5, machine: 0.2 } })).not.toContain('Buy frozen') // its cost can be blank
   })
 

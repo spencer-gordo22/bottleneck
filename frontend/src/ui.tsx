@@ -1,6 +1,7 @@
 // Small shared pieces: a number with its source on hover, a bar chart, loading and error text.
 import type { ReactNode } from 'react'
 import { money } from './format'
+import { Source } from './Source'
 
 /** a number on screen; hover shows where it comes from */
 export const Num = ({ children, tip }: { children: ReactNode; tip: string }) => (
@@ -17,7 +18,7 @@ export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: 
   return (
     <div className={`hbars${line ? ' named' : ''}`}>
       {rows.map((r) => (
-        <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`} title={r.tip}>
+        <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`}>
           <span className="name">
             {r.href ? <a href={r.href}>{r.name}</a> : r.name}
             {r.tag && <> <span className="tag">{r.tag}</span></>}
@@ -26,7 +27,7 @@ export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: 
             <div style={{ width: `${(r.value / longest) * 100}%` }} />
             {line && <i style={{ left: `${(line.at / longest) * 100}%` }} />}
           </div>
-          <span>{money(r.value)}</span>
+          <Source tip={r.tip}>{money(r.value)}</Source>
         </div>
       ))}
       {line && <p className="muted key">{line.label}</p>}
