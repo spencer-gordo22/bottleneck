@@ -60,4 +60,4 @@ the old drone predictions are in git history (commit 3e4bfc9). i switched domain
 | p7 | big gains at first then it levels off | 175 -> 252/hr by week 16, but it doesn't lower cost at 200/day since the shift is paid either way | shape right, effect wrong |
 | p8 | gas shock barely matters | fuel +50% moves the hand break-even 230 -> 231, barely matters | right |
 | p9 | bigger steamer only helps with more folders | by hand folding is the limit, with the machine the steamer becomes it | partly |
-| p10 | folding is the bottleneck by hand | yes, but only when busy (99% at 10x) | right |
+| p10 | folding is the bottleneck by hand | yes, but only when busy (98% at 10x) | right |
