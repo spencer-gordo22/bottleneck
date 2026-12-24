@@ -66,7 +66,7 @@
     "value": 4800,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "same TXMACHINE listing, vendor claim; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
+    "source": "same TXMACHINE listing, vendor claim, not tested; https://plastiquealaloupe.fondationtaraocean.org/products/dumpling-machine-automatic-empanada-maker-machine-4800pcsh-p/208346653/",
     "note": "machine output per hour"
   },
   "machine_life_years": {
@@ -212,8 +212,8 @@
   "learning_rate": {
     "value": 0.2,
     "unit": "fraction",
-    "kind": "sourced",
-    "source": "wright's law, 20% labor drop per doubling in airplane production (potter ch. 7); applied to dumplings as an assumption of transfer",
+    "kind": "assumed",
+    "source": "wright's law 20% per doubling from airplane production (potter ch. 7), applied to dumplings as my assumption",
     "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% faster per doubling (an 80% curve). machine rate does not learn"
   },
   "inventory_pork_lbs": {
