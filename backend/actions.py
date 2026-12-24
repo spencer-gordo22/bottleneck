@@ -116,11 +116,14 @@ def _switch_mode(st, cfg, inputs):
 
 
 def _change_recipe(st, cfg, inputs):
-    changes = {k: inputs[k] for k in RECIPE if k in inputs}
-    if not changes:
+    given = {k: inputs[k] for k in RECIPE if k in inputs}
+    if not given:
         raise ActionError(f"give at least one of {', '.join(RECIPE)}")
-    for k in changes:
-        _number(changes, k)
+    for k in given:
+        _number(given, k)
+    changes = {k: v for k, v in given.items() if v != cfg.get(k)}  # an amount left as it was keeps its source
+    if not changes:
+        raise ActionError("the recipe already has those amounts")
     new = {**cfg, **changes}
     gaps = cost.missing(new, {}, ["pork_g", "cabbage_g", "min_pork_share"])
     if gaps:

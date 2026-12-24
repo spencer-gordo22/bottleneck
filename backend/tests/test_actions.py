@@ -125,9 +125,9 @@ def test_reason_required(reason):
 def test_recipe_rejected_below_min_pork_share(assume):
     with pytest.raises(ActionError, match="below min_pork_share"):
         act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 15 = 0.333
-    act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 10, "cabbage_g": 10})
+    act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 11, "cabbage_g": 11})
     with pytest.raises(ActionError, match="below min_pork_share"):
-        act("change_recipe", "owner", "more cabbage", {"cabbage_g": 11})  # checked against the current recipe
+        act("change_recipe", "owner", "more cabbage", {"cabbage_g": 12})  # checked against the current recipe
     assume({**VALUES, "min_pork_share": None})
     with pytest.raises(ActionError, match="min_pork_share"):
         act("change_recipe", "owner", "r", {"pork_g": 12})  # null rule: rejected, never guessed
@@ -377,3 +377,15 @@ def test_a_file_edit_reaches_the_objects_on_restart_but_decided_values_stay(monk
     now = cost._assumptions()
     assert now["wage_hr"]["value"] == 99
     assert now["inventory_pork_lbs"] == {"value": 25, "unit": "lb", "source": f"decision #{d}", "kind": "decided"}
+
+
+def test_recipe_amounts_left_as_they_were_keep_their_source():
+    same = {k: VALUES[k] for k in actions.RECIPE}
+    r = act("change_recipe", "owner", "more pork", {**same, "pork_g": 12})
+    assert r["changes"] == {"pork_g": 12}
+    assert changed(r["decision_id"]) == {("recipe", "house"): ["pork_g"], ("ingredient", "pork"): ["pork_g"]}
+    kinds = objects(lambda db: {i: json.loads(p)["kind"] for i, p in db.execute(
+        "SELECT to_id, properties FROM links WHERE link_name = 'uses'")})
+    assert [i for i, k in kinds.items() if k == "decided"] == ["pork"]
+    with pytest.raises(ActionError, match="already has those amounts"):
+        act("change_recipe", "owner", "no change", {"pork_g": 12})

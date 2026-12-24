@@ -138,10 +138,11 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   onDone: (message: string) => void; onCancel: () => void
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
-  const [f, setF] = useState<Fields>({
+  const [start] = useState<Fields>({
     to: pick.to ?? 'make', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
     target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, now(k)])),
   })
+  const [f, setF] = useState(start)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (k: string, v: string) => setF((old) => ({ ...old, [k]: v }))
@@ -151,7 +152,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     setBusy(true)
     setError(null)
     try {
-      const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks) } as ActionRequest<ActionName>
+      const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks, start) } as ActionRequest<ActionName>
       const r = await doAction(pick.action, req)
       onDone(r.status === 'proposed' ? `Sent to the owner as suggestion #${r.decision_id}.` : `Done. Saved as decision #${r.decision_id}.`)
     } catch (err) {
