@@ -1,11 +1,23 @@
-# Writeup
+# Bottleneck: make or buy, for a dumpling shop
 
-## Modeling choices
+## Summary
+This is a make or buy tool for a small dumpling shop, built on an ontology, with Potter's ideas running underneath. At 200 dumplings a day buying frozen ($0.53 a dumpling) beats making by hand ($0.59), and making only wins once you're above 230 a day. With a folding machine making wins above about 100 a day, if the vendors speed claim is actually true. The biggest thing I learned is that paying for a real shift, not just the seconds spent folding, moved the answer more than anything else.
 
-## Assumptions
+## Why dumplings
+I first planned this around a shop like Helicon making small drone parts, then switched to a dumpling shop on purpose. Applying the ontology and Potter to drones wouldn't really show I understand them. Applying them to a business I didn't know shows what I'm able to understand, and that these ideas work for more than just a factory. Data was the other big reason, I don't have data on specific drone factories, but with dumpling shops I can go see things for myself and ask questions, and theres real public data on wages, ingredient prices and wholesale cases. It's a completely different business but it applies the same way to drones in a lot of ways. Buy vs make. Machine vs people.
 
-## Potter mechanisms
+## The ontology
+This is more than a calculator because numbers are more than just pieces of data here. Every single number is either an educated guess or a real changing piece of data, and the site shows you which one. You can also actually run the shop through it. Say a kitchen manager wants to cut pork in the recipe, the app checks they're allowed to, checks pork doesn't drop below 40% so it still tastes right, updates the recipe, and logs who did it, why, and what everything cost at that moment. That decision gets linked to the recipe and the pork, so anyone can click either one later and see what happened to it, and the log can't be edited after. Actions are objects too, so what each role is allowed to do is part of the ontology and not hidden in the code. So it's an ontology of what the shop has, plus a way to control it and play out the what ifs Potter's ideas point at. Honest limit, roles are a demo picker not a real login.
 
-## What a real factory would automate
+## Potter, and where each idea shows
+Fixed costs over volume (ch. 4) show up right away. Making has costs you pay no matter what, like the folders shift and the extra prep and cleanup, so making only wins once you sell enough to spread them out. Thats the whole break even chart. Bottlenecks and variability (ch. 6) show up mostly in the folding. On a normal day the kitchen is barely busy, but at 10x the orders folding by hand hits 99% and about 270 dumplings never get served. Adding a machine fixes folding but the bottleneck just moves to the steamer and the wait doubles. The learning curve (ch. 7) is a massive one that tends to go unnoticed, folders go from 175 to 252 an hour in 16 weeks, so making gets cheaper over time. New folders are also way less consistent than experienced ones, and the kitchen section lets you see that difference. Buffers (ch. 1) show up in supply, a week of pork in the freezer means a price spike doesn't hit you until it runs out. Batching (ch. 4, 9) shows up in the steamer, which cooks in batches, so dumplings wait for a batch instead of going straight through.
+[which idea shows best, and which is weakest, in one or two sentences]
 
-## AI use
+## What moves the answer
+The two things that change the answer the most are the weight adjustment and the extra daily cost of making. The weight one is a choice about how to compare, not a guess. A frozen dumpling is 18.1 g and mine is 32.8 g once you count the water in the dough, so I compare equal amounts of food. Without that the break even jumps to about 500 a day. The extra daily cost of making (prep, cleanup, freezer space) is my own guess at $30 a day. At $20 the break even is [X], at $45 its [Y]. Supplier passthrough doesn't move it right now because my case price is newer than my price data, it only matters during a price shock. Margin wise, at 200 a day [margin numbers from the report].
+
+## Assumptions and sources
+Sourced: recipe grams (America's Test Kitchen), wages (BLS), frozen case price and count (WebstaurantStore), ingredient and gas prices (FRED/EIA), steamer size and steam time, menu price. My guesses, which are labeled on the site: 200 dumplings a day, $30 a day extra cost of making, 70% passthrough, a 4 hour minimum shift, machine upkeep (30 minutes a day plus 10% of its price a year), the 20% learning rate (borrowed from airplanes), how inconsistent a new folder is, and a week of inventory. Weakest ones: the machines price and speed are a vendor claim, and cabbage uses a farm price which is really a floor.
+
+## Predictions vs results
+I wrote my predictions before any numbers went in (see predictions.md). I got the direction right, small shops should buy and busy shops should make. I got the number wrong though. I predicted a break even around 100 a day but by hand its 230, my guess only lands near 100 with the machine. I also thought the machine would only pay off at high volume, but it pays off from the first dumpling because it replaces a whole shift.
