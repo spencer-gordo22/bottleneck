@@ -114,7 +114,7 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   if (typeof v === 'string') return v
   if (unit in MONEY_UNITS) return money(v) + MONEY_UNITS[unit]
   if (unit === 'fraction') return pct(v)
-  return `${v.toLocaleString('en-US')} ${UNIT_WORDS[unit] ?? unit}`.trim()
+  return `${v.toLocaleString('en-US')} ${v === 1 && unit === 'months' ? 'month' : (UNIT_WORDS[unit] ?? unit)}`.trim()
 }
 
 /** hover text for a number that comes straight from your list */
@@ -215,7 +215,7 @@ export function breakEvenMove(how: string, { before, after }: { before: number |
 export const stockFor = (weeks: number) =>
   weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? '<1 week stock' : weeks < 1.5 ? '1 week stock' : `${whole(weeks)} weeks stock`
 
-export const lagFor = (months: number) => (months === 0 ? 'no lag' : months === 1 ? '1 month lag' : `${months} months lag`)
+export const lagFor = (months: number) => (months === 0 ? 'no lag' : months === 1 ? '1 month lag' : `${whole(months)} months lag`)
 
 export const RESPONSES: Record<string, string> = {
   absorb: 'keep prices as they are',

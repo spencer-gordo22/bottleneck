@@ -24,6 +24,7 @@ describe('plain words', () => {
     expect(showValue({ value: 0.25, unit: 'fraction' })).toBe('25%')
     expect(showValue({ value: 3, unit: 'g/dumpling' })).toBe('3 g per dumpling')
     expect(showValue({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2 orders an hour')
+    expect([1, 2].map((value) => showValue({ value, unit: 'months' }))).toEqual(['1 month', '2 months'])
     expect(showValue({ value: null, unit: 'lb' })).toBe('not filled in yet')
   })
 
@@ -58,7 +59,7 @@ describe('price shocks', () => {
 
   it('says how long stock and the supplier hold it off', () => {
     expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', '<1 week stock', '1 week stock', '2 weeks stock', 'No stock'])
-    expect([0, 1, 3].map(lagFor)).toEqual(['no lag', '1 month lag', '3 months lag'])
+    expect([0, 1, 3, NaN].map(lagFor)).toEqual(['no lag', '1 month lag', '3 months lag', 'n/a months lag'])
   })
 })
 
