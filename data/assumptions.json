@@ -41,6 +41,20 @@
     "source": "BLS food preparation workers median hourly wage, may 2025; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
     "note": "hourly wage of a folder"
   },
+  "min_shift_hours": {
+    "value": 4,
+    "unit": "hours/shift",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "folding is done ahead in one prep block a day; the folder is paid at least this long"
+  },
+  "folders": {
+    "value": 1,
+    "unit": "count",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "people folding by hand at the same time"
+  },
   "machine_price": {
     "value": 4084,
     "unit": "USD",

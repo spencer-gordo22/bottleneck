@@ -7,8 +7,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import app  # noqa: E402
-from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost  # noqa: E402
-from scenario import run, run_out, weighted_price  # noqa: E402
+from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost, sweep  # noqa: E402
+from scenario import break_even, run, run_out, weighted_price  # noqa: E402
 from test_cost import CFG, sandbox  # noqa: E402,F401  made-up values; sandbox is the autouse db + prices fixture
 
 # made-up: 10 g of each ingredient at 100/day, 5 days/week -> U lbs of each used per week
@@ -68,6 +68,22 @@ def test_break_even_before_is_where_the_costs_meet():
     assert run({}, 100, C)["break_even_qty"]["after"] == pytest.approx(q)  # no shock, no move
 
 
+@pytest.mark.parametrize("hours,below", [(0.5, False), (3, True)])  # shift full at 50 and at 300 dumplings
+def test_break_even_on_either_side_of_a_full_shift(hours, below):
+    c = {**C, "min_shift_hours": hours}
+    q = run({}, 100, c)["break_even_qty"]["before"]
+    assert (q < 100 * hours) == below
+    assert make_cost(c, q)["per_dumpling"] == pytest.approx(buy_cost(c, q)["per_dumpling"])
+    lo, hi = int(q), int(q) + 1  # the sweep finds the same place
+    assert sweep(c, [1, lo, hi, 5000])["break_even_qty"] == [pytest.approx(q, abs=0.01)]
+
+
+def test_break_even_right_on_the_bend_and_never():
+    make = lambda q: max(60, q / 5) / q + 1  # noqa: E731  bends at 300, where it is 1.2
+    assert break_even(make, lambda q: 1.2 + 0 / q, 300) == pytest.approx(300)
+    assert break_even(make, lambda q: 1.1, 300) is None
+
+
 # make takes the whole ingredient rise; buy takes passthrough_pct of it on the case price.
 # low passthrough: make rises more, so it needs more volume to win. full passthrough: the reverse.
 @pytest.mark.parametrize("passthrough,direction", [(0.05, "up"), (1.0, "down")])
@@ -115,6 +131,17 @@ def test_learning_lowers_hand_cost_over_the_weeks():
     assert make[0] == pytest.approx(make_cost(CFG, 100)["per_dumpling"])
     assert make[15] == pytest.approx(make[0] - 20 / 100 + 20 / rate16)
     assert all(a > b for a, b in zip(make, make[1:]))  # every week a little cheaper
+
+
+def test_learning_saves_nothing_until_the_shift_is_full():
+    c = {**C, "learning_rate": 0.2, "first_batch": 500, "min_shift_hours": 3}  # made-up; a shift folds 300 in week 1
+    r = run({}, 100, c)
+    l = r["learning"]
+    assert l["week_16"]["fold_rate_per_hr"] > l["week_1"]["fold_rate_per_hr"]
+    assert l["week_16"]["hand_labor_per_dumpling"] == l["week_1"]["hand_labor_per_dumpling"] == pytest.approx(3 * 20 / 100)
+    l = run({}, 400, c)["learning"]  # 4 hours of folding in week 1, squeezed to the 3 hour minimum by week 16
+    assert l["week_1"]["hand_labor_per_dumpling"] == pytest.approx(20 / 100)
+    assert l["week_16"]["hand_labor_per_dumpling"] == pytest.approx(3 * 20 / 400)
 
 
 def test_null_learning_rate_means_no_learning_and_is_listed():

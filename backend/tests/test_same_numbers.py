@@ -1,6 +1,6 @@
-"""Summary, scenario, simulate (and sweep, and each decision's saved result) give the same numbers whether the inputs
-come from assumptions.json or from the objects. tests/fixtures/same_numbers.json was saved from the code before the
-cost model read objects (commit eda7520), with the made-up values and prices below."""
+"""Summary, scenario, simulate (and sweep, and each decision's saved result) don't change by accident.
+tests/fixtures/same_numbers.json first proved that reading inputs from the objects changed nothing (saved at eda7520).
+Save it again only when the cost model is changed on purpose; last: hand labor paid in shifts."""
 import json
 import sys
 from pathlib import Path
@@ -46,7 +46,7 @@ def outputs(assume):
     return out
 
 
-def test_same_numbers_as_before_objects(assume):
+def test_same_numbers_as_saved(assume):
     assert outputs(assume) == json.loads(GOLDEN.read_text())
 
 

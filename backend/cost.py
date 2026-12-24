@@ -25,11 +25,11 @@ LABOR_MODES = ("hand", "machine")
 
 RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
-LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr"],
+LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year"]}
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
-POSITIVE = {"fold_rate_per_hr", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
+POSITIVE = {"fold_rate_per_hr", "folders", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
             "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
 
 
@@ -141,6 +141,21 @@ def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
     return base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
 
 
+def hand_hours(v, qty, rate=None):
+    """Hours of hand folding paid a day. Folding is done ahead in one prep block, and it is paid as a shift: at least
+    min_shift_hours, however few dumplings there are."""
+    # shortcut: pays one person's hours; multiply by folders before setting folders above 1
+    return max(v["min_shift_hours"], qty / ((rate or v["fold_rate_per_hr"]) * v["folders"]))
+
+
+def shift_volume(cfg):
+    """Dumplings a day that fill the minimum shift; hand labor per dumpling stops falling there. None by machine."""
+    if _mode(cfg) == "machine":
+        return None
+    v = _values(cfg, ["min_shift_hours", "fold_rate_per_hr", "folders"])
+    return v["min_shift_hours"] * v["fold_rate_per_hr"] * v["folders"]
+
+
 def _delivery(v, gas, per_week, qty):
     return gas * v["delivery_miles"] / v["truck_mpg"] * per_week / (qty * v["open_days_per_week"])
 
@@ -160,7 +175,8 @@ def make_cost(config, qty, prices=None):
     (pork_date, pork), (flour_date, flour), (gas_date, gas) = (_latest(prices, s) for s in (PORK, FLOUR, GAS))
     ingredients = _ingredients(v, pork, flour, 1)
     if mode == "hand":
-        labor, hours = v["wage_hr"] / v["fold_rate_per_hr"], q / v["fold_rate_per_hr"]
+        hours = hand_hours(v, q)
+        labor = v["wage_hr"] * hours / q
     else:
         labor = v["machine_price"] / (v["machine_life_years"] * v["open_days_per_year"] * q)
         hours = q / v["machine_rate_per_hr"]

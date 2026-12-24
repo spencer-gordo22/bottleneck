@@ -48,21 +48,28 @@ def weighted_price(week, lbs, lbs_per_week, old, new):
     return (old_used * old + (lbs_per_week - old_used) * new) / lbs_per_week
 
 
-def _a_b(f):
-    # every cost here is exactly a + b/qty (per-dumpling terms + daily/weekly costs spread over volume)
-    f1, f2 = f(1), f(2)
-    return 2 * f2 - f1, 2 * (f1 - f2)
+def _a_b(f, q):
+    # between bends every cost here is exactly a + b/qty (per-dumpling terms + daily/weekly costs spread over volume)
+    f1, f2 = f(q), f(2 * q)
+    return 2 * f2 - f1, 2 * q * (f1 - f2)
 
 
-def break_even(make, buy):
-    """Volume (dumplings/day) where make and buy cost the same; None if blank or they never cross."""
+def break_even(make, buy, bend=None):
+    """Lowest volume (dumplings/day) where make and buy cost the same; None if blank or they never cross.
+
+    bend: the volume where a hand folder's minimum shift is full (cost.shift_volume). Each side of it is solved alone.
+    """
     if buy(1) is None:
         return None
-    (am, bm), (ab, bb) = _a_b(make), _a_b(buy)
-    if am == ab:
-        return None
-    q = (bm - bb) / (ab - am)
-    return q if q > 0 else None
+    for lo, hi in [(0, bend), (bend, math.inf)] if bend else [(0, math.inf)]:
+        at = lo or (1 if hi == math.inf else hi / 2)  # at and 2 * at are both on this side of the bend
+        (am, bm), (ab, bb) = _a_b(make, at), _a_b(buy, at)
+        if am == ab:
+            continue
+        q = (bm - bb) / (ab - am)
+        if q > 0 and lo * (1 - 1e-9) <= q <= hi * (1 + 1e-9):  # a crossing right on the bend counts
+            return q
+    return None
 
 
 def _learning(cfg, v, q):
@@ -81,10 +88,13 @@ def _learning(cfg, v, q):
         folded = lv["first_batch"] + q * v["open_days_per_week"] * (w - 1)
         return cost.learned_fold_rate(v["fold_rate_per_hr"], folded, lv["first_batch"], lv["learning_rate"])
 
+    def labor(w):  # faster folding saves nothing while the minimum shift isn't full
+        return v["wage_hr"] * cost.hand_hours(v, q, rate(w)) / q
+
     def week(w):
-        return {"fold_rate_per_hr": rate(w), "hand_labor_per_dumpling": v["wage_hr"] / rate(w)}
+        return {"fold_rate_per_hr": rate(w), "hand_labor_per_dumpling": labor(w)}
     summary = {"status": "not_computed", "missing": gaps} if gaps else {"status": "computed"}
-    return (lambda w: v["wage_hr"] / rate(w)), {**summary, "week_1": week(1), f"week_{WEEKS}": week(WEEKS)}
+    return labor, {**summary, "week_1": week(1), f"week_{WEEKS}": week(WEEKS)}
 
 
 def run(shocks=None, qty_per_day=None, config=None):
@@ -125,6 +135,7 @@ def run(shocks=None, qty_per_day=None, config=None):
         out[k] = {"lbs_on_hand": stock[k], "lbs_per_week": use[k], "weeks_of_stock": weeks, "run_out_week": week}
 
     labor, learning = _learning(cfg, v, q)
+    bend = cost.shift_volume(cfg)
     weeks = []
     for w in range(1, WEEKS + 1):
         p = {k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}
@@ -137,10 +148,10 @@ def run(shocks=None, qty_per_day=None, config=None):
         "run_out": out,
         "buy_price_change_week": change_week,
         "break_even_qty": {
-            "before": break_even(make_at, buy_at),
+            "before": break_even(make_at, buy_at, bend),
             # long run: old inventory gone and the lag passed.
             # shortcut: uses today's fold rate, not the learned one; add learning here if break-even should move with it
-            "after": break_even(lambda x: make_at(x, ing_new, gas), lambda x: buy_at(x, extra, gas)),
+            "after": break_even(lambda x: make_at(x, ing_new, gas), lambda x: buy_at(x, extra, gas), bend),
         },
         "learning": learning,
         "notes": buy_now["notes"],

@@ -99,8 +99,11 @@ export function WhatIf(props: {
             <li>The supplier&apos;s case price follows store prices from week {d.buy_price_change_week}.</li>
             {d.learning.status === 'computed' && (
               <li className="muted">
-                Making also gets cheaper as folders get faster with practice: from {whole(d.learning.week_1.fold_rate_per_hr)} to{' '}
-                {whole(d.learning.week_16.fold_rate_per_hr)} dumplings an hour by week 16.
+                Folders get faster with practice: from {whole(d.learning.week_1.fold_rate_per_hr)} to{' '}
+                {whole(d.learning.week_16.fold_rate_per_hr)} dumplings an hour by week 16.{' '}
+                {d.learning.week_16.hand_labor_per_dumpling < d.learning.week_1.hand_labor_per_dumpling
+                  ? `That takes folding from ${money(d.learning.week_1.hand_labor_per_dumpling)} to ${money(d.learning.week_16.hand_labor_per_dumpling)} a dumpling.`
+                  : "That doesn't make a dumpling cheaper here, because you pay for the whole shift either way."}
               </li>
             )}
           </ul>

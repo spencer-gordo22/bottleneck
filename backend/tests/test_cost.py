@@ -15,7 +15,7 @@ from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, m
 CFG = {
     "pork_g": 10, "cabbage_g": 10, "wrapper_g": 10, "other_filling_g": 10,
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
-    "fold_rate_per_hr": 100, "wage_hr": 20,
+    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "folders": 1,  # no minimum unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
     "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
@@ -69,6 +69,16 @@ def test_make_by_hand_matches_hand_calculation():
     })
     assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
     assert r["labor_hours_per_day"] == 1 and r["prices_as_of"]["pork"] == "2025-12-01"
+
+
+def test_shift_minimum_kicks_in_at_low_volume():
+    c = {**CFG, "min_shift_hours": 3}  # one 3 hour shift folds 300 at 100/hr
+    day = lambda q: make_cost(c, q)["breakdown"]["labor"] * q  # noqa: E731
+    assert day(10) == day(100) == pytest.approx(day(300)) == pytest.approx(3 * 20)  # the whole shift, however few
+    assert day(400) == pytest.approx(4 * 20)  # past a full shift: the hours it takes
+    assert make_cost(c, 10)["labor_hours_per_day"] == 3 and make_cost(c, 400)["labor_hours_per_day"] == 4
+    assert cost.shift_volume(c) == 300 and cost.shift_volume({**c, "folders": 2}) == 600
+    assert day(100) == pytest.approx(make_cost({**c, "fold_rate_per_hr": 200}, 100)["breakdown"]["labor"] * 100)
 
 
 def test_machine_spreads_its_price_over_life_and_volume():

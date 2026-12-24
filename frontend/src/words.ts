@@ -9,6 +9,8 @@ export const LABELS: Record<string, string> = {
   other_filling_g: 'ginger, scallion and seasoning in each dumpling',
   fold_rate_per_hr: 'dumplings one person folds an hour',
   wage_hr: 'hourly pay for a folder',
+  min_shift_hours: 'shortest shift a folder is paid for',
+  folders: 'people folding by hand at once',
   machine_price: 'price of a folding machine',
   machine_rate_per_hr: 'dumplings the machine folds an hour',
   machine_life_years: 'years the machine lasts',
@@ -50,7 +52,7 @@ export const LABELS: Record<string, string> = {
 
 /** what the make and buy costs are worked out from (shown on hover) */
 export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'fold_rate_per_hr', 'wage_hr',
-  'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
+  'min_shift_hours', 'folders', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
 export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
   'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
   'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
@@ -79,6 +81,8 @@ const UNIT_WORDS: Record<string, string> = {
   'min/order': 'minutes an order',
   min: 'minutes',
   'YYYY-MM': '',
+  'hours/shift': 'hours',
+  count: '',
   'index (1982=100)': '(100 = the price in 1982)',
 }
 const MONEY_UNITS: Record<string, string> = {

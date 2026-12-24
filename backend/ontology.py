@@ -31,7 +31,7 @@ HOME = {key: (t, i) for t, i, keys in [
                             "passthrough_pct", "passthrough_lag_months"]),
     ("supplier", "ingredients", ["make_deliveries_per_week"]),
     ("dumpling", "frozen", ["buy_dumpling_g"]),
-    ("station", "fold", ["fold_rate_per_hr", "wage_hr", "learning_rate", "first_batch", "fold_cv_hand", "fold_cv_machine",
+    ("station", "fold", ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "folders", "learning_rate", "first_batch", "fold_cv_hand", "fold_cv_machine",
                          "machine_price", "machine_rate_per_hr", "machine_life_years"]),
     ("station", "steam", ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"]),
     ("station", "serve", ["serve_minutes_per_order", "serve_cv"]),

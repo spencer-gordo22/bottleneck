@@ -24,7 +24,7 @@
   },
   "decision_id": 1,
   "expected": {
-   "break_even_qty": 51.80393831365883,
+   "break_even_qty": 59.102959888188366,
    "buy_per_dumpling": 2.2081863636363637,
    "cheaper": "make",
    "make_per_dumpling": 0.3778311965344567,
@@ -57,6 +57,7 @@
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
     "fold_rate_per_hr": 100,
+    "folders": 1,
     "inventory_cabbage_lbs": 100,
     "inventory_flour_lbs": 100,
     "inventory_pork_lbs": 105,
@@ -68,6 +69,7 @@
     "make_deliveries_per_week": 1,
     "menu_price_per_dumpling": 2,
     "min_pork_share": 0.5,
+    "min_shift_hours": 2,
     "mode": "buy",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
@@ -277,6 +279,7 @@
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
     "fold_rate_per_hr": 100,
+    "folders": 1,
     "inventory_cabbage_lbs": 100,
     "inventory_flour_lbs": 100,
     "inventory_pork_lbs": 105,
@@ -288,6 +291,7 @@
     "make_deliveries_per_week": 1,
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
+    "min_shift_hours": 2,
     "mode": "buy",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
@@ -370,6 +374,7 @@
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
     "fold_rate_per_hr": 100,
+    "folders": 1,
     "inventory_cabbage_lbs": 100,
     "inventory_flour_lbs": 100,
     "inventory_pork_lbs": 105,
@@ -381,6 +386,7 @@
     "make_deliveries_per_week": 1,
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
+    "min_shift_hours": 2,
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -460,6 +466,7 @@
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
     "fold_rate_per_hr": 100,
+    "folders": 1,
     "inventory_cabbage_lbs": 100,
     "inventory_flour_lbs": 100,
     "inventory_pork_lbs": 105,
@@ -470,6 +477,7 @@
     "make_deliveries_per_week": 1,
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
+    "min_shift_hours": 2,
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -495,7 +503,7 @@
     "wrapper_g": 10
    },
    "expected_json": {
-    "break_even_qty": 51.80393831365883,
+    "break_even_qty": 59.102959888188366,
     "buy_per_dumpling": 2.2081863636363637,
     "cheaper": "make",
     "make_per_dumpling": 0.3778311965344567,
@@ -552,6 +560,7 @@
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
     "fold_rate_per_hr": 100,
+    "folders": 1,
     "inventory_cabbage_lbs": 100,
     "inventory_flour_lbs": 100,
     "inventory_pork_lbs": 100,
@@ -562,6 +571,7 @@
     "make_deliveries_per_week": 1,
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
+    "min_shift_hours": 2,
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -587,7 +597,7 @@
     "wrapper_g": 10
    },
    "expected_json": {
-    "break_even_qty": 51.80393831365883,
+    "break_even_qty": 59.102959888188366,
     "buy_per_dumpling": 2.2081863636363637,
     "cheaper": "make",
     "make_per_dumpling": 0.3778311965344567,
@@ -631,7 +641,7 @@
   },
   "decision_id": 2,
   "expected": {
-   "break_even_qty": 51.80393831365883,
+   "break_even_qty": 59.102959888188366,
    "buy_per_dumpling": 2.2081863636363637,
    "cheaper": "make",
    "make_per_dumpling": 0.3778311965344567,
@@ -846,19 +856,19 @@
  },
  "scenario": {
   "break_even_qty": {
-   "after": 52.389316652844606,
-   "before": 54.93013077446834
+   "after": 59.73756953687459,
+   "before": 62.4839077076793
   },
   "buy_price_change_week": 6,
   "learning": {
    "status": "computed",
    "week_1": {
     "fold_rate_per_hr": 100.0,
-    "hand_labor_per_dumpling": 0.1
+    "hand_labor_per_dumpling": 0.13333333333333333
    },
    "week_16": {
     "fold_rate_per_hr": 146.3524683569294,
-    "hand_labor_per_dumpling": 0.06832819502307032
+    "hand_labor_per_dumpling": 0.13333333333333333
    }
   },
   "notes": [
@@ -895,82 +905,82 @@
   "weeks": [
    {
     "buy_per_dumpling": 2.0839916666666665,
-    "make_per_dumpling": 0.9301638507955208,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 1
    },
    {
     "buy_per_dumpling": 2.0839916666666665,
-    "make_per_dumpling": 0.9220092623982667,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 2
    },
    {
     "buy_per_dumpling": 2.0839916666666665,
-    "make_per_dumpling": 0.9171623754266746,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 3
    },
    {
     "buy_per_dumpling": 2.0839916666666665,
-    "make_per_dumpling": 0.9137611305249592,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 4
    },
    {
     "buy_per_dumpling": 2.0839916666666665,
-    "make_per_dumpling": 0.9111638507955208,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 5
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.909075383359178,
+    "make_per_dumpling": 0.9634971841288541,
     "week": 6
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9258077730108065,
+    "make_per_dumpling": 0.9819686043014053,
     "week": 7
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9252519627477648,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 8
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9239593132660142,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 9
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9228171882665066,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 10
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9217958326845969,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 11
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9208733856627712,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 12
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9200333348190246,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 13
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9192629161144235,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 14
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9185520679889136,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 15
    },
    {
     "buy_per_dumpling": 2.191683974358974,
-    "make_per_dumpling": 0.9178927248908604,
+    "make_per_dumpling": 0.9828978632011234,
     "week": 16
    }
   ]
@@ -1175,7 +1185,7 @@
  },
  "summary": {
   "bottleneck": "fold",
-  "break_even_qty": 54.93013077446834,
+  "break_even_qty": 62.4839077076793,
   "buy_per_dumpling": 2.078925,
   "cheaper": "make",
   "labor_mode": "hand",
@@ -1197,7 +1207,7 @@
  },
  "sweep": {
   "break_even_qty": [
-   58.975275873109375
+   69.97939656092447
   ],
   "notes": [
    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
@@ -1207,13 +1217,13 @@
    {
     "buy_per_dumpling": 2.094125,
     "cheaper": "buy",
-    "make_per_dumpling": 2.2736305174621876,
+    "make_per_dumpling": 2.5736305174621874,
     "qty": 50
    },
    {
     "buy_per_dumpling": 2.086125,
     "cheaper": "make",
-    "make_per_dumpling": 1.2656305174621874,
+    "make_per_dumpling": 1.3656305174621874,
     "qty": 100
    },
    {

@@ -14,6 +14,28 @@ function Cost({ tone, title, value, from }: { tone: 'make' | 'buy'; title: strin
   )
 }
 
+/** hand folding is paid by the shift; says so with the numbers for this shop */
+function ShiftNote({ qty, value, assumptions }: { qty: number; value: (k: string) => number | null; assumptions: Assumptions }) {
+  const [least, rate, folders] = ['min_shift_hours', 'fold_rate_per_hr', 'folders'].map(value)
+  if (!least || !rate || !folders) return null
+  const hours = qty / (rate * folders)
+  const took = <Num tip={`${whole(qty)} dumplings a day, at ${whole(rate * folders)} an hour.`}>about {Math.round(hours * 10) / 10} hours</Num>
+  return (
+    <p className="muted">
+      Folding by hand is done ahead, in one go, and you pay for a shift of at least{' '}
+      <Num tip={sourceOf('min_shift_hours', assumptions.min_shift_hours)}>{least} hours</Num>.{' '}
+      {hours < least ? (
+        <>
+          Your {whole(qty)} dumplings only take {took}, so each one carries part of the unused time. Up to{' '}
+          {whole(least * rate * folders)} a day, folding more adds no pay.
+        </>
+      ) : (
+        <>Your {whole(qty)} dumplings take {took}, so you pay for the time it takes.</>
+      )}
+    </p>
+  )
+}
+
 const RECIPE = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g']
 
 export function Headline(props: { summary: Summary; qty: number | null; assumptions: Assumptions; config: Config }) {
@@ -36,6 +58,7 @@ export function Headline(props: { summary: Summary; qty: number | null; assumpti
         {qty === null ? 'your volume' : <Num tip={sourceOf('qty_per_day', assumptions.qty_per_day)}>{whole(qty)} dumplings a day</Num>}
         , folding by {summary.labor_mode}. {doing}
       </p>
+      {summary.labor_mode === 'hand' && qty !== null && <ShiftNote qty={qty} value={value} assumptions={assumptions} />}
       {ours !== null && theirs !== null && (
         <p className="muted">
           A frozen dumpling weighs <Num tip={sourceOf('buy_dumpling_g', assumptions.buy_dumpling_g)}>{theirs} g</Num> and

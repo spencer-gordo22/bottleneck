@@ -7,6 +7,8 @@
     "other_filling_g": 5,
     "fold_rate_per_hr": 100,
     "wage_hr": 10,
+    "min_shift_hours": 2,
+    "folders": 1,
     "machine_price": 1000,
     "machine_rate_per_hr": 1000,
     "machine_life_years": 1,

@@ -34,6 +34,16 @@ describe('Headline', () => {
     expect(renderToStaticMarkup(<Headline summary={summary} qty={90} assumptions={assumptions} config={{}} />)).not.toContain('frozen dumpling weighs')
   })
 
+  it('explains the paid shift when folding by hand', () => {
+    const shift = { min_shift_hours: 3, fold_rate_per_hr: 50, folders: 1 } // one shift folds 150
+    const text = (qty: number, s = summary) =>
+      renderToStaticMarkup(<Headline summary={s} qty={qty} assumptions={assumptions} config={shift} />).replace(/<[^>]+>/g, '')
+    expect(text(75)).toContain('you pay for a shift of at least 3 hours. Your 75 dumplings only take about 1.5 hours')
+    expect(text(75)).toContain('Up to 150 a day, folding more adds no pay.')
+    expect(text(200)).toContain('Your 200 dumplings take about 4 hours, so you pay for the time it takes.')
+    expect(text(75, { ...summary, labor_mode: 'machine' })).not.toContain('shift')
+  })
+
   it('says what is missing instead of a number', () => {
     const empty = { ...summary, make_per_dumpling: null, buy_per_dumpling: null, cheaper: null, break_even_qty: null,
       missing: ['wage_hr'] }
