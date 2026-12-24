@@ -43,6 +43,34 @@ export interface Assumption {
 
 export type Assumptions = Record<string, Assumption>
 
+// ---------- GET /api/competitors ----------
+
+/** one item on another place's menu (data/competitors.json) */
+export interface Competitor {
+  name: string
+  city: string
+  item: string
+  pieces: number
+  price: number
+  /** price / pieces, to the cent */
+  per_piece: number
+  dumpling: 'jiaozi' | 'soup dumpling'
+  kind: 'sourced'
+  url: string
+  /** the day the price was read, "2026-01-31" */
+  read: string
+}
+
+export interface Competitors extends Ok {
+  competitors: Competitor[]
+  /** jiaozi only, like ours; null when there are none */
+  median_per_piece: number | null
+  menu_price: number | null
+  /** our menu price's place among the jiaozi and us, 1 = cheapest; null without a menu price */
+  rank: number | null
+  of: number
+}
+
 // ---------- GET /api/summary (the headline) ----------
 
 export interface Summary extends Ok {

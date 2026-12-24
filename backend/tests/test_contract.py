@@ -69,6 +69,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
         return call("T.ActionResult", "post", f"/api/actions/{name}", {"role": role, "reason": "contract", "inputs": inputs})
 
     call("T.Assumptions", "get", "/api/assumptions")
+    call("T.Competitors", "get", "/api/competitors")
     for series in import_prices.SERIES:
         call("T.PriceSeries", "get", f"/api/prices/{series}")
     call("T.SweepResult", "post", "/api/cost/sweep", {"quantities": [100, 1000, 10000]})
@@ -112,6 +113,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     assume({})  # every value null: the not_computed shapes
     action("switch_mode", to="buy")
     call("T.Summary", "get", "/api/summary")
+    call("T.Competitors", "get", "/api/competitors")
     call("T.Decision[]", "get", "/api/decisions")
     call("T.ApiErrorBody", "get", "/api/decisions/999/review", status=404)
     monkeypatch.setenv("RESET_TOKEN", "made-up")

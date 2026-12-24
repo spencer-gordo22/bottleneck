@@ -7,6 +7,7 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 import actions
+import competitors
 import cost
 import import_prices
 import ontology
@@ -111,6 +112,11 @@ def get_summary():
 @app.get("/api/assumptions")
 def get_assumptions():
     return jsonify(json.loads(cost.ASSUMPTIONS_PATH.read_text()))
+
+
+@app.get("/api/competitors")
+def get_competitors():
+    return jsonify(ok=True, **competitors.run())
 
 
 @app.get("/api/prices/<series>")
