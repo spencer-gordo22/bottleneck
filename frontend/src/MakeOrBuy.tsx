@@ -1,11 +1,12 @@
 // Section 1: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep } from './api'
 import { Chart, type Marker } from './Chart'
-import type { Config, SweepPoint } from './types'
+import type { Assumptions, Config, SweepPoint } from './types'
 import { Loading, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
 import { money, note, payback, SIDE, whole } from './words'
+import { biggest, breakEven as inWords, movers, VOLUMES } from './whatMoves'
 
 /** make cost at x, read off the line between the two nearest points */
 function makeAt(points: SweepPoint[], x: number): number | undefined {
@@ -15,7 +16,56 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
   return a.make_per_dumpling + ((x - a.qty) / (b.qty - a.qty)) * (b.make_per_dumpling - a.make_per_dumpling)
 }
 
-export function MakeOrBuy({ config, qty, breakEven }: { config: Config; qty: number | null; breakEven: number | null }) {
+const GRAMS = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g']
+
+/** the same sweep again with one input changed at a time */
+function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
+  const inputs = movers(GRAMS.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
+  const run = useLoad(
+    () => Promise.all(inputs.map(async (m) => ({
+      name: m.name,
+      at: await Promise.all(m.settings.map(async ([, change]) =>
+        (await costSweep({ quantities: VOLUMES, config: { ...config, ...change } })).break_even_qty[0] ?? null)),
+    }))),
+    JSON.stringify([config, inputs]),
+  )
+  return (
+    <div className="card stack">
+      <h3>What moves this answer</h3>
+      {run.error && <Problem what="work out what moves it" error={run.error} />}
+      {!run.data && run.loading && <Loading what="what moves it" />}
+      {run.data && (
+        <>
+          <p>{biggest(run.data)}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>If you change</th>
+                <th colSpan={2}>Making and buying cost the same at</th>
+              </tr>
+            </thead>
+            <tbody>
+              {run.data.map((row, i) => (
+                <tr key={row.name}>
+                  <td>{row.name[0].toUpperCase() + row.name.slice(1)}</td>
+                  {row.at.map((q, j) => (
+                    <td key={j}>
+                      {inWords(q)} <span className="muted">{inputs[i].settings[j][0]}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function MakeOrBuy({ config, qty, breakEven, assumptions }: {
+  config: Config; qty: number | null; breakEven: number | null; assumptions: Assumptions
+}) {
   const quantities = volumes(qty, breakEven)
   const sweep = useLoad(() => costSweep({ quantities, config }), JSON.stringify([quantities, config]))
   const d = sweep.data
@@ -49,6 +99,7 @@ export function MakeOrBuy({ config, qty, breakEven }: { config: Config; qty: num
                 ? `${SIDE[first][0].toUpperCase()}${SIDE[first].slice(1)} is cheaper at every volume shown.`
                 : `The lines cross at ${crossings.map(whole).join(' and ')} dumplings a day.`}
           </p>
+          <WhatMoves config={config} assumptions={assumptions} />
           <p>{payback(d.machine_payback)}</p>
           {d.notes.map((n) => (
             <p key={n} className="muted">
