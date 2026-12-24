@@ -54,7 +54,7 @@ CREATE TABLE object_properties (
     FOREIGN KEY (object_type, object_id) REFERENCES objects(type, id)
 );
 
--- how objects relate: recipe uses ingredient (grams in properties), role can_do an action (to_type 'action', no row)
+-- how objects relate: recipe uses ingredient (grams in properties), action can_change a type of object (to_type 'type', no row)
 CREATE TABLE links (
     from_type TEXT NOT NULL,
     from_id TEXT NOT NULL,

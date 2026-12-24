@@ -35,9 +35,9 @@ function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; lo
   const kind = KINDS[link.properties.kind as keyof typeof KINDS]
   const grams = link.link_name === 'uses' ? ` (${String(link.properties.grams)} g, ${kind})` : ''
   const words = `${LINKS[link.link_name][back ? 1 : 0]} `
-  if (link.type === 'action' || link.name === null) {
-    // a role's can_do points at an action, which has no panel of its own
-    return <span className="tag">{words}{link.type === 'action' ? ACTIONS[link.id as keyof typeof ACTIONS].toLowerCase() : link.id}</span>
+  if (link.type === 'type' || link.name === null) {
+    // an action can change a kind of object, which has no panel of its own
+    return <span className="tag">{words}{TYPES[link.id as keyof typeof TYPES].toLowerCase()}</span>
   }
   const target = { type: link.type, id: link.id, name: link.name }
   const tip = link.link_name === 'uses' ? `${kind}: ${plain(String(link.properties.source))}` : undefined
@@ -95,7 +95,7 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
       {children}
 
       {d.properties.length > 0 && <div>
-        <span className="label">Numbers</span>
+        <span className="label">{d.type === 'action' ? 'How it works' : 'Numbers'}</span>
         <dl className="props">
           {d.properties.map((p) => (
             <div key={p.key}>
@@ -120,7 +120,7 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
         )}
       </div>
 
-      {d.type !== 'decision' && <div>
+      {d.type !== 'decision' && d.type !== 'action' && <div>
         <span className="label">Decisions about it</span>
         {d.history.length === 0 ? <p className="muted">None yet.</p> : (
           <ul className="history">

@@ -284,6 +284,7 @@ export const TYPES: Record<ObjectType, string> = {
   station: 'Kitchen steps',
   price_series: 'Price records',
   role: 'People',
+  action: 'What people can do',
   machine: 'Machines',
   decision: 'Decisions',
 }
@@ -295,6 +296,7 @@ export const LINKS: Record<LinkName, [string, string]> = {
   bought_from: ['bought from', 'sells'],
   sells: ['sells', 'sold by'],
   can_do: ['can', 'done by'],
+  can_change: ['can change', 'can be changed by'],
   installed_at: ['works at', 'has'],
   changed: ['changed', 'changed by'],
   responds_to: ['answered a change in', 'answered by'],
@@ -305,9 +307,10 @@ export const KINDS: Record<ObjectProperty['kind'], string> = {
   observed: 'counted',
   assumed: 'your guess',
   decided: 'set by a decision',
+  rule: 'how the app works',
 }
 
-const MORE_LABELS: Record<string, string> = { latest_price: 'latest reading', active: 'in use now' }
+const MORE_LABELS: Record<string, string> = { latest_price: 'latest reading', active: 'in use now', description: 'what it does', inputs: 'what you fill in', changes: 'what it changes' }
 export const propLabel = (key: string) => LABELS[key] ?? MORE_LABELS[key] ?? key.replace(/_/g, ' ')
 
 /** a property's value in words; yes/no for the supplier in use */

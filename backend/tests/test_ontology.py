@@ -55,7 +55,7 @@ def test_seed_makes_the_objects(fake):
 
 def test_seed_copies_every_value_with_its_source(fake):
     got = {r[0]: list(r[1:]) for r in rows("SELECT key, value, unit, source, kind "
-                                           "FROM object_properties WHERE object_type <> 'price_series'")}
+                                           "FROM object_properties WHERE object_type NOT IN ('price_series', 'action')")}
     assert set(got) == set(ontology.HOME)
     for k in ontology.HOME:
         assert got[k] == [json.dumps(fake[k]["value"]), fake[k]["unit"], fake[k]["source"], "assumed"]
@@ -84,7 +84,7 @@ def test_reseed_updates_file_values_but_keeps_decided_ones(fake):
 
 
 def test_seeded_links(fake):
-    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name <> 'can_do' AND link_name <> 'uses'")
+    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'uses')")
     assert sorted(got) == sorted([
         ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
         ("ingredient", "flour", "priced_by", "price_series", "APU0000701111"),
@@ -97,8 +97,8 @@ def test_seeded_links(fake):
     for k, i in GRAMS.items():
         assert links[i] == {"grams": fake[k]["value"], "key": k, "unit": fake[k]["unit"], "source": fake[k]["source"],
                             "kind": "assumed"}
-    # every link but can_do points at an object that exists
-    assert not rows("SELECT * FROM links l WHERE link_name <> 'can_do' AND NOT EXISTS "
+    # every link but can_change (which points at a type) points at an object that exists
+    assert not rows("SELECT * FROM links l WHERE link_name <> 'can_change' AND NOT EXISTS "
                     "(SELECT 1 FROM objects o WHERE o.type = l.to_type AND o.id = l.to_id)")
 
 
@@ -165,10 +165,32 @@ def test_object_route_actions_fit_the_object(client):
     assert acts("price_series/GASREGW") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
     assert acts("role/owner") == []
     can = client.get("/api/objects/role/prep_cook").json["links_out"]
-    assert [(x["type"], x["id"], x["name"]) for x in can] == [("action", "propose_change", None)]
+    assert [(x["type"], x["id"], x["name"]) for x in can] == [("action", "propose_change", "Suggest a change to the owner")]
 
 
 def test_object_route_errors(client):
     assert client.get("/api/objects/ingredient/gold").status_code == 404
     r = client.get("/api/objects/ingredient/pork?role=chef")
     assert r.status_code == 400 and "unknown role" in r.json["error"]
+
+
+def test_every_action_is_an_object(client):
+    assert {i for (i,) in rows("SELECT id FROM objects WHERE type = 'action'")} == set(actions.HANDLERS)
+    r = client.get("/api/objects/action/change_recipe").json
+    assert [p["key"] for p in r["properties"]] == ["description", "inputs", "changes", "rules"]
+    assert all(p["value"] and p["kind"] == "rule" for p in r["properties"]) and "least pork share" in r["properties"][3]["value"]
+    assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
+        ("can_change", "type", "recipe"), ("can_change", "type", "ingredient")]
+    assert [x["id"] for x in r["links_in"]] == ["kitchen_manager", "owner"]
+
+
+def test_a_db_from_before_action_objects_gets_them_on_restart(fake, monkeypatch):
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute("DELETE FROM object_properties WHERE object_type = 'action'")
+        conn.execute("DELETE FROM objects WHERE type = 'action'")
+        conn.execute("INSERT INTO links VALUES ('role', 'prep_cook', 'can_do', 'action', 'buy_machine', '{}')")  # no longer in the code
+    conn.close()
+    monkeypatch.setattr(dbmod, "_fresh", set())  # a new process
+    assert len(rows("SELECT id FROM objects WHERE type = 'action'")) == len(actions.HANDLERS)
+    assert rows("SELECT to_id FROM links WHERE from_id = 'prep_cook' AND link_name = 'can_do'") == [("propose_change",)]

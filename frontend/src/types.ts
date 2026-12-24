@@ -296,6 +296,8 @@ export type ObjectType =
   | 'station'
   | 'price_series'
   | 'role'
+  /** something a role can do; id is the action name */
+  | 'action'
   /** made by buy_machine */
   | 'machine'
   /** one per logged decision; id is the decision id */
@@ -306,6 +308,8 @@ export type LinkName =
   | 'bought_from'
   | 'sells'
   | 'can_do'
+  /** action -> a type of object it can change (type 'type', id = the object type) */
+  | 'can_change'
   | 'installed_at'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'
@@ -334,13 +338,13 @@ export interface ObjectProperty {
   unit: string
   /** "decision #N" once a decision set it */
   source: string
-  kind: 'sourced' | 'observed' | 'assumed' | 'decided'
+  kind: 'sourced' | 'observed' | 'assumed' | 'decided' | 'rule'
 }
 
 export interface ObjectLink {
   link_name: LinkName
-  /** the object at the other end; 'action' for a role's can_do, which is not an object */
-  type: ObjectType | 'action'
+  /** the object at the other end; 'type' for an action's can_change, where id is an object type */
+  type: ObjectType | 'type'
   id: string
   /** null when the other end is not an object */
   name: string | null

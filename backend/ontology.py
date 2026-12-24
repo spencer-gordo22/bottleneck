@@ -7,6 +7,37 @@ import db as dbmod
 import import_prices
 from errors import ApiError
 
+# what each action is, for its object: name, properties in plain words, and the object types it can change
+ACTIONS = {
+    "buy_machine": {
+        "name": "Buy a folding machine", "can_change": ["machine", "station"],
+        "description": "switches folding from hand to a machine", "inputs": "nothing",
+        "changes": "adds the machine and puts it at the fold station", "rules": "the shop can only have one machine"},
+    "switch_mode": {
+        "name": "Switch between making and buying", "can_change": ["supplier"],
+        "description": "picks whether you make your dumplings or buy them frozen", "inputs": "make or buy",
+        "changes": "which supplier is in use", "rules": "has to differ from what you do now"},
+    "respond_to_shock": {
+        "name": "Respond to the price change", "can_change": ["shop", "supplier", "recipe", "ingredient"],
+        "description": "records what you do when store prices move, with the next 16 weeks worked out",
+        "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
+        "changes": "the menu price, the recipe or the supplier in use, depending on what you'll do",
+        "rules": "a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
+    "change_recipe": {
+        "name": "Change the recipe", "can_change": ["recipe", "ingredient"],
+        "description": "changes how much goes into each dumpling",
+        "inputs": "new grams of pork, cabbage, flour or other filling", "changes": "the grams of each ingredient in the recipe",
+        "rules": "pork can't go below the least pork share on the recipe, and at least one amount has to change"},
+    "order_supplies": {
+        "name": "Order supplies", "can_change": ["ingredient"],
+        "description": "adds to what you have on hand", "inputs": "pork, flour or cabbage, and how many lb",
+        "changes": "how much of that ingredient is on hand",
+        "rules": "has to be more than 0 lb, and what's on hand now has to be filled in"},
+    "propose_change": {
+        "name": "Suggest a change to the owner", "can_change": [],
+        "description": "asks the owner to do one of the other actions", "inputs": "the action, and whatever that action needs",
+        "changes": "nothing until the owner approves", "rules": "only the owner can approve it or turn it down"},
+}
 NAMES = {
     "shop": {"shop": "Your shop"},
     "ingredient": {"pork": "Pork", "flour": "Flour", "cabbage": "Cabbage", "other_filling": "Other filling"},
@@ -17,6 +48,7 @@ NAMES = {
     "price_series": {"APU0000FD4101": "Pork price", "APU0000701111": "Flour price", "APU0000703112": "Ground beef price",
                      "WPU01130211": "Cabbage price index", "GASREGW": "Gas price"},
     "role": {"owner": "Owner", "kitchen_manager": "Kitchen manager", "prep_cook": "Prep cook"},
+    "action": {a: x["name"] for a, x in ACTIONS.items()},
 }
 # the one object each assumption describes. the recipe grams are on the recipe's uses links instead (GRAMS)
 HOME = {key: (t, i) for t, i, keys in [
@@ -61,7 +93,11 @@ def seed(db):
         if r:
             props.append(("price_series", s, "latest_price", json.dumps(r[1]), unit,
                           f"saved fred csv data/prices/{s}.csv, {r[0]}", "sourced"))
+    props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
+              for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
     db.executemany(UPSERT, props)
+    # only the seed writes these, so one taken out of the code is gone from an old db too
+    db.execute("DELETE FROM links WHERE link_name IN ('can_do', 'can_change')")
     db.executemany(LINK, links(a))
 
 
@@ -75,6 +111,7 @@ def links(a):
     out += [("ingredient", i, "bought_from", "supplier", "ingredients", "{}") for i in NAMES["ingredient"]]
     out += [("supplier", "frozen", "sells", "dumpling", "frozen", "{}")]
     out += [("role", r, "can_do", "action", act, "{}") for act, roles in actions.ALLOWED.items() for r in sorted(roles)]
+    out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
     return out
 
 

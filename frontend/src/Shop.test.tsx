@@ -56,8 +56,8 @@ describe('ObjectPanel', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
     expect(html).toContain('<button class="chip" title="from a source: a made-up recipe">used in <strong>House dumpling</strong> (7 g, from a source)</button>')
-    const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: null, properties: {} }], links_in: [] }, 'owner')
-    expect(role).toContain('<span class="tag">can suggest a change to the owner</span>')
+    const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
+    expect(role).toContain('<button class="chip">can <strong>Suggest a change to the owner</strong></button>')
   })
 
   it('lists the decisions that changed it', () => {
@@ -89,6 +89,19 @@ describe('ObjectPanel', () => {
     expect(html).not.toContain('Decisions about it')
   })
 
+  it('shows an action like any other object, with what it can change', () => {
+    const html = panel({ ...PORK, type: 'action', id: 'order_supplies', name: 'Order supplies', actions: [], history: [],
+      properties: [{ key: 'rules', value: 'a made-up rule', unit: '', source: 'built into the app', kind: 'rule' }],
+      links_out: [{ link_name: 'can_change', type: 'type', id: 'ingredient', name: null, properties: {} }],
+      links_in: [{ link_name: 'can_do', type: 'role', id: 'owner', name: 'Owner', properties: {} }] }, 'owner')
+    expect(html).toContain('What people can do')
+    expect(html).toContain('How it works')
+    expect(html).toContain('a made-up rule')
+    expect(html).toContain('<span class="tag">can change ingredients</span>')
+    expect(html).toContain('<button class="chip">done by <strong>Owner</strong></button>')
+    expect(html).not.toContain('Decisions about it')
+  })
+
   it('names the switch after the supplier', () => {
     const frozen: ObjectDetail = { ...PORK, type: 'supplier', id: 'frozen', name: 'Frozen dumpling supplier',
       actions: [{ action: 'switch_mode', roles: ['owner'], allowed: true }] }
@@ -101,7 +114,7 @@ describe('shop words', () => {
   it('reads each link from both ends', () => {
     expect(LINKS).toEqual({
       uses: ['uses', 'used in'], priced_by: ['price from', 'price of'], bought_from: ['bought from', 'sells'], sells: ['sells', 'sold by'],
-      can_do: ['can', 'done by'], installed_at: ['works at', 'has'], changed: ['changed', 'changed by'],
+      can_do: ['can', 'done by'], can_change: ['can change', 'can be changed by'], installed_at: ['works at', 'has'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],
     })
   })
