@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import cost  # noqa: E402
 from app import app  # noqa: E402
 from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost, sweep  # noqa: E402
 from scenario import break_even, run, run_out, weighted_price  # noqa: E402
@@ -44,7 +45,7 @@ def test_weighted_average_price():
 def test_buy_side_unchanged_until_the_lag_passes():
     r = run({"pork": 0.2}, 100, C)
     base = buy_cost(CFG, 100)["per_dumpling"]
-    extra = 0.5 * 0.5 * (78 / 70 - 1)  # case 0.5 * passthrough 0.5 * basket move (pork 4 -> 4.8)
+    extra = 0.5 * (78 - 70) / G  # passthrough 0.5 * basket change in usd (pork 4 -> 4.8, 10 g of it)
     assert r["buy_price_change_week"] == 6  # lag 1 month = 4.35 weeks
     buy = [w["buy_per_dumpling"] for w in r["weeks"]]
     assert buy[:5] == pytest.approx([base] * 5)
@@ -68,7 +69,7 @@ def test_break_even_before_is_where_the_costs_meet():
     assert run({}, 100, C)["break_even_qty"]["after"] == pytest.approx(q)  # no shock, no move
 
 
-@pytest.mark.parametrize("hours,below", [(0.5, False), (3, True)])  # shift full at 50 and at 300 dumplings
+@pytest.mark.parametrize("hours,below", [(0.5, False), (4, True)])  # shift full at 50 and at 400 dumplings
 def test_break_even_on_either_side_of_a_full_shift(hours, below):
     c = {**C, "min_shift_hours": hours}
     q = run({}, 100, c)["break_even_qty"]["before"]
@@ -84,12 +85,26 @@ def test_break_even_right_on_the_bend_and_never():
     assert break_even(make, lambda q: 1.1, 300) is None
 
 
-# make takes the whole ingredient rise; buy takes passthrough_pct of it on the case price.
-# low passthrough: make rises more, so it needs more volume to win. full passthrough: the reverse.
-@pytest.mark.parametrize("passthrough,direction", [(0.05, "up"), (1.0, "down")])
-def test_break_even_moves_the_right_way_when_pork_rises(passthrough, direction):
-    be = run({"pork": 0.2}, 100, {**C, "passthrough_pct": passthrough})["break_even_qty"]
-    assert (be["after"] > be["before"]) == (direction == "up")
+def test_buying_rises_by_its_share_of_the_ingredient_dollars():
+    c = {**C, "passthrough_pct": 0.7}
+    r = run({"pork": 0.5, "flour": 0.5, "cabbage": 0.5}, 100, c)
+    basket = lambda up: cost._ingredients({**c, "cabbage_usd_per_lb": up}, 4 * up, 1 * up, 1)  # noqa: E731
+    rise = r["weeks"][15]["buy_per_dumpling"] - r["weeks"][0]["buy_per_dumpling"]
+    assert rise == pytest.approx(0.7 * (basket(1.5) - basket(1))) == pytest.approx(0.7 * 10 * (2 + 0.5 + 0.5) / G)
+    # a dearer case doesn't change what the ingredients in it cost
+    dear = run({"pork": 0.5, "flour": 0.5, "cabbage": 0.5}, 100, {**c, "buy_case_price": 500})["weeks"]
+    assert dear[15]["buy_per_dumpling"] - dear[0]["buy_per_dumpling"] == pytest.approx(rise)
+
+
+# make pays the whole ingredient rise, on what it throws out too; buy pays at most the whole rise. so making needs more
+# volume to win when pork rises, whatever share the supplier passes on, and less so the bigger the share.
+def test_break_even_moves_up_when_pork_rises():
+    after = []
+    for passthrough in (0.05, 1.0):
+        be = run({"pork": 0.2}, 100, {**C, "passthrough_pct": passthrough})["break_even_qty"]
+        assert be["after"] > be["before"]
+        after.append(be["after"])
+    assert after[0] > after[1]
 
 
 def test_blank_passthrough_leaves_buy_and_break_even_blank():

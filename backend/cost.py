@@ -224,7 +224,7 @@ def make_cost(config, qty, prices=None):
 
 
 def passthrough_move(v, prices):
-    """Ingredient basket change from the case price month to (latest month - lag). None if an end has no data.
+    """USD change in one dumpling's ingredients from the case price month to (latest month - lag). None if an end has no data.
 
     Months with no fred data (2025-10 is blank for pork and flour) are never filled in: an end landing on
     one leaves the move blank, and a gap inside the window gets a note.
@@ -253,9 +253,7 @@ def passthrough_move(v, prices):
             notes.append(f"{m}: no fred data for {', '.join(g)}, passthrough left blank")
     if b0 is None or b1 is None:
         return None, start, end, notes
-    if b0 == 0:
-        raise CostError(f"ingredient basket costs 0 at {start}: cannot measure a price move")
-    return b1 / b0 - 1, start, end, notes
+    return b1 - b0, start, end, notes
 
 
 def buy_cost(config, qty, prices=None):
@@ -271,10 +269,11 @@ def buy_cost(config, qty, prices=None):
     breakdown = {
         "case": case,
         "delivery": _delivery(v, _latest(prices, GAS)[1], v["buy_deliveries_per_week"], q),
-        "passthrough": None if move is None else case * v["passthrough_pct"] * move,
+        # a share of the ingredient dollars, not of the case price: labor, margin and the freezer don't follow pork
+        "passthrough": None if move is None else v["passthrough_pct"] * move,
     }
     return {"qty": q, "per_dumpling": None if move is None else sum(breakdown.values()), "breakdown": breakdown,
-            "passthrough": {"from": start, "to": end, "ingredient_move": move}, "notes": notes}
+            "passthrough": {"from": start, "to": end, "ingredient_change_usd": move}, "notes": notes}
 
 
 def crossings(points):

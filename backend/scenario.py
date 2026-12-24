@@ -109,10 +109,8 @@ def run(shocks=None, qty_per_day=None, config=None):
     new = {k: p * (1 + s[k]) for k, p in old.items()}
     gas = 1 + s["gas"]  # gas is not stocked: both deliveries move in week 1
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
-    if ing_old == 0:
-        raise CostError("ingredient basket costs 0: cannot measure a price move")
     buy_now = cost.buy_cost(cfg, q, prices)
-    extra = buy_now["breakdown"]["case"] * v["passthrough_pct"] * (ing_new / ing_old - 1)
+    extra = v["passthrough_pct"] * (ing_new - ing_old)
     change_week = math.ceil(v["passthrough_lag_months"] * WEEKS_PER_MONTH) + 1  # first week starting after the lag
 
     def make_at(qty, ing=ing_old, gas_mult=1, labor=None):

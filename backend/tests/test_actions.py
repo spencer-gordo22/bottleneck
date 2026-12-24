@@ -114,7 +114,7 @@ def test_log_row_has_everything():
     assert exp["status"] == "computed" and exp["qty_per_day"] == 300
     assert exp["make_per_dumpling"] == pytest.approx(cost.make_cost(VALUES, 300)["per_dumpling"])
     assert exp["buy_per_dumpling"] == pytest.approx(cost.buy_cost(VALUES, 300)["per_dumpling"])
-    assert exp["cheaper"] == "make" and 200 < exp["break_even_qty"] < 300
+    assert exp["cheaper"] == "buy" and 300 < exp["break_even_qty"] < 400
     assert len(exp["scenario"]["weeks"]) == 16
 
 

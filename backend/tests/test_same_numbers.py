@@ -2,7 +2,8 @@
 tests/fixtures/same_numbers.json first proved that reading inputs from the objects changed nothing (saved at eda7520).
 Save it again only when the numbers change on purpose; last: hand labor paid in shifts, the
 machine's operator and upkeep, then the summary comparing buying with the cheaper way to fold,
-then actions returning what they changed, then the simulator saying how much fold times vary."""
+then actions returning what they changed, then the simulator saying how much fold times vary,
+then the supplier passing on ingredient dollars instead of a % of the case."""
 import json
 import sys
 from pathlib import Path

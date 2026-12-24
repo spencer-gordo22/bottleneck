@@ -130,29 +130,29 @@ def test_payback_at_any_volume_never_and_missing():
 def test_buy_case_delivery_and_passthrough():
     r = buy_cost(CFG, 100)
     # basket 2025-08: pork 2, flour 1, cabbage 1 * 100/200 -> 45 g-usd; 2025-11 (latest 12 - lag 1): 60
-    move = 60 / 45 - 1
-    assert r["passthrough"] == {"from": "2025-08", "to": "2025-11", "ingredient_move": pytest.approx(move)}
+    move = (60 - 45) / G
+    assert r["passthrough"] == {"from": "2025-08", "to": "2025-11", "ingredient_change_usd": pytest.approx(move)}
     assert r["breakdown"] == pytest.approx({
         "case": 0.5,
         "delivery": 4 * 10 / 20 * 2 / (100 * 5),
-        "passthrough": 0.5 * 0.5 * move,
+        "passthrough": 0.5 * move,
     })
     assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
     assert r["notes"] == [OCT_GAP]
 
 
 def test_buy_is_scaled_to_our_dumpling_weight():
-    # ours weigh 40 g; theirs half that, so one of ours costs two of theirs, and the passthrough on them doubles too
+    # ours weigh 40 g; theirs half that, so one of ours costs two of theirs. the passthrough is on the ingredients in one of ours
     same, light = buy_cost(CFG, 100)["breakdown"], buy_cost({**CFG, "buy_dumpling_g": 20}, 100)["breakdown"]
     assert light["case"] == pytest.approx(2 * same["case"]) == pytest.approx(1.0)
-    assert light["passthrough"] == pytest.approx(2 * same["passthrough"])
+    assert light["passthrough"] == same["passthrough"]
     assert light["delivery"] == same["delivery"]  # deliveries per week don't depend on dumpling size
 
 
 @pytest.mark.parametrize("change", [{"buy_case_price_date": "2025-10"}, {"passthrough_lag_months": 2}])
 def test_passthrough_end_on_october_2025_is_left_blank(change):
     r = buy_cost({**CFG, **change}, 100)
-    assert r["passthrough"]["ingredient_move"] is None
+    assert r["passthrough"]["ingredient_change_usd"] is None
     assert r["breakdown"]["passthrough"] is None and r["per_dumpling"] is None
     assert any(n.startswith("2025-10: ") and n.endswith("passthrough left blank") for n in r["notes"])
 
@@ -172,14 +172,14 @@ def test_gas_moves_both_sides():
 def test_sweep_finds_break_even():
     r = sweep(CFG, [300, 100, 400, 200])
     assert [p["qty"] for p in r["points"]] == [100, 200, 300, 400]
-    assert [p["cheaper"] for p in r["points"]] == ["buy", "buy", "make", "make"]
+    assert [p["cheaper"] for p in r["points"]] == ["buy", "buy", "buy", "make"]
 
     def diff(q):  # make - buy per dumpling, from the hand calculations above
         make = 77 / G + 0.2 + 50 / q + 4 * 10 / 20 * 1 / (q * 5)
-        buy = 0.5 + 0.5 * 0.5 * (60 / 45 - 1) + 4 * 10 / 20 * 2 / (q * 5)
+        buy = 0.5 + 0.5 * (60 - 45) / G + 4 * 10 / 20 * 2 / (q * 5)
         return make - buy
     (be,) = r["break_even_qty"]
-    assert be == pytest.approx(200 + 100 * diff(200) / (diff(200) - diff(300)))
+    assert be == pytest.approx(300 + 100 * diff(300) / (diff(300) - diff(400)))
     assert r["notes"] == [OCT_GAP]
 
 
