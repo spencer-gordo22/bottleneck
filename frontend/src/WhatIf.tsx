@@ -1,4 +1,4 @@
-// Section 2: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
+// Price shocks: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
 import { useEffect, useState } from 'react'
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
@@ -47,8 +47,7 @@ export function WhatIf(props: {
 
   return (
     <section id="what-if" className="card stack">
-      <span className="label">2 · What if prices change</span>
-      <h2>Move store prices and see the next 16 weeks</h2>
+      <h2>Price shocks and buffers (Potter ch. 1)</h2>
       <div className="sliders">
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
           <label key={k}>

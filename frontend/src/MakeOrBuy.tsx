@@ -1,4 +1,4 @@
-// Section 1: cost per dumpling at each volume, make vs buy, with the break-even marked.
+// Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep } from './api'
 import { Chart, type Marker } from './Chart'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
@@ -85,8 +85,7 @@ export function MakeOrBuy({ config, qty, summary, assumptions }: {
 
   return (
     <section id="make-or-buy" className="card stack">
-      <span className="label">1 · Make or buy</span>
-      <h2>What one dumpling costs, depending on how many you sell a day</h2>
+      <h2>Fixed costs vs volume (Potter ch. 4)</h2>
       {price !== null && make !== null && buy !== null && (
         <p>
           At {money(price)} on the menu{qty !== null && ` and ${whole(qty)} sold a day`}, you {margin(price, make, qty)} by making

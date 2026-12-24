@@ -1,4 +1,4 @@
-// One page: headline, then your shop, make or buy, what if prices change, a day in the kitchen, decisions.
+// One page: headline, then the ontology, fixed costs, price shocks, bottlenecks and decisions.
 import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
@@ -17,10 +17,10 @@ import { WhatIf } from './WhatIf'
 import { ROLES } from './words'
 
 const SECTIONS = [
-  ['shop', 'Your shop'],
-  ['make-or-buy', 'Make or buy'],
-  ['what-if', 'What if prices change'],
-  ['kitchen', 'A day in the kitchen'],
+  ['shop', 'Ontology'],
+  ['make-or-buy', 'Fixed costs'],
+  ['what-if', 'Price shocks'],
+  ['kitchen', 'Bottlenecks'],
   ['decisions', 'Decisions'],
 ] as const
 

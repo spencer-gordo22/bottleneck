@@ -1,4 +1,4 @@
-// Section 4: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
+// Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
 import { useState, type FormEvent } from 'react'
 import { doAction } from './api'
 import { DecisionLog } from './DecisionLog'
@@ -95,7 +95,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       return (
         <div className="stack">
           <p>
-            Price change from section 2:{' '}
+            Price change set in the price shocks section:{' '}
             {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${v > 0 ? '+' : ''}${v}%`).join(', ') : 'none yet (move a slider there first)'}
           </p>
           <label className="field">
@@ -219,8 +219,7 @@ export function Decisions(props: {
   const [done, setDone] = useState<ActionResult | RejectResult | null>(null)
   return (
     <section id="decisions" className="card stack">
-      <span className="label">4 · Decisions</span>
-      <h2>Make a call, and check old ones against today&apos;s prices</h2>
+      <h2>Actions and the decision log</h2>
       {role === null && <p className="muted">Pick your role under “Who are you?” to make a decision.</p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}

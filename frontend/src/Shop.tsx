@@ -1,4 +1,4 @@
-// "Your shop": everything in the shop as cards by kind. A card opens a side panel with its numbers and where each
+// The ontology: everything in the shop as cards by kind. A card opens a side panel with its numbers and where each
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
@@ -184,8 +184,7 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
   return (
     <section id="shop" className="card stack">
-      <span className="label">Your shop</span>
-      <h2>Everything in the shop, and where each number comes from</h2>
+      <h2>The ontology: objects, links, actions</h2>
       <p>Everything here is an object. Click one to see what it&apos;s connected to, where its numbers come from, and every decision that changed it.</p>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}

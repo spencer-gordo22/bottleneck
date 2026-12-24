@@ -1,4 +1,4 @@
-// Section 3: one simulated service day at 1x-10x normal orders, by hand or machine: how busy each step is.
+// Bottlenecks: one simulated service day at 1x-10x normal orders, by hand or machine: how busy each step is.
 import { useEffect, useState } from 'react'
 import { simulate } from './api'
 import type { Assumptions, Config, Station } from './types'
@@ -30,8 +30,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
 
   return (
     <section id="kitchen" className="card stack">
-      <span className="label">3 · A day in the kitchen</span>
-      <h2>How busy folding, steaming and serving get on one day</h2>
+      <h2>Bottlenecks and variability (Potter ch. 6)</h2>
       <p>At a normal day nothing is stretched; slide up to see where the kitchen breaks.</p>
       <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
         <label className="field" style={{ flex: 1 }}>
