@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
+import type { Typed } from './plan'
 import { BUY_FROM, change, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, money, moneyUp, pct1, PLAN, showValue, sourceOf, whole, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
@@ -22,13 +23,24 @@ function Tile({ label, tip, tone = '', small, children }: {
   )
 }
 
-export function Headline({ plan, assumptions, config, competitors }: {
-  plan: Load<OptimizeResult>; assumptions: Assumptions; config: Config; competitors: Competitors
+/** [what you type, its label, the shop's number it stands in for, step] */
+const CONTROLS = [
+  ['qty', 'dumplings / day', 'qty_per_day', 1],
+  ['price', 'menu price, $', 'menu_price_per_dumpling', 0.01],
+  ['margin', 'target margin, %', 'target_margin', 1],
+] as const
+
+export function Headline({ plan, typed, onType, assumptions, config, competitors }: {
+  plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; competitors: Competitors
 }) {
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
-  /** where one of the shop's numbers comes from: a decision, or the list */
-  const from = (k: string) => (config[k] === undefined || !assumptions[k] ? sourceOf(k, assumptions[k])
-    : `${LABELS[k]}: ${showValue({ value: value(k), unit: assumptions[k].unit })}. Set by a decision.`)
+  /** where a number comes from: what you typed, a decision, or the list */
+  const from = (k: string) => {
+    const shops = config[k] === undefined || !assumptions[k] ? sourceOf(k, assumptions[k])
+      : `${LABELS[k]}: ${showValue({ value: value(k), unit: assumptions[k].unit })}. Set by a decision.`
+    const mine = CONTROLS.find(([, , key]) => key === k)
+    return mine && typed[mine[0]] ? `You typed this. The shop's own ${shops}` : shops
+  }
   const parts = FINISHED.map(value)
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
   const theirs = value('buy_dumpling_g')
@@ -87,6 +99,24 @@ export function Headline({ plan, assumptions, config, competitors }: {
           </div>
         </>
       )}
+      <div className="controls">
+        {CONTROLS.map(([k, label, key, step]) => {
+          const shops = value(key) === null ? '' : String(k === 'margin' ? Math.round(value(key)! * 1000) / 10 : value(key))
+          return (
+            <label key={k} className="field">
+              <span className="label">{label}</span>
+              <input
+                type="number"
+                min={0}
+                step={step}
+                value={typed[k] ?? shops}
+                placeholder={shops}
+                onChange={(e) => onType({ ...typed, [k]: e.target.value })}
+              />
+            </label>
+          )
+        })}
+      </div>
       <p className="muted">Machine numbers assume the vendor&apos;s 4,800/hr claim.</p>
     </section>
   )

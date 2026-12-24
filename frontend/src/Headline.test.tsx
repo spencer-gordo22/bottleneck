@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
+import type { Typed } from './plan'
 import type { Assumptions, Competitor, Competitors, Config, OptimizeResult } from './types'
 
 const plan: OptimizeResult = {
@@ -22,14 +23,15 @@ const assumptions: Assumptions = {
   target_margin: a(0.7, 'fraction', 'a made-up target'), open_days_per_year: a(100, 'days/year', 'made up'),
 }
 
-const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors) => renderToStaticMarkup(
-  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others} />)
+const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors, typed: Typed = {}) => renderToStaticMarkup(
+  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} typed={typed} onType={() => {}} assumptions={assumptions} config={config} competitors={others} />)
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the question, the best plan in one line, five numbers and one small line', () => {
+  it('is the question, the best plan in one line, five numbers, three to change and one small line', () => {
     expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
+      '|dumplings / day|menu price, $|target margin, %' +
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
   })
 
@@ -57,6 +59,16 @@ describe('Headline', () => {
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
+  it('starts the controls at the shop’s own numbers, and says so on hover when you change one', () => {
+    const inputs = (h: string) => [...h.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])
+    expect(inputs(html())).toEqual(['90', '0.8', '70'])
+    expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5', '70'])
+    const mine = html({ menu_price: 2 }, {}, competitors, { price: '2', qty: '' })
+    expect(inputs(mine)).toEqual(['', '2', '70'])
+    expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">$2.00<')
+    expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
+  })
+
   it('says on hover that the buying cost is scaled to your dumpling weight', () => {
     const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 1, wrapper_dough_g: 2, other_filling_g: 1, buy_dumpling_g: 5 } // the wrapper counts wet
     expect(html({ best: 'buy' }, recipe)).toMatch(/title="[^"]*A frozen dumpling weighs 5 g and yours weighs 10 g \([^"]*to match one of yours by weight\.[^"]*">\$0\.42</)
@@ -64,9 +76,10 @@ describe('Headline', () => {
   })
 
   it('says what is wrong instead of a number', () => {
-    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} competitors={competitors} />)
+    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} typed={{ qty: '0' }} onType={() => {}} assumptions={{}} config={{}} competitors={competitors} />)
     expect(failed).toContain('work out the best plan. fill in the wage')
     expect(failed).not.toContain('tile')
+    expect(failed).toContain('value="0"') // still there to fix
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('CA median') // nothing to compare with
   })
 })

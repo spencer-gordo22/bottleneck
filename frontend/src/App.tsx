@@ -8,11 +8,12 @@ import { DocPage } from './Docs'
 import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
+import { planRequest, volume, type Typed } from './plan'
 import { Shop } from './Shop'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
-import { useLoad } from './useLoad'
+import { useLoad, useSettled } from './useLoad'
 import { WhatIf } from './WhatIf'
 import { ROLES } from './words'
 
@@ -50,7 +51,9 @@ export default function App() {
     () => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]),
     String(version),
   )
-  const plan = useLoad(() => optimize({}), String(version))
+  const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
+  const asked = useSettled(typed)
+  const plan = useLoad(() => optimize(planRequest(asked)), JSON.stringify([asked, version]))
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -98,10 +101,10 @@ export default function App() {
           (() => {
             const [summary, assumptions, log, competitors] = page.data
             const config = shopState(log)
-            const qty = (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null
+            const qty = volume(asked.qty, (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
             return (
               <>
-                <Headline plan={plan} assumptions={assumptions} config={config} competitors={competitors} />
+                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors} />
                 <Shop
                   open={open}
                   onOpen={show}

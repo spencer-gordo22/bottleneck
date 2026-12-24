@@ -1,11 +1,10 @@
 // Price shocks: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
-import { useEffect, useState } from 'react'
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import type { Assumptions, Config, Ingredient, ShockInput } from './types'
 import { Loading, Num, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
-import { useLoad } from './useLoad'
+import { useLoad, useSettled } from './useLoad'
 import { breakEvenMove, INGREDIENTS, lagFor, money, note, pct, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
@@ -19,11 +18,7 @@ export function WhatIf(props: {
   assumptions: Assumptions
 }) {
   const { shocks, onChange, config, qty, assumptions } = props
-  const [sent, setSent] = useState(shocks) // only ask the server once the slider stops moving
-  useEffect(() => {
-    const t = setTimeout(() => setSent(shocks), 350)
-    return () => clearTimeout(t)
-  }, [shocks])
+  const sent = useSettled(shocks)
   const run = useLoad(
     () => (qty === null ? Promise.reject(new Error('fill in dumplings a day first')) : runScenario({ shocks: toFractions(sent), qty_per_day: qty, config })),
     JSON.stringify([sent, qty, config]),

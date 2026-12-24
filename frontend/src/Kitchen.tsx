@@ -1,20 +1,16 @@
 // Bottlenecks: one simulated service day at 1x-10x normal orders, by hand or machine: how busy each step is.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { simulate } from './api'
 import type { Assumptions, Config, Station } from './types'
 import { Loading, Num, Problem } from './ui'
-import { useLoad } from './useLoad'
+import { useLoad, useSettled } from './useLoad'
 import { pct, sourceOf, STATIONS, whole } from './words'
 
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [mode, setMode] = useState(laborMode)
   const [isNew, setIsNew] = useState(false) // a new folder is less steady
-  const [sent, setSent] = useState(scale) // only ask the server once the slider stops moving
-  useEffect(() => {
-    const t = setTimeout(() => setSent(scale), 300)
-    return () => clearTimeout(t)
-  }, [scale])
+  const sent = useSettled(scale)
 
   const base = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
   const day = useLoad(

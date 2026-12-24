@@ -3,6 +3,16 @@ import { problem } from './words'
 
 export type Load<T> = { data: T | null; error: string | null; loading: boolean }
 
+/** a value once it has stopped changing for a moment, so the server is asked once and not at every step of a slider */
+export function useSettled<T>(value: T, ms = 350): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return settled
+}
+
 /** runs load() whenever key changes; keeps the last data on screen while the next load runs */
 export function useLoad<T>(load: () => Promise<T>, key: string): Load<T> {
   const [done, setDone] = useState<{ key: string | null; data: T | null; error: string | null }>({
