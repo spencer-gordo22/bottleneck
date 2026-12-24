@@ -23,15 +23,15 @@ describe('ActionButtons', () => {
 
   it('greys out owner-only actions for the kitchen manager, with the reason on hover', () => {
     const b = buttons('kitchen_manager')
-    expect(b['Buy a folding machine']).toBe('Only the owner can do this.')
+    expect(b['Buy machine']).toBe('Only the owner can do this.')
     expect(b['Switch to making']).toBe('Only the owner can do this.')
     expect(b['Order supplies']).toBeNull()
-    expect(b['Change the recipe']).toBeNull()
+    expect(b['Change recipe']).toBeNull()
   })
 
   it('leaves the prep cook only suggesting', () => {
     const b = buttons('prep_cook')
-    expect(Object.entries(b).filter(([, why]) => why === null).map(([label]) => label)).toEqual(['Suggest a change to the owner'])
+    expect(Object.entries(b).filter(([, why]) => why === null).map(([label]) => label)).toEqual(['Suggest change'])
     expect(b['Order supplies']).toBe('Only the owner or kitchen manager can do this.')
   })
 

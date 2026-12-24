@@ -151,13 +151,13 @@ export const ALLOWED: Record<ActionName, Role[]> = {
 }
 
 export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
-  buy_machine: 'Buy a folding machine',
-  switch_mode: 'Switch between making and buying',
-  respond_to_shock: 'Respond to the price change',
-  change_recipe: 'Change the recipe',
+  buy_machine: 'Buy machine',
+  switch_mode: 'Switch make/buy',
+  respond_to_shock: 'Respond to shock',
+  change_recipe: 'Change recipe',
   order_supplies: 'Order supplies',
-  propose_change: 'Suggest a change to the owner',
-  reject_proposal: 'Turn down a suggestion',
+  propose_change: 'Suggest change',
+  reject_proposal: 'Turn down suggestion',
 }
 
 /** why a button is greyed out, or null if this role may press it */
@@ -235,7 +235,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
   const to = inputs.to === 'make' ? 'making' : 'buying'
   switch (action) {
     case 'buy_machine':
-      return 'Buy a folding machine'
+      return ACTIONS.buy_machine
     case 'switch_mode':
       return `Switch to ${to}`
     case 'change_recipe':
@@ -296,8 +296,9 @@ export function what(d: Decision): string {
 
 // ---------- your shop (the objects) ----------
 
-/** an object's name on a card or chip; decisions get the same words as the rest of the page */
+/** an object's name on a card or chip; actions and decisions get the same words as the buttons */
 export function nameOf(o: { type: string; id: string; name: string }, log: Decision[]): string {
+  if (o.type === 'action') return ACTIONS[o.id as ActionName]
   const d = o.type === 'decision' ? log.find((x) => String(x.id) === o.id) : undefined
   return d ? `#${d.id} ${ACTIONS[d.action]}` : o.name
 }

@@ -68,7 +68,7 @@ describe('ObjectPanel', () => {
     expect(html).toContain('<button class="chip">used in <strong>House dumpling</strong></button>')
     expect(html).toMatch(/<button [^>]*title="from a source: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
-    expect(role).toContain('<button class="chip">can <strong>Suggest a change to the owner</strong></button>')
+    expect(role).toContain('<button class="chip">can <strong>Suggest change</strong></button>')
   })
 
   it('lists the decisions that changed it', () => {
@@ -93,8 +93,8 @@ describe('ObjectPanel', () => {
 
   it('says what a decision was, who made it, why, and where it stands', () => {
     const html = panel({ ...PORK, type: 'decision', id: '8', name: '#8 propose change', properties: [], links_in: [], links_out: [], actions: [], history: [] }, 'owner')
-    expect(html).toContain('<h2>#8 Suggest a change to the owner</h2>')
-    expect(html).toContain('Suggest: buy a folding machine · waiting for the owner')
+    expect(html).toContain('<h2>#8 Suggest change</h2>')
+    expect(html).toContain('Suggest: buy machine · waiting for the owner')
     expect(html).toContain('Prep cook: “hands hurt”')
     expect(html).not.toContain('Numbers')
     expect(html).not.toContain('Decisions about it')

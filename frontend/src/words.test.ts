@@ -112,6 +112,6 @@ describe('decision phrases', () => {
     expect(phrase('respond_to_shock', { shocks: { pork: 0.1, gas: 0 }, response: 'raise_menu_price', menu_price_per_dumpling: 2 })).toBe(
       'Respond to pork +10%: raise the menu price to $2.00',
     )
-    expect(phrase('propose_change', { action: 'buy_machine', inputs: {} })).toBe('Suggest: buy a folding machine')
+    expect(phrase('propose_change', { action: 'buy_machine', inputs: {} })).toBe('Suggest: buy machine')
   })
 })
