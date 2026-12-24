@@ -481,12 +481,12 @@ input[type='range']::-moz-range-thumb {
 }
 .hbar {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 48px;
+  grid-template-columns: 90px minmax(0, 1fr) 60px;
   gap: 12px;
   align-items: center;
 }
 .hbars.named .hbar {
-  grid-template-columns: 340px minmax(0, 1fr) 48px;
+  grid-template-columns: 340px minmax(0, 1fr) 60px;
 }
 .hbar .bar {
   position: relative;
@@ -677,7 +677,7 @@ input[type='range']::-moz-range-thumb {
     gap: 14px;
   }
   .hbars.named .hbar {
-    grid-template-columns: minmax(0, 1fr) 48px;
+    grid-template-columns: minmax(0, 1fr) 60px;
     gap: 2px 12px;
   }
   .hbars.named .name {
