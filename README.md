@@ -8,8 +8,8 @@ A make or buy tool for a small dumpling shop: should you make your own dumplings
 
 ## The finding
 
-- By hand, buying frozen beats making until about 230 a day, because you have to pay a folder for a whole shift.
-- With a folding machine, making wins above about 100 a day, if the vendor's speed claim is actually true.
+- By hand, buying frozen beats making until about 214 a day, because you have to pay a folder for a whole shift.
+- With a folding machine, making wins above about 93 a day, if the vendor's speed claim is actually true.
 
 ## How it works
 
