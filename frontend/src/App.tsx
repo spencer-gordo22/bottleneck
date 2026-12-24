@@ -9,7 +9,7 @@ import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
-import { planRequest, volume, type Typed } from './plan'
+import { planRequest, typedNumber, typedVolume, type Typed } from './plan'
 import { Shop } from './Shop'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
@@ -104,8 +104,8 @@ export default function App() {
           (() => {
             const [summary, assumptions, log, competitors] = page.data
             const config = shopState(log)
-            const qty = volume(asked.qty, (config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
-            const price = plan.data?.menu_price ?? competitors.menu_price
+            const qty = typedVolume(asked.qty) ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
+            const price = typedNumber(asked.price) ?? competitors.menu_price
             return (
               <>
                 <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors} />
@@ -121,7 +121,7 @@ export default function App() {
                   log={log}
                   onChanged={() => setVersion((v) => v + 1)}
                 />
-                <MakeOrBuy config={config} qty={qty} price={price} summary={summary} assumptions={assumptions} />
+                <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
                 <Market data={competitors} price={price} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />

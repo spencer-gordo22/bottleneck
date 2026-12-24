@@ -12,8 +12,14 @@ export function planRequest({ qty, price, margin }: Typed, { gas, ...food }: Sho
   return { qty_per_day: number(qty), menu_price: number(price), target_margin: m === undefined ? undefined : m / 100, shocks: { ...food, fuel: gas } }
 }
 
-/** the volume for the charts further down: what you typed if it can be drawn, else the shop's */
-export function volume(qty: string | undefined, shops: number | null): number | null {
-  const q = Math.round(number(qty) ?? 0)
-  return q > 0 ? q : shops
+/** a box on its own, for the sections further down; null when it's empty or can't be used, so the shop's number goes in */
+export function typedNumber(s: string | undefined): number | null {
+  const n = number(s)
+  return n !== undefined && n > 0 ? n : null
+}
+
+/** the charts need whole dumplings, at least one */
+export function typedVolume(s: string | undefined): number | null {
+  const n = typedNumber(s)
+  return n === null ? null : Math.max(1, Math.round(n))
 }

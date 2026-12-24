@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { planRequest, volume } from './plan'
+import { planRequest, typedNumber, typedVolume } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, fuel: 0 }
@@ -14,6 +14,7 @@ it('sends the sliders along, in whole percents', () => {
   expect(planRequest({}, { pork: 20, flour: 0, cabbage: -5, gas: 50 })).toEqual({ shocks: { pork: 20, flour: 0, cabbage: -5, fuel: 50 } })
 })
 
-it('draws the charts at the volume you typed, else at the shop’s', () => {
-  expect([volume('50', 90), volume('50.4', 90), volume('', 90), volume(undefined, 90), volume('0', 90), volume('-3', null)]).toEqual([50, 50, 90, 90, 90, null])
+it('reads each box on its own, so a bad one doesn’t undo the others', () => {
+  expect(['2', '0.4', '', undefined, '0', '-3', 'x'].map(typedNumber)).toEqual([2, 0.4, null, null, null, null, null])
+  expect(['50', '50.4', '0.4', '', '0'].map(typedVolume)).toEqual([50, 50, 1, null, null])
 })

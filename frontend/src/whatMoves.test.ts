@@ -14,6 +14,7 @@ describe('what moves this answer', () => {
   it('tries the menu price 10% either side, to the cent', () => {
     expect(pricesAround(2)).toEqual([1.8, 2.2])
     expect(pricesAround(1.33)).toEqual([1.2, 1.46])
+    expect(pricesAround(0.001)).toEqual([0.01, 0.01]) // never free
   })
 
   it('says so when there is no break-even', () => {

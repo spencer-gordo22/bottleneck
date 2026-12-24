@@ -13,6 +13,6 @@ export const movers = (ours: number): { name: string; settings: [string, Config]
 ]
 
 /** the menu price 10% down and 10% up, to the cent */
-export const pricesAround = (price: number) => [0.9, 1.1].map((x) => Math.round(price * x * 100) / 100)
+export const pricesAround = (price: number) => [0.9, 1.1].map((x) => Math.max(1, Math.round(price * x * 100)) / 100)
 
 export const breakEven = (q: number | null) => (q === null ? 'no break-even up to 10,000 a day' : `about ${whole(q)} a day`)

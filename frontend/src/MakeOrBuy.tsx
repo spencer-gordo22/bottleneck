@@ -3,10 +3,16 @@ import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
 import { Loading, Num, Problem } from './ui'
+import { planRequest } from './plan'
 import { volumes } from './scale'
+import type { ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
 import { dollars, FINISHED, money, payback, whole } from './words'
 import { breakEven as inWords, movers, pricesAround, VOLUMES } from './whatMoves'
+
+type Props = {
+  config: Config; qty: number | null; /** your menu price now */ price: number | null; shocks: ShockPercents; summary: Summary; assumptions: Assumptions
+}
 
 /** make cost at x, read off the line between the two nearest points */
 function makeAt(points: SweepPoint[], x: number): number | undefined {
@@ -17,7 +23,7 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
 }
 
 /** the same sweep again, for the cheaper way of folding, with one input changed at a time */
-function WhatMoves({ config, assumptions, qty, price }: { config: Config; assumptions: Assumptions; qty: number | null; price: number | null }) {
+function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'summary'>) {
   const inputs = movers(FINISHED.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
@@ -29,8 +35,8 @@ function WhatMoves({ config, assumptions, qty, price }: { config: Config; assump
   )
   const prices = price === null || qty === null ? [] : pricesAround(price)
   const earn = useLoad(
-    () => Promise.all(prices.map(async (menu_price) => (await optimize({ menu_price, qty_per_day: qty ?? undefined, config })).profit_per_day)),
-    JSON.stringify([config, prices, qty]),
+    () => Promise.all(prices.map((menu_price) => optimize({ ...planRequest({}, shocks), menu_price, qty_per_day: qty ?? undefined, config }))),
+    JSON.stringify([config, prices, qty, shocks]),
   )
   return (
     <div className="card stack">
@@ -60,9 +66,9 @@ function WhatMoves({ config, assumptions, qty, price }: { config: Config; assump
             {earn.data?.length === 2 && (
               <tr>
                 <td>Menu price</td>
-                {earn.data.map((profit, i) => (
-                  <td key={i}>
-                    earns {dollars(profit)} a day <span className="muted">at {money(prices[i])}</span>
+                {earn.data.map((p) => (
+                  <td key={p.menu_price}>
+                    earns {dollars(p.profit_per_day)} a day <span className="muted">at {money(p.menu_price)}</span>
                   </td>
                 ))}
               </tr>
@@ -74,9 +80,7 @@ function WhatMoves({ config, assumptions, qty, price }: { config: Config; assump
   )
 }
 
-export function MakeOrBuy({ config, qty, price, summary, assumptions }: {
-  config: Config; qty: number | null; /** your menu price now */ price: number | null; summary: Summary; assumptions: Assumptions
-}) {
+export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: Props) {
   const quantities = volumes(qty, Math.max(summary.break_even_qty ?? 0, summary.hand.break_even_qty ?? 0))
   const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
   const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
@@ -109,7 +113,7 @@ export function MakeOrBuy({ config, qty, price, summary, assumptions }: {
             xFormat={whole}
             yFormat={money}
           />
-          <WhatMoves config={config} assumptions={assumptions} qty={qty} price={price} />
+          <WhatMoves config={config} assumptions={assumptions} qty={qty} price={price} shocks={shocks} />
         </>
       )}
     </section>

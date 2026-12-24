@@ -509,6 +509,9 @@ input[type='range']::-moz-range-thumb {
 .tile {
   padding: 16px;
 }
+.tile .big {
+  overflow-wrap: anywhere;
+}
 .tile .label {
   margin: 6px 0 0;
 }
