@@ -32,7 +32,7 @@ describe('Headline', () => {
     expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
-      '|Frozen|$0.42|Hand|$0.50|Machine|$0.20' +
+      '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|Vendor claim: 4,800/hr|')
   })
 
@@ -79,7 +79,7 @@ describe('Headline', () => {
 
   it('draws each cost to scale, with the best one standing out', () => {
     const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)"><span class="name">([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[2], m[1], Number(m[3])])
-    expect(bars).toEqual([['Frozen', 'buy', 84], ['Hand', 'make', 100], ['Machine', 'make best', 40]]) // of 0.50
+    expect(bars).toEqual([['Frozen', 'buy', 84], ['Hand', 'make', 100], ['✓ Machine', 'make best', 40]]) // of 0.50
     expect(html()).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
     expect(text({ costs: { buy: null, hand: 0.5, machine: 0.2 } })).not.toContain('Frozen') // its cost can be blank
   })

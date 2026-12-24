@@ -121,7 +121,8 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
         <Bars
           rows={([['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
             const each = p.costs[m]
-            return each === null ? [] : [{ name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
+            // the tick says which one is best without its color
+            return each === null ? [] : [{ name: m === p.best ? `✓ ${name}` : name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
           })}
         />
       )}
