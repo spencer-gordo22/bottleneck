@@ -71,7 +71,7 @@ export function WhatIf(props: {
         ))}
       </div>
       {plan && plan.full_hit_week !== null && (
-        <div aria-live="polite">
+        <div className="taps" aria-live="polite">
           {shockLines(plan).map((line, i) => (
             <p key={line}>
               {i === 0 ? <strong>{line}</strong> : <Source tip={SHOCK_TIPS[i - 1]}>{line}</Source>}
@@ -96,7 +96,7 @@ export function WhatIf(props: {
             xFormat={String}
             yFormat={money}
           />
-          <p className="muted">
+          <p className="muted taps">
             <Source
               tip={`Making keeps its old cost until the stock runs out.\n${RUN_OUT_ORDER.map((ing) => {
                 const week = d.run_out[ing].run_out_week
@@ -105,9 +105,7 @@ export function WhatIf(props: {
             >
               {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
             </Source>
-            {' · '}
             <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))} passthrough</Source>
-            {' · '}
             <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>
           </p>
         </>

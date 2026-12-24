@@ -475,8 +475,22 @@ input[type='range']::-moz-range-thumb {
   gap: 4px;
 }
 
+/* lines of numbers that each open their source, a tap apart */
+.taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+}
+.taps > * {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
 /* how busy each kitchen station is */
 .bar-row {
+  min-height: 40px;
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr) 340px;
   gap: 12px;
@@ -503,13 +517,13 @@ input[type='range']::-moz-range-thumb {
 .hbars {
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 .hbar {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr) 60px;
   gap: 12px;
   align-items: center;
+  min-height: 40px;
 }
 .hbars.named .hbar {
   grid-template-columns: 340px minmax(0, 1fr) 60px;
@@ -699,12 +713,10 @@ input[type='range']::-moz-range-thumb {
     grid-template-columns: minmax(0, 1fr);
   }
   /* the name goes over its bar */
-  .hbars.named {
-    gap: 14px;
-  }
   .hbars.named .hbar {
     grid-template-columns: minmax(0, 1fr) 60px;
     gap: 2px 12px;
+    padding: 8px 0;
   }
   .hbars.named .name {
     grid-column: 1 / -1;
