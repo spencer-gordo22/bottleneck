@@ -53,3 +53,14 @@ CREATE TABLE object_properties (
     PRIMARY KEY (object_type, object_id, key),
     FOREIGN KEY (object_type, object_id) REFERENCES objects(type, id)
 );
+
+-- how objects relate: recipe uses ingredient (grams in properties), role can_do an action (to_type 'action', no row)
+CREATE TABLE links (
+    from_type TEXT NOT NULL,
+    from_id TEXT NOT NULL,
+    link_name TEXT NOT NULL,
+    to_type TEXT NOT NULL,
+    to_id TEXT NOT NULL,
+    properties TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (from_type, from_id, link_name, to_type, to_id)
+);

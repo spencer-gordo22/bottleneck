@@ -15,7 +15,7 @@ NAMES = {
                      "WPU01130211": "Cabbage price index", "GASREGW": "Gas price"},
     "role": {"owner": "Owner", "kitchen_manager": "Kitchen manager", "prep_cook": "Prep cook"},
 }
-# the one object each assumption describes. the recipe grams (cost.RECIPE_KEYS[:4]) are not here
+# the one object each assumption describes. the recipe grams are on the recipe's uses links instead (GRAMS)
 HOME = {key: (t, i) for t, i, keys in [
     ("shop", "shop", ["qty_per_day", "open_days_per_week", "open_days_per_year", "rent_energy_per_day",
                       "menu_price_per_dumpling", "delivery_miles", "truck_mpg", "orders_per_hour", "dumplings_per_order"]),
@@ -34,11 +34,16 @@ HOME = {key: (t, i) for t, i, keys in [
     ("station", "serve", ["serve_minutes_per_order", "serve_cv"]),
 ] for key in keys}
 
+GRAMS = {"pork_g": "pork", "wrapper_g": "flour", "cabbage_g": "cabbage", "other_filling_g": "other_filling"}
+
 # a value a decision set (source "decision #N") is kept when the file is copied in again
 UPSERT = """INSERT INTO object_properties (object_type, object_id, key, value, unit, source, kind)
 VALUES (?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, kind = excluded.kind
 WHERE source NOT LIKE 'decision #%'"""
+LINK = """INSERT INTO links (from_type, from_id, link_name, to_type, to_id, properties) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT DO UPDATE SET properties = excluded.properties
+WHERE json_extract(properties, '$.source') IS NULL OR json_extract(properties, '$.source') NOT LIKE 'decision #%'"""
 
 
 def seed(db):
@@ -53,3 +58,17 @@ def seed(db):
             props.append(("price_series", s, "latest_price", json.dumps(r[1]), unit,
                           f"saved fred csv data/prices/{s}.csv, {r[0]}", "sourced"))
     db.executemany(UPSERT, props)
+    db.executemany(LINK, links(a))
+
+
+def links(a):
+    import actions  # here, not at the top: actions imports db, which imports this module
+    out = [("recipe", "house", "uses", "ingredient", i, json.dumps(
+        {"grams": a[k]["value"], "key": k, "unit": a[k]["unit"], "source": a[k]["source"], "kind": a[k]["kind"]}))
+        for k, i in GRAMS.items()]
+    priced_by = {"pork": cost.PORK, "flour": cost.FLOUR, "cabbage": cost.CABBAGE}
+    out += [("ingredient", i, "priced_by", "price_series", s, "{}") for i, s in priced_by.items()]
+    out += [("ingredient", i, "bought_from", "supplier", "ingredients", "{}") for i in NAMES["ingredient"]]
+    out += [("supplier", "frozen", "sells", "dumpling", "frozen", "{}")]
+    out += [("role", r, "can_do", "action", act, "{}") for act, roles in actions.ALLOWED.items() for r in sorted(roles)]
+    return out

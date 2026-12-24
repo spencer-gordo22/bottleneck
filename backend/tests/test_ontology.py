@@ -12,7 +12,9 @@ import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
 import ontology  # noqa: E402
 
-GRAMS = cost.RECIPE_KEYS[:4]  # pork_g, cabbage_g, wrapper_g, other_filling_g: on the recipe's links, not properties
+import actions  # noqa: E402
+
+GRAMS = ontology.GRAMS
 
 
 @pytest.fixture
@@ -79,3 +81,40 @@ def test_reseed_updates_file_values_but_keeps_decided_ones(fake):
     values = dict(rows("SELECT key, value FROM object_properties"))
     assert values["qty_per_day"] == "99" and values["wage_hr"] == json.dumps(fake["wage_hr"]["value"])
     assert len(rows("SELECT * FROM objects")) == sum(map(len, ontology.NAMES.values()))  # no duplicates
+
+
+def test_seeded_links(fake):
+    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name <> 'can_do' AND link_name <> 'uses'")
+    assert sorted(got) == sorted([
+        ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
+        ("ingredient", "flour", "priced_by", "price_series", "APU0000701111"),
+        ("ingredient", "cabbage", "priced_by", "price_series", "WPU01130211"),
+        *[("ingredient", i, "bought_from", "supplier", "ingredients") for i in ("pork", "flour", "cabbage", "other_filling")],
+        ("supplier", "frozen", "sells", "dumpling", "frozen"),
+    ])
+    links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
+    assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
+    for k, i in GRAMS.items():
+        assert links[i] == {"grams": fake[k]["value"], "key": k, "unit": fake[k]["unit"], "source": fake[k]["source"],
+                            "kind": "assumed"}
+    # every link but can_do points at an object that exists
+    assert not rows("SELECT * FROM links l WHERE link_name <> 'can_do' AND NOT EXISTS "
+                    "(SELECT 1 FROM objects o WHERE o.type = l.to_type AND o.id = l.to_id)")
+
+
+def test_roles_can_do_what_the_server_allows(fake):
+    got = rows("SELECT from_id, to_id FROM links WHERE link_name = 'can_do' AND to_type = 'action'")
+    assert sorted(got) == sorted((r, a) for a, roles in actions.ALLOWED.items() for r in roles)
+    assert ("prep_cook", "buy_machine") not in got and ("prep_cook", "propose_change") in got
+
+
+def test_reseed_keeps_decided_grams(fake):
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute("""UPDATE links SET properties = json_set(properties, '$.grams', 7, '$.source', 'decision #2')
+                        WHERE to_id = 'pork' AND link_name = 'uses'""")
+        conn.execute("UPDATE links SET properties = json_set(properties, '$.grams', 6) WHERE to_id = 'flour' AND link_name = 'uses'")
+        ontology.seed(conn)
+    conn.close()
+    grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
+    assert grams["pork"] == 7 and grams["flour"] == fake["wrapper_g"]["value"]
