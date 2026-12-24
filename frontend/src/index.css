@@ -258,6 +258,7 @@ textarea {
   border: 1px solid var(--line);
   padding: 7px 10px;
   width: 100%;
+  min-height: 40px;
 }
 
 input::placeholder,
@@ -271,6 +272,7 @@ button {
   background: var(--card);
   border: 1px solid var(--line);
   padding: 10px 14px;
+  min-height: 40px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -337,6 +339,7 @@ code {
   border: 0;
   border-bottom: 1px dotted var(--muted);
   padding: 0;
+  min-height: 0;
 }
 .title .source-of {
   width: 22px;
