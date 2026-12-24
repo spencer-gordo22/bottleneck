@@ -13,6 +13,6 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
 
 it('offers a new or an experienced folder, by hand only', () => {
   const by = (mode: 'hand' | 'machine') => renderToStaticMarkup(<Kitchen config={{}} assumptions={{}} laborMode={mode} />)
-  expect(by('hand')).toMatch(/aria-pressed="true">Experienced folder<.*aria-pressed="false">New folder</)
-  expect(by('machine')).not.toContain('New folder')
+  expect(by('hand')).toMatch(/aria-pressed="true">Experienced<.*aria-pressed="false">New</)
+  expect(by('machine')).not.toContain('>New<')
 })

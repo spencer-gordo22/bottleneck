@@ -55,19 +55,19 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
         </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">
           <button aria-pressed={mode === 'hand'} onClick={() => setMode('hand')}>
-            Fold by hand
+            By hand
           </button>
           <button aria-pressed={mode === 'machine'} onClick={() => setMode('machine')}>
-            Fold by machine
+            By machine
           </button>
         </div>
         {mode === 'hand' && (
           <div className="row toggle" role="group" aria-label="How practiced the folder is">
             <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
-              Experienced folder
+              Experienced
             </button>
             <button aria-pressed={isNew} onClick={() => setIsNew(true)}>
-              New folder
+              New
             </button>
             {d?.mode === 'hand' && (
               <Source label="What practice changes" tip={`Practice makes folding steadier; both fold at the same average speed here. Time per dumpling varies by about ${pct(d.fold_cv)} for ${isNew ? 'a new' : 'an experienced'} folder, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`}>
@@ -92,11 +92,10 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                     <div style={{ width: pct(Math.min(1, st.utilization)) }} />
                   </div>
                   <span>
-                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ' A half-full steamer counts as half used.' : ''}`}>
+                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy)} of the day; a half-full steamer counts as half used.` : ''}`}>
                       {pct(st.utilization)}
-                    </Source>{' '}
-                    of what it can handle
-                    {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)} of the day</span>}
+                    </Source>
+                    {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)}</span>}
                     {slowest && (
                       <>
                         {' '}
