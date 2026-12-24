@@ -89,7 +89,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
 }
 
 export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: Props) {
-  const quantities = volumes(qty, Math.max(summary.break_even_qty ?? 0, summary.hand.break_even_qty ?? 0))
+  const quantities = volumes(qty, [summary.break_even_qty, summary.hand.break_even_qty])
   const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
   const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
   const [d, machine] = sweep.data ?? []

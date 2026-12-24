@@ -1,6 +1,6 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
-import { linePath, ticks } from './scale'
+import { linePath, ticks, volumes } from './scale'
 import { blockedReason, breakEvenMove, LABELS, lagFor, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
@@ -85,6 +85,15 @@ describe('chart helpers', () => {
     expect(ticks(0, 1)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1])
     expect(ticks(10, 400, 6)).toEqual([100, 200, 300, 400])
     expect(ticks(0, 0.54, 5, true)).toEqual([0, 0.2, 0.4, 0.6]) // the top line fits under the last tick
+  })
+  it('reaches every break-even at any volume, with a point either side of it', () => {
+    for (const qty of [1, 200, 2000, null]) {
+      const v = volumes(qty, [40.3, 120.7, null])
+      expect(v).toEqual([...new Set(v)].sort((a, b) => a - b))
+      expect(v[0]).toBeLessThan(40)
+      expect(v).toEqual(expect.arrayContaining([40, 41, 120, 121, Math.max(2 * (qty ?? 200), 241)]))
+    }
+    expect(volumes(null, [null])[0]).toBe(50) // 400 / 8
   })
   it('breaks the line at a missing value', () => {
     const id = (n: number) => n
