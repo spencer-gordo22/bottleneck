@@ -86,6 +86,7 @@ export default function App() {
         <nav aria-label="Background">
           <a href="#writeup">Writeup</a>
           <a href="#predictions">Predictions</a>
+          <a href="https://github.com/spencer-gordo22/bottleneck">Code on GitHub</a>
         </nav>
       </aside>
 

@@ -30,7 +30,7 @@ it.each([['#writeup', writeup], ['#predictions', predictions]])('opens %s as a p
   expect(html).not.toContain('Who are you?')
 })
 
-it('links to both pages from the shop, at the bottom of the sidebar', () => {
-  expect(at('')).toMatch(/Buying<\/span>.*<a href="#writeup">Writeup<\/a><a href="#predictions">Predictions<\/a>.*<\/aside>/)
+it('links to both pages and the code from the shop, at the bottom of the sidebar', () => {
+  expect(at('')).toMatch(/Buying<\/span>.*<a href="#writeup">Writeup<\/a><a href="#predictions">Predictions<\/a><a href="https:\/\/github.com\/spencer-gordo22\/bottleneck">Code on GitHub<\/a><\/nav><\/aside>/)
   expect(at('#nope')).toContain('Who are you?')
 })
