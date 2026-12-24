@@ -196,7 +196,7 @@ export function Decisions(props: {
       {role === null && <p className="muted">Pick who you are in the sidebar to make a decision.</p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <p role="status">{done}</p>}
-      {pick && role && (
+      {pick && role && blockedReason(pick.action, role) === null && (
         <ActionForm
           key={`${pick.action}-${pick.to}-${role}`}
           pick={pick}

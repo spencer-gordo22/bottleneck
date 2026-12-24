@@ -69,6 +69,12 @@ describe('ObjectPanel', () => {
       'title="Pick who you are in the sidebar first."')
   })
 
+  it('puts the open form right under the buttons, above the numbers', () => {
+    const html = renderToStaticMarkup(<ObjectPanel d={PORK} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
+    expect(html.indexOf('the form')).toBeGreaterThan(html.indexOf('Order supplies'))
+    expect(html.indexOf('the form')).toBeLessThan(html.indexOf('Numbers'))
+  })
+
   it('names the switch after the supplier', () => {
     const frozen: ObjectDetail = { ...PORK, type: 'supplier', id: 'frozen', name: 'Frozen dumpling supplier',
       actions: [{ action: 'switch_mode', roles: ['owner'], allowed: true }] }

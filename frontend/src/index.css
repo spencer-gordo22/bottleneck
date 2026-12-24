@@ -441,6 +441,13 @@ input[type='range']::-moz-range-thumb {
   padding: 24px;
   z-index: 10;
 }
+.panel:focus {
+  outline: none;
+}
+/* the page makes room, so the panel never covers a control */
+.app:has(.panel) {
+  padding-right: min(420px, 100vw);
+}
 
 .panel-top {
   justify-content: flex-end;
