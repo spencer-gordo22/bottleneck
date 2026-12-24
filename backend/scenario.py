@@ -32,12 +32,18 @@ def _ingredients(v, p):
     return cost._ingredients({**v, "cabbage_usd_per_lb": p["cabbage"]}, p["pork"], p["flour"], 1)
 
 
+def _week_of(weeks):
+    """The week stock lasting this long hits zero in. Amounts are typed to 2 decimals, so a hair over a week is a week."""
+    return math.ceil(round(weeks, 3))
+
+
 def run_out(lbs, lbs_per_week):
     """Stock lasts lbs / weekly use; the run-out week is the week it hits zero (None if after the window)."""
     if lbs_per_week == 0:
         return None, None
     weeks = lbs / lbs_per_week
-    return weeks, (math.ceil(weeks) if weeks <= WEEKS else None)
+    week = _week_of(weeks)
+    return weeks, (week if week <= WEEKS else None)
 
 
 def weighted_price(week, lbs, lbs_per_week, old, new):
@@ -154,7 +160,7 @@ def full_hit_week(cfg, shocks, q):
     if not moved:
         return 1 if s["gas"] else None  # gas is not stocked
     left = [_stock(v, q)[k]["weeks_of_stock"] or 0 for k in moved]  # the week stock runs out is still part old price
-    return max(_change_week(v), *(math.ceil(w) + 1 for w in left))
+    return max(_change_week(v), *(_week_of(w) + 1 for w in left))
 
 
 def run(shocks=None, qty_per_day=None, config=None):

@@ -20,6 +20,7 @@ C = {**CFG, "inventory_pork_lbs": 2.5 * U, "inventory_flour_lbs": 100, "inventor
 def test_run_out_week_math():
     assert run_out(10, 5) == (2, 2) and run_out(11, 5) == (2.2, 3)
     assert run_out(0, 5) == (0, 0) and run_out(5, 0) == (None, None)
+    assert run_out(10.0001, 5)[1] == run_out(9.9999, 5)[1] == 2 and run_out(10.01, 5)[1] == 3  # typed amounts are rounded
     r = run({}, 100, C)["run_out"]
     assert r["pork"]["lbs_per_week"] == pytest.approx(U)
     assert (r["pork"]["weeks_of_stock"], r["pork"]["run_out_week"]) == (pytest.approx(2.5), 3)
