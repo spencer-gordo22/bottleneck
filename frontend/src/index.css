@@ -546,6 +546,10 @@ input[type='range']::-moz-range-thumb {
   gap: 4px;
 }
 
+.log .num > .stack {
+  align-items: flex-end;
+}
+
 /* phones: nothing wider than the screen; a table too wide to fit scrolls in its own box */
 @media (max-width: 639px) {
   .grid-2 {
@@ -564,6 +568,45 @@ input[type='range']::-moz-range-thumb {
   table {
     display: block;
     overflow-x: auto;
+  }
+  /* each decision is a card: number and date, who, what, why, then its button. a check opens under its own card */
+  .log > thead {
+    display: none;
+  }
+  .log > tbody,
+  .log > tbody > tr,
+  .log > tbody > tr > td {
+    display: block;
+  }
+  .log > tbody > tr {
+    border: 1px solid var(--line);
+    padding: 12px;
+  }
+  .log > tbody > tr:not(.review) + tr:not(.review),
+  .log > tbody > .review + tr {
+    margin-top: 12px;
+  }
+  .log > tbody > .review {
+    border-top: 0;
+  }
+  .log > tbody > tr > td {
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+  }
+  .log > tbody > tr > td:nth-child(3) {
+    font-weight: 600;
+  }
+  .log table {
+    font-size: 14px;
+  }
+  .log table :is(th, td) {
+    padding-right: 6px;
+    letter-spacing: 0;
+  }
+  .log .num > .stack {
+    align-items: flex-start;
+    margin-top: 8px;
   }
   /* the chart shrinks to fit, so its words are drawn bigger to stay readable */
   .chart .axis,

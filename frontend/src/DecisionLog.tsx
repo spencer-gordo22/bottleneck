@@ -93,7 +93,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
         </td>
         <td>{d.reason}</td>
         <td className="num">
-          <div className="stack" style={{ alignItems: 'flex-end' }}>
+          <div className="stack">
             <button onClick={check} disabled={review?.loading}>
               {review?.loading ? 'Checking…' : 'Check this decision'}
             </button>
@@ -102,7 +102,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
         </td>
       </tr>
       {review && !review.loading && (
-        <tr>
+        <tr className="review">
           <td colSpan={5}>
             {review.error ? <Problem what="check this decision" error={review.error} /> : review.data && <ReviewPanel r={review.data} />}
           </td>
@@ -115,7 +115,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
 export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   if (!log.length) return <p className="muted">No decisions yet. Every decision is saved here for good, with why it was made.</p>
   return (
-    <table>
+    <table className="log">
       <thead>
         <tr>
           <th>When</th>
