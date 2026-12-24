@@ -97,21 +97,20 @@ def _learning(cfg, v, q):
     return labor, {**summary, "week_1": week(1), f"week_{WEEKS}": week(WEEKS)}
 
 
-def run(shocks=None, qty_per_day=None, config=None):
-    cfg = cost._filled(config)
-    s = _shocks(shocks)
-    q = cost._qty(qty_per_day)
+def _inputs(cfg):
     keys = cost.make_keys(cost._mode(cfg)) + cost.BUY_KEYS + [k for k, _ in INVENTORY.values()]
-    v = cost._values(cfg, list(dict.fromkeys(keys)))
-    prices = cost.load_prices()
+    return cost._values(cfg, list(dict.fromkeys(keys)))
+
+
+def _shocked(cfg, v, s, prices):
+    """Store prices before and after the shocks, and make and buy cost per dumpling at any volume: today's unless given
+    another ingredient cost, gas multiplier, hand labor, or USD to add to buying."""
     old = {"pork": cost._latest(prices, cost.PORK)[1], "flour": cost._latest(prices, cost.FLOUR)[1],
            "cabbage": v["cabbage_usd_per_lb"]}
     new = {k: p * (1 + s[k]) for k, p in old.items()}
     gas = 1 + s["gas"]  # gas is not stocked: both deliveries move in week 1
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
-    buy_now = cost.buy_cost(cfg, q, prices)
     extra = v["passthrough_pct"] * (ing_new - ing_old)
-    change_week = math.ceil(v["passthrough_lag_months"] * WEEKS_PER_MONTH) + 1  # first week starting after the lag
 
     def make_at(qty, ing=ing_old, gas_mult=1, labor=None):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
@@ -125,13 +124,48 @@ def run(shocks=None, qty_per_day=None, config=None):
         b = r["breakdown"]
         return b["case"] + b["passthrough"] + add + b["delivery"] * gas_mult
 
-    use = {k: v[g] / cost.GRAMS_PER_LB * q * v["open_days_per_week"] for k, (_, g) in INVENTORY.items()}
-    stock = {k: v[inv] for k, (inv, _) in INVENTORY.items()}
-    out = {}
-    for k in INVENTORY:
-        weeks, week = run_out(stock[k], use[k])
-        out[k] = {"lbs_on_hand": stock[k], "lbs_per_week": use[k], "weeks_of_stock": weeks, "run_out_week": week}
+    return old, new, gas, extra, make_at, buy_at, lambda qty: make_at(qty, ing_new, gas), lambda qty: buy_at(qty, extra, gas)
 
+
+def long_run(cfg, shocks, prices):
+    """(make, buy): cost per dumpling at any volume once old stock is gone and the supplier's lag has passed, at today's
+    fold rate. buy gives None when the passthrough is blank. A filled cfg and prices, so nothing here reads the db."""
+    return _shocked(cfg, _inputs(cfg), _shocks(shocks), prices)[-2:]
+
+
+def _stock(v, q):
+    """What is on hand of each ingredient, how much a week uses, and when it runs out."""
+    out = {}
+    for k, (inv, g) in INVENTORY.items():
+        use = v[g] / cost.GRAMS_PER_LB * q * v["open_days_per_week"]
+        weeks, week = run_out(v[inv], use)
+        out[k] = {"lbs_on_hand": v[inv], "lbs_per_week": use, "weeks_of_stock": weeks, "run_out_week": week}
+    return out
+
+
+def _change_week(v):
+    return math.ceil(v["passthrough_lag_months"] * WEEKS_PER_MONTH) + 1  # first week starting after the lag
+
+
+def full_hit_week(cfg, shocks, q):
+    """First week every cost is at the shocked price: old stock gone and the supplier's price moved. None with no shock."""
+    v, s = _inputs(cfg), _shocks(shocks)
+    moved = [k for k in INVENTORY if s[k]]
+    if not moved:
+        return 1 if s["gas"] else None  # gas is not stocked
+    left = [_stock(v, q)[k]["weeks_of_stock"] or 0 for k in moved]  # the week stock runs out is still part old price
+    return max(_change_week(v), *(math.ceil(w) + 1 for w in left))
+
+
+def run(shocks=None, qty_per_day=None, config=None):
+    cfg = cost._filled(config)
+    s = _shocks(shocks)
+    q = cost._qty(qty_per_day)
+    v = _inputs(cfg)
+    prices = cost.load_prices()
+    old, new, gas, extra, make_at, buy_at, make_after, buy_after = _shocked(cfg, v, s, prices)
+    out, change_week = _stock(v, q), _change_week(v)
+    stock, use = ({k: o[f] for k, o in out.items()} for f in ("lbs_on_hand", "lbs_per_week"))
     labor, learning = _learning(cfg, v, q)
     bend = cost.shift_volume(cfg)
     weeks = []
@@ -149,8 +183,8 @@ def run(shocks=None, qty_per_day=None, config=None):
             "before": break_even(make_at, buy_at, bend),
             # long run: old inventory gone and the lag passed.
             # shortcut: uses today's fold rate, not the learned one; add learning here if break-even should move with it
-            "after": break_even(lambda x: make_at(x, ing_new, gas), lambda x: buy_at(x, extra, gas), bend),
+            "after": break_even(make_after, buy_after, bend),
         },
         "learning": learning,
-        "notes": buy_now["notes"],
+        "notes": cost.buy_cost(cfg, q, prices)["notes"],
     }

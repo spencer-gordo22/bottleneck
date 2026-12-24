@@ -1,0 +1,93 @@
+"""The best plan: buy frozen, make by hand or make with a machine, at a volume, menu price and price shock.
+
+Costs are the long run after a shock (old stock gone, supplier's lag passed), worked out by cost.py and scenario.py.
+"""
+import math
+
+import cost
+import scenario
+from cost import CostError
+
+METHODS = ("buy", "hand", "machine")
+SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "fuel": "gas"}  # names here -> names in scenario.py
+SHOCK_PCT = (-90, 300)
+SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
+
+
+def _number(name, x, ok, need):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not ok(x):
+        raise CostError(f"{name} must be a number {need}, got {x!r}")
+    return x
+
+
+def _shocks(shocks):
+    shocks = {} if shocks is None else shocks
+    if not isinstance(shocks, dict):
+        raise CostError('shocks must be an object like {"pork": 20}, in %')
+    bad = [k for k in shocks if k not in SHOCKS]
+    if bad:
+        raise CostError(f"unknown shock {', '.join(bad)}: use {', '.join(SHOCKS)}")
+    lo, hi = SHOCK_PCT
+    return {k: _number(f"shock {k}", shocks.get(k, 0), lambda x: lo <= x <= hi, f"from {lo} to {hi} (20 = +20%)") for k in SHOCKS}
+
+
+def _fractions(shocks):
+    return {SHOCKS[k]: x / 100 for k, x in shocks.items()}
+
+
+def _long_run(cfg, prices, shocks):
+    """{method: its cost per dumpling at any volume} under the shocks, in %."""
+    ways = {w: scenario.long_run({**cfg, "labor_mode": w}, _fractions(shocks), prices) for w in cost.LABOR_MODES}
+    return {"buy": ways["hand"][1], **{w: make for w, (make, _) in ways.items()}}
+
+
+def _ranked(costs):
+    """Methods from cheapest up; buying is left out when its cost is blank."""
+    return sorted((m for m in METHODS if costs[m] is not None), key=costs.get)
+
+
+def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
+    """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
+    q = _number("qty_per_day", qty_per_day, lambda x: x > 0, "> 0")
+    price = _number("menu_price", menu_price, lambda x: x > 0, "> 0")
+    target = _number("target_margin", target_margin, lambda x: 0 <= x < 0.95, "from 0 up to 0.95 (0.7 = 70%)")
+    shocks = _shocks(shocks)
+    days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]
+
+    def best_at(pct):  # all four prices moved together
+        return _ranked({m: f(q) for m, f in _long_run(cfg, prices, dict.fromkeys(SHOCKS, pct)).items()})[0]
+    sides = _long_run(cfg, prices, shocks)
+    costs = {m: f(q) for m, f in sides.items()}
+    best, runner_up = _ranked(costs)[:2]
+    best_today = best_at(0)
+    c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
+    return {
+        "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
+        "costs": costs,
+        "best": best,
+        "best_today": best_today,  # with no shock
+        "runner_up": runner_up,
+        "gap": {"usd": gap, "share": gap / costs[runner_up] if costs[runner_up] else 0},  # share of the runner-up's cost
+        "margin": keep / price,
+        "keep_per_dumpling": keep,
+        "profit_per_day": keep * q,
+        "profit_per_year": keep * q * days,
+        "price_for_target": c / (1 - target),
+        "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], cost.shift_volume({**cfg, "labor_mode": w}))
+                           for w in cost.LABOR_MODES},
+        # the smallest rise in all four prices together that changes today's best plan, else the smallest drop, else None
+        "headroom_pct": next((x for x in SWEEP if best_at(x) != best_today), None),
+        "full_hit_week": scenario.full_hit_week(cfg, _fractions(shocks), q),
+    }
+
+
+def run(qty_per_day=None, menu_price=None, target_margin=None, shocks=None, config=None):
+    """The route: anything left out is the shop's own value."""
+    cfg = cost._filled(config)
+
+    def given(x, key):
+        if x is None:
+            cost._require_all(cfg, [key])
+        return cfg[key] if x is None else x
+    return optimize(cfg, cost.load_prices(), given(qty_per_day, "qty_per_day"),
+                    given(menu_price, "menu_price_per_dumpling"), given(target_margin, "target_margin"), shocks)
