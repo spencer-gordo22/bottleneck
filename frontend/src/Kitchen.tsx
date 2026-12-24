@@ -7,7 +7,7 @@ import { useLoad } from './useLoad'
 import { pct, sourceOf, STATIONS, whole } from './words'
 
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
-  const [scale, setScale] = useState(1)
+  const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [mode, setMode] = useState(laborMode)
   const [sent, setSent] = useState(scale) // only ask the server once the slider stops moving
   useEffect(() => {
@@ -31,6 +31,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     <section id="kitchen" className="card stack">
       <span className="label">3 · A day in the kitchen</span>
       <h2>How busy folding, steaming and serving get on one day</h2>
+      <p>At a normal day nothing is stretched; slide up to see where the kitchen breaks.</p>
       <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
         <label className="field" style={{ flex: 1 }}>
           <span>
