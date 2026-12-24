@@ -10,7 +10,8 @@ it('is a title and one sentence, then the chart', () => {
     bottleneck: 'fold', missing: [], fold: 'machine', break_even_fold: 'machine',
     hand: { make_per_dumpling: 0.7, cheaper: 'buy', break_even_qty: 120, missing: [] },
   }
-  const html = renderToStaticMarkup(<MakeOrBuy summary={summary} qty={100} assumptions={{}} config={{ menu_price_per_dumpling: 0.5 }} />)
-  expect(html).toMatch(/<h2>Fixed costs vs volume \(Potter ch\. 4\)<\/h2><p>What one dumpling costs, depending on how many you sell a day\.<\/p>/)
+  const html = renderToStaticMarkup(<MakeOrBuy summary={summary} qty={100} price={0.5} assumptions={{}} config={{ menu_price_per_dumpling: 0.5 }} />)
+  expect(html).toMatch(/<h2>Fixed costs vs volume \(Potter ch\. 4\)<\/h2><p><span class="num-tip" title="[^"]*4,800\/hr claim[^"]*">What one dumpling costs<\/span>, depending on how many you sell a day\.<\/p>/)
+  expect(html.match(/<p/g)).toHaveLength(2) // that one, and loading
   expect(html).not.toMatch(/you keep|you lose|on the menu/)
 })

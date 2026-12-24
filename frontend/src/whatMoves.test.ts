@@ -1,6 +1,6 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
-import { breakEven, movers, VOLUMES } from './whatMoves'
+import { breakEven, movers, pricesAround, VOLUMES } from './whatMoves'
 
 describe('what moves this answer', () => {
   it('changes one input at a time, and turns the weight adjustment off by matching the weights', () => {
@@ -9,6 +9,11 @@ describe('what moves this answer', () => {
       [{}, { buy_dumpling_g: 12 }],
       [{ passthrough_pct: 0.3 }, { passthrough_pct: 0.9 }],
     ])
+  })
+
+  it('tries the menu price 10% either side, to the cent', () => {
+    expect(pricesAround(2)).toEqual([1.8, 2.2])
+    expect(pricesAround(1.33)).toEqual([1.2, 1.46])
   })
 
   it('says so when there is no break-even', () => {

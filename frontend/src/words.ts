@@ -105,6 +105,7 @@ const MONEY_UNITS: Record<string, string> = {
 
 export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const whole = (n: number) => Math.round(n).toLocaleString('en-US')
+export const dollars = (n: number) => `${n < 0 ? '−' : ''}$${whole(Math.abs(n))}`
 export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
 /** to a tenth, so 69.7% doesn't read as having reached 70% */
 export const pct1 = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`

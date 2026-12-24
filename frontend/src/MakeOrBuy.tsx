@@ -1,12 +1,12 @@
 // Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
-import { costSweep } from './api'
+import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
 import { Loading, Num, Problem } from './ui'
 import { volumes } from './scale'
 import { useLoad } from './useLoad'
-import { FINISHED, money, payback, whole } from './words'
-import { breakEven as inWords, movers, VOLUMES } from './whatMoves'
+import { dollars, FINISHED, money, payback, whole } from './words'
+import { breakEven as inWords, movers, pricesAround, VOLUMES } from './whatMoves'
 
 /** make cost at x, read off the line between the two nearest points */
 function makeAt(points: SweepPoint[], x: number): number | undefined {
@@ -17,7 +17,7 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
 }
 
 /** the same sweep again, for the cheaper way of folding, with one input changed at a time */
-function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
+function WhatMoves({ config, assumptions, qty, price }: { config: Config; assumptions: Assumptions; qty: number | null; price: number | null }) {
   const inputs = movers(FINISHED.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
@@ -27,10 +27,16 @@ function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assum
     }))),
     JSON.stringify([config, inputs]),
   )
+  const prices = price === null || qty === null ? [] : pricesAround(price)
+  const earn = useLoad(
+    () => Promise.all(prices.map(async (menu_price) => (await optimize({ menu_price, qty_per_day: qty ?? undefined, config })).profit_per_day)),
+    JSON.stringify([config, prices, qty]),
+  )
   return (
     <div className="card stack">
       <h3>What moves this answer</h3>
       {run.error && <Problem what="work out what moves it" error={run.error} />}
+      {earn.error && <Problem what="work out what the menu price earns" error={earn.error} />}
       {!run.data && run.loading && <Loading what="what moves it" />}
       {run.data && (
         <table>
@@ -51,6 +57,16 @@ function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assum
                 ))}
               </tr>
             ))}
+            {earn.data?.length === 2 && (
+              <tr>
+                <td>Menu price</td>
+                {earn.data.map((profit, i) => (
+                  <td key={i}>
+                    earns {dollars(profit)} a day <span className="muted">at {money(prices[i])}</span>
+                  </td>
+                ))}
+              </tr>
+            )}
           </tbody>
         </table>
       )}
@@ -58,8 +74,8 @@ function WhatMoves({ config, assumptions }: { config: Config; assumptions: Assum
   )
 }
 
-export function MakeOrBuy({ config, qty, summary, assumptions }: {
-  config: Config; qty: number | null; summary: Summary; assumptions: Assumptions
+export function MakeOrBuy({ config, qty, price, summary, assumptions }: {
+  config: Config; qty: number | null; /** your menu price now */ price: number | null; summary: Summary; assumptions: Assumptions
 }) {
   const quantities = volumes(qty, Math.max(summary.break_even_qty ?? 0, summary.hand.break_even_qty ?? 0))
   const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
@@ -71,7 +87,12 @@ export function MakeOrBuy({ config, qty, summary, assumptions }: {
   return (
     <section id="make-or-buy" className="card stack">
       <h2>Fixed costs vs volume (Potter ch. 4)</h2>
-      <p>What one dumpling costs, depending on how many you sell a day.</p>
+      <p>
+        <Num tip={`${d ? `${payback(d.machine_payback)} ` : ''}That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
+          What one dumpling costs
+        </Num>
+        , depending on how many you sell a day.
+      </p>
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
@@ -88,10 +109,7 @@ export function MakeOrBuy({ config, qty, summary, assumptions }: {
             xFormat={whole}
             yFormat={money}
           />
-          <WhatMoves config={config} assumptions={assumptions} />
-          <p className="muted">
-            <Num tip={payback(d.machine_payback)}>Machine line</Num>: the vendor&apos;s 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.
-          </p>
+          <WhatMoves config={config} assumptions={assumptions} qty={qty} price={price} />
         </>
       )}
     </section>

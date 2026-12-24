@@ -12,4 +12,7 @@ export const movers = (ours: number): { name: string; settings: [string, Config]
   { name: 'how much of a price change the supplier passes on', settings: [['at 30%', { passthrough_pct: 0.3 }], ['at 90%', { passthrough_pct: 0.9 }]] },
 ]
 
+/** the menu price 10% down and 10% up, to the cent */
+export const pricesAround = (price: number) => [0.9, 1.1].map((x) => Math.round(price * x * 100) / 100)
+
 export const breakEven = (q: number | null) => (q === null ? 'no break-even up to 10,000 a day' : `about ${whole(q)} a day`)

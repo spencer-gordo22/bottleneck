@@ -4,10 +4,9 @@ import type { Assumptions, Competitors, Config, Method, OptimizeResult } from '.
 import { Bars, Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, change, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, money, moneyUp, pct1, PLAN, showValue, sourceOf, whole, workedOut } from './words'
+import { BUY_FROM, change, dollars, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, money, moneyUp, pct1, PLAN, showValue, sourceOf, whole, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
-const dollars = (n: number) => `${n < 0 ? '−' : ''}$${whole(Math.abs(n))}`
 
 function Tile({ label, tip, tone = '', small, children }: {
   label: string; tip: string; tone?: string; small?: string; children: ReactNode
