@@ -3,12 +3,12 @@ import { linePath, ticks, type Point } from './scale'
 
 export type { Point }
 export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
-/** a vertical line at x; with y, a dot on it too. labels alternate between two rows so close ones don't overlap */
+/** a vertical line at x; with y, a dot on it too. labels take turns on three rows so close ones don't overlap */
 export type Marker = { x: number; y?: number; label: string }
 
 const W = 720
-const H = 280
-const PAD = { left: 64, right: 20, top: 44, bottom: 44 }
+const H = 300
+const PAD = { left: 64, right: 20, top: 64, bottom: 44 }
 
 export function Chart(props: {
   title: string
@@ -27,6 +27,9 @@ export function Chart(props: {
   const y1 = yTicks[yTicks.length - 1] || 1
   const sx = (x: number) => PAD.left + ((x - x0) / (x1 - x0 || 1)) * (W - PAD.left - PAD.right)
   const sy = (y: number) => H - PAD.bottom - (y / y1) * (H - PAD.top - PAD.bottom)
+
+  // a label near a side starts or ends at its line, so it stays inside the chart
+  const anchor = (x: number) => (x < W / 4 ? 'start' : x > (W * 3) / 4 ? 'end' : 'middle')
 
   return (
     <div className="chart">
@@ -57,7 +60,7 @@ export function Chart(props: {
         {markers.map((m, i) => (
           <g key={`${m.x}-${m.label}`}>
             <line className="marker" x1={sx(m.x)} x2={sx(m.x)} y1={PAD.top} y2={H - PAD.bottom} />
-            <text className="marker-label" x={sx(m.x)} y={PAD.top - 10 - (i % 2) * 16} textAnchor="middle">
+            <text className="marker-label" x={sx(m.x)} y={PAD.top - 10 - (i % 3) * 20} textAnchor={anchor(sx(m.x))}>
               {m.label}
             </text>
             {m.y !== undefined && <rect className="marker-dot" x={sx(m.x) - 5} y={sy(m.y) - 5} width={10} height={10} />}

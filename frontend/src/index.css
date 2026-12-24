@@ -142,7 +142,7 @@ p {
 
 @media (max-width: 860px) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     border-right: 0;
@@ -537,4 +537,34 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* phones: nothing wider than the screen; a table too wide to fit scrolls in its own box */
+@media (max-width: 639px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bar-row,
+  .app:has(.panel) .bar-row {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .bar-row > span {
+    grid-column: 1 / -1;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+  /* the chart shrinks to fit, so its words are drawn bigger to stay readable */
+  .chart .axis,
+  .chart .marker-label {
+    font-size: 20px;
+  }
+  /* the panel covers the whole screen, so the page behind it stays as it is */
+  .app:has(.panel) {
+    padding-right: 0;
+  }
 }
