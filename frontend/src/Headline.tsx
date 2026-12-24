@@ -5,7 +5,7 @@ import type { Assumptions, Competitors, Config, Method, OptimizeResult } from '.
 import { Bars, Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, moneyUp, origin, PLAN, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, origin, PLAN, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -50,6 +50,8 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   }
   const p = plan.data
   const cost = p?.costs[p.best] ?? null
+  // compared as shown, so 69.7% reads as having reached 70%
+  const short = p !== null && Math.round(p.margin * 100) < Math.round(p.target_margin * 100)
   const median = competitors.median_per_piece
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
@@ -71,9 +73,9 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
             </Tile>
             <Tile
               label="margin"
-              tone={p.margin < p.target_margin ? 'warn' : ''}
+              tone={short ? 'warn' : ''}
               tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-              small={p.margin < p.target_margin ? `${moneyUp(p.price_for_target)} for ${pct(p.target_margin)}` : undefined}
+              small={`${money(p.price_for_target)} for ${pct(p.target_margin)}`}
             >
               {pct(p.margin)}
             </Tile>

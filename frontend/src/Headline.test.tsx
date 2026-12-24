@@ -30,7 +30,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Headline', () => {
   it('is the question, the best plan in one line, five numbers, three to change, a bar for each way and one small line', () => {
     expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
-      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
+      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
       '|Buy frozen|$0.42|By hand|$0.50|Machine|$0.20' +
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
@@ -46,12 +46,14 @@ describe('Headline', () => {
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12.40|profit / day|')
   })
 
-  it('turns the margin amber under the target, with the price that reaches it', () => {
+  it('says the price that reaches the target, and turns amber when the margin shown is under it', () => {
     expect(html()).not.toContain('warn')
-    const low = { margin: 0.697, price_for_target: 1.1107 }
-    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>70%</)
-    expect(text(low)).toContain('|70%|margin|$1.12 for 70%|') // up to the cent: $1.11 would still miss it
-    expect(text({ margin: 0.5, price_for_target: 1.2 })).toContain('|$1.20 for 70%|')
+    const near = { margin: 0.697, price_for_target: 1.1107 }
+    expect(html(near)).not.toContain('warn') // reads 70% of 70%
+    expect(text(near)).toContain('|70%|margin|$1.11 for 70%|')
+    const low = { margin: 0.5, price_for_target: 1.2 }
+    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span class="num-tip"[^>]*>50%</)
+    expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
   })
 
   it('shows where every number comes from on hover', () => {
