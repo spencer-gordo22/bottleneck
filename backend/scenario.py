@@ -23,7 +23,7 @@ def _shocks(shocks):
     if bad:
         raise CostError(f"unknown shock {', '.join(bad)}: use {', '.join(SHOCKABLE)}")
     for k, s in shocks.items():
-        if isinstance(s, bool) or not isinstance(s, (int, float)) or s <= -1:
+        if isinstance(s, bool) or not isinstance(s, (int, float)) or not -1 < s <= cost.MAX:
             raise CostError(f"shock {k} must be a fraction > -1 (0.2 = +20%), got {s!r}")
     return {k: shocks.get(k, 0) for k in SHOCKABLE}
 

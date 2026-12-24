@@ -81,6 +81,29 @@ def test_headroom_can_be_a_drop_or_never():
     assert best(20)["best"] == "buy" and best(20)["headroom_pct"] is None
 
 
+def test_headroom_moves_fuel_too():
+    # full passthrough and no waste: the ingredients cost both sides the same, so only fuel can change the best plan.
+    # buying has twice the deliveries, so dearer fuel brings the machine in
+    c = {"passthrough_pct": 1, "waste_pct": 0}
+    q = best(**c)["break_even_qty"]["machine"] - 0.5
+    r = best(q, **c)
+    assert r["best"] == "buy" and r["headroom_pct"] > 0
+    assert best(q, shocks={"fuel": r["headroom_pct"]}, **c)["best"] == "machine"
+
+
+def test_headroom_looks_from_minus_50_to_200():
+    assert sorted(opt.SWEEP) == [x for x in range(-50, 201, 5) if x]
+
+
+def test_hand_break_even_counts_the_whole_shift():
+    be = best(min_shift_hours=4)["break_even_qty"]["hand"]  # a shift folds 400
+    assert be < 400
+    r = best(be, min_shift_hours=4)
+    assert r["costs"]["hand"] == pytest.approx(r["costs"]["buy"])
+    be = best(min_shift_hours=3)["break_even_qty"]["hand"]  # past a shift of 300
+    assert be > 300 and best(be, min_shift_hours=3)["costs"]["hand"] == pytest.approx(best(be, min_shift_hours=3)["costs"]["buy"])
+
+
 def test_full_hit_week():
     # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
     assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1
@@ -107,11 +130,19 @@ def test_reads_no_db(monkeypatch):
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
     ({"target_margin": 0.95}, "target_margin must be"), ({"target_margin": -0.1}, "target_margin must be"),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
+    ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "shock pork"),
+    ({"config": {**SHOP, "wage_hr": math.nan}}, "wage_hr must be"), ({"config": {**SHOP, "inventory_pork_lbs": math.inf}}, "inventory_pork_lbs"),
     ({"shocks": {"gas": 1}}, "unknown shock gas"), ({"shocks": [1]}, "shocks must be"), ({"config": [1]}, "config must be"),
 ])
 def test_route_rejects_bad_input(bad, says):
     r = app.test_client().post("/api/optimize", data=json.dumps({"config": SHOP, **bad}), content_type="application/json")
     assert r.status_code == 400 and r.json["ok"] is False and says in r.json["error"]
+
+
+def test_broken_json_is_an_error_not_the_shops_values():
+    for sent, kind in (("{bad", "application/json"), ('{"qty_per_day": 5}', "text/plain")):
+        r = app.test_client().post("/api/optimize", data=sent, content_type=kind)
+        assert r.status_code == 400 and "valid json" in r.json["error"]
 
 
 def test_route_uses_the_shops_values_for_anything_left_out():

@@ -2,8 +2,6 @@
 
 Costs are the long run after a shock (old stock gone, supplier's lag passed), worked out by cost.py and scenario.py.
 """
-import math
-
 import cost
 import scenario
 from cost import CostError
@@ -15,7 +13,7 @@ SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
 
 
 def _number(name, x, ok, need):
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not ok(x):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not abs(x) <= cost.MAX or not ok(x):
         raise CostError(f"{name} must be a number {need}, got {x!r}")
     return x
 

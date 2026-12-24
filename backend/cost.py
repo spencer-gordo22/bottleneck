@@ -19,6 +19,7 @@ class CostError(ApiError):
 
 
 GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model value
+MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
 PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
 BASKET = (PORK, FLOUR, CABBAGE)
 LABOR_MODES = ("hand", "machine")
@@ -85,7 +86,7 @@ def _values(cfg, keys):
         elif k == "passthrough_lag_months":
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
-        elif isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (k in POSITIVE and v == 0):
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MAX or (k in POSITIVE and v == 0):
             raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, got {v!r}")
         out[k] = v
     return out
@@ -193,7 +194,7 @@ def _delivery(v, gas, per_week, qty):
 
 
 def _qty(q):
-    if isinstance(q, bool) or not isinstance(q, (int, float)) or q <= 0:
+    if isinstance(q, bool) or not isinstance(q, (int, float)) or not 0 < q <= MAX:
         raise CostError(f"qty_per_day must be a number > 0, got {q!r}")
     return q
 

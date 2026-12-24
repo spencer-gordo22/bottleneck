@@ -113,7 +113,7 @@ def test_blank_passthrough_leaves_buy_and_break_even_blank():
     assert r["break_even_qty"] == {"before": None, "after": None} and r["notes"]
 
 
-@pytest.mark.parametrize("bad", [{"beef": 0.1}, {"pork": -1}, {"pork": True}, {"gas": "0.1"}, [0.1]])
+@pytest.mark.parametrize("bad", [{"beef": 0.1}, {"pork": -1}, {"pork": True}, {"gas": "0.1"}, {"pork": math.nan}, [0.1]])
 def test_bad_shocks_rejected(bad):
     with pytest.raises(CostError, match="shock"):
         run(bad, 100, C)

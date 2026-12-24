@@ -45,6 +45,8 @@ def index():
 def _call(fn, *keys, **path):
     """Validate the json body at the boundary, then call fn with path values and the named body keys."""
     body = request.get_json(silent=True)
+    if body is None and request.get_data().strip() not in (b"", b"null"):  # a typo must not run on the shop's own values
+        raise ApiError("request body must be valid json, sent as application/json")
     body = {} if body is None else body
     if not isinstance(body, dict):
         raise ApiError("request body must be a json object")
