@@ -341,6 +341,21 @@ code {
   padding: 0;
   min-height: 0;
 }
+/* the text stays small, the area around it takes the tap */
+.source-of,
+.hbar a {
+  position: relative;
+}
+.source-of::after,
+.hbar a::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 40px);
+  height: 40px;
+  transform: translate(-50%, -50%);
+}
 .title .source-of {
   width: 22px;
   border: 1px solid var(--line);
