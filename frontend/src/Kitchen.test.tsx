@@ -6,7 +6,7 @@ import { Kitchen } from './Kitchen'
 it('opens on a day 5 times as busy as normal, with the slider right under the title', () => {
   const orders = { orders_per_hour: { value: [2, 3], unit: 'orders/hour, list', kind: 'assumed' as const, source: 'made up', note: '' } }
   const html = renderToStaticMarkup(<Kitchen config={{}} assumptions={orders} laborMode="hand" />)
-  expect(html).toContain('<strong>5×</strong> a normal day')
+  expect(html).toContain('<strong>5×</strong> normal')
   expect(html).toContain('25 orders') // 5 orders on a normal day
   expect(html).not.toMatch(/<\/h2><p>/)
 })

@@ -33,7 +33,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
         {/* the orders open their source, so they can't sit inside the label */}
         <div className="field" style={{ flex: 1 }}>
           <span>
-            <label htmlFor="busy">How busy:</label> <strong>{scale}×</strong> a normal day
+            <label htmlFor="busy">Demand:</label> <strong>{scale}×</strong> normal
             {normal !== null && (
               <>
                 {' '}
@@ -109,11 +109,11 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`One example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck].max_queue)} ${d.stations[d.bottleneck].queue_unit} waited at once.`}
+              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck].max_queue)} ${d.stations[d.bottleneck].queue_unit} waited at once.`}
             >
               {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
             </Source>{' '}
-            {missed === 0 ? 'got served before closing.' : "didn't get served before closing."}
+            {missed === 0 ? 'served' : 'unserved'}
           </p>
         </>
       )}
