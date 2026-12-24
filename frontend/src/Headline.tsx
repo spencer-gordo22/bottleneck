@@ -1,7 +1,7 @@
 // Top of the page: the question, the best plan, and what it earns.
 import type { ReactNode } from 'react'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
-import { Loading, Num, Problem } from './ui'
+import { Bars, Loading, Num, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
 import { BUY_FROM, change, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, money, moneyUp, pct1, PLAN, showValue, sourceOf, whole, workedOut } from './words'
@@ -117,6 +117,14 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           )
         })}
       </div>
+      {p && (
+        <Bars
+          rows={([['buy', 'Buy frozen'], ['hand', 'By hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
+            const each = p.costs[m]
+            return each === null ? [] : [{ name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
+          })}
+        />
+      )}
       <p className="muted">Machine numbers assume the vendor&apos;s 4,800/hr claim.</p>
     </section>
   )

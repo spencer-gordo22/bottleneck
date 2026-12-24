@@ -28,10 +28,11 @@ const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = com
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the question, the best plan in one line, five numbers, three to change and one small line', () => {
+  it('is the question, the best plan in one line, five numbers, three to change, a bar for each way and one small line', () => {
     expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
+      '|Buy frozen|$0.42|By hand|$0.50|Machine|$0.20' +
       '|Machine numbers assume the vendor&#x27;s 4,800/hr claim.|')
   })
 
@@ -67,6 +68,13 @@ describe('Headline', () => {
     expect(inputs(mine)).toEqual(['', '2', '70'])
     expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">$2.00<')
     expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
+  })
+
+  it('draws each cost to scale, with the best one standing out', () => {
+    const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)" title="([^"]*)"><span>([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[3], m[1], Number(m[4])])
+    expect(bars).toEqual([['Buy frozen', 'buy', 84], ['By hand', 'make', 100], ['Machine', 'make best', 40]]) // of 0.50
+    expect(html()).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*"><span>By hand</)
+    expect(text({ costs: { buy: null, hand: 0.5, machine: 0.2 } })).not.toContain('Buy frozen') // its cost can be blank
   })
 
   it('says on hover that the buying cost is scaled to your dumpling weight', () => {

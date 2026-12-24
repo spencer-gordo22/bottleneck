@@ -441,6 +441,31 @@ input[type='range']::-moz-range-thumb {
   font-weight: 600;
 }
 
+/* prices side by side; the best one is solid, the rest are faded */
+.hbars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hbar {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 48px;
+  gap: 12px;
+  align-items: center;
+}
+.hbar.make .bar > div {
+  background: var(--make);
+}
+.hbar.buy .bar > div {
+  background: var(--buy);
+}
+.hbar:not(.best) .bar > div {
+  opacity: 0.35;
+}
+.hbar.best {
+  font-weight: 600;
+}
+
 /* two-way toggle, e.g. hand / machine */
 .toggle button[aria-pressed='true'] {
   background: var(--text);
