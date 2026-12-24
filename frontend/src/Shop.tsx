@@ -11,21 +11,27 @@ import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propVal
 
 type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
-export function ObjectCards({ lists, log, onOpen }: { lists: ObjectList[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+export function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+  return (
+    <div className="obj-cards">
+      {objects.map((o) => (
+        <button key={o.id} className="obj-card" onClick={() => onOpen(o)}>
+          {nameOf(o, log)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** one kind of object, closed until you press it */
+export function Group({ list, log, onOpen }: { list: ObjectList; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+  const [open, setOpen] = useState(false)
   return (
     <div className="stack">
-      {lists.map((l) => (
-        <div key={l.type}>
-          <span className="label">{TYPES[l.type]}</span>
-          <div className="obj-cards">
-            {l.objects.map((o) => (
-              <button key={o.id} className="obj-card" onClick={() => onOpen(o)}>
-                {nameOf(o, log)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <button className="group" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {TYPES[list.type]} ({list.objects.length})
+      </button>
+      {open && <ObjectCards objects={list.objects} log={log} onOpen={onOpen} />}
     </div>
   )
 }
@@ -185,10 +191,10 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   return (
     <section id="shop" className="card stack">
       <h2>The ontology: objects, links, actions</h2>
-      <p>Everything here is an object. Click one to see what it&apos;s connected to, where its numbers come from, and every decision that changed it.</p>
+      <p>Every number is an object you can click to see its links, source and history.</p>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
-      {lists.data && <ObjectCards lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}
+      {lists.data?.map((l) => <Group key={l.type} list={l} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />)}
       {open && (
         <Panel key={`${open.type}/${open.id}`} target={open} version={version} done={done} setDone={setDone} onOpen={onOpen}
           onClose={() => (setDone(null), onClose())} {...shared} />

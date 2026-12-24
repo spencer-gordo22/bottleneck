@@ -454,7 +454,17 @@ input[type='range']::-moz-range-thumb {
   gap: 16px;
 }
 
-/* your shop: plain cards by kind, a side panel for the one you opened */
+/* the ontology: a button for each kind that opens its cards, and a side panel for the one you opened */
+.group {
+  align-self: flex-start;
+}
+.group::before {
+  content: '+ ';
+}
+.group[aria-expanded='true']::before {
+  content: '− ';
+}
+
 .obj-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

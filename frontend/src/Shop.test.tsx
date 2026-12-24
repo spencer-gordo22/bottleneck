@@ -1,7 +1,7 @@
 // renders to plain html with react-dom/server: no browser or extra test library. made-up values only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ObjectCards, ObjectPanel, Shop } from './Shop'
+import { Group, ObjectCards, ObjectPanel, Shop } from './Shop'
 import { NO_SHOCKS } from './shocks'
 import type { Decision, ObjectDetail, Role } from './types'
 import { LINKS, propValue } from './words'
@@ -32,23 +32,24 @@ const LOG: Decision[] = [{ id: 8, action: 'propose_change', role: 'prep_cook', a
 const panel = (d: ObjectDetail, role: Role | null) =>
   renderToStaticMarkup(<ObjectPanel d={d} log={LOG} role={role} onOpen={() => {}} onAct={() => {}} />)
 
-describe('ObjectCards', () => {
-  it('shows one card per object under its kind in plain words', () => {
-    const html = renderToStaticMarkup(<ObjectCards log={LOG} onOpen={() => {}} lists={[
-      { ok: true, type: 'station', objects: [{ type: 'station', id: 'fold', name: 'Fold' }, { type: 'station', id: 'steam', name: 'Steam' }] },
-      { ok: true, type: 'price_series', objects: [{ type: 'price_series', id: 'GASREGW', name: 'Gas price' }] },
-    ]} />)
-    expect(html).toContain('Kitchen steps')
-    expect(html).toContain('Price records')
-    expect([...html.matchAll(/<button class="obj-card">([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Fold', 'Steam', 'Gas price'])
+describe('Group', () => {
+  const stations = [{ type: 'station' as const, id: 'fold', name: 'Fold' }, { type: 'station' as const, id: 'steam', name: 'Steam' }]
+  it('starts closed: a button with the kind and how many there are', () => {
+    expect(renderToStaticMarkup(<Group list={{ ok: true, type: 'station', objects: stations }} log={LOG} onOpen={() => {}} />)).toBe(
+      '<div class="stack"><button class="group" aria-expanded="false">Kitchen steps (2)</button></div>')
+  })
+
+  it('has one card per object', () => {
+    const html = renderToStaticMarkup(<ObjectCards objects={stations} log={LOG} onOpen={() => {}} />)
+    expect([...html.matchAll(/<button class="obj-card">([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Fold', 'Steam'])
   })
 })
 
 describe('Shop', () => {
-  it('says what the cards are before they load', () => {
+  it('says what the objects are before they load', () => {
     const html = renderToStaticMarkup(<Shop version={0} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
-    expect(html).toContain('<p>Everything here is an object. Click one to see what it&#x27;s connected to, where its numbers come from, and every decision that changed it.</p>')
+    expect(html).toContain('<p>Every number is an object you can click to see its links, source and history.</p>')
   })
 })
 
