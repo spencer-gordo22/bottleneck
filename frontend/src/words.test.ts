@@ -17,6 +17,7 @@ describe('plain words', () => {
     expect(plain('pork share 0.3 is below min_pork_share 0.4')).toBe("pork share 0.3 is below least pork you'll allow in the filling 0.4")
     expect(plain('already in make mode')).toBe('already in make mode')
     expect(plain("role 'prep_cook' may not do this")).toBe("role 'prep cook' may not do this")
+    expect(plain('pork_g, read at https://example.test/pork_g_price')).toBe(`${LABELS.pork_g}, read at https://example.test/pork_g_price`)
   })
 
   it('shows every value with its unit', () => {

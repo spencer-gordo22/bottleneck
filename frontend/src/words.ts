@@ -74,9 +74,9 @@ export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_fillin
 export const workedOut = (keys: string[]) =>
   `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}, and the latest store prices.`
 
-/** swap setting names inside a server message for plain words */
+/** swap setting names inside a server message for plain words; web addresses stay as they are */
 export const plain = (message: string) =>
-  message.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
+  message.replace(/https?:\/\/\S+|\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => k.startsWith('http') ? k : LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
 
 const UNIT_WORDS: Record<string, string> = {
   'g/dumpling': 'g per dumpling',
