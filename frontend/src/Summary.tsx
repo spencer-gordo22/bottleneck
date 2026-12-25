@@ -81,7 +81,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               )}
               {p.setup && (
                 <Tile
-                  label="payback"
+                  label="payback, whole shop"
                   tip={p.setup.payback_months === null ? 'Nothing is left to pay back what opening the shop costs.'
                     : `${dollars(p.setup.total)} to open the shop / ${dollars(p.profit_per_year / 12)} profit a month. ${BEFORE}`}
                 >
@@ -90,6 +90,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               )}
             </div>
           )}
+          {p && cost !== null && <p className="muted">Profit is before serving staff, the dining room and {p.best === 'buy' ? 'rent' : 'most of the rent'}.</p>}
           {p && cost !== null && p.qty_per_day > most && (
             <p>
               Your steamer cooks at most{' '}

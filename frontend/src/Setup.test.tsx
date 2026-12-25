@@ -48,7 +48,7 @@ it('at a loss there is no payback', () => {
 })
 
 it('says what the profit leaves out, and that buying counts no rent', () => {
-  expect(text(best)).toContain('and counts only |$5 a day| for rent and energy. A leased shop pays far more, so the real payback is longer. Buildout is a national median from 2018. The machine\'s speed is the vendor\'s claim, for 14–18 g dumplings, smaller than ours.')
+  expect(text(best)).toContain('and counts only |$5 a day| for rent and energy. A leased shop pays far more, so the real payback is longer, or never comes. Buildout is a national median from 2018. The machine\'s speed is the vendor\'s claim, for 14–18 g dumplings, smaller than ours.')
   const dearer = { ...plan({ shocks: { rent_energy: 50 } }), setup } // 0.05 + 0.06, 100 a day
   expect(text(dearer)).toContain('and counts only |$11 a day| for rent and energy.')
   expect(html(dearer)).toContain('from rent_energy_per_day\nWith +50% on it, set at the top."')

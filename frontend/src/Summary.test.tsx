@@ -39,13 +39,14 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Summary', () => {
   it('is the best plan in one line and five numbers', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine.' +
-      '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median|') // 0.80 - 0.90
+      '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median|' + // 0.80 - 0.90
+      'Profit is before serving staff, the dining room and most of the rent.|')
   })
 
   it('says when opening the shop is paid back, or that it never is', () => {
     const setup = { items: {}, total: 9000, roi: 0.6, payback_months: 20, machine: { vs: 'buy' as const, saves_per_day: 1, payback_days: 1 } }
     expect(html({ setup })).toMatch(/title="\$9,000 to open the shop \/ \$450 profit a month\. Before serving[^"]*">20 months<.*payback/) // 5400 / 12
-    expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback|')
+    expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback, whole shop|')
   })
 
   it("says so when it's more than the steamer can cook in a day", () => {
@@ -57,6 +58,7 @@ describe('Summary', () => {
 
   it('names each plan in plain words, and says a loss is a loss', () => {
     expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost / dumpling|48%|margin|')
+    expect(text({ best: 'buy' })).toContain('the dining room and rent.')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost / dumpling|')
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
   })
