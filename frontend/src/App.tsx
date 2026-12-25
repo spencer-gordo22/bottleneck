@@ -11,6 +11,7 @@ import { Decisions } from './Decisions'
 import { Costs } from './Costs'
 import { DocPage } from './Docs'
 import { Summary } from './Summary'
+import { History } from './History'
 import { InputsPanel } from './InputsPanel'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
@@ -34,6 +35,7 @@ const SECTIONS = [
   ['shop', 'Ontology'],
   ['make-or-buy', 'Fixed costs'],
   ['what-if', 'Price shocks'],
+  ['history', 'Historical prices'],
   ['market', 'CA prices'],
   ['kitchen', 'Bottlenecks'],
   ['decisions', 'Decisions'],
@@ -185,6 +187,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 />
                 <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
+                <History shocks={shocks} />
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
                 <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions

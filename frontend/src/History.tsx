@@ -5,7 +5,7 @@ import { pctShort } from './format'
 import { bins, byMonth, changes, happened, percentile } from './moves'
 import { ticks } from './scale'
 import { Section } from './Section'
-import { signed, type ShockPercents } from './shocks'
+import { signed, SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { PriceSeriesId, ShockInput } from './types'
 import { Loading, Problem } from './ui'
@@ -18,7 +18,6 @@ const PRICES: { key: ShockInput; id: PriceSeriesId; what: string }[] = [
   { key: 'cabbage', id: 'WPU01130211', what: 'An index of what US farms get for cabbage, not a store price. Farm prices jump more.' },
   { key: 'gas', id: 'GASREGW', what: 'Regular gas in the US, a gallon. It comes weekly: a month is the average of its weeks, and one with a week missing is left out.' },
 ]
-const MOST = 50 // as far as the sliders go (SLIDER in WhatIf.tsx)
 
 const load = () => Promise.all(PRICES.map(async ({ key, id }) => {
   const { points } = await getPrices(id)
@@ -103,7 +102,7 @@ export function History({ shocks }: { /** as the sliders hold them */ shocks: Sh
             {PRICES.map(({ key, id, what }, i) => {
               const { all, years } = prices.data![i]
               const [low, high] = [percentile(all, 5), percentile(all, 95)]
-              const shock = shocks[key] || MOST
+              const shock = shocks[key] || SLIDER.max
               return (
                 <div key={key} className="stack">
                   <h3>{INGREDIENTS[key]}</h3>

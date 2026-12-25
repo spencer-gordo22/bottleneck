@@ -2,7 +2,7 @@
 import { useRef, type ReactNode, type SyntheticEvent } from 'react'
 import { money, pct, whole } from './format'
 import type { Typed } from './plan'
-import { signed, type ShockPercents } from './shocks'
+import { signed, SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
 import { FOLD_FROM, INGREDIENTS, LABELS, MAKE_FROM, workedOut } from './words'
@@ -18,7 +18,6 @@ const BOXES = [
 const PRICES: Record<ShockInput, string> = {
   pork: 'APU0000FD4101', flour: 'APU0000701111', cabbage: 'cabbage_usd_per_lb', seasoning: 'other_filling_usd_per_lb', gas: 'GASREGW', rent_energy: 'rent_energy_per_day',
 }
-const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 
 export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions, config, from, children }: {
   /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
