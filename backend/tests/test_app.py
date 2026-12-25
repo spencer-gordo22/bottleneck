@@ -1,3 +1,4 @@
+import hmac
 import json
 import sys
 from pathlib import Path
@@ -119,11 +120,20 @@ def test_reset_is_locked_without_the_right_token(client, monkeypatch):
         unset()  # no token on the server: off, whatever is sent
         assert "reset is off" in err(reset(TOKEN), 403) and "reset is off" in err(reset({"Reset-Token": ""}), 403)
     monkeypatch.setenv("RESET_TOKEN", "made-up")
-    for headers in (None, {"Reset-Token": ""}, {"Reset-Token": "wrong"}, {"Reset-Token": "made-up2"}, {"Reset-Token": "é"}):
+    for headers in (None, {"Reset-Token": ""}, {"Reset-Token": "wrong"}, {"Reset-Token": "made-up2"}, {"Reset-Token": "made-u"},
+                    {"Reset-Token": "é"}):
         assert "Reset-Token" in err(reset(headers), 403)
     assert len(client.get("/api/decisions").json) == 1  # nothing wiped
     assert reset(TOKEN).json == {"ok": True}
     assert client.get("/api/decisions").json == []
+
+
+def test_the_reset_token_is_compared_in_constant_time(client, monkeypatch):
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
+    compared = []
+    monkeypatch.setattr(hmac, "compare_digest", lambda a, b: compared.append((a, b)))  # None: not the same
+    err(client.post("/api/reset", json={"confirm": "reset"}, headers=TOKEN), 403)  # so nothing else lets it in
+    assert compared == [(b"made-up", b"made-up")]
 
 
 def test_reset_needs_confirm_and_wipes(client, monkeypatch):
