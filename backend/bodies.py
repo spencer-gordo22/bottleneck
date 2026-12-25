@@ -1,5 +1,5 @@
-"""What a POST body may hold: its fields, their json types and how long a text or list can be. Checked before anything else reads it.
-Whether a value makes sense (a mode that exists, a price above 0) is up to the code that uses it."""
+"""What a POST body may hold: its fields, their json types and how long a text or list can be. Checked before anything else
+reads it. Whether a value makes sense (a mode that exists, a price above 0) is up to the code that uses it."""
 import re
 
 import actions
@@ -12,7 +12,7 @@ from errors import ApiError
 # one value: its json types, what else has to hold, and both in words
 # nan fails too. the models divide by some of these, and by next to nothing that is infinity
 NUMBER = ((int, float), lambda x: x == 0 or 1 / cost.MAX <= abs(x) <= cost.MAX,
-          f"a number: 0, or from {1 / cost.MAX:.9f} to {cost.MAX:,.0f} above or below it")
+          f"a number up to {cost.MAX:,.0f}, and at least {1 / cost.MAX:.9f} if it isn't 0")
 FLAG = ((bool,), lambda x: True, "true or false")
 WORD = ((str,), re.compile(r"[A-Za-z0-9_-]{1,64}").fullmatch, "1 to 64 letters, digits, _ or -")  # an id, a choice or a month
 # counted as sent, spaces and all. sqlite can't hold half a surrogate pair, and its text functions stop at \0
