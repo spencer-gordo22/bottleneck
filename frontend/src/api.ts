@@ -13,6 +13,8 @@ import type {
   ObjectTypes,
   OptimizeRequest,
   OptimizeResult,
+  PriceSeries,
+  PriceSeriesId,
   ProposalRequest,
   RejectResult,
   Role,
@@ -72,6 +74,8 @@ export const getSummary = () => request<Summary>('/api/summary')
 export const getDecisions = () => request<Decision[]>('/api/decisions')
 /** what other california dumpling places charge a piece */
 export const getCompetitors = () => request<Competitors>('/api/competitors')
+/** every saved reading of one price, oldest first */
+export const getPrices = (series: PriceSeriesId) => request<PriceSeries>(`/api/prices/${series}`)
 export const getAssumptions = () => request<Assumptions>('/api/assumptions')
 
 // the shop as objects (read only)

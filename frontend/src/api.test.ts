@@ -93,6 +93,7 @@ describe('routes', () => {
     ['optimize', () => api.optimize({ qty_per_day: 5 }), '/api/optimize', { qty_per_day: 5 }],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
+    ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
     ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
     ['getObjects', () => api.getObjects('ingredient'), '/api/objects/ingredient', undefined],
     ['getObject', () => api.getObject('ingredient', 'pork', 'owner'), '/api/objects/ingredient/pork?role=owner', undefined],
