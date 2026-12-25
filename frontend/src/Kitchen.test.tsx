@@ -43,8 +43,9 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
   expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20%'])
   expect(screen.getAllByRole('img')).toHaveLength(2)
-  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person. Nothing here checks that they fit in a morning.')
-  expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).')
+  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person at the speed the cost uses. Nothing here checks that they fit in a morning.\ndumplings one person folds an hour')
+  expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).\ndumplings in an order')
+  expect(opened('20%')).toMatch(/\nminutes to plate and hand over an order$/)
   expect(opened('All 9 orders')).toContain('folds exactly enough for each day')
 })
 
@@ -85,9 +86,9 @@ it("says how fast and steady the folder is, and that the cost keeps the new fold
   start()
   press('Fold to order')
   await screen.findByRole('button', { name: 'What practice changes' })
-  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour, and the time for each one varies by about 10%\. .* by week 16\. The cost above keeps the new/)
+  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour, and the time for each one varies by about 10%\. .* by week 16\. The cost above keeps the new.*\ndumplings one person folds an hour\nfold time saved .*\ndumplings folded before .*\nhow much an experienced folder's speed varies$/)
   press('New')
-  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour, and the time for each one varies by about 40%\./))
+  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour, and the time for each one varies by about 40%\..*\ndumplings one person folds an hour\nhow much a new folder's speed varies$/))
 })
 
 it('shows the averages, with the lowest and highest day small next to them', async () => {

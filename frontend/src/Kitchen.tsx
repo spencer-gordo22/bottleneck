@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
-import type { Assumptions, Config, Range, SimulationResult } from './types'
+import type { Assumptions, Config, Range, SimulationResult, Station } from './types'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
-import { sourceOf, STATIONS } from './words'
+import { origin, sourceOf, STATIONS } from './words'
 
 const hours1 = (h: number) => `${h < 0.05 ? '<0.1' : h.toFixed(1)} h`
 /** the lowest to the highest day, "71–86%"; empty when both show the same */
@@ -16,14 +16,22 @@ const spread = ({ min, max }: Range, as: (n: number) => string) =>
 const count = ({ avg }: Range) => (avg > 0 && avg < 1 ? '<1' : whole(avg))
 const Small = ({ children }: { children: string }) => children && <small className="muted"> {children}</small>
 
+/** the settings behind a step's numbers; by hand and to order, folding depends on the folder's practice */
+const from = (d: SimulationResult, step: Station) => ({
+  fold: d.mode === 'machine' ? ['machine_rate_per_hr'] : d.practice === 'experienced' ? ['fold_rate_per_hr', 'learning_rate', 'first_batch', 'fold_cv_hand']
+    : d.practice === 'new' ? ['fold_rate_per_hr', 'fold_cv_new'] : ['fold_rate_per_hr'],
+  steam: ['steamer_capacity', 'steam_minutes', 'steam_max_wait_minutes'],
+  serve: ['serve_minutes_per_order'],
+})[step]
+
 /** folding done before opening: no bar, only the hours it took and the dumplings it left for the next step */
-const FoldedAhead = ({ mode, at_open, hours }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']>) => (
+const FoldedAhead = ({ mode, at_open, hours, speed, size }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']> & { /** where they come from */ speed: string; size: string }) => (
   <>
     <div className="bar-row">
       <strong>{STATIONS.fold}</strong>
       <span className="no-bar">
         done before open:{' '}
-        <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'}. Nothing here checks that they fit in a morning.`}>
+        <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'} at the speed the cost uses. Nothing here checks that they fit in a morning.\n${speed}`}>
           {hours1(hours.avg)}
         </Source>
         <Small>{spread(hours, hours1)}</Small>
@@ -32,7 +40,7 @@ const FoldedAhead = ({ mode, at_open, hours }: Pick<SimulationResult, 'mode'> & 
     <div className="bar-row">
       <strong>Folded stock</strong>
       <span className="no-bar">
-        <Source tip="Folded in the morning prep block (cost model); a buffer between stations (Potter).">{whole(at_open.avg)} dumplings</Source> at open
+        <Source tip={`Folded in the morning prep block (cost model); a buffer between stations (Potter).\n${size}`}>{whole(at_open.avg)} dumplings</Source> at open
         <Small>{spread(at_open, whole)}</Small>
       </span>
     </div>
@@ -57,6 +65,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     JSON.stringify([sent, mode, ahead, practiced && practice, base, config]),
   )
   const d = day.data
+  const sources = (keys: string[]) => keys.map((k) => origin(k, assumptions, config, false)).join('\n')
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
   const busiest = d?.stations[d.bottleneck]
   const queues = busiest && spread(busiest.max_queue, whole)
@@ -117,7 +126,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             {d?.practice && (
               <Source
                 label="What practice changes"
-                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed, since the shift is paid either way.`}
+                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed, since the shift is paid either way.\n${sources(from(d, 'fold'))}`}
               >
                 ?
               </Source>
@@ -132,7 +141,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           <div className="stack">
             {d.order.map((s) => {
               const st = d.stations[s]
-              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} />
+              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} speed={sources(from(d, s))} size={sources(['dumplings_per_order'])} />
               const slowest = busiest && pct(st.utilization.avg) === pct(busiest.utilization.avg) // a tie as shown is a tie
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
@@ -141,7 +150,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                     <div style={{ width: pct(Math.min(1, st.utilization.avg)) }} />
                   </div>
                   <span>
-                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day; a half-full steamer counts as half used.` : ''}`}>
+                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day; a half-full steamer counts as half used.` : ''}${st.utilization.min < st.utilization.max ? ` The small numbers are the lowest and highest of the ${d.days} days.` : ''}\n${sources(from(d, s))}`}>
                       {pct(st.utilization.avg)}
                     </Source>
                     <Small>{spread(st.utilization, pct)}</Small>
