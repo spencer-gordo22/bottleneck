@@ -41,10 +41,12 @@ const getHash = () => location.hash
 const shopState = (log: Decision[]): Config =>
   Object.assign({}, ...[...log].reverse().map((d) => d.changes_json)) as Config
 
-export default function App() {
-  const [role, setRole] = useState<Role | null>(null)
+/** the page for one copy of the shop. starting over makes a new one of these, so nothing of the old shop is left on it */
+function Page({ role, setRole, restarted, onStartOver }: {
+  role: Role | null; setRole: (r: Role) => void; restarted: boolean; onStartOver: () => void
+}) {
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
-  const [shop, setShop] = useState(sessionId) // your copy; start over makes a new one
+  const [shop] = useState(sessionId) // your copy
   const [version, setVersion] = useState(0) // bumped after each action so everything reloads
   const changed = () => setVersion((v) => v + 1)
   const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
@@ -65,7 +67,7 @@ export default function App() {
       }
       return data
     },
-    `${shop} ${version}`,
+    String(version),
   )
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const saved = page.data && shopState(page.data[2]).menu_price_per_dumpling
@@ -76,15 +78,7 @@ export default function App() {
   }
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
-  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, shop, version]))
-  const again = () => {
-    first.current = undefined
-    setExpired(false)
-    setShop(startOver())
-    setShocks(NO_SHOCKS)
-    setTyped({})
-    setOpen(null)
-  }
+  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -103,7 +97,7 @@ export default function App() {
               </option>
             ))}
           </select>
-          <button onClick={again}>Start over</button>
+          <button autoFocus={restarted} onClick={onStartOver}>Start over</button>
           <small className="muted" role="status">
             {expired ? 'Your copy sat unused and was cleared. This is a fresh shop.' : 'Your own copy. Changes only affect you.'}
           </small>
@@ -129,7 +123,7 @@ export default function App() {
         </nav>
       </aside>
 
-      <main key={shop} className="main">
+      <main className="main">
         {page.error && <Problem what="load the shop" error={page.error} />}
         {!page.data && page.loading && <Loading what="your shop" />}
         {page.data &&
@@ -177,4 +171,10 @@ export default function App() {
       </main>
     </div>
   )
+}
+
+export default function App() {
+  const [role, setRole] = useState<Role | null>(null)
+  const [starts, setStarts] = useState(0)
+  return <Page key={starts} role={role} setRole={setRole} restarted={starts > 0} onStartOver={() => (startOver(), setStarts(starts + 1))} />
 }

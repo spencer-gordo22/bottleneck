@@ -80,13 +80,16 @@ describe('start over', () => {
     const asks = sent.length
 
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    screen.getByText('Loading your shop…') // the old one is gone before the new one is here
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start over' }))
     await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
     const after = sent.slice(asks)
+    expect(after.find(([path]) => path === '/api/optimize')![1]).not.toHaveProperty('menu_price') // not even the first time
     expect(new Set(after.map(([, , session]) => session)).size).toBe(1)
     expect(after[0][2]).not.toBe(before)
     expect(after.map(([path]) => path)).toEqual(expect.arrayContaining(['/api/summary', '/api/decisions', '/api/objects', '/api/optimize']))
     expect(screen.queryByRole('form', { name: 'Buy machine' })).toBeNull()
-    expect(role).toHaveProperty('value', 'owner') // still you
+    expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
     screen.getByText('Your own copy. Changes only affect you.')
   })
 })
