@@ -87,7 +87,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                 label="margin"
                 tone={short ? 'warn' : ''}
                 tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-                small={`${moneyUp(p.price_for_target)} for ${pct(p.target_margin)}`}
+                small={`${moneyUp(p.price_for_target)} for ${pct1(p.target_margin).replace('.0%', '%')}`}
               >
                 {margin}
               </Tile>

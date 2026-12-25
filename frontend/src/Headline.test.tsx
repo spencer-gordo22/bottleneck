@@ -57,6 +57,7 @@ describe('Headline', () => {
     const low = { margin: 0.5, price_for_target: 1.2 }
     expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span><button [^>]*>50%</)
     expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
+    expect(text({ target_margin: 0.695 })).toContain(' for 69.5%|') // the target as you typed it
   })
 
   it('says the same margin in the best plan line and on the tile', () => {
