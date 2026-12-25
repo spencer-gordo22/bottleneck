@@ -116,7 +116,7 @@
     "unit": "dumplings/hr",
     "kind": "sourced",
     "source": "alibaba listing, 4800 pcs/h, makes 14-18 g dumplings, smaller than ours; vendor claim, not tested; https://www.alibaba.com/product-detail/dumpling-machine-automatic-maker-manually-dumpling_1600261230280.html",
-    "note": "machine output per hour. the listing asked for a captcha when checked in 2026-12, so its figures are as the owner gave them"
+    "note": "machine output per hour. the listing said the product is unavailable when checked 2026-12-26, so its figures are as the owner gave them"
   },
   "machine_life_years": {
     "value": 5,
@@ -171,7 +171,7 @@
     "value": 190,
     "unit": "dumplings/case",
     "kind": "sourced",
-    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~7.4 cases); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~14.6 cases, matched by weight); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "dumplings in one case"
   },
   "buy_dumpling_g": {
@@ -343,14 +343,14 @@
     "value": 50,
     "unit": "dumplings/batch",
     "kind": "sourced",
-    "source": "small restaurant 2-3 tier setup steams 30-60 per batch; https://celebratefestivalinc.com/blogs/resources/commercial-aluminum-steamer-buying-guide-momo-dhokla-idli-dumpling-steamers-compared-2026",
+    "source": "small restaurant 2-3 tier setup steams 30-60 per batch; page gone (404) when checked 2026-12-26; https://celebratefestivalinc.com/blogs/resources/commercial-aluminum-steamer-buying-guide-momo-dhokla-idli-dumpling-steamers-compared-2026",
     "note": "dumplings the steamer holds in one batch"
   },
   "steam_minutes": {
     "value": 12,
     "unit": "min/batch",
     "kind": "sourced",
-    "source": "raw pork fillings 10-15 min; commercial batches ~12-15; https://evernote.com/guides/steam-dumplings",
+    "source": "raw pork fillings 10-15 min, read 2026-12-26; https://evernote.com/guides/steam-dumplings",
     "note": "minutes to steam one batch"
   },
   "steam_max_wait_minutes": {
