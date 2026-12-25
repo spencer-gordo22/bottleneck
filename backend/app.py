@@ -55,6 +55,15 @@ def come_in():
         raise
 
 
+# a slow reader keeps a thread busy too, so the seat is taken until all of the answer is sent
+@app.after_request
+def keep_the_seat(r):
+    if "seat" in g:
+        r.direct_passthrough = False  # else nothing says when a file is sent
+        r.call_on_close(g.pop("seat").release)
+    return r
+
+
 # before open_shop, so a refused call costs next to nothing
 @app.before_request
 def slow_down():

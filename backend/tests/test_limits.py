@@ -18,7 +18,7 @@ def clock(monkeypatch):
 
 
 def ask(ip="203.0.113.7", path="/api/reset"):
-    return app.test_client().post(path, headers={"Fly-Client-IP": ip})
+    return app.test_client().post(path, headers={"Fly-Client-IP": ip}, buffered=True)  # reads all of the answer
 
 
 def test_the_61st_post_in_a_minute_waits_for_the_next(clock):
@@ -71,6 +71,17 @@ def test_one_address_has_only_so_many_requests_in_at_a_time(monkeypatch):
     finish.set()
     slow.join()
     assert [ask(path=p).status_code for p in ("/nope", "/", "/api/reset")] == [405, 405, 403]  # each gave its seat back
+
+
+def test_a_slow_reader_keeps_its_seat_until_all_of_the_answer_is_sent(monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text("x" * 100_000)
+    monkeypatch.setattr(app, "static_folder", str(tmp_path))
+    monkeypatch.setattr(limits, "AT_ONCE", 1)
+    for path in ("/", "/api/decisions"):
+        reading = app.test_client().get(path, headers={"Fly-Client-IP": "203.0.113.7"})
+        assert (reading.status_code, ask().status_code, ask("203.0.113.8").status_code) == (200, 429, 403)
+        reading.close()
+        assert ask().status_code == 403
 
 
 def test_moving_sliders_nonstop_stays_under_the_limits():
