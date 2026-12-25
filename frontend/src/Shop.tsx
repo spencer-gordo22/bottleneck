@@ -125,6 +125,8 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
       )}
       {children}
 
+      {d.type === 'machine' && <p className="muted">Its price, speed and years of use are on the Fold station, which had them before there was a machine.</p>}
+
       {d.properties.length > 0 && <div>
         <span className="label">{d.type === 'action' || d.type === 'step' ? 'How it works' : 'Numbers'}</span>
         <dl className="props">
