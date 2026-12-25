@@ -8,6 +8,7 @@ from flask.testing import FlaskClient
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import db as dbmod  # noqa: E402
+import limits  # noqa: E402
 from app import app  # noqa: E402
 
 SESSION = "5e55" * 8
@@ -23,3 +24,4 @@ class Visitor(FlaskClient):
 def one_visitor(tmp_path, monkeypatch):
     monkeypatch.setattr(dbmod, "SEED", tmp_path / f"{SESSION}.db")
     monkeypatch.setattr(app, "test_client_class", Visitor)
+    limits._counts.clear()

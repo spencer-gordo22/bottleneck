@@ -1,0 +1,53 @@
+import pytest
+
+import limits
+import optimize
+from app import app
+from test_actions import assume, shop  # noqa: F401  autouse: fresh db, made-up values
+from test_app import err
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = [600]
+    monkeypatch.setattr(limits, "clock", lambda: now[0])
+    return now
+
+
+def ask(ip="203.0.113.7", path="/api/reset"):
+    return app.test_client().post(path, headers={"Fly-Client-IP": ip})
+
+
+def test_the_61st_post_in_a_minute_waits_for_the_next(clock):
+    clock[0] += 37.5
+    assert {ask().status_code for _ in range(60)} == {403}  # answered: it has no token
+    r = ask()
+    assert err(r, 429) == "Too many requests from your network this minute. Wait 23 s and try again."
+    assert r.headers["Retry-After"] == "23"
+    assert ask("203.0.113.8").status_code == 403  # someone else
+    assert ask(path="/api/proposals/1/approve").status_code != 429  # another route
+    assert app.test_client().get("/api/decisions", headers={"Fly-Client-IP": "203.0.113.7"}).status_code == 200  # reading
+    clock[0] = 660
+    assert ask().status_code == 403 and len(limits._counts) == 1  # the old minute's counts are gone
+
+
+def test_a_refused_post_does_no_work(clock, monkeypatch):
+    ran = []
+    monkeypatch.setattr(optimize, "run", lambda **k: ran.append(k) or {})
+    monkeypatch.setitem(limits.POSTS, "post_optimize", 2)
+    assert [ask(path="/api/optimize").status_code for _ in range(4)] == [200, 200, 429, 429] and len(ran) == 2
+
+
+def test_moving_sliders_nonstop_stays_under_the_limits():
+    changes = int(60 / 0.35)  # useSettled in frontend/src/useLoad.ts
+    for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1)):
+        assert changes * each + load <= limits.POSTS[route]
+
+
+@pytest.mark.parametrize("sent, who", [
+    ("203.0.113.7", "203.0.113.7"), ("::ffff:203.0.113.7", "203.0.113.7"),
+    ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"), ("2001:db8:1:2::9", "2001:db8:1:2::/64"),
+    ("not an address", "127.0.0.1"), ("1.2.3.4, 5.6.7.8", "127.0.0.1"), ("", "127.0.0.1"), (None, "127.0.0.1")])
+def test_who_is_asking(sent, who):
+    with app.test_request_context(headers={"Fly-Client-IP": sent} if sent is not None else {}, environ_base={"REMOTE_ADDR": "127.0.0.1"}):
+        assert limits.address() == who

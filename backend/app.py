@@ -10,6 +10,7 @@ import actions
 import competitors
 import cost
 import import_prices
+import limits
 import ontology
 import optimize
 import sandbox
@@ -21,6 +22,13 @@ from errors import ApiError
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge one would fill the memory every copy shares
 build()
+
+
+# before open_shop, so a refused call costs next to nothing
+@app.before_request
+def slow_down():
+    if request.method == "POST":
+        limits.count(limits.address(), request.endpoint, limits.POSTS.get(request.endpoint, limits.OTHER_POSTS), "requests")
 
 
 # every api call reads and writes the caller's own copy of the shop. no X-Session, e.g. from curl: a copy for that one call
@@ -50,7 +58,10 @@ def api_error(e):
 
 @app.errorhandler(HTTPException)
 def http_error(e):
-    return jsonify(ok=False, error=e.description), e.code
+    r = e.get_response()  # keeps headers like Retry-After
+    r.data = json.dumps({"ok": False, "error": e.description})
+    r.content_type = "application/json"
+    return r
 
 
 @app.errorhandler(Exception)
