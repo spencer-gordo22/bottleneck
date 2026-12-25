@@ -1,6 +1,7 @@
 // California prices: what other places charge for one dumpling, next to your menu price.
 import { change, money } from './format'
 import type { Competitors } from './types'
+import { Section } from './Section'
 import { Bars, type Bar } from './ui'
 
 export function Market({ data, price, from }: {
@@ -14,9 +15,8 @@ export function Market({ data, price, from }: {
   if (price !== null) rows.push({ name: 'You', value: price, tag: 'jiaozi', best: true, tip: from })
   rows.sort((a, b) => a.value - b.value)
   return (
-    <section id="market" className="card stack">
-      <h2>California prices</h2>
+    <Section id="market" title="California prices">
       <Bars rows={rows} line={median === null ? undefined : { at: median, label: `jiaozi median ${money(median)}${price === null ? '' : `, you ${change(median, price)}`}` }} />
-    </section>
+    </Section>
   )
 }

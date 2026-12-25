@@ -236,6 +236,9 @@ p {
   flex-direction: column;
   gap: 12px;
 }
+.stack[hidden] {
+  display: none;
+}
 
 .row {
   display: flex;
@@ -391,11 +394,13 @@ a {
 }
 /* the text stays small, the area around it takes the tap */
 .source-of,
-.hbar a {
+.hbar a,
+h2 .group {
   position: relative;
 }
 .source-of::after,
-.hbar a::after {
+.hbar a::after,
+h2 .group::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -793,11 +798,23 @@ input[type='range']::-moz-range-thumb {
 .group {
   align-self: flex-start;
 }
+/* drawn, not read out: aria-expanded says it */
 .group::before {
-  content: '+ ';
+  content: '+ ' / '';
 }
 .group[aria-expanded='true']::before {
-  content: '− ';
+  content: '− ' / '';
+}
+/* a section's title opens and closes it, and still looks like a title */
+h2 .group {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  white-space: normal;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
 }
 
 .obj-cards {
