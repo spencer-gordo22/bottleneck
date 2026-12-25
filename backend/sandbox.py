@@ -5,12 +5,22 @@ The files sit next to the seed in the app's temp folder, so they are gone when t
 import re
 import shutil
 import threading
+import time
 
 import db as dbmod
 from errors import ApiError
 
 ID = re.compile(r"[0-9a-f]{32,64}")  # lowercase only: on some disks "A.db" and "a.db" are the same file
+IDLE_SECONDS = 60 * 60  # a copy nobody used for this long is deleted
+clock = time.monotonic
+_used = {}  # each copy -> when it was last used, longest ago first
 _lock = threading.Lock()  # a page's first requests arrive together; one of them makes the copy
+
+
+def _drop_oldest():
+    path = next(iter(_used))
+    del _used[path]
+    path.unlink(missing_ok=True)
 
 
 def path_for(session):
@@ -19,6 +29,11 @@ def path_for(session):
         raise ApiError("X-Session must be 32 to 64 characters, 0-9 and a-f")
     path = dbmod.SEED.with_name(f"{session}.db")
     with _lock:
+        now = clock()
+        while _used and now - next(iter(_used.values())) > IDLE_SECONDS:
+            _drop_oldest()
         if not path.exists():
             shutil.copyfile(dbmod.SEED, path)
+        _used.pop(path, None)
+        _used[path] = now  # back in at the end
     return path

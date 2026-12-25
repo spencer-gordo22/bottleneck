@@ -38,6 +38,14 @@ def test_the_seed_is_the_original_shop():
 def seed(tmp_path, monkeypatch):
     monkeypatch.setattr(dbmod, "SEED", tmp_path / "seed.db")
     dbmod.build(dbmod.SEED).close()
+    monkeypatch.setattr(sandbox, "_used", {})
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = [0]
+    monkeypatch.setattr(sandbox, "clock", lambda: now[0])
+    return now
 
 
 def reasons(path):
@@ -83,3 +91,24 @@ def test_requests_arriving_together_share_one_copy(seed, monkeypatch):
     with ThreadPoolExecutor(8) as pool:
         paths = set(pool.map(sandbox.path_for, [A] * 40))
     assert len(paths) == len(copies) == 1 and reasons(paths.pop()) == []
+
+
+def test_a_copy_goes_after_an_idle_hour(seed, clock):
+    a, b = sandbox.path_for(A), sandbox.path_for(B)
+    decide(a, "gone soon")
+    decide(b, "kept")
+    clock[0] = 30 * 60
+    sandbox.path_for(B)
+    clock[0] = 60 * 60
+    sandbox.path_for(B)
+    assert a.exists()  # an hour to the second is not over it
+    clock[0] += 1
+    sandbox.path_for(B)
+    assert not a.exists() and reasons(b) == ["kept"]
+    assert reasons(sandbox.path_for(A)) == []  # back after an hour: the original shop again
+
+
+def test_your_own_idle_copy_starts_over_too(seed, clock):
+    decide(sandbox.path_for(A), "old")
+    clock[0] = 60 * 60 + 1
+    assert reasons(sandbox.path_for(A)) == []
