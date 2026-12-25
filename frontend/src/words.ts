@@ -362,6 +362,7 @@ export const GROUPS: [string, ObjectType[]][] = [
 export const LINKS: Record<LinkName, [string, string]> = {
   requires: ['requires', 'required by'],
   priced_by: ['price from', 'price of'],
+  pays: ['pays', 'paid by'],
   supplies: ['supplies', 'supplied by'],
   can_do: ['can', 'done by'],
   can_approve: ['can approve or turn down', 'approved or turned down by'],

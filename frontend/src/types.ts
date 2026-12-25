@@ -445,6 +445,8 @@ export type ObjectType =
 export type LinkName =
   | 'requires'
   | 'priced_by'
+  /** step -> the price of the gas for its trip */
+  | 'pays'
   | 'supplies'
   | 'can_do'
   /** role -> propose_change: who answers suggestions, yes or no */

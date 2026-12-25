@@ -181,7 +181,7 @@ describe('ObjectPanel', () => {
 describe('shop words', () => {
   it('reads each link from both ends', () => {
     expect(LINKS).toEqual({
-      requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], supplies: ['supplies', 'supplied by'],
+      requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], pays: ['pays', 'paid by'], supplies: ['supplies', 'supplied by'],
       can_do: ['can', 'done by'], can_approve: ['can approve or turn down', 'approved or turned down by'],
       can_change: ['can change', 'can be changed by'], touches: ['touches', 'touched by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
       made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], runs_at: ['runs at', 'runs'],
