@@ -12,7 +12,7 @@ import { Section } from './Section'
 import { linked, Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { ACTIONS, already, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what, type Now } from './words'
+import { ACTIONS, already, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what, whereFrom, type Now } from './words'
 
 type Shared = { role: Role | null; now: Now; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
@@ -59,7 +59,6 @@ export function Groups({ lists, log, onOpen }: { lists: ObjectList[]; log: Decis
 
 function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   // grams live on the link, so where they come from shows here
-  const kind = KINDS[link.properties.kind as keyof typeof KINDS]
   const words = `${LINKS[link.link_name][back ? 1 : 0]} `
   if (link.type === 'type' || link.name === null) {
     // an action can change a kind of object, which has no panel of its own
@@ -68,7 +67,7 @@ function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; lo
   const target = { type: link.type, id: link.id, name: link.name }
   const chip = <button className="chip" onClick={() => onOpen(target)}>{words}<strong>{nameOf(target, log)}</strong></button>
   if (link.link_name !== 'requires') return chip
-  return <span>{chip} <Source tip={`${kind}: ${plain(String(link.properties.source))}`}>{String(link.properties.grams)} g</Source></span>
+  return <span>{chip} <Source tip={whereFrom(link.properties as { kind: string; source: string })}>{String(link.properties.grams)} g</Source></span>
 }
 
 /** what pressing an action on this object should start with */

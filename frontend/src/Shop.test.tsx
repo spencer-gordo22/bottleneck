@@ -95,7 +95,7 @@ describe('ObjectPanel', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
     expect(html).toContain('<button class="chip">required by <strong>House dumpling</strong></button>')
-    expect(html).toMatch(/<button [^>]*title="sourced: a made-up recipe">7 g</)
+    expect(html).toMatch(/<button [^>]*title="Source: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<button class="chip">can <strong>Suggest change</strong></button>')
   })

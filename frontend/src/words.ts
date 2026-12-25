@@ -146,9 +146,13 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
 /** hover text for a number that comes straight from your list */
 export function sourceOf(key: string, a: Assumption | undefined): string {
   if (!a) return LABELS[key] ?? key
-  const source = plain(a.source)
-  const where = a.kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
-  return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}`
+  return `${LABELS[key] ?? key}: ${showValue(a)}. ${whereFrom(a)}`
+}
+
+/** "Source: a shop", "My choice: a guess" */
+export function whereFrom({ kind, source: s }: { kind: string; source: string }): string {
+  const source = plain(s)
+  return kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
 }
 
 /** hover text for a number that can also come from a decision, or from a box at the top */
