@@ -161,7 +161,7 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
 
 def test_summary(client, assume):
     s = client.get("/api/summary").json
-    assert s["ok"] and s["labor_mode"] == "hand"
+    assert s["ok"] and s["mode"] == "buy" and s["labor_mode"] == "hand"
     # by machine: 10 a day for the machine, 50 rent, 0.4 vs 0.8 a day for delivery, 20 / 500 to run it
     assert s["break_even_qty"] == pytest.approx((10 + 50 + 0.4 - 0.8) / (0.5 + (0.5 * 15 - 77) / cost.GRAMS_PER_LB - 20 / 500))
     assert 300 < s["hand"]["break_even_qty"] < 400

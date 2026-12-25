@@ -76,7 +76,9 @@ export interface Competitors extends Ok {
 // ---------- GET /api/summary ----------
 
 export interface Summary extends Ok {
-  /** how the shop folds now */
+  /** what the shop does now */
+  mode: Choice
+  /** how it folds, if it makes them */
   labor_mode: 'hand' | 'machine'
   /** dumplings per day where buying costs the same as the cheaper way to make */
   break_even_qty: number | null
@@ -319,7 +321,7 @@ export interface ActionRequest<A extends ActionName> {
   inputs?: ActionInputs[A]
 }
 
-/** an object a decision changed. old is null when it was never set: mode before the first switch, labor_mode by hand */
+/** an object a decision changed. old is null when it was never set, like labor_mode by hand */
 export interface ChangedObject extends ObjectRef {
   values: { key: string; old: Assumption['value']; new: Assumption['value'] }[]
 }

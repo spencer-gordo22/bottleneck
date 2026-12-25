@@ -1304,6 +1304,7 @@
    "break_even_qty": 74.58492778192411
   },
   "labor_mode": "hand",
+  "mode": "buy",
   "ok": true
  },
  "summary_after": {
@@ -1312,6 +1313,7 @@
    "break_even_qty": 70.93422340496046
   },
   "labor_mode": "machine",
+  "mode": "make",
   "ok": true
  },
  "sweep": {

@@ -285,7 +285,7 @@ def _break_even(cfg, ways):
 
 
 def summary():
-    """How the shop folds, and where making starts to beat buying: the cheaper way to fold, and by hand alone."""
+    """Whether the shop makes or buys, how it folds, and where making starts to beat buying: the cheaper way to fold, and by hand alone."""
     conn = dbmod.get_db()
     try:
         cfg = _base_config(conn)
@@ -294,6 +294,7 @@ def summary():
     exp = {w: expected({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
     ways = {w: e for w, e in exp.items() if e["status"] == "computed"}
     return {
+        "mode": cfg["mode"],
         "labor_mode": cost._mode(cfg),
         "break_even_qty": _break_even(cfg, ways),
         "hand": {"break_even_qty": exp["hand"].get("break_even_qty")},
