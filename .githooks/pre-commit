@@ -5,5 +5,9 @@ set -e
 cd "$(git rev-parse --show-toplevel)"
 PY=.venv/bin/python
 [ -x "$PY" ] || PY=python3
+"$PY" -c 'import pytest' 2>/dev/null || {
+  echo "no pytest, so no tests ran. set it up with: python3 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt" >&2
+  exit 1
+}
 "$PY" -m pytest backend/tests -q
 (cd frontend && npm test --silent)

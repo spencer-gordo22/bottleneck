@@ -27,7 +27,7 @@ Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0
 ## Run it
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
 (cd frontend && npm install && npm run build)
 .venv/bin/flask --app backend/app run
 ```
