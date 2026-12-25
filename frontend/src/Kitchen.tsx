@@ -10,7 +10,8 @@ import { sourceOf, STATIONS } from './words'
 
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
-  const [mode, setMode] = useState(laborMode)
+  const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
+  const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
   const [isNew, setIsNew] = useState(false) // a new folder is less steady
   const sent = useSettled(scale)
 
@@ -54,10 +55,10 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           />
         </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">
-          <button aria-pressed={mode === 'hand'} onClick={() => setMode('hand')}>
+          <button aria-pressed={mode === 'hand'} onClick={() => setPicked('hand')}>
             Hand
           </button>
-          <button aria-pressed={mode === 'machine'} onClick={() => setMode('machine')}>
+          <button aria-pressed={mode === 'machine'} onClick={() => setPicked('machine')}>
             Machine
           </button>
         </div>
