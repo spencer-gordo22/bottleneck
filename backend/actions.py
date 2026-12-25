@@ -112,7 +112,7 @@ def _switch_mode(st, cfg, inputs):
 def _change_recipe(st, cfg, inputs):
     given = {k: inputs[k] for k in RECIPE if k in inputs}
     if not given:
-        raise ActionError(f"give at least one of {', '.join(RECIPE)}")
+        raise ActionError(f"nothing changed: give a new amount for at least one of {', '.join(RECIPE)}")
     for k in given:
         _number(given, k)
     changes = {k: v for k, v in given.items() if v != cfg.get(k)}  # an amount left as it was keeps its source
