@@ -19,6 +19,5 @@ COPY data/assumptions.json data/competitors.json data/
 COPY data/prices data/prices
 WORKDIR /app/backend
 EXPOSE 8080
-# 1 worker: the copies of the shop and the limits are in its memory, so it also isn't restarted when slow (timeout 0).
-# more threads than one address can take (AT_ONCE in backend/limits.py): with 8, one address could keep everyone else out
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "500", "--timeout", "0", "--keep-alive", "0", "--access-logfile", "-", "--no-control-socket", "app:app"]
+# 1 worker: the copies of the shop and the limits are in its memory. 400 threads: one address can hold 350 (AT_ONCE in backend/limits.py), which leaves 50 for everyone else
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "400", "--timeout", "60", "--graceful-timeout", "4", "--keep-alive", "0", "--access-logfile", "-", "--no-control-socket", "app:app"]
