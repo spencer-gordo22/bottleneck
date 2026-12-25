@@ -17,7 +17,7 @@ it.each([['#writeup', writeup], ['#predictions', predictions]])('opens %s as a p
 })
 
 it('has a short link in the sidebar for each section', () => {
-  expect([...at('').split('aria-label="Sections"')[1].split('</nav>')[0].matchAll(/<button>([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Costs', 'Ontology', 'Fixed costs', 'Price shocks', 'CA prices', 'Bottlenecks', 'Decisions'])
+  expect([...at('').split('aria-label="Sections"')[1].split('</nav>')[0].matchAll(/<button>([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Costs', 'Time', 'Ontology', 'Fixed costs', 'Price shocks', 'CA prices', 'Bottlenecks', 'Decisions'])
 })
 
 it('links to both pages and the code from the shop, at the bottom of the sidebar', () => {

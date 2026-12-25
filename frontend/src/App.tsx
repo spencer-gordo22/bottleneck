@@ -17,6 +17,7 @@ import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
 import { planRequest, usable, type Typed } from './plan'
 import { Shop } from './Shop'
+import { StepTimes } from './StepTimes'
 import { onStartOver, sessionId, sessionNotice, startOver } from './session'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
@@ -27,6 +28,7 @@ import { origin, ROLES } from './words'
 
 const SECTIONS = [
   ['costs', 'Costs'],
+  ['time', 'Time'],
   ['shop', 'Ontology'],
   ['make-or-buy', 'Fixed costs'],
   ['what-if', 'Price shocks'],
@@ -165,6 +167,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   )}
                 </Summary>
                 {plan.data && <Costs plan={plan.data} source={from} />}
+                <StepTimes config={trying} assumptions={assumptions} qty={qty} source={from} />
                 <Shop
                   open={open}
                   onOpen={show}
