@@ -27,7 +27,8 @@ function Tile({ label, tip, tone = '', small, children }: {
 
 const digits = (n: number, most: number) => n.toLocaleString('en-US', { maximumFractionDigits: most })
 
-/** where the best plan changes. every number is rounded to the side where what it says is true: hours up, the rest down */
+/** where the best plan changes. every number is rounded to the side where what it says is true: hours up, the rest down.
+ *  more hours than a day has take a second person, so they aren't offered */
 function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key: string) => string }) {
   const { operator_hours: hours, machine_rate_per_hr: rate, under_qty: under } = p.flips
   if (hours === null && !under) return null
@@ -41,7 +42,7 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
   )
   const apart = hours !== null && under !== null && under.to !== p.runner_up // another plan wins there
   const ifs = [
-    hours !== null && (
+    hours !== null && hours <= 24 && (
       <Source tip={`At ${whole(p.qty_per_day)} dumplings a day the operator is paid ${digits(((folding + prep) * p.qty_per_day) / wage, 2)} hours a day now, for prep, setup and cleaning, and folding. ` +
         `At about ${digits(hours, 2)} the machine costs the same as ${to}. Past that, ${to} is the best plan.\n` +
         ['prep_hours_per_day', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours', 'wage_hr'].map(from).join('\n')}>

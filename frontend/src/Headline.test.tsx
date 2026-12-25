@@ -65,6 +65,7 @@ describe('Headline', () => {
       expect(line({ flips: { ...flips, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr.')
       expect(line({ flips: { ...flips, machine_rate_per_hr: 0.5, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day.') // not "< 0/hr"
       expect(line({ flips: { ...flips, operator_hours: 3 } })).toContain('≥ 3 h/day')
+      expect(line({ flips: { ...flips, operator_hours: 24.1 } })).toBe('Flips to frozen if: machine &lt; 1,104/hr · under 40/day.') // a day has 24
     })
 
     it('explains each number, with its sources', () => {
