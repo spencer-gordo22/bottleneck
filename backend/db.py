@@ -8,8 +8,6 @@ import import_prices
 import ontology
 
 BACKEND = Path(__file__).resolve().parent
-# own folder so the fly volume can mount here without hiding assumptions.json and the price csvs in data/
-DB_PATH = BACKEND.parent / "data" / "db" / "bottleneck.db"
 _tmp = tempfile.TemporaryDirectory(prefix="bottleneck-")  # removed when the app stops
 SEED = Path(_tmp.name) / "seed.db"  # the original shop, built when the app starts (app.py)
 _lock = threading.Lock()
@@ -32,7 +30,7 @@ def get_db(write=False, path=None):
     """Open the db, building it on a fresh deploy. The first open in a process reloads prices from the csvs and
     copies assumptions.json into the objects again (values a decision set are kept), so new csvs and file edits
     reach a db that already has a decision log."""
-    path = Path(path or DB_PATH)  # read at call time so tests can point it elsewhere
+    path = Path(path or SEED)  # read at call time so tests can point it elsewhere
     if path not in _fresh:
         with _lock:
             if not path.exists():
@@ -51,7 +49,7 @@ def get_db(write=False, path=None):
 
 def build(path=None):
     """Rebuild the db from schema.sql with prices from the saved csvs. Wipes the decision log (the one exception)."""
-    path = Path(path or DB_PATH)
+    path = Path(path or SEED)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".building")
     tmp.unlink(missing_ok=True)

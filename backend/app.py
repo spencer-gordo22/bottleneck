@@ -14,11 +14,11 @@ import ontology
 import optimize
 import scenario
 import simulator
-from db import SEED, build, get_db
+from db import build, get_db
 from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
-build(SEED).close()
+build().close()
 
 
 # every failure is json {ok: false, error}, never an html page

@@ -95,7 +95,7 @@ def test_prices_route(client):
 
 
 def test_fresh_db_is_built_on_first_request(tmp_path, monkeypatch):
-    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "new" / "fresh.db")  # folder does not exist yet
+    monkeypatch.setattr(dbmod, "SEED", tmp_path / "new" / "fresh.db")  # folder does not exist yet
     r = app.test_client().get("/api/decisions")
     assert r.status_code == 200 and r.json == []
     assert not list((tmp_path / "new").glob("*.building"))
@@ -191,7 +191,7 @@ def test_summary_compares_buying_with_the_cheaper_way_to_fold(client, assume):
 
 
 def test_fresh_deploy_boots_clean(tmp_path, monkeypatch):
-    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "db" / "bottleneck.db")  # empty fly volume
+    monkeypatch.setattr(dbmod, "SEED", tmp_path / "db" / "bottleneck.db")  # empty fly volume
     c = app.test_client()
     assert c.get("/api/summary").status_code == 200
     assert c.get("/api/prices/GASREGW").json["points"]  # saved csvs loaded
@@ -216,7 +216,7 @@ def test_old_fly_db_works_after_reset(tmp_path, monkeypatch, with_prices):
     conn.executescript(OLD_SCHEMA + ("CREATE TABLE price_series (series TEXT, date TEXT, value REAL, unit TEXT);"
                                      if with_prices else ""))
     conn.close()
-    monkeypatch.setattr(dbmod, "DB_PATH", path)
+    monkeypatch.setattr(dbmod, "SEED", path)
     monkeypatch.setattr(dbmod, "_fresh", set())  # a new process on deploy
     monkeypatch.setenv("RESET_TOKEN", "made-up")
     c = app.test_client()

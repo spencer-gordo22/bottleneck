@@ -28,7 +28,7 @@ EXAMPLE = json.loads(FIXTURE.read_text())
 
 @pytest.fixture
 def shop(tmp_path, monkeypatch):
-    monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr(dbmod, "SEED", tmp_path / "t.db")
     dbmod.build().close()  # real saved csv prices
 
     def assume(values):

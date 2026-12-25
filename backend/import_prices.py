@@ -1,4 +1,4 @@
-"""Download FRED price history to data/prices/. Run by hand; the app only reads the saved files.
+"""Download FRED price history to data/prices/. Run by hand; the app reads the saved files when it starts.
 
     python backend/import_prices.py
 """
@@ -47,5 +47,3 @@ def load_prices(db, folder=PRICES_DIR):
 
 if __name__ == "__main__":
     download()
-    import db  # reload the new csvs into the local db now; its decision log is kept
-    db.get_db().close()
