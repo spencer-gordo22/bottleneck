@@ -1,6 +1,6 @@
 // Top of the page: what it's for, the best plan, and what it earns.
 import { useState, type ReactNode } from 'react'
-import { change, dollars, money, pct, pct1, whole } from './format'
+import { change, dollars, money, moneyUp, pct, pct1, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
@@ -86,7 +86,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                 label="margin"
                 tone={short ? 'warn' : ''}
                 tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-                small={`${money(p.price_for_target)} for ${pct(p.target_margin)}`}
+                small={`${moneyUp(p.price_for_target)} for ${pct(p.target_margin)}`}
               >
                 {short && pct(p.margin) === pct(p.target_margin) ? pct1(p.margin) : pct(p.margin)}
               </Tile>

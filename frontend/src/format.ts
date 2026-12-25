@@ -10,6 +10,8 @@ const known = (n: number, shown: string) => (Number.isFinite(n) ? shown : 'n/a')
 
 /** a price or a cost, to the cent */
 export const money = (n: number) => known(n, `${minus(n, at(n, 2))}$${at(n, 2)}`)
+/** a price that has to reach something, rounded up to the next cent; the sliver off keeps 0.4000000000000001 at $0.40 */
+export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
 
 /** a profit, in whole dollars */
 export const dollars = (n: number) => known(n, `${minus(n, at(n, 0))}$${at(n, 0)}`)
