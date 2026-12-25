@@ -1,4 +1,4 @@
-// Top of the page: the headline, then the best plan and what it earns.
+// The best plan and what it earns, under the inputs.
 import { Fragment, useState, type ReactNode } from 'react'
 import { change, dollars, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
@@ -7,7 +7,6 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
-import type { Typed } from './plan'
 import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, PLAN, WAYS, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
@@ -63,15 +62,9 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
   )
 }
 
-/** [the setting, its label, step] */
-const CONTROLS = [
-  ['qty_per_day', 'dumplings / day', 1],
-  ['menu_price_per_dumpling', 'menu price, $', 0.01],
-] as const
-
 /** children (the button that applies the plan) go under the costs */
-export function Headline({ plan, typed, onType, assumptions, config, from, competitors, children }: {
-  plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config
+export function Headline({ plan, assumptions, config, from, competitors, children }: {
+  plan: Load<OptimizeResult>; assumptions: Assumptions; config: Config
   /** where a setting's value comes from */ from: (key: string) => string; competitors: Competitors
   children?: ReactNode
 }) {
@@ -93,8 +86,6 @@ export function Headline({ plan, typed, onType, assumptions, config, from, compe
   const median = competitors.median_per_piece
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
-    <section className="stack">
-      <h1>Dumpling shop efficiency</h1>
       <Section id="summary" title="Summary">
           {plan.error && <Problem what="work out the best plan" error={plan.error} />}
           {!p && plan.loading && <Loading what="the best plan" />}
@@ -133,24 +124,6 @@ export function Headline({ plan, typed, onType, assumptions, config, from, compe
               {/* payback goes here, the sixth */}
             </div>
           )}
-          <div className="controls">
-            {CONTROLS.map(([k, label, step]) => {
-              const shops = String(value(k) ?? '')
-              return (
-                <label key={k} className="field">
-                  <span className="label">{label}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    step={step}
-                    value={typed[k] ?? shops}
-                    placeholder={shops}
-                    onChange={(e) => onType({ ...typed, [k]: e.target.value })}
-                  />
-                </label>
-              )
-            })}
-          </div>
           {p && (
             <Bars
               rows={WAYS.flatMap(([m, name]) => {
@@ -169,6 +142,5 @@ export function Headline({ plan, typed, onType, assumptions, config, from, compe
             </Source>
           </p>
       </Section>
-    </section>
   )
 }

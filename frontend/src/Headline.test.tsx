@@ -2,7 +2,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
-import { usable, type Typed } from './plan'
 import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeResult } from './types'
 import { origin } from './words'
 
@@ -32,16 +31,15 @@ const assumptions: Assumptions = {
   machine_rate_per_hr: { ...a(600, 'dumplings/hr', 'a made-up listing'), kind: 'sourced' },
 }
 
-const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors, typed: Typed = {}) => renderToStaticMarkup(
-  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} typed={typed} onType={() => {}} assumptions={assumptions} config={config} competitors={others}
-    from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
+const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors) => renderToStaticMarkup(
+  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others}
+    from={(k) => origin(k, assumptions, config, false)} />)
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the title, then in the summary the best plan in one line, five numbers, two to change, a bar for each way, what is in them behind a button and one small line', () => {
-    expect(text()).toBe('|Dumpling shop efficiency|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
+  it('is the best plan in one line, five numbers, a bar for each way, what is in them behind a button and one small line', () => {
+    expect(text()).toBe('|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median' + // 0.80 - 0.90
-      '|dumplings / day|menu price, $' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|What&#x27;s in the cost' +
       '|Vendor claim: 4,800/hr|')
@@ -106,16 +104,6 @@ describe('Headline', () => {
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
-  it('starts the controls at the shop’s own numbers, and says so on hover when you change one', () => {
-    const inputs = (h: string) => [...h.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])
-    expect(inputs(html())).toEqual(['90', '0.8'])
-    expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5'])
-    const mine = html({ menu_price: 2 }, {}, competitors, { menu_price_per_dumpling: '2', qty_per_day: '' })
-    expect(inputs(mine)).toEqual(['', '2'])
-    expect(mine).toContain('\nYou typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">75%<')
-    expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
-  })
-
   it('draws each cost to scale, with the best one standing out', () => {
     const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)"><span class="name">([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[2], m[1], Number(m[3])])
     expect(bars).toEqual([['Frozen', 'buy', 84], ['Hand', 'make', 100], ['✓ Machine', 'make best', 40]]) // of 0.50
@@ -137,10 +125,9 @@ describe('Headline', () => {
   })
 
   it('says what is wrong instead of a number', () => {
-    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} typed={{ qty_per_day: '0' }} onType={() => {}} assumptions={{}} config={{}} from={String} competitors={competitors} />)
+    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
     expect(failed).toContain('work out the best plan. fill in the wage')
     expect(failed).not.toContain('tile')
-    expect(failed).toContain('value="0"') // still there to fix
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('CA median') // nothing to compare with
   })
 })

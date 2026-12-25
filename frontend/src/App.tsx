@@ -9,6 +9,7 @@ import { Closed } from './closed'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
 import { Headline } from './Headline'
+import { InputsPanel } from './InputsPanel'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
@@ -131,6 +132,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
       </aside>
 
       <main className="main">
+        <h1>Dumpling shop efficiency</h1>
         {page.error && (
           <div>
             <Problem what="load the shop" error={page.error} />
@@ -148,7 +150,8 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const price = tried.menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
-                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} from={from} competitors={competitors}>
+                <InputsPanel typed={typed} onType={setTyped} assumptions={assumptions} config={config} from={from} />
+                <Headline plan={plan} assumptions={assumptions} config={config} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />

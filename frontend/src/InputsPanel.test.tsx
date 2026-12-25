@@ -1,0 +1,28 @@
+// made-up values only. renders to plain html with react-dom/server: no browser or extra test library
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it } from 'vitest'
+import { InputsPanel } from './InputsPanel'
+import { usable, type Typed } from './plan'
+import type { Assumptions, Config } from './types'
+import { origin } from './words'
+
+const a = (value: number, unit: string, source: string) => ({ value, unit, kind: 'assumed' as const, source, note: '' })
+const assumptions: Assumptions = {
+  qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
+}
+const html = (typed: Typed = {}, config: Config = {}) => renderToStaticMarkup(
+  <InputsPanel typed={typed} onType={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
+
+it('starts each box at the shop’s own number, and says where it comes from, also after you type', () => {
+  const boxes = (h: string) => [...h.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])
+  expect(boxes(html())).toEqual(['90', '0.8'])
+  expect(html()).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">menu price, $<')
+  const saved = { menu_price_per_dumpling: 1.5 }
+  expect(boxes(html({}, saved))).toEqual(['90', '1.5'])
+  expect(html({}, saved)).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision.">menu price, $<')
+  const mine = html({ menu_price_per_dumpling: '2', qty_per_day: '' })
+  expect(boxes(mine)).toEqual(['', '2'])
+  expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">menu price, $<')
+  expect(mine).toContain('title="dumplings a day: 90 dumplings a day.') // cleared: the shop's
+  expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.8']) // still there to fix
+})

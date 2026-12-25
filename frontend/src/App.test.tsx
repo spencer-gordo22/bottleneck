@@ -158,13 +158,13 @@ it.each([
 describe('summary', () => {
   it('closes down to its title, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })
-    /** the words you can see above the ontology */
-    const words = () => [...document.querySelectorAll('.main > :first-child :is(h1, h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
+    /** the words you can see in it */
+    const words = () => [...document.querySelectorAll('#summary :is(h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
     fireEvent.change(box()!, { target: { value: '2' } })
 
     fireEvent.click(title('Summary'))
-    expect(words()).toEqual(['Dumpling shop efficiency', 'Summary'])
-    expect(box()).toBeNull()
+    expect(words()).toEqual(['Summary'])
+    expect(box()).toHaveProperty('value', '2') // the inputs stay where they are
 
     fireEvent.click(title('Summary'))
     expect(tile('cost / dumpling')).toBe('$0.20')

@@ -786,11 +786,15 @@ input[type='range']::-moz-range-thumb {
 }
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 180px));
+  grid-template-columns: repeat(4, minmax(0, 180px));
   gap: 12px;
 }
 .controls .label {
   margin: 0;
+}
+/* over the tap area of its label */
+.controls input {
+  position: relative;
 }
 .grid-2 {
   display: grid;
@@ -923,7 +927,7 @@ h2 .group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .controls {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* the name goes over its bar */
   .hbars.named .hbar {
