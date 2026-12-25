@@ -117,6 +117,15 @@ p {
   gap: 28px;
 }
 
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.who .label {
+  margin: 0;
+}
+
 .sidebar nav {
   display: flex;
   flex-direction: column;
@@ -178,8 +187,17 @@ p {
     position: sticky;
     top: 0;
     z-index: 5;
+    flex-flow: row wrap;
+    gap: 4px 8px;
+    padding: 8px 20px;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
+  }
+  .who select {
+    flex: 1;
+  }
+  .who small {
+    flex-basis: 100%;
   }
   /* the picker says "Pick your role" itself */
   .who .label {
@@ -187,7 +205,7 @@ p {
   }
   /* what you jump or tab to stops under the picker, not behind it */
   html {
-    scroll-padding-top: 80px;
+    scroll-padding-top: 96px;
   }
   .main {
     padding: 24px 20px;

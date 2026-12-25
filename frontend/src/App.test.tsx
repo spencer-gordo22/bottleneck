@@ -47,3 +47,26 @@ describe('menu price', () => {
     expect(asked().at(-1)).not.toHaveProperty('menu_price')
   })
 })
+
+describe('start over', () => {
+  it('asks for everything again as a new visitor, with nothing left moved, typed or open', async () => {
+    const role = screen.getByRole('combobox', { name: 'Who are you?' })
+    fireEvent.change(role, { target: { value: 'owner' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Pork price change' }), { target: { value: '50' } })
+    await screen.findByText('Best plan: make with a machine. $0.24 a dumpling, 88% margin.')
+    const [before] = new Set(sent.map(([, , session]) => session))
+    const asks = sent.length
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+    const after = sent.slice(asks)
+    expect(new Set(after.map(([, , session]) => session)).size).toBe(1)
+    expect(after[0][2]).not.toBe(before)
+    expect(after.map(([path]) => path)).toEqual(expect.arrayContaining(['/api/summary', '/api/decisions', '/api/objects', '/api/optimize']))
+    expect(screen.queryByRole('form', { name: 'Buy machine' })).toBeNull()
+    expect(role).toHaveProperty('value', 'owner') // still you
+    screen.getByText('Your own copy. Changes only affect you.')
+  })
+})

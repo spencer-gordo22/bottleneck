@@ -11,6 +11,7 @@ import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
 import { planRequest, typedNumber, typedVolume, type Typed } from './plan'
 import { Shop } from './Shop'
+import { sessionId, startOver } from './session'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
@@ -42,6 +43,7 @@ const shopState = (log: Decision[]): Config =>
 export default function App() {
   const [role, setRole] = useState<Role | null>(null)
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
+  const [shop, setShop] = useState(sessionId) // your copy; start over makes a new one
   const [version, setVersion] = useState(0) // bumped after each action so everything reloads
   const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
   const opener = useRef<Element | null>(null) // the card or chip that opened the panel gets the focus back
@@ -51,12 +53,18 @@ export default function App() {
   }
   const page = useLoad(
     () => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]),
-    String(version),
+    `${shop} ${version}`,
   )
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
-  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
+  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, shop, version]))
+  const again = () => {
+    setShop(startOver())
+    setShocks(NO_SHOCKS)
+    setTyped({})
+    setOpen(null)
+  }
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -75,6 +83,8 @@ export default function App() {
               </option>
             ))}
           </select>
+          <button onClick={again}>Start over</button>
+          <small className="muted">Your own copy. Changes only affect you.</small>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (
@@ -97,7 +107,7 @@ export default function App() {
         </nav>
       </aside>
 
-      <main className="main">
+      <main key={shop} className="main">
         {page.error && <Problem what="load the shop" error={page.error} />}
         {!page.data && page.loading && <Loading what="your shop" />}
         {page.data &&
