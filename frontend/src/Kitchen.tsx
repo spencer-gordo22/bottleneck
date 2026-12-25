@@ -34,7 +34,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
   const [ahead, setAhead] = useState(true) // before opening, as in the cost model
-  const [isNew, setIsNew] = useState(false) // a new folder is slower and less steady
+  const [practice, setPractice] = useState<'experienced' | 'new'>('experienced')
+  const practiced = mode === 'hand' && !ahead // the only way a folder's practice changes the day
   const sent = useSettled(scale)
 
   const base = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
@@ -42,8 +43,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     () =>
       base === null
         ? Promise.reject(new Error('fill in orders_per_hour first'))
-        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent) }, mode, fold_ahead: ahead, practice: isNew ? 'new' : 'experienced' }),
-    JSON.stringify([sent, mode, ahead, isNew, base, config]),
+        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent) }, mode, fold_ahead: ahead, ...(practiced && { practice }) }),
+    JSON.stringify([sent, mode, ahead, practiced && practice, base, config]),
   )
   const d = day.data
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
@@ -93,16 +94,19 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             Fold to order
           </button>
         </div>
-        {mode === 'hand' && !ahead && (
+        {practiced && (
           <div className="row toggle" role="group" aria-label="How practiced the folder is">
-            <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
+            <button aria-pressed={practice === 'experienced'} onClick={() => setPractice('experienced')}>
               Experienced
             </button>
-            <button aria-pressed={isNew} onClick={() => setIsNew(true)}>
+            <button aria-pressed={practice === 'new'} onClick={() => setPractice('new')}>
               New
             </button>
-            {d?.mode === 'hand' && d.stations.fold && (
-              <Source label="What practice changes" tip={`Practice makes folding faster and steadier. ${isNew ? 'A new' : 'An experienced'} folder folds about ${whole(d.fold_rate_per_hr)} an hour; the cost model uses the new folder's speed. Time per dumpling varies by about ${pct(d.fold_cv)}, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`}>
+            {d?.practice && (
+              <Source
+                label="What practice changes"
+                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed, since the shift is paid either way.`}
+              >
                 ?
               </Source>
             )}

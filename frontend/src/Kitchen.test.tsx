@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // made-up values only
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, day, fakeShop } from './fakeShop'
@@ -69,14 +69,25 @@ it('draws the stations in the order the shop has them', async () => {
 })
 
 it('offers a new or an experienced folder only by hand and to order, where it changes something', async () => {
-  start()
+  const asked = start()
   const offered = () => screen.queryByRole('button', { name: 'New' }) !== null
   expect(offered()).toBe(false)
   press('Fold to order')
-  expect(offered()).toBe(true)
+  press('New')
+  await waitFor(() => expect(asked()).toMatchObject({ fold_ahead: false, practice: 'new' }))
   press('Machine')
   expect(offered()).toBe(false)
-  await screen.findByText(/orders/)
+  await waitFor(() => expect(asked()).toMatchObject({ mode: 'machine', fold_ahead: false }))
+  expect(asked()).not.toHaveProperty('practice')
+})
+
+it("says how fast and steady the folder is, and that the cost keeps the new folder's speed", async () => {
+  start()
+  press('Fold to order')
+  await screen.findByRole('button', { name: 'What practice changes' })
+  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour, and the time for each one varies by about 10%\. .* by week 16\. The cost above keeps the new/)
+  press('New')
+  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour, and the time for each one varies by about 40%\./))
 })
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {
