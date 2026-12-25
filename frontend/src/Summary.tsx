@@ -40,6 +40,9 @@ export function Summary({ plan, assumptions, config, from, competitors, children
       ` so this is for enough frozen dumplings to match one of yours by weight.\n${from('buy_dumpling_g')}`),
   }
   const p = plan.data
+  const [batch, minutes] = [value('steamer_capacity'), value('steam_minutes')]
+  const hours = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
+  const most = batch && minutes && hours ? (batch * 60 * hours.length) / minutes : Infinity // full steamers all day
   const cost = p?.costs[p.best] ?? null
   const median = competitors.median_per_piece
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
@@ -88,6 +91,13 @@ export function Summary({ plan, assumptions, config, from, competitors, children
                 </Tile>
               )}
             </div>
+          )}
+          {p && cost !== null && p.qty_per_day > most && (
+            <p>
+              Your steamer cooks at most{' '}
+              <Source tip={`Full steamers, one after another, all ${hours!.length} hours open.\n${from('steamer_capacity')}\n${from('steam_minutes')}`}>{whole(most)}</Source>{' '}
+              a day. These numbers count all {whole(p.qty_per_day)} as sold.
+            </p>
           )}
           {children}
       </Section>

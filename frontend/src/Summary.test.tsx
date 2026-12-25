@@ -48,6 +48,13 @@ describe('Summary', () => {
     expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback|')
   })
 
+  it("says so when it's more than the steamer can cook in a day", () => {
+    const kitchen = { steamer_capacity: 5, steam_minutes: 10, orders_per_hour: [1, 0, 2] } // 5 every 10 minutes for 3 hours
+    expect(text({}, kitchen)).not.toContain('steamer') // 90 a day is just what it can do
+    expect(text({ qty_per_day: 91 }, kitchen)).toContain('Your steamer cooks at most |90| a day. These numbers count all 91 as sold.')
+    expect(text({ qty_per_day: 1e6 })).not.toContain('steamer') // not known
+  })
+
   it('names each plan in plain words, and says a loss is a loss', () => {
     expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost / dumpling|48%|margin|')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost / dumpling|')
