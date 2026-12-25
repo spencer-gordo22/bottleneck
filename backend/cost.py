@@ -22,7 +22,7 @@ GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model 
 MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
 PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
 BASKET = (PORK, FLOUR, CABBAGE)
-LABOR_MODES = ("hand", "machine")
+LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by hand_share
 
 RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
@@ -30,6 +30,7 @@ LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_sh
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
                           "machine_setup_clean_hours_per_day", "prep_hours_per_day", "machine_maintenance_pct_per_year",
                           "operator_min_shift_hours"]}
+LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["machine"], "hand_share"]))
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
                                           "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
@@ -62,9 +63,12 @@ def missing(cfg, assumptions, keys):
 
 
 def _mode(cfg):
+    """hand, machine or mixed. Mixed with nothing folded by hand is the machine, and with all of it by hand is hand."""
     mode = cfg.get("labor_mode", "hand")
-    if mode not in LABOR_MODES:
-        raise CostError(f"labor_mode must be one of {LABOR_MODES}, got {mode!r}")
+    if mode not in LABOR_KEYS:
+        raise CostError(f"labor_mode must be one of {tuple(LABOR_KEYS)}, got {mode!r}")
+    if mode == "mixed":
+        return {0: "machine", 1: "hand"}.get(_values(cfg, ["hand_share"])["hand_share"], mode)
     return mode
 
 
@@ -88,6 +92,9 @@ def _values(cfg, keys):
         elif k == "passthrough_lag_months":
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
+        elif k == "hand_share":
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
+                raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MAX or (k in POSITIVE and v == 0):
             raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, up to {MAX:,.0f}, got {v!r}")
         out[k] = v
@@ -194,11 +201,26 @@ def machine_hours(v, qty):
                v["prep_hours_per_day"] + v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"])
 
 
+def _split(v, qty):
+    """What the folders do and what the machine does when both fold: (values, dumplings a day) for each. The prep is the
+    folders'."""
+    return (v, qty * v["hand_share"]), ({**v, "prep_hours_per_day": 0}, qty * (1 - v["hand_share"]))
+
+
+def mixed_hours(v, qty):
+    """Hours paid a day when folders and the machine's operator both work, each paid their own shift."""
+    by_hand, by_machine = _split(v, qty)
+    return hand_hours(*by_hand) + machine_hours(*by_machine)
+
+
 def labor_bends(cfg):
     """Volumes where the labor cost bends, lowest first; between them a whole day of it is a straight line. It bends where
     the minimum shift is full, unless the work before folding already takes that long, and by hand at each folder more."""
     mode = _mode(cfg)
     v = _values(cfg, LABOR_KEYS[mode])
+    if mode == "mixed":  # where either one's does, at the whole volume that gives it that much. none past MAX: no day is that big
+        return sorted({x / part for way, (of, part) in zip(LABOR_MODES, _split(v, 1))
+                       for x in labor_bends({**of, "labor_mode": way}) if x / part <= MAX / 2})
     if mode == "machine":
         hours, rate = [v["operator_min_shift_hours"] - v["machine_setup_clean_hours_per_day"]], v["machine_rate_per_hr"]
     else:
@@ -255,12 +277,8 @@ def make_cost(config, qty, prices=None):
     prices = prices or load_prices()
     (pork_date, pork), (flour_date, flour), (gas_date, gas) = (_latest(prices, s) for s in (PORK, FLOUR, GAS))
     ingredients = _ingredients(v, pork, flour, 1)
-    if mode == "hand":
-        hours = hand_hours(v, q)
-        labor = v["wage_hr"] * hours / q
-    else:
-        hours = machine_hours(v, q)
-        labor = (v["wage_hr"] * hours + _machine_fixed(v)) / q
+    hours = {"hand": hand_hours, "machine": machine_hours, "mixed": mixed_hours}[mode](v, q)
+    labor = (v["wage_hr"] * hours + (0 if mode == "hand" else _machine_fixed(v))) / q
     breakdown = {
         "ingredients": ingredients,
         "labor": labor,

@@ -18,7 +18,7 @@ CFG = {
     "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "max_shift_hours": 8, "prep_hours_per_day": 0, "folders": 1,  # no minimum or prep unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
     "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
-    "waste_pct": 0.1, "rent_energy_per_day": 50,
+    "hand_share": 0, "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
     "buy_case_price": 50, "buy_case_count": 100, "buy_dumpling_g": 40, "wrapper_dough_g": 10,
@@ -163,6 +163,59 @@ def test_an_operator_with_a_minimum_shift_is_paid_all_of_it():
     assert make_cost(c, 10)["breakdown"]["labor"] * 10 == pytest.approx(10 + 1 + 3 * 20)
 
 
+# made-up: 40% by hand. an hour of prep, half an hour of setup, and the machine is 11 a day with its upkeep
+MIXED = {**MACHINE, "labor_mode": "mixed", "hand_share": 0.4, "prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5,
+         "min_shift_hours": 3}
+
+
+def test_making_with_both_worked_out_by_hand():
+    def day(q, **more):
+        r = make_cost({**MIXED, **more}, q)
+        return r["labor_hours_per_day"], r["breakdown"]["labor"] * q
+    # 1000: 400 by hand take 1 + 4 = 5 hours, 600 by machine 0.5 + 600 / 500 = 1.7. 6.7 hours x 20 + 11
+    assert day(1000) == pytest.approx((6.7, 145))
+    # 100: 40 by hand take 1.4 hours, paid 3. 60 by machine take 0.62, or 2 with a minimum for the operator
+    assert day(100) == pytest.approx((3.62, 83.4))
+    assert day(100, operator_min_shift_hours=2) == pytest.approx((5, 111))
+    # 2000: 800 by hand take 9 hours, too long for one, so two shifts of 7. 1200 by machine take 2.9
+    assert day(2000, min_shift_hours=7) == pytest.approx((16.9, 349))
+    both = make_cost(MIXED, 100)
+    machine = make_cost({**MIXED, "labor_mode": "machine"}, 100)
+    assert {k: x for k, x in both["breakdown"].items() if k != "labor"} == {k: x for k, x in machine["breakdown"].items() if k != "labor"}
+
+
+def test_mixed_labor_bends_where_either_shift_is_full():
+    c = {**MIXED, "operator_min_shift_hours": 2}
+    # by hand 200 fill the 3 hours, 40% of 500. by machine 750 fill the 2 hours, 60% of 1250
+    assert cost.labor_bends(c) == pytest.approx([500, 1250])
+    hours = lambda q: make_cost(c, q)["labor_hours_per_day"]  # noqa: E731
+    # 500 by hand take 6 hours next to those 2; 900 by hand 10 next to 1350 by machine in 3.2
+    assert hours(10) == hours(500) == 5 and hours(1250) == pytest.approx(8) and hours(2250) == pytest.approx(13.2)
+    c = {**c, "min_shift_hours": 7}  # 700 fill a folder's day, and the next one more is a second folder's whole shift
+    full, more = cost.labor_bends(c)[2:4]
+    assert (full, more) == pytest.approx((1750, 1750)) and hours(1) == 9
+    assert make_cost(c, more)["labor_hours_per_day"] - make_cost(c, full)["labor_hours_per_day"] == pytest.approx(6, abs=1e-6)
+    assert max(cost.labor_bends({**MIXED, "hand_share": 1e-9}), default=0) <= cost.MAX  # no volume the model refuses
+
+
+def test_none_by_hand_is_the_machine_and_all_by_hand_is_hand():
+    for share, way in ((0, "machine"), (1, "hand")):
+        c = {**MIXED, "hand_share": share}
+        assert make_cost(c, 300) == make_cost({**c, "labor_mode": way}, 300) and make_cost(c, 300)["labor_mode"] == way
+        assert cost.labor_bends(c) == cost.labor_bends({**c, "labor_mode": way})
+        assert sweep(c, [100, 300]) == sweep({**c, "labor_mode": way}, [100, 300])
+    # with next to nothing by hand someone is still paid a 3 hour shift for it, and does the operator's hour of prep in it
+    near = lambda share: make_cost({**MIXED, "hand_share": share}, 1000)["labor_hours_per_day"]  # noqa: E731
+    assert near(1e-9) == pytest.approx(cost.machine_hours(MIXED, 1000) - 1 + 3)
+    assert near(1 - 1e-9) == pytest.approx(cost.hand_hours(MIXED, 1000) + 0.5)  # the machine is still set up and cleaned
+
+
+@pytest.mark.parametrize("share", [-0.1, 1.1, True, "0.5", float("nan")])
+def test_the_share_by_hand_is_from_0_to_1(share):
+    with pytest.raises(CostError, match="hand_share must be a number from 0 to 1"):
+        make_cost({**MIXED, "hand_share": share}, 100)
+
+
 # shifts cost less a day (0-20) than the machine (31), and prep takes as long either way
 @pytest.mark.parametrize("shift,folders,prep", [(0, 1, 0), (1, 1, 0), (0.5, 2, 0), (1, 1, 0.5), (0, 1, 2)])
 def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders, prep):
@@ -299,10 +352,14 @@ def machine_cost(c, q):
     return make_cost({**c, "labor_mode": "machine"}, q)
 
 
+def mixed_cost(c, q):
+    return make_cost({**c, "labor_mode": "mixed"}, q)
+
+
 @pytest.mark.parametrize("fn,keys", [(make_cost, make_keys("hand")), (machine_cost, make_keys("machine")),
-                                     (buy_cost, BUY_KEYS)])
+                                     (mixed_cost, make_keys("mixed")), (buy_cost, BUY_KEYS)])
 def test_key_lists_match_what_the_model_reads(fn, keys):
-    only = {k: CFG[k] for k in keys}
+    only = {k: {**CFG, "hand_share": 0.5}[k] for k in keys}
     fn(only, 100)  # the listed keys are enough
     for k in keys:
         with pytest.raises(CostError, match=k):
@@ -321,7 +378,7 @@ def test_dough_water_counts_in_our_weight_but_costs_nothing():
 
 def test_every_key_is_in_assumptions_json():
     a = json.loads((Path(cost.__file__).resolve().parent.parent / "data" / "assumptions.json").read_text())
-    assert set(make_keys("hand") + make_keys("machine") + BUY_KEYS) <= set(a)
+    assert set(make_keys("mixed") + BUY_KEYS) <= set(a)
 
 
 @pytest.mark.parametrize("fn,bad", [

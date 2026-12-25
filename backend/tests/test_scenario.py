@@ -194,6 +194,17 @@ def test_null_learning_rate_means_no_learning_and_is_listed():
     assert len({round(w["make_per_dumpling"], 12) for w in r["weeks"]}) == 1  # flat
 
 
+def test_making_with_both_runs_at_todays_fold_rate():
+    c = {**C, "labor_mode": "mixed", "hand_share": 0.4, "min_shift_hours": 3, "learning_rate": 0.2, "first_batch": 500}
+    r = run({"pork": 0.2}, 100, c)
+    assert r["learning"] == {"status": "not_applicable", "note": "learning is only worked out for folding all of it by hand"}
+    assert r["weeks"][0]["make_per_dumpling"] == pytest.approx(make_cost(c, 100)["per_dumpling"])
+    q = r["break_even_qty"]["before"]
+    assert make_cost(c, q)["per_dumpling"] == pytest.approx(buy_cost(c, q)["per_dumpling"])
+    lo, hi = int(q), int(q) + 1  # the sweep finds the same place
+    assert sweep(c, [1, lo, hi, 5000])["break_even_qty"] == [pytest.approx(q, abs=0.01)]
+
+
 def test_machine_rate_does_not_learn():
     r = run({}, 100, {**C, "labor_mode": "machine", "learning_rate": 0.2, "first_batch": 500})
     assert r["learning"]["status"] == "not_applicable"

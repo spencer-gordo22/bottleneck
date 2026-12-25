@@ -86,8 +86,11 @@ def break_even(make, buy, bends=()):
 def _learning(cfg, v, q):
     """Hand labor per dumpling by week (week -> USD or None for today's), and the week 1 vs week 16 summary.
     Machine rate does not learn."""
-    if cost._mode(cfg) == "machine":
-        return (lambda w: None), {"status": "not_applicable", "note": "machine rate does not learn"}
+    mode = cost._mode(cfg)
+    if mode != "hand":
+        # shortcut: part by hand keeps today's fold rate too; add it here if practice should count for that part
+        note = "machine rate does not learn" if mode == "machine" else "learning is only worked out for folding all of it by hand"
+        return (lambda w: None), {"status": "not_applicable", "note": note}
     gaps = cost.missing(cfg, cost._assumptions(), cost.LEARNING_KEYS)
     lv = {} if gaps else cost._values(cfg, cost.LEARNING_KEYS)
 
@@ -152,7 +155,7 @@ def long_run_parts(cfg, shocks, prices):
 
     def make_at(qty):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
-        machine = {"machine": cost._machine_fixed(v) / qty} if cost._mode(cfg) == "machine" else {}
+        machine = {"machine": cost._machine_fixed(v) / qty} if cost._mode(cfg) != "hand" else {}
         prep = v["wage_hr"] * v["prep_hours_per_day"] / qty
         return {**alone, "folding": b["labor"] - prep - sum(machine.values()), "prep": prep,
                 "rent_energy": b["rent_energy"] * rent, "delivery": b["delivery"] * gas, **machine}
