@@ -20,6 +20,7 @@ STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their
 MODES = ("hand", "machine")
 EPS = 1e-9
 DAYS = 30
+MOST = 20_000  # dumplings ordered in a day: a hundred normal days' worth. More would only fill the server's memory
 PRACTICE = ("experienced", "new")
 LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
 # rate, spread and what else it takes, for a mode or, by hand and to order, the folder's practice
@@ -55,18 +56,20 @@ def _values(cfg, way):
     v = {k: cfg[k] if cfg.get(k) is not None else assumptions[k]["value"] for k in keys}
     v["order"] = line
     hours = v["orders_per_hour"]
-    if not isinstance(hours, list) or not hours or not all(_num(h) and h >= 0 for h in hours):
-        raise SimulatorError(f"orders_per_hour must be a non-empty list of numbers >= 0, got {hours!r}")
+    if not isinstance(hours, list) or not hours or not all(_num(h) and 0 <= h <= cost.MAX for h in hours):
+        raise SimulatorError(f"orders_per_hour must be a non-empty list of numbers >= 0, up to {cost.MAX:,.0f}, got {hours!r}")
     for k in ("dumplings_per_order", "steamer_capacity"):
-        if not _num(v[k]) or v[k] < 1 or v[k] != int(v[k]):
-            raise SimulatorError(f"{k} must be a whole number >= 1, got {v[k]!r}")
+        if not _num(v[k]) or not 1 <= v[k] <= cost.MAX or v[k] != int(v[k]):
+            raise SimulatorError(f"{k} must be a whole number >= 1, up to {cost.MAX:,.0f}, got {v[k]!r}")
         v[k] = int(v[k])
+    if sum(hours) * v["dumplings_per_order"] > MOST:
+        raise SimulatorError(f"orders_per_hour x dumplings_per_order can come to {MOST:,} dumplings a day at most")
     for k in (rate, "steam_minutes", "serve_minutes_per_order"):
-        if not _num(v[k]) or v[k] <= 0:
-            raise SimulatorError(f"{k} must be a number > 0, got {v[k]!r}")
+        if not _num(v[k]) or not 0 < v[k] <= cost.MAX:
+            raise SimulatorError(f"{k} must be a number > 0, up to {cost.MAX:,.0f}, got {v[k]!r}")
     for k in (cv, "serve_cv", "steam_max_wait_minutes"):
-        if not _num(v[k]) or v[k] < 0:
-            raise SimulatorError(f"{k} must be a number >= 0, got {v[k]!r}")
+        if not _num(v[k]) or not 0 <= v[k] <= cost.MAX:
+            raise SimulatorError(f"{k} must be a number >= 0, up to {cost.MAX:,.0f}, got {v[k]!r}")
     v["fold_rate"], v["fold_cv"] = v[rate], v[cv]
     if way == "experienced":
         # potter, origins of efficiency, ch. 6, 7 (learning curve): practice makes the work faster and steadier

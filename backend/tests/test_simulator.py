@@ -131,6 +131,22 @@ def test_missing_and_bad_values():
         run(DAY, fold_ahead="no")
 
 
+@pytest.mark.parametrize("bad", [
+    {"orders_per_hour": [1e300]}, {"orders_per_hour": [math.inf]}, {"dumplings_per_order": math.nan}, {"dumplings_per_order": 10**400},
+    {"steamer_capacity": math.inf}, {"steam_minutes": math.nan}, {"fold_rate_per_hr": math.inf}, {"fold_cv_hand": 1e200},
+])
+def test_numbers_no_shop_has_are_an_error(bad):
+    with pytest.raises(SimulatorError, match=f"{list(bad)[0]} must be"):
+        to_order({**DAY, **bad})
+
+
+def test_a_day_too_big_for_the_server_is_an_error():
+    day = {**DAY, "orders_per_hour": [1], "dumplings_per_order": simulator.MOST}
+    assert run(day)["fold_ahead"]
+    with pytest.raises(SimulatorError, match="20,000 dumplings a day at most"):
+        run({**day, "dumplings_per_order": simulator.MOST + 1})
+
+
 def test_simulate_route():
     from app import app
     c = app.test_client()
