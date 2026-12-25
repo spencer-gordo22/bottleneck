@@ -15,9 +15,19 @@ def test_what_price_shocks_do_to_each_plan():
     dbmod.build()
     food = optimize.run(shocks=dict.fromkeys(("pork", "flour", "cabbage"), 50))["costs"]
     every = optimize.run(shocks=dict.fromkeys(optimize.SHOCKS, 50))
-    assert (food["machine"], food["buy"]) == pytest.approx((0.378, 0.607), abs=0.001)
-    assert (every["costs"]["machine"], every["costs"]["buy"]) == pytest.approx((0.468, 0.617), abs=0.001)
-    assert every["break_even_qty"]["machine"] == pytest.approx(132, abs=1)
+    assert (food["machine"], food["buy"]) == pytest.approx((0.462, 0.607), abs=0.001)
+    assert (every["costs"]["machine"], every["costs"]["buy"]) == pytest.approx((0.553, 0.617), abs=0.001)
+    assert every["break_even_qty"]["machine"] == pytest.approx(171, abs=1)
+
+
+def test_each_way_and_what_an_hour_of_prep_adds():
+    dbmod.build()
+    r, none = optimize.run(), optimize.run(config={"prep_hours_per_day": 0})
+    assert r["qty_per_day"] == 200 and r["best"] == "machine"
+    assert (r["costs"]["hand"], r["costs"]["machine"], r["costs"]["buy"]) == pytest.approx((0.610, 0.418, 0.577), abs=0.001)
+    assert (r["break_even_qty"]["hand"], r["break_even_qty"]["machine"]) == pytest.approx((214, 130), abs=1)
+    assert r["costs"]["hand"] == none["costs"]["hand"]  # it fits in the 4 hours a folder is paid anyway
+    assert r["costs"]["machine"] - none["costs"]["machine"] == pytest.approx(16.98 / 200)  # an hour's pay more
 
 
 def test_the_parts_add_up_to_each_cost():
@@ -31,5 +41,5 @@ def test_the_machine_wins_only_while_its_operator_has_no_minimum_shift():
     dbmod.build()
     none, shift = (optimize.run(config={"operator_min_shift_hours": h}) for h in (0, 4))
     assert none["qty_per_day"] == 200
-    assert none["best"] == "machine" and none["break_even_qty"]["machine"] == pytest.approx(93, abs=1)
+    assert none["best"] == "machine" and none["break_even_qty"]["machine"] == pytest.approx(130, abs=1)
     assert shift["best"] == "buy" and shift["break_even_qty"]["machine"] == pytest.approx(222, abs=3)

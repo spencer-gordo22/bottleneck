@@ -15,7 +15,7 @@ from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, m
 CFG = {
     "pork_g": 10, "cabbage_g": 10, "wrapper_g": 10, "other_filling_g": 10,
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
-    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "folders": 1,  # no minimum unless a test sets one
+    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "prep_hours_per_day": 0, "folders": 1,  # no minimum or prep unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
     "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
     "waste_pct": 0.1, "rent_energy_per_day": 50,
@@ -82,6 +82,26 @@ def test_shift_minimum_kicks_in_at_low_volume():
     assert day(100) == pytest.approx(make_cost({**c, "fold_rate_per_hr": 200}, 100)["breakdown"]["labor"] * 100)
 
 
+def test_prep_fits_in_the_hand_shift_until_it_is_full():
+    c = {**CFG, "min_shift_hours": 4, "prep_hours_per_day": 1}  # 3 hours left to fold 300 in, at 100/hr
+    labor = lambda q, **more: make_cost({**c, **more}, q)["breakdown"]["labor"] * q  # noqa: E731
+    assert labor(200) == labor(200, prep_hours_per_day=0) == pytest.approx(labor(300)) == pytest.approx(4 * 20)
+    assert labor(301) == pytest.approx(4.01 * 20) and labor(400) == pytest.approx(5 * 20)
+    assert cost.shift_volume(c) == 300 and cost.shift_volume({**c, "folders": 2}) == 700  # one prep, however many fold
+    assert labor(100, prep_hours_per_day=5) == pytest.approx(6 * 20)  # prep alone is longer than the shift
+    assert cost.shift_volume({**c, "prep_hours_per_day": 5}) is None
+
+
+def test_prep_is_extra_for_the_machines_operator():
+    c = {**CFG, "labor_mode": "machine"}
+    for q in (50, 200):
+        rise = make_cost({**c, "prep_hours_per_day": 1}, q)["per_dumpling"] - make_cost(c, q)["per_dumpling"]
+        assert rise == pytest.approx(20 / q)  # paid by the minute: an hour's wage over the day
+    c = {**c, "prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5, "operator_min_shift_hours": 3}
+    assert cost.shift_volume(c) == pytest.approx(1.5 * 500)
+    assert make_cost(c, 100)["labor_hours_per_day"] == 3 and make_cost(c, 1000)["labor_hours_per_day"] == 3.5
+
+
 def test_every_folder_is_paid():
     c = {**CFG, "min_shift_hours": 3, "folders": 2}  # two shifts fold 600
     day = lambda q: make_cost(c, q)["breakdown"]["labor"] * q  # noqa: E731
@@ -114,9 +134,10 @@ def test_an_operator_with_a_minimum_shift_is_paid_all_of_it():
     assert make_cost(c, 10)["breakdown"]["labor"] * 10 == pytest.approx(10 + 1 + 3 * 20)
 
 
-@pytest.mark.parametrize("shift,folders", [(0, 1), (1, 1), (0.5, 2)])  # shifts cost less a day (0-20) than the machine (31)
-def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders):
-    c = {**MACHINE, "min_shift_hours": shift, "folders": folders}
+# shifts cost less a day (0-20) than the machine (31), and prep takes as long either way
+@pytest.mark.parametrize("shift,folders,prep", [(0, 1, 0), (1, 1, 0), (0.5, 2, 0), (1, 1, 0.5), (0, 1, 2)])
+def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders, prep):
+    c = {**MACHINE, "min_shift_hours": shift, "folders": folders, "prep_hours_per_day": prep}
     by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
     q = cost.machine_payback(c)["qty"]
     assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
@@ -132,6 +153,10 @@ def test_payback_counts_the_operators_whole_shift():
     assert make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] == pytest.approx(make_cost(c, q)["per_dumpling"])
     assert cost.machine_payback({**c, "min_shift_hours": 3})["qty"] > 0  # not cheaper than a hand shift of 60 a day
     assert cost.machine_payback({**c, "min_shift_hours": 4})["qty"] == 0
+    c = {**c, "prep_hours_per_day": 1}  # inside the operator's shift, on top of the folder's time
+    q = cost.machine_payback(c)["qty"]
+    assert q == pytest.approx((71 - 20) / 0.2)
+    assert make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] == pytest.approx(make_cost(c, q)["per_dumpling"])
 
 
 def test_payback_isnt_zero_when_a_free_machine_only_ties():
