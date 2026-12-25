@@ -37,7 +37,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 
 describe('Headline', () => {
   it('is the title, the best plan in one line, five numbers, three to change, a bar for each way, what is in them behind a button and one small line', () => {
-    expect(text()).toBe('|Optimizing a dumpling shop|Make or buy, and at what price.|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
+    expect(text()).toBe('|Dumpling shop efficiency|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|Summary' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|profit margin, %' +

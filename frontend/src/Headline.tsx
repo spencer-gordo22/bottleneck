@@ -104,8 +104,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
     <section className="stack">
-      <h1>Optimizing a dumpling shop</h1>
-      <p className="muted">Make or buy, and at what price.</p>
+      <h1>Dumpling shop efficiency</h1>
       {plan.error && <Problem what="work out the best plan" error={plan.error} />}
       {!p && plan.loading && <Loading what="the best plan" />}
       {p && cost !== null && (
