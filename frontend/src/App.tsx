@@ -152,7 +152,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const price = menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
-                <InputsPanel typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from} />
+                <InputsPanel plan={plan.data} typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from} />
                 <Summary plan={plan} assumptions={assumptions} config={config} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}

@@ -1,10 +1,11 @@
 // Everything you can change to try something out, in one card under the headline.
 import { useRef, type SyntheticEvent } from 'react'
+import { money, whole } from './format'
 import type { Typed } from './plan'
 import { signed, type ShockPercents } from './shocks'
 import { Source } from './Source'
-import type { Assumptions, Config, ShockInput } from './types'
-import { INGREDIENTS, LABELS } from './words'
+import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
+import { FOLD_FROM, INGREDIENTS, LABELS, MAKE_FROM, workedOut } from './words'
 
 /** [the setting, its label with its unit, step] */
 const BOXES = [
@@ -18,8 +19,8 @@ const PRICES: Record<ShockInput, string> = {
 }
 const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 
-export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, config, from }: {
-  typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
+export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions, config, from }: {
+  /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
   assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
 }) {
   const each = Object.values(shocks)
@@ -51,6 +52,15 @@ export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, conf
           )
         })}
       </div>
+      {plan && (
+        <p className="muted" aria-live="polite">
+          By hand: <Source tip={`${workedOut([...MAKE_FROM, ...FOLD_FROM.hand])}\n${from('folders')}`}>{money(plan.staff.cost)}</Source> each, up to{' '}
+          <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
+            {whole(plan.staff.most_per_day)}
+          </Source>{' '}
+          a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${plan.staff.needed}.`}
+        </p>
+      )}
       <div className="sliders">
         <div>
           <span>
