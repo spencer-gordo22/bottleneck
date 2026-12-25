@@ -508,6 +508,17 @@ input[type='range']::-moz-range-thumb {
   border: 0;
   border-radius: 0;
 }
+/* high contrast drops backgrounds, and with them the line and the handle */
+@media (forced-colors: active) {
+  input[type='range']::-webkit-slider-runnable-track,
+  input[type='range']::-webkit-slider-thumb {
+    background: CanvasText;
+  }
+  input[type='range']::-moz-range-track,
+  input[type='range']::-moz-range-thumb {
+    background: CanvasText;
+  }
+}
 .sliders {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -635,6 +646,10 @@ input[type='range']::-moz-range-thumb {
 }
 .split .bar {
   display: flex;
+}
+.split .bar,
+.swatch {
+  forced-color-adjust: none; /* the shades and the hatching are the content, so high contrast keeps them */
 }
 .split .taps {
   grid-column: 2 / -1;
