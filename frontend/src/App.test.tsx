@@ -151,10 +151,14 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
 
 /** what the sidebar calls each section, and its title */
 const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
-  ['Ontology', 'The ontology: objects, links, actions'], ['Historical prices', 'Historical prices'],
-  ['CA prices', 'California prices'], ['Bottlenecks', 'Bottlenecks and variability (Potter ch. 6)'], ['Decisions', 'Actions and the decision log']]
+  ['Ontology', 'The ontology: objects, links, actions'], ['Bottlenecks', 'Bottlenecks and variability (Potter ch. 6)'], ['Historical prices', 'Historical prices'],
+  ['CA prices', 'California prices'], ['Decisions', 'Actions and the decision log']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })
+it('goes from the inputs and the answer down to the details', () => {
+  expect([...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent)).toEqual(['Dumpling shop efficiency', ...SECTIONS])
+})
+
 /** the sections you can see into */
 const open = () => SECTIONS.filter((name) => !document.getElementById(title(name).getAttribute('aria-controls')!)!.hidden)
 

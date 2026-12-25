@@ -1,4 +1,4 @@
-// One page: the best plan, then the ontology, fixed costs, price shocks, california prices, bottlenecks and decisions.
+// One page: what you can change, the best plan and what a dumpling costs, then the details.
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import predictions from '../../predictions.md?raw'
@@ -33,9 +33,9 @@ const SECTIONS = [
   ['time', 'Time'],
   ['setup', 'Setup and ROI'],
   ['shop', 'Ontology'],
+  ['kitchen', 'Bottlenecks'],
   ['history', 'Historical prices'],
   ['market', 'CA prices'],
-  ['kitchen', 'Bottlenecks'],
   ['decisions', 'Decisions'],
 ] as const
 const EVERY = ['summary', ...SECTIONS.map(([id]) => id)]
@@ -187,13 +187,13 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
+                <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <History shocks={shocks}>
                   <More title="Price shocks and buffers (Potter ch. 1)">
                     <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
                   </More>
                 </History>
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
-                <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}
                   role={role}
