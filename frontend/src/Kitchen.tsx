@@ -1,12 +1,20 @@
-// Bottlenecks: one simulated service day at 1x-10x normal orders, by hand or machine: how busy each step is.
+// Bottlenecks: simulated service days at 1x-10x normal orders, by hand or machine: how busy each step is.
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
-import type { Assumptions, Config, SimulationResult } from './types'
+import type { Assumptions, Config, Range, SimulationResult } from './types'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { sourceOf, STATIONS } from './words'
+
+const hours1 = (h: number) => `${h < 0.05 ? '<0.1' : h.toFixed(1)} h`
+/** the lowest to the highest day, "71–86%"; empty when both show the same */
+const spread = ({ min, max }: Range, as: (n: number) => string) =>
+  as(min) === as(max) ? '' : `${as(min).replace(/%$| h$/, '')}–${as(max)}`
+/** the average of a count: 0 only when every day was */
+const count = ({ avg }: Range) => (avg > 0 && avg < 1 ? '<1' : whole(avg))
+const Small = ({ children }: { children: string }) => children && <small className="muted"> {children}</small>
 
 /** folding done before opening: no bar, only the hours it took and the dumplings it left for the next step */
 const FoldedAhead = ({ mode, at_open, hours }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']>) => (
@@ -16,14 +24,16 @@ const FoldedAhead = ({ mode, at_open, hours }: Pick<SimulationResult, 'mode'> & 
       <span className="no-bar">
         done before open:{' '}
         <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'}. Nothing here checks that they fit in a morning.`}>
-          {hours < 0.05 ? '<0.1' : hours.toFixed(1)} h
+          {hours1(hours.avg)}
         </Source>
+        <Small>{spread(hours, hours1)}</Small>
       </span>
     </div>
     <div className="bar-row">
       <strong>Folded stock</strong>
       <span className="no-bar">
-        <Source tip="Folded in the morning prep block (cost model); a buffer between stations (Potter).">{whole(at_open)} dumplings</Source> at open
+        <Source tip="Folded in the morning prep block (cost model); a buffer between stations (Potter).">{whole(at_open.avg)} dumplings</Source> at open
+        <Small>{spread(at_open, whole)}</Small>
       </span>
     </div>
   </>
@@ -49,7 +59,9 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   const d = day.data
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
   const busiest = d?.stations[d.bottleneck]
-  const missed = d ? d.orders_ordered - d.orders_served : 0
+  const queues = busiest && spread(busiest.max_queue, whole)
+  const missed = d && d.orders_unserved.max > 0
+  const misses = d && spread(d.orders_unserved, whole)
 
   return (
     <section id="kitchen" className="card stack">
@@ -113,8 +125,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
         )}
       </div>
-      {day.error && <Problem what="run the kitchen day" error={day.error} />}
-      {!d && day.loading && <Loading what="the kitchen day" />}
+      {day.error && <Problem what="run the kitchen days" error={day.error} />}
+      {!d && day.loading && <Loading what="the kitchen days" />}
       {d && (
         <>
           <div className="stack">
@@ -125,14 +137,15 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
                   <strong>{STATIONS[s]}</strong>
-                  <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization)} of what it can handle`}>
-                    <div style={{ width: pct(Math.min(1, st.utilization)) }} />
+                  <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization.avg)} of what it can handle`}>
+                    <div style={{ width: pct(Math.min(1, st.utilization.avg)) }} />
                   </div>
                   <span>
-                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy)} of the day; a half-full steamer counts as half used.` : ''}`}>
-                      {pct(st.utilization)}
+                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day; a half-full steamer counts as half used.` : ''}`}>
+                      {pct(st.utilization.avg)}
                     </Source>
-                    {Math.abs(st.busy - st.utilization) > 0.05 && <span className="muted">, running {pct(st.busy)}</span>}
+                    <Small>{spread(st.utilization, pct)}</Small>
+                    {Math.abs(st.busy.avg - st.utilization.avg) > 0.05 && <span className="muted">, running {pct(st.busy.avg)}</span>}
                     {slowest && (
                       <>
                         {' '}
@@ -146,12 +159,14 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for the day.' : ''}${busiest ? ` At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(busiest.max_queue)} ${busiest.queue_unit} waited at once.` : ''}`}
+              tip={`Served or not by closing time, on average over ${d.days} made-up days. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
             >
-              {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
+              {`${missed ? `${count(d.orders_unserved)} of` : 'All'} ${whole(d.orders_ordered.avg)} orders`}
             </Source>{' '}
-            {missed === 0 ? 'served' : 'unserved'}
+            {missed ? 'unserved' : 'served'}
+            {misses && <small className="muted">, {misses} over {d.days} days</small>}
           </p>
+          <small className="muted">Average of {d.days} simulated days.</small>
         </>
       )}
     </section>

@@ -240,25 +240,34 @@ export interface OptimizeResult extends Ok {
   full_hit_week: number | null
 }
 
-// ---------- POST /api/simulate (one service day) ----------
+// ---------- POST /api/simulate (30 service days) ----------
 
 export type Station = 'fold' | 'steam' | 'serve'
 
-export interface StationStats {
+/** over the simulated days */
+export interface Range {
+  avg: number
+  min: number
+  max: number
+}
+
+export interface StationRanges {
   /** share of capacity used over the day; a half-full steamer batch counts half */
-  utilization: number
+  utilization: Range
   /** share of the day the station was running */
-  busy: number
-  max_queue: number
+  busy: Range
+  max_queue: Range
   queue_unit: 'dumplings' | 'orders'
-  avg_wait_minutes: number
+  avg_wait_minutes: Range
   /** dumplings for fold and steam, orders for serve */
-  processed: number
+  processed: Range
 }
 
 export interface SimulationResult extends Ok {
   mode: 'hand' | 'machine'
+  /** the first day's; each day after it adds 1 */
   seed: number
+  days: number
   /** by hand and to order only: the folder's practice. null otherwise */
   practice: 'experienced' | 'new' | null
   /** the fold rate used, dumplings an hour */
@@ -271,16 +280,15 @@ export interface SimulationResult extends Ok {
   /** the stations in the order the shop's feeds links put them */
   order: Station[]
   /** what is folded when the doors open and the hours that took; null when folding to order */
-  folded_stock: { at_open: number; hours: number } | null
+  folded_stock: { at_open: Range; hours: Range } | null
   /** fold is null when it is done before opening */
-  stations: { fold: StationStats | null; steam: StationStats; serve: StationStats }
-  /** the station using the largest share of its capacity */
+  stations: { fold: StationRanges | null; steam: StationRanges; serve: StationRanges }
+  /** the station using the largest share of its capacity, on average */
   bottleneck: Station
-  orders_ordered: number
-  orders_served: number
-  dumplings_ordered: number
-  /** served by closing time; the rest stay unserved */
-  dumplings_served: number
+  orders_ordered: Range
+  /** by closing time; the rest stay unserved */
+  orders_served: Range
+  orders_unserved: Range
 }
 
 // ---------- decisions (the append-only log) ----------
@@ -518,7 +526,7 @@ export interface SimulateRequest {
   config?: Config
   /** default hand */
   mode?: 'hand' | 'machine'
-  /** default 0; same seed, same day */
+  /** default 0; same seed, same days */
   seed?: number
   /** default true: the day's dumplings are folded before opening, as in the cost model. false = as orders come in */
   fold_ahead?: boolean

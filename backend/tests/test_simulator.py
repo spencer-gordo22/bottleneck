@@ -48,7 +48,7 @@ def test_doubling_the_steamer_moves_the_bottleneck(seed):
     before = to_order(DAY, "hand", seed)
     after = to_order({**DAY, "steamer_capacity": 50}, "hand", seed)
     assert before["bottleneck"] == "steam" and after["bottleneck"] == "fold"
-    assert after["dumplings_served"] > before["dumplings_served"]
+    assert after["orders_served"] > before["orders_served"]
     assert after["stations"]["steam"]["max_queue"] < before["stations"]["steam"]["max_queue"]
 
 
@@ -104,14 +104,13 @@ def test_output_shape_and_counts():
     assert set(r["stations"]) == {"fold", "steam", "serve"}
     for s in r["stations"].values():
         assert 0 <= s["utilization"] <= s["busy"] <= 1 and s["max_queue"] >= 0 and s["avg_wait_minutes"] >= 0
-    assert r["dumplings_ordered"] == r["orders_ordered"] * 10
-    assert r["dumplings_served"] <= r["dumplings_ordered"] and r["service_minutes"] == 180
+    assert r["orders_unserved"] == r["orders_ordered"] - r["orders_served"] >= 0 and r["service_minutes"] == 180
     assert r["stations"]["serve"]["processed"] == r["orders_served"]
 
 
 def test_flow_never_creates_dumplings():
     r = to_order({**DAY, "fold_cv_hand": 0, "serve_cv": 0}, "hand", 0)
-    assert r["stations"]["steam"]["processed"] <= r["stations"]["fold"]["processed"] <= r["dumplings_ordered"]
+    assert r["stations"]["steam"]["processed"] <= r["stations"]["fold"]["processed"] <= r["orders_ordered"] * 10
 
 
 def test_missing_and_bad_values():
@@ -167,7 +166,7 @@ def test_a_day_worked_out_by_hand(seed, at_half_past):
     #   46-48   serving                             serve busy 2
     # the day is 3 x 60 = 180 minutes
     assert r["service_minutes"] == 180
-    assert (r["orders_ordered"], r["orders_served"], r["dumplings_served"]) == (3, 3, 3 * 6)
+    assert (r["orders_ordered"], r["orders_served"], r["orders_unserved"]) == (3, 3, 0)
     fold, steam, serve = (r["stations"][s] for s in ("fold", "steam", "serve"))
     assert fold["busy"] * 180 == pytest.approx(18)  # 3 x 6
     assert steam["busy"] * 180 == pytest.approx(30)  # 3 x 10
@@ -199,7 +198,7 @@ def rewire(*feeds):
 def test_the_feeds_links_set_the_way_work_goes(line, waits, at_half_past):
     rewire(*zip(line, line[1:]))
     r = to_order(CALM)
-    assert (r["orders_served"], r["dumplings_served"]) == (3, 3 * 6)
+    assert r["orders_served"] == 3
     assert {s: x["avg_wait_minutes"] for s, x in r["stations"].items()} == pytest.approx(waits)
     assert {s: x["processed"] for s, x in r["stations"].items()} == {"fold": 18, "steam": 18, "serve": 3}
     assert {s: x["busy"] * 180 for s, x in r["stations"].items()} == pytest.approx({"fold": 18, "steam": 30, "serve": 6})
@@ -252,8 +251,7 @@ def test_at_ten_times_the_orders_a_new_folder_falls_further_behind(seed):
     day = {**TEN_TIMES, **LEARNS}
     new, experienced = (to_order(day, "hand", seed, practice=p) for p in ("new", "experienced"))
     assert new["stations"]["fold"]["utilization"] > experienced["stations"]["fold"]["utilization"]
-    unserved = lambda r: r["orders_ordered"] - r["orders_served"]  # noqa: E731
-    assert unserved(new) > unserved(experienced)
+    assert new["orders_unserved"] > experienced["orders_unserved"]
 
 
 def numbers(r, at=""):

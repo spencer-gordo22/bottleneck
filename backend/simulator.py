@@ -262,6 +262,5 @@ def _day(v, seed):
         "stations": {"fold": None, **stations},
         "orders_ordered": orders,
         "orders_served": served,
-        "dumplings_ordered": ordered,
-        "dumplings_served": served * per_order,
+        "orders_unserved": orders - served,
     }

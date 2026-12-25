@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ASSUMPTIONS, day, fakeShop } from './fakeShop'
+import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
 import { Kitchen } from './Kitchen'
 import type { Assumptions, SimulateRequest, SimulationResult } from './types'
 
@@ -20,8 +20,8 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
   expect(html).not.toMatch(/<\/h2><p>/)
 })
 
-/** the section in a browser, with a day of your own; returns the last thing asked of the server */
-function start(answer: (req: SimulateRequest) => SimulationResult = day) {
+/** the section in a browser, with days of your own; returns the last thing asked of the server */
+function start(answer: (req: SimulateRequest) => SimulationResult = days) {
   const sent = fakeShop({ '/api/simulate': answer })
   render(<Kitchen config={{}} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode="hand" />)
   return () => sent.at(-1)![1] as SimulateRequest
@@ -45,7 +45,7 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   expect(screen.getAllByRole('img')).toHaveLength(2)
   expect(opened('7.1 h')).toBe('Hours of folding alone, for one person. Nothing here checks that they fit in a morning.')
   expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).')
-  expect(opened('All 9 orders')).toContain('folds exactly enough for the day')
+  expect(opened('All 9 orders')).toContain('folds exactly enough for each day')
 })
 
 it('folds to order when asked: folding gets its bar and there is no stock', async () => {
@@ -58,12 +58,12 @@ it('folds to order when asked: folding gets its bar and there is no stock', asyn
 })
 
 it('never says folding took no time', async () => {
-  start((req) => ({ ...day(req), folded_stock: { at_open: 3, hours: 0.01 } }))
+  start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(0.01) } }))
   await screen.findByRole('button', { name: '<0.1 h' })
 })
 
 it('draws the stations in the order the shop has them', async () => {
-  start((req) => ({ ...day(req), order: ['serve', 'fold', 'steam'] }))
+  start((req) => ({ ...days(req), order: ['serve', 'fold', 'steam'] }))
   await screen.findByText('Folded stock')
   expect(rows().map((r) => r!.match(/^(Folded stock|[A-Z][a-z]+ing)/)![0])).toEqual(['Serving', 'Folding', 'Folded stock', 'Steaming'])
 })
@@ -88,6 +88,30 @@ it("says how fast and steady the folder is, and that the cost keeps the new fold
   expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour, and the time for each one varies by about 10%\. .* by week 16\. The cost above keeps the new/)
   press('New')
   await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour, and the time for each one varies by about 40%\./))
+})
+
+it('shows the averages, with the lowest and highest day small next to them', async () => {
+  start((req) => {
+    const r = days(req)
+    const steam = { ...r.stations.steam, utilization: { avg: 0.79, min: 0.71, max: 0.86 }, busy: { avg: 0.96, min: 0.9, max: 0.99 }, max_queue: { avg: 45, min: 30, max: 62 } }
+    return { ...r, folded_stock: { at_open: { avg: 994.4, min: 870, max: 1110 }, hours: { avg: 5.68, min: 4.97, max: 6.34 } },
+      stations: { ...r.stations, steam }, orders_ordered: { avg: 165.7, min: 145, max: 185 }, orders_unserved: { avg: 8.2, min: 3, max: 14 } }
+  })
+  await screen.findByText('Average of 2 simulated days.')
+  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% 71–86%, running 96% busiest', 'Serving20%'])
+  expect(screen.getByRole('img', { name: 'Steaming: 79% of what it can handle' })).toBeTruthy()
+  expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders unserved, 3–14 over 2 days')
+  expect(opened('8 of 166 orders')).toMatch(/always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
+})
+
+it('says "<1" when only some days missed an order, and "All" when none did', async () => {
+  start((req) => ({ ...days(req), orders_unserved: { avg: 0.6, min: 0, max: 2 } }))
+  await screen.findByText('<1 of 9 orders')
+  expect(document.querySelector('p')!.textContent).toBe('<1 of 9 orders unserved, 0–2 over 2 days')
+  cleanup()
+  start()
+  await screen.findByText('All 9 orders')
+  expect(document.querySelector('p')!.textContent).toBe('All 9 orders served')
 })
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {

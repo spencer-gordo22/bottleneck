@@ -83,7 +83,7 @@ export const getObject = (type: ObjectType, id: string, role?: Role) =>
 
 // models (read-only, any role)
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)
-/** one service day: fold -> steam -> serve */
+/** 30 service days, through the stations in the shop's order */
 export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
 /** the best plan: buy, by hand or by machine. anything left out is the shop's own value */
 export const optimize = (req: OptimizeRequest) => post<OptimizeResult>('/api/optimize', req)
