@@ -14,7 +14,7 @@ import ontology
 import optimize
 import scenario
 import simulator
-from db import get_db, reset_sandbox
+from db import get_db, build
 from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
@@ -163,5 +163,5 @@ def reset():
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or body.get("confirm") != "reset":
         raise ApiError('send {"confirm": "reset"} to wipe the decision log and rebuild the db')
-    reset_sandbox().close()
+    build().close()
     return jsonify(ok=True)

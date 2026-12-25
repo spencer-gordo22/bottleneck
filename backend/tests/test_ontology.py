@@ -29,7 +29,7 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
     monkeypatch.setattr(import_prices, "PRICES_DIR", TESTS / "fixtures" / "prices")
     monkeypatch.setattr(dbmod, "DB_PATH", tmp_path / "t.db")
-    dbmod.reset_sandbox().close()
+    dbmod.build().close()
     return a
 
 

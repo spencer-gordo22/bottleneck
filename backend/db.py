@@ -33,7 +33,7 @@ def get_db(write=False, path=None):
     if path not in _fresh:
         with _lock:
             if not path.exists():
-                reset_sandbox(path).close()
+                build(path).close()
             elif path not in _fresh:
                 conn = _connect(path, write=True)
                 try:
@@ -46,7 +46,7 @@ def get_db(write=False, path=None):
     return _connect(path, write)
 
 
-def reset_sandbox(path=None):
+def build(path=None):
     """Rebuild the db from schema.sql with prices from the saved csvs. Wipes the decision log (the one exception)."""
     path = Path(path or DB_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
