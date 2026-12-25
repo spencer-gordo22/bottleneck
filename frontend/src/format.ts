@@ -11,8 +11,12 @@ const known = (n: number, shown: string) => (Number.isFinite(n) ? shown : 'n/a')
 /** money, to the cent */
 export const money = (n: number) => known(n, `${minus(n, at(n, 2))}$${at(n, 2)}`)
 
+const share = (digits: number) => (fraction: number) =>
+  known(fraction, `${minus(fraction, at(fraction * 100, digits))}${at(fraction * 100, digits)}%`)
 /** a share, e.g. a margin, in whole percents */
-export const pct = (fraction: number) => known(fraction, `${minus(fraction, at(fraction * 100, 0))}${at(fraction * 100, 0)}%`)
+export const pct = share(0)
+/** the same to one decimal, for when whole percents hide a difference */
+export const pct1 = share(1)
 
 /** a count, e.g. dumplings a day, in whole ones */
 export const whole = (n: number) => known(n, minus(n, at(n, 0)) + at(n, 0))
