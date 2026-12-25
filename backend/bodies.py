@@ -2,6 +2,7 @@
 Whether a value makes sense (a mode that exists, a price above 0) is up to the code that uses it."""
 import re
 
+import actions
 import cost
 import ontology
 import optimize
@@ -14,21 +15,37 @@ FLAG = ((bool,), lambda x: True, "true or false")
 WORD = ((str,), re.compile(r"[A-Za-z0-9_-]{1,64}").fullmatch, "1 to 64 letters, digits, _ or -")  # an id, a choice or a month
 TEXT = ((str,), lambda x: True, "text")
 
+SHOCKS, RECIPE, SWITCH = dict.fromkeys(scenario.SHOCKABLE, NUMBER), dict.fromkeys(actions.RECIPE, NUMBER), {"to": WORD}
+# a response to a price change -> what it takes on top of the shocks
+RESPONSES = {"absorb": {}, "raise_menu_price": {"menu_price_per_dumpling": NUMBER}, "change_recipe": RECIPE, "switch_mode": SWITCH}
+INPUTS = {
+    "buy_machine": {}, "switch_mode": SWITCH, "change_recipe": RECIPE, "order_supplies": {"ingredient": WORD, "lbs": NUMBER},
+    "respond_to_shock": lambda x: {"shocks": SHOCKS, "response": WORD, **(_named(RESPONSES, x.get("response")) or {})},
+    "propose_change": lambda x: {"action": WORD, "inputs": _named(SUGGESTED, x.get("action"))},
+}
+SUGGESTED = {a: i for a, i in INPUTS.items() if a != "propose_change"}
+
 ANSWER = {"role": WORD, "reason": TEXT}
 CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_per_hour": [NUMBER], "buy_case_price_date": WORD,
           "mode": WORD, "labor_mode": WORD}
 SWEEP = {"config": CONFIG, "quantities": [NUMBER]}
 SIMULATE = {"config": CONFIG, "mode": WORD, "seed": NUMBER, "fold_ahead": FLAG, "practice": WORD}
-SCENARIO = {"shocks": dict.fromkeys(scenario.SHOCKABLE, NUMBER), "qty_per_day": NUMBER, "config": CONFIG}
+SCENARIO = {"shocks": SHOCKS, "qty_per_day": NUMBER, "config": CONFIG}
 OPTIMIZE = {"qty_per_day": NUMBER, "menu_price": NUMBER, "target_margin": NUMBER,
             "shocks": dict.fromkeys(optimize.SHOCKS, NUMBER), "config": CONFIG}
 
 
+def _named(table, name):
+    return table.get(name) if isinstance(name, str) else None
+
+
 def check(x, want, name=""):
-    """x holds only what want lists, each of its type, or a plain error. null is the same as left out, and a want of None
-    is left to the code that uses it."""
+    """x holds only what want lists, each of its type, or a plain error. null is the same as left out. want is None for an
+    action that doesn't exist, which is refused by name next, and a function when it goes by what's in x."""
     if x is None or want is None:
         return
+    if callable(want):
+        want = want(x if isinstance(x, dict) else {})
     if isinstance(want, dict):
         if not isinstance(x, dict):
             raise ApiError(f"{name} must be an object")

@@ -106,7 +106,7 @@ def _call(fn, fields, **path):
 
 @app.post("/api/actions/<action>")
 def post_action(action):
-    return _call(actions.act, {**bodies.ANSWER, "inputs": None}, action=action)
+    return _call(actions.act, {**bodies.ANSWER, "inputs": bodies.INPUTS.get(action)}, action=action)
 
 
 @app.post("/api/proposals/<int:proposal_id>/approve")

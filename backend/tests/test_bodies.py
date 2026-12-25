@@ -3,10 +3,11 @@ import json
 
 import pytest
 
+import actions
 import bodies
 import cost
 from app import app
-from test_actions import assume, shop  # noqa: F401  made-up values; shop = autouse db + prices + assumptions
+from test_actions import VALID, assume, shop  # noqa: F401  made-up values; shop = autouse db + prices + assumptions
 from test_app import err
 
 
@@ -41,3 +42,39 @@ def test_the_config_takes_every_key_in_the_file_and_what_decisions_add():
 def test_null_is_the_same_as_left_out():
     body = {**dict.fromkeys(bodies.OPTIMIZE), "config": dict.fromkeys(bodies.CONFIG), "menu_price": 2, "target_margin": 0.5}
     assert app.test_client().post("/api/optimize", json=body).status_code == 200
+
+
+def test_every_action_and_response_has_its_fields():
+    assert set(bodies.INPUTS) == set(actions.HANDLERS) and set(bodies.RESPONSES) == set(actions.RESPONSES)
+
+
+SHOCK = {"shocks": {"pork": 0.1}}
+
+
+@pytest.mark.parametrize("action,inputs,says", [
+    ("buy_machine", {"to": "make"}, "unknown input to: use nothing"),
+    ("switch_mode", ["make"], "inputs must be an object"),
+    ("order_supplies", {"ingredient": ["pork"], "lbs": 1}, "input ingredient must be 1 to 64 letters"),
+    ("change_recipe", {"pork_g": "12"}, "input pork_g must be a number"),
+    ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown input shock beef"),
+    ("respond_to_shock", {**SHOCK, "response": "absorb", "pork_g": 12}, "unknown input pork_g: use shocks, response"),
+    ("respond_to_shock", {**SHOCK, "response": {}}, "input response must be 1 to 64 letters"),
+    ("respond_to_shock", {**SHOCK, "response": "panic"}, "response must be one of"),
+    ("propose_change", {"action": ["buy_machine"]}, "input action must be 1 to 64 letters"),
+    ("propose_change", {"action": "nope", "inputs": {}}, "action must be one of"),
+    ("propose_change", {"action": "propose_change", "inputs": {"action": "buy_machine"}}, "action must be one of"),
+    ("propose_change", {"action": "switch_mode", "inputs": {"to": "make", "x": 1}}, "unknown input input x: use to"),
+    ("propose_change", {"action": "respond_to_shock", "inputs": {**SHOCK, "response": "switch_mode", "pork_g": 1}}, "pork_g: use"),
+])
+def test_an_action_takes_only_its_own_inputs(action, inputs, says):
+    assert says in refused(f"/api/actions/{action}", {"role": "owner", "reason": "r", "inputs": inputs})
+    assert app.test_client().get("/api/decisions").json == []
+
+
+@pytest.mark.parametrize("action", actions.HANDLERS)
+def test_an_action_or_a_suggestion_of_it_still_goes_through(action):
+    c, inputs = app.test_client(), VALID[action]
+    assert c.post(f"/api/actions/{action}", json={"role": "owner", "reason": "r", "inputs": inputs}).status_code == 200
+    if action != "propose_change":
+        suggested = {"role": "owner", "reason": "r", "inputs": {"action": action, "inputs": inputs}}
+        assert c.post("/api/actions/propose_change", json=suggested).status_code == 200
