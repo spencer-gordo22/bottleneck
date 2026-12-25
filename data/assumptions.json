@@ -53,7 +53,7 @@
     "unit": "hours/shift",
     "kind": "assumed",
     "source": "my choice",
-    "note": "folding is done ahead in one prep block a day; the folder is paid at least this long"
+    "note": "prep and folding are done ahead in one block a day; each folder is paid at least this long"
   },
   "prep_hours_per_day": {
     "value": 1,
