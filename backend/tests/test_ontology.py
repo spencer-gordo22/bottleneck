@@ -88,7 +88,7 @@ def test_reseed_copies_the_file_in_again(fake):
 
 
 def test_seeded_links(fake):
-    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'requires') "
+    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_run', 'can_change', 'requires') "
                "AND from_type <> 'step'")
     assert sorted(got) == sorted([
         ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
@@ -100,6 +100,7 @@ def test_seeded_links(fake):
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"), ("recipe", "house", "makes", "dumpling", "house"),
         ("role", "owner", "can_approve", "action", "propose_change"),
+        *[("role", r, "works_at", "station", s) for r in ("owner", "kitchen_manager", "prep_cook") for s in ("fold", "steam", "serve")],
         ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
@@ -197,13 +198,14 @@ def test_every_station_shows_its_links(client):
     def linked(i, side):
         return [(x["link_name"], x["type"], x["name"]) for x in client.get(f"/api/objects/station/{i}").json[side]]
     shop = ("has_station", "shop", "Your shop")
+    staff = [("works_at", "role", r) for r in ("Owner", "Kitchen manager", "Prep cook")]
     assert linked("fold", "links_out") == [("feeds", "station", "Steam")]
     assert linked("fold", "links_in") == [shop, ("made_at", "recipe", "House dumpling"), *[
-        ("runs_at", "step", s) for s in ("Make dough", "Prep filling", "Fold")]]
+        ("runs_at", "step", s) for s in ("Make dough", "Prep filling", "Fold")], *staff]
     assert linked("steam", "links_out") == [("feeds", "station", "Serve")]
-    assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold"), ("runs_at", "step", "Steam")]
+    assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold"), ("runs_at", "step", "Steam"), *staff]
     assert linked("serve", "links_out") == []
-    assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam"), ("runs_at", "step", "Serve")]
+    assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam"), ("runs_at", "step", "Serve"), *staff]
 
 
 def test_every_station_shows_the_order_from_the_links_and_opens_without_one(client):
@@ -268,6 +270,12 @@ def test_a_step_is_timed_by_the_settings_of_its_station(client, fake):
         assert {ontology.HOME[k] for k in json.loads(p)["settings"] if k in ontology.HOME} == {("station", i)}
 
 
+def test_everyone_runs_every_step_but_a_prep_cook_does_not_order(client):
+    who = {i: [x["id"] for x in client.get(f"/api/objects/step/{i}").json["links_in"] if x["link_name"] == "can_run"] for i in ontology.STEPS}
+    everyone = ["owner", "kitchen_manager", "prep_cook"]
+    assert who == {"order": everyone[:2], **dict.fromkeys(["dough", "filling", "fold", "steam", "serve"], everyone)}
+
+
 def test_object_route_actions_fit_the_object(client):
     def acts(path):
         return [a["action"] for a in client.get(f"/api/objects/{path}").json["actions"]]
@@ -276,7 +284,7 @@ def test_object_route_actions_fit_the_object(client):
     assert acts("price_series/GASREGW") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
     assert acts("role/owner") == []
     can = client.get("/api/objects/role/prep_cook").json["links_out"]
-    assert [(x["type"], x["id"], x["name"]) for x in can] == [("action", "propose_change", "Suggest a change to the owner")]
+    assert [(x["type"], x["id"], x["name"]) for x in can if x["link_name"] == "can_do"] == [("action", "propose_change", "Suggest a change to the owner")]
 
 
 def test_object_route_errors(client):

@@ -350,6 +350,8 @@ export const LINKS: Record<LinkName, [string, string]> = {
   consumes: ['in:', 'goes into'],
   produces: ['out:', 'comes from'],
   runs_at: ['runs at', 'runs'],
+  can_run: ['can run', 'run by'],
+  works_at: ['works at', 'worked by'],
   changed: ['changed', 'changed by'],
   responds_to: ['answered a change in', 'answered by'],
 }

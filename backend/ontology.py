@@ -159,6 +159,12 @@ def links(a):
             for name, side in (("consumes", "in"), ("produces", "out")) for t, i in x[side]]
     out += [("step", s, "runs_at", "station", x["station"], json.dumps({"settings": x["times"]}))
             for s, x in STEPS.items() if "station" in x]
+    # shown only: no permission is read from can_run (allowed)
+    can_run = [(r, s) for r in NAMES["role"] for s in STEPS if (r, s) != ("prep_cook", "order")]
+    out += [("role", r, "can_run", "step", s, "{}") for r, s in can_run]
+    # a role works at the stations of the steps it can run
+    out += [("role", r, "works_at", "station", st, "{}") for r in NAMES["role"] for st in NAMES["station"]
+            if any(STEPS[s].get("station") == st for who, s in can_run if who == r)]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]

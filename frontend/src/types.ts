@@ -465,6 +465,9 @@ export type LinkName =
   | 'produces'
   /** step -> the station it's done at, properties.settings = the ones that time it */
   | 'runs_at'
+  /** role -> step, only to show: it permits nothing */
+  | 'can_run'
+  | 'works_at'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'
   /** respond_to_shock decision -> the price series it shocked, properties.shock = the fraction */
