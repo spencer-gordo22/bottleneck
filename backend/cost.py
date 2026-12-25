@@ -94,6 +94,8 @@ def _values(cfg, keys):
         elif k == "passthrough_lag_months":
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
+        elif k == "folders" and (isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 10_000 or v != int(v)):
+            raise CostError(f"folders must be a whole number from 1 to 10,000, got {v!r}")
         elif k == "hand_share":
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
                 raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")
