@@ -42,6 +42,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
     // ten requests, so it waits longer: a minute of typing at the top stays under the server's limit. mixing moves none of them
     useSettled(JSON.stringify([{ ...config, hand_share: undefined }, inputs.map((m) => m.settings)]), 1500),
   )
+  const shocked = Object.values(shocks).some((x) => x !== 0)
   const prices = price === null || qty === null ? [] : pricesAround(price)
   const earn = useLoad(
     () => Promise.all(prices.map((menu_price) => optimize({ ...planRequest({}, shocks), menu_price, qty_per_day: qty ?? undefined, config }))),
@@ -80,9 +81,10 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
               <tr>
                 <td>
                   <Source tip="What you'd earn a day with the menu price 10% lower and 10% higher, selling as many. The break-even doesn't depend on it.">Menu price, profit</Source>
+                  {shocked && ' with the shocks'}
                 </td>
-                {earn.data.map((p) => (
-                  <td key={p.menu_price}>
+                {earn.data.map((p, i) => (
+                  <td key={i}>
                     <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)}
                   </td>
                 ))}
