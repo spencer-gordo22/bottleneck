@@ -9,7 +9,7 @@ import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Conf
 import { Section } from './Section'
 import { Source } from './Source'
 import { Problem } from './ui'
-import { ACTIONS, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf } from './words'
+import { ACTIONS, already, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
 
 /** an action picked from a button; the panel can also say which ingredient */
 export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
@@ -31,11 +31,12 @@ export function WhyGrey({ buttons }: { buttons: { label: string; why: string | n
 }
 
 /** one button per action; greyed out when this role can't do it */
-export function ActionButtons({ role, onPick }: { role: Role | null; onPick: (p: Pick) => void }) {
+export function ActionButtons({ role, now, onPick }: { role: Role | null; now: Now; onPick: (p: Pick) => void }) {
+  const whyNot = (b: Pick) => blockedReason(b.action, role) ?? already(b.action, b.to, now)
   return (
     <div className="row">
       {BUTTONS.map((b) => {
-        const why = blockedReason(b.action, role)
+        const why = whyNot(b)
         return (
           // the tooltip sits on a wrapper: disabled buttons don't get hover events in every browser
           <span key={b.label} title={why ?? undefined}>
@@ -45,7 +46,7 @@ export function ActionButtons({ role, onPick }: { role: Role | null; onPick: (p:
           </span>
         )
       })}
-      {role !== null && <WhyGrey buttons={BUTTONS.map((b) => ({ label: b.label, why: blockedReason(b.action, role) }))} />}
+      {role !== null && <WhyGrey buttons={BUTTONS.map((b) => ({ label: b.label, why: whyNot(b) }))} />}
     </div>
   )
 }
@@ -225,7 +226,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
 
 export function Decisions(props: {
   role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void
-  onOpen: (o: ObjectRef) => void
+  onOpen: (o: ObjectRef) => void; now: Now
 }) {
   const { role, log, onChanged } = props
   const [pick, setPick] = useState<Pick | null>(null)
@@ -233,7 +234,7 @@ export function Decisions(props: {
   return (
     <Section id="decisions" title="Decisions">
       {role === null && <p className="muted"><Source tip="Pick your role at the top to make a decision. Each role can do different things.">Pick a role</Source></p>}
-      <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
+      <ActionButtons role={role} now={props.now} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}
       {pick && role && blockedReason(pick.action, role) === null && (
         <ActionForm

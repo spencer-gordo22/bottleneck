@@ -3,11 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ActionButtons, WhatChanged } from './Decisions'
 import type { ActionResult, Assumptions, ChangedObject, RejectResult, Role } from './types'
-import { oldToNew } from './words'
+import { oldToNew, type Now } from './words'
+
+/** a shop where every action would change something */
+const NEITHER = { mode: null, labor_mode: 'hand' } as unknown as Now
 
 /** each button's label -> the hover text on its wrapper, or null when it can be pressed */
-function buttons(role: Role | null): Record<string, string | null> {
-  const html = renderToStaticMarkup(<ActionButtons role={role} onPick={() => {}} />)
+function buttons(role: Role | null, now: Now = NEITHER): Record<string, string | null> {
+  const html = renderToStaticMarkup(<ActionButtons role={role} now={now} onPick={() => {}} />)
   const out: Record<string, string | null> = {}
   for (const m of html.matchAll(/<span(?: title="([^"]*)")?><button(?![^>]*source-of)([^>]*)>([^<]+)<\/button><\/span>/g)) {
     expect(m[2].includes('disabled') === (m[1] !== undefined)).toBe(true) // greyed out exactly when it has a reason
@@ -29,6 +32,12 @@ describe('ActionButtons', () => {
     expect(b['Change recipe']).toBeNull()
   })
 
+  it('greys out what the shop already does or has', () => {
+    const grey = (now: Now) => Object.entries(buttons('owner', now)).filter(([, why]) => why !== null)
+    expect(grey({ mode: 'buy', labor_mode: 'hand' })).toEqual([['Switch to buying', 'Your shop buys frozen already.']])
+    expect(grey({ mode: 'make', labor_mode: 'machine' })).toEqual([['Switch to making', 'Your shop makes its own already.'], ['Buy machine', 'You own a machine already.']])
+  })
+
   it('leaves the prep cook only suggesting', () => {
     const b = buttons('prep_cook')
     expect(Object.entries(b).filter(([, why]) => why === null).map(([label]) => label)).toEqual(['Suggest change'])
@@ -36,7 +45,7 @@ describe('ActionButtons', () => {
   })
 
   it('says why without hovering too, only when something is greyed out', () => {
-    const html = (role: Role | null) => renderToStaticMarkup(<ActionButtons role={role} onPick={() => {}} />)
+    const html = (role: Role | null) => renderToStaticMarkup(<ActionButtons role={role} now={NEITHER} onPick={() => {}} />)
     expect(html('prep_cook')).toMatch(/title="[^"]*Order supplies: Only the owner or kitchen manager can do this\.[^"]*">Greyed out\?</)
     expect(html('owner')).not.toContain('Greyed out')
     expect(html(null)).not.toContain('Greyed out') // the line above the buttons says to pick a role

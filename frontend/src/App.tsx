@@ -183,6 +183,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   onClose={hide}
                   version={version}
                   role={role}
+                  now={summary}
                   shocks={shocks}
                   config={config}
                   assumptions={assumptions}
@@ -199,6 +200,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 <Decisions
                   onOpen={show}
                   role={role}
+                  now={summary}
                   shocks={shocks}
                   config={config}
                   assumptions={assumptions}

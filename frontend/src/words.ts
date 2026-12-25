@@ -1,6 +1,6 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
 import { money, pct, whole } from './format'
-import type { ActionName, Assumption, Assumptions, ChangedObject, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, Summary, SweepResult } from './types'
 import { signed } from './shocks'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
@@ -180,6 +180,15 @@ export function blockedReason(action: keyof typeof ALLOWED, role: Role | null): 
   if (ALLOWED[action].includes(role)) return null
   const who = ALLOWED[action].map((r) => ROLES[r].toLowerCase())
   return `Only the ${who.join(' or ')} can do this.`
+}
+
+/** what the shop does now */
+export type Now = Pick<Summary, 'mode' | 'labor_mode'>
+/** why an action would leave the shop as it is, or null */
+export function already(action: ActionName, to: Choice | undefined, now: Now): string | null {
+  if (action === 'switch_mode' && now.mode === to) return `Your shop ${to === 'buy' ? 'buys frozen' : 'makes its own'} already.`
+  if (action === 'buy_machine' && now.labor_mode === 'machine') return 'You own a machine already.'
+  return null
 }
 
 export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }

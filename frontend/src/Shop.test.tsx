@@ -34,7 +34,7 @@ const LOG: Decision[] = [{ id: 8, action: 'propose_change', role: 'prep_cook', a
   prices_json: {}, expected_json: { status: 'not_computed', missing: [] }, proposal_status: 'proposed' }]
 
 const panel = (d: ObjectDetail, role: Role | null) =>
-  renderToStaticMarkup(<ObjectPanel d={d} log={LOG} role={role} onOpen={() => {}} onAct={() => {}} />)
+  renderToStaticMarkup(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} d={d} log={LOG} role={role} onOpen={() => {}} onAct={() => {}} />)
 
 describe('Groups', () => {
   const lists: ObjectList[] = [
@@ -63,7 +63,7 @@ describe('Groups', () => {
 
 describe('Shop', () => {
   it('says what the objects are before they load', () => {
-    const html = renderToStaticMarkup(<Shop version={0} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
+    const html = renderToStaticMarkup(<Shop version={0} now={{ mode: 'make', labor_mode: 'hand' }} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
     expect(html).toMatch(/<h2><button [^>]*>Ontology<\/button><\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
   })
@@ -72,7 +72,7 @@ describe('Shop', () => {
 it('closes the side panel with Escape, also after tabbing out of it, and keeps it when the ontology is closed', () => {
   const onClose = vi.fn()
   vi.stubGlobal('fetch', () => new Promise(() => {}))
-  render(<Shop version={0} open={{ type: 'shop', id: 'shop', name: 'Your shop' }} onOpen={() => {}} onClose={onClose} role={null} shocks={NO_SHOCKS}
+  render(<Shop version={0} now={{ mode: 'make', labor_mode: 'hand' }} open={{ type: 'shop', id: 'shop', name: 'Your shop' }} onOpen={() => {}} onClose={onClose} role={null} shocks={NO_SHOCKS}
     config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: 'Ontology' }))
   expect(screen.getByText('Loading your shop…').closest('[hidden]')).not.toBeNull()
@@ -103,7 +103,7 @@ describe('ObjectPanel', () => {
   it('shows the way work moves through the stations in one line, the open one marked and the others opening theirs', () => {
     const [fold, steam, serve] = ['Fold', 'Steam', 'Serve'].map((name) => ({ type: 'station' as const, id: name.toLowerCase(), name }))
     const onOpen = vi.fn()
-    const station = (order?: ObjectDetail['order']) => <ObjectPanel d={{ ...PORK, ...steam, order }} log={LOG} role="owner" onOpen={onOpen} onAct={() => {}} />
+    const station = (order?: ObjectDetail['order']) => <ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} d={{ ...PORK, ...steam, order }} log={LOG} role="owner" onOpen={onOpen} onAct={() => {}} />
     const { rerender } = render(station([serve, steam, fold])) // the server's order, whatever it is
     const line = screen.getByRole('group', { name: 'The order work moves through the stations' })
     expect(line.textContent).toBe('Serve→Steam→Fold')
@@ -131,7 +131,7 @@ describe('ObjectPanel', () => {
   })
 
   it('puts the open form right under the buttons, above the numbers', () => {
-    const html = renderToStaticMarkup(<ObjectPanel d={PORK} log={LOG} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
+    const html = renderToStaticMarkup(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} d={PORK} log={LOG} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
     expect(html.indexOf('the form')).toBeGreaterThan(html.indexOf('Order supplies'))
     expect(html.indexOf('the form')).toBeLessThan(html.indexOf('Numbers'))
   })
@@ -174,7 +174,7 @@ describe('ObjectPanel', () => {
     const frozen: ObjectDetail = { ...PORK, type: 'supplier', id: 'frozen', name: 'Frozen dumpling supplier',
       actions: [{ action: 'switch_mode', roles: ['owner'], allowed: true }] }
     expect(panel(frozen, 'owner')).toContain('<button>Switch to buying</button>')
-    expect(panel({ ...frozen, id: 'ingredients' }, 'owner')).toContain('<button>Switch to making</button>')
+    expect(panel({ ...frozen, id: 'ingredients' }, 'owner')).toContain('title="Your shop makes its own already."><button disabled="">Switch to making</button>')
   })
 })
 

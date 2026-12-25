@@ -37,7 +37,7 @@ for (const text of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>',
 
   it(`the side panel shows ${text} as text`, () => {
     const panel = (type: ObjectDetail['type']) =>
-      render(<ObjectPanel d={object(type, text)} log={[decision(text)]} role="owner" onOpen={nothing} onAct={nothing} />).container
+      render(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} d={object(type, text)} log={[decision(text)]} role="owner" onOpen={nothing} onAct={nothing} />).container
     plain(panel('decision'), 4) // the suggestion, the reason, a value and its source
     plain(panel('shop'), 4) // the name, a value and its source, the reason under "Decisions about it"
   })

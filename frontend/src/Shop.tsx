@@ -10,9 +10,9 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { ACTIONS, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
+import { ACTIONS, already, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what, type Now } from './words'
 
-type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
+type Shared = { role: Role | null; now: Now; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
 function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   return (
@@ -77,12 +77,12 @@ function pickFor(d: ObjectDetail, action: Pick['action']): Pick {
 }
 
 /** children (the open form) sit right under the buttons, where they can be seen */
-export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
-  d: ObjectDetail; log: Decision[]; role: Role | null; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
+export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
+  d: ObjectDetail; log: Decision[]; role: Role | null; now: Now; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
 }) {
   const links = [...d.links_out.map((l) => [l, false] as const), ...d.links_in.map((l) => [l, true] as const)]
   const buttons = d.actions.map(({ action, allowed }) => ({
-    action, why: allowed ? null : blockedReason(action, role),
+    action, why: allowed ? already(action, pickFor(d, action).to, now) : blockedReason(action, role),
     label: action === 'switch_mode' ? (d.id === 'frozen' ? 'Switch to buying' : 'Switch to making') : ACTIONS[action],
   }))
   const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined
@@ -191,7 +191,7 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
       {d.error && <Problem what={`load ${target.name}`} error={d.error} />}
       {!d.data && d.loading && <Loading what={target.name} />}
       {d.data && (
-        <ObjectPanel d={d.data} log={shared.log} role={role} onOpen={onOpen} onAct={(p) => (setPick(p), setDone(null))}>
+        <ObjectPanel d={d.data} log={shared.log} role={role} now={shared.now} onOpen={onOpen} onAct={(p) => (setPick(p), setDone(null))}>
           {done && <WhatChanged r={done} assumptions={shared.assumptions} onOpen={onOpen} />}
           {pick && role && blockedReason(pick.action, role) === null && (
             <ActionForm

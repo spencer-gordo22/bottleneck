@@ -46,6 +46,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
       <div className="row">
         <button disabled={busy || waiting || why !== null || steps?.length === 0} onClick={apply}>{busy ? 'Applying…' : label}</button>
         <WhyGrey buttons={[{ label, why }]} />
+        <span className="muted">Your shop now: {PLAN[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}.</span>
       </div>
       {error && steps?.length !== 0 && <Problem what="apply the best plan" error={error} />}
       {/* gone once a later decision takes the shop off the plan */}
