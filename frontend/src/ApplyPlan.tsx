@@ -48,7 +48,8 @@ export function ApplyPlan({ plan, summary, role, assumptions, onChanged, onOpen 
         <WhyGrey buttons={[{ label, why }]} />
       </div>
       {error && <Problem what="apply the best plan" error={error} />}
-      {done.map((r) => <WhatChanged key={r.decision_id} r={r} assumptions={assumptions} onOpen={onOpen} />)}
+      {/* gone once a later decision takes the shop off the plan */}
+      {(error || steps?.length === 0) && done.map((r) => <WhatChanged key={r.decision_id} r={r} assumptions={assumptions} onOpen={onOpen} />)}
     </div>
   )
 }

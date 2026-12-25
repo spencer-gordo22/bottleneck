@@ -24,16 +24,17 @@ it('buys the machine, then switches to making, each saved with why, and shows wh
   const { rerender } = render(button('owner', FROZEN))
   fireEvent.click(shown())
   expect(shown().disabled).toBe(true) // no second press while it runs
-  await screen.findByRole('button', { name: 'saved as Decision #2' })
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  rerender(button('owner', MACHINE))
   const reason = 'applied best plan: make with a machine at $0.20 vs buy frozen at $0.50'
   expect(sent.map(([path, body]) => [path, body])).toEqual([
     ['/api/actions/buy_machine', { role: 'owner', reason, inputs: {} }],
     ['/api/actions/switch_mode', { role: 'owner', reason, inputs: { to: 'make' } }],
   ])
   expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([expect.stringContaining('Fold'), expect.stringContaining('Ingredient supplier')])
-  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
-  rerender(button('owner', MACHINE))
   expect([shown().textContent, shown().disabled]).toEqual(['On best plan', true])
+  rerender(button('owner', { ...MACHINE, mode: 'buy' })) // switched back since
+  expect(screen.queryAllByRole('status')).toEqual([])
 })
 
 it('is greyed out, and says why, for a role that can’t do every step', () => {
