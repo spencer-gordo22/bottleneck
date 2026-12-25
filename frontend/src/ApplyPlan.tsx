@@ -46,7 +46,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
         <button disabled={busy || waiting || why !== null || steps?.length === 0} onClick={apply}>{busy ? 'Applying…' : label}</button>
         <WhyGrey buttons={[{ label, why }]} />
       </div>
-      {error && <Problem what="apply the best plan" error={error} />}
+      {error && steps?.length !== 0 && <Problem what="apply the best plan" error={error} />}
       {/* gone once a later decision takes the shop off the plan */}
       {(error || steps?.length === 0) && done.map((r) => <WhatChanged key={r.decision_id} r={r} assumptions={assumptions} onOpen={onOpen} />)}
     </div>

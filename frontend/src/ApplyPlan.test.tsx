@@ -66,13 +66,15 @@ it('stops when you start over, so the new shop isn’t changed', async () => {
   expect(sent.map(([path]) => path)).toEqual(['/api/actions/buy_machine'])
 })
 
-it('stops at a step the server refuses, says so, and still reloads', async () => {
+it('stops at a step the server refuses, says so until the shop is on the plan, and still reloads', async () => {
   onChanged.mockClear()
   const paths: string[] = []
   vi.stubGlobal('fetch', async (path: string) => (paths.push(path), Response.json({ ok: false, error: 'already has a machine' }, { status: 409 })))
-  render(button('owner', FROZEN))
+  const { rerender } = render(button('owner', FROZEN))
   fireEvent.click(shown())
   await screen.findByText(/already has a machine/)
   expect(paths).toEqual(['/api/actions/buy_machine'])
   expect([onChanged.mock.calls.length, shown().disabled]).toEqual([1, false])
+  rerender(button('owner', MACHINE)) // got there with the decision buttons
+  expect([shown().textContent, screen.queryByText(/already has a machine/)]).toEqual(['On best plan', null])
 })
