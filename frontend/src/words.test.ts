@@ -26,6 +26,8 @@ describe('plain words', () => {
     expect(showValue({ value: 3, unit: 'g/dumpling' })).toBe('3 g per dumpling')
     expect(showValue({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2 orders an hour')
     expect([1, 2].map((value) => showValue({ value, unit: 'months' }))).toEqual(['1 month', '2 months'])
+    expect(['hours/day', 'min/order', 'deliveries/week', 'lb'].map((unit) => showValue({ value: 1, unit }))).toEqual(
+      ['1 hour a day', '1 minute an order', '1 a week', '1 lb'])
     expect(showValue({ value: null, unit: 'lb' })).toBe('not filled in yet')
   })
 

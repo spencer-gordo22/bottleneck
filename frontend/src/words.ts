@@ -119,7 +119,8 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   if (typeof v === 'string') return v
   if (unit in MONEY_UNITS) return money(v) + MONEY_UNITS[unit]
   if (unit === 'fraction') return pct(v)
-  return `${v.toLocaleString('en-US')} ${v === 1 && unit === 'months' ? 'month' : (UNIT_WORDS[unit] ?? unit)}`.trim()
+  const words = UNIT_WORDS[unit] ?? unit
+  return `${v.toLocaleString('en-US')} ${v === 1 ? words.replace(/^(\w+)s\b/, '$1') : words}`.trim() // 1 hour a day
 }
 
 /** hover text for a number that comes straight from your list */
