@@ -2,7 +2,9 @@
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
+import { when } from './DecisionLog'
 import { Flow } from './Flow'
+import { money } from './format'
 import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
@@ -86,6 +88,7 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
     label: action === 'switch_mode' ? (d.id === 'frozen' ? 'Switch to buying' : 'Switch to making') : ACTIONS[action],
   }))
   const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined
+  const then = decision?.expected_json
   return (
     <div className="stack">
       <div>
@@ -107,7 +110,15 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
           {what(decision)}
           {decision.proposal_status && ` · ${STATUS[decision.proposal_status]}`}
           <br />
-          <span className="muted">{ROLES[decision.role]}: “{decision.reason}”</span>
+          <span className="muted">{ROLES[decision.role]}, {when(decision.at)}: “{decision.reason}”</span>
+          {then?.status === 'computed' && (
+            <>
+              <br />
+              <span className="muted">
+                A dumpling then: {money(then.make_per_dumpling)} to make{then.buy_per_dumpling !== null && `, ${money(then.buy_per_dumpling)} to buy`}.
+              </span>
+            </>
+          )}
         </p>
       )}
 

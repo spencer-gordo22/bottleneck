@@ -140,7 +140,7 @@ describe('ObjectPanel', () => {
     const html = panel({ ...PORK, type: 'decision', id: '8', name: '#8 propose change', properties: [], links_in: [], links_out: [], actions: [], history: [] }, 'owner')
     expect(html).toContain('<h2>#8 Suggest change</h2>')
     expect(html).toContain('Suggest: buy machine · waiting for the owner')
-    expect(html).toContain('Prep cook: “hands hurt”')
+    expect(html).toMatch(/Prep cook, [^<]*: “hands hurt”/)
     expect(html).not.toContain('Numbers')
     expect(html).not.toContain('Decisions about it')
   })

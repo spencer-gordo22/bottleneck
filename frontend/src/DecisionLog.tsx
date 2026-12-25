@@ -6,7 +6,7 @@ import { Source } from './Source'
 import { Problem } from './ui'
 import { blockedReason, problem, ROLES, STATUS, what } from './words'
 
-const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
+export const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
 function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
