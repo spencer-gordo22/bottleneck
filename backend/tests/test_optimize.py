@@ -11,7 +11,7 @@ import cost  # noqa: E402
 import optimize as opt  # noqa: E402
 import scenario  # noqa: E402
 from app import app  # noqa: E402
-from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost  # noqa: E402
+from cost import GRAMS_PER_LB as G, buy_cost, make_cost  # noqa: E402
 from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
 from test_scenario import C  # noqa: E402  made-up values
 

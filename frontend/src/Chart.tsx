@@ -1,7 +1,6 @@
 // A plain inline-svg line chart: make in orange, buy in blue, optional labelled vertical markers.
 import { linePath, ticks, type Point } from './scale'
 
-export type { Point }
 export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
 /** a vertical line at x; with y, a dot on it too. labels take turns on three rows so close ones don't overlap */
 export type Marker = { x: number; y?: number; label: string }

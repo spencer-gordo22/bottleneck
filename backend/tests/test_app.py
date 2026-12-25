@@ -15,7 +15,6 @@ import limits  # noqa: E402
 from app import app  # noqa: E402
 from test_actions import VALUES, assume, shop  # noqa: E402,F401  made-up values; shop = autouse db + prices + assumptions
 from test_cost import CFG  # noqa: E402
-from test_simulator import DAY  # noqa: E402
 
 FIXTURE_PRICES = Path(__file__).resolve().parent / "fixtures" / "prices"
 
