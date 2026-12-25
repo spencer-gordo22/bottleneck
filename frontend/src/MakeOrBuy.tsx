@@ -69,7 +69,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
               <tr key={row.name}>
                 <td>
                   <Source tip={`${inputs[i].about[0].toUpperCase()}${inputs[i].about.slice(1)}.`}>{row.name}</Source>
-                  {inWords(row.at[0]) === inWords(row.at[1]) && <span className="muted">, no effect today</span>}
+                  {inWords(row.at[0]) === inWords(row.at[1]) && <span className="muted"> (no effect today)</span>}
                 </td>
                 {row.at.map((q, j) => (
                   <td key={j}>

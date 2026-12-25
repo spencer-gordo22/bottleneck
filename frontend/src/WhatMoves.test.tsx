@@ -50,7 +50,7 @@ it('has a row for each input that moves the break-even, and no menu price row wi
   show(null)
   const table = await screen.findByRole('table')
   expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(
-    ['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'].map((name) => `${name}, no effect today`)) // the made-up server always says the same
+    ['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
 })
 
 it('works out the machine’s break-even without prep and with two hours of it', async () => {
@@ -63,7 +63,7 @@ it('works out the machine’s break-even without prep and with two hours of it',
 it('gives the machine’s operator no minimum shift, then the hand folder’s', async () => {
   show(null)
   const row = (await screen.findByRole('button', { name: 'Operator min. shift' })).closest('tr')!
-  expect(cells(row)).toEqual(['Operator min. shift, no effect today', 'none → 40', '3 hr → 40'])
+  expect(cells(row)).toEqual(['Operator min. shift (no effect today)', 'none → 40', '3 hr → 40'])
   await within(row).findByTitle('Machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, the machine still wins at 100/day.')
   const asked = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => (body as { config: object }).config)
   expect(asked).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
