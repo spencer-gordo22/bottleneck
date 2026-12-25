@@ -39,6 +39,7 @@ const SECTIONS = [
   ['decisions', 'Decisions'],
 ] as const
 const EVERY = ['summary', ...SECTIONS.map(([id]) => id)]
+const DETAILS = EVERY.slice(2) // under the summary and the costs. they start closed on a phone
 
 /** the address of each markdown file's page */
 const PAGES: Record<string, string> = { '#writeup': writeup, '#predictions': predictions }
@@ -84,9 +85,8 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
   const [run, setRun] = useState<Run>({ busy: false, done: [], error: null }) // here, so a plan that fails to load halfway doesn't lose it
-  const closing = useState<string[]>([]) // the closed sections
+  const closing = useState<string[]>(() => (globalThis.innerWidth < 640 ? DETAILS : [])) // the closed sections
   const [closed, setClosed] = closing
-  const allClosed = closed.length === EVERY.length
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
   const goTo = (id: string) => {
@@ -115,7 +115,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
           </small>
         </div>
         <div className="collapse">
-          <button onClick={() => setClosed(allClosed ? [] : EVERY)}>{allClosed ? 'Expand all' : 'Collapse all'}</button>
+          <button onClick={() => setClosed(closed.length ? [] : EVERY)}>{closed.length ? 'Expand all' : 'Collapse all'}</button>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (

@@ -12,6 +12,8 @@ const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, bo
 /** the number on a tile, by its label */
 const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.label')?.textContent === label)?.querySelector('button')?.textContent
 
+const costs = (cost: string) => waitFor(() => expect(tile('cost / dumpling')).toBe(cost))
+
 /** the chart of costs by volume and what moves it, which asks for the most */
 const openVolume = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs vs volume (Potter ch. 4)' }))
@@ -172,15 +174,23 @@ it.each(SECTIONS)('%s closes and opens from its title, and nothing else does', (
 
 it('collapses all and expands all from one button, which says what it will do', () => {
   const all = () => screen.getByRole('button', { name: /^(Collapse|Expand) all$/ })
-  fireEvent.click(title('California prices'))
-  expect(all().textContent).toBe('Collapse all') // some are still open
+  expect(all().textContent).toBe('Collapse all')
   fireEvent.click(all())
   expect([open(), all().textContent]).toEqual([[], 'Expand all'])
   fireEvent.click(title('Summary'))
-  expect([open(), all().textContent]).toEqual([['Summary'], 'Collapse all'])
-  fireEvent.click(title('Summary'))
+  expect([open(), all().textContent]).toEqual([['Summary'], 'Expand all']) // some are still closed
   fireEvent.click(all())
   expect([open(), all().textContent]).toEqual([SECTIONS, 'Collapse all'])
+})
+
+it('starts with only the summary and the costs open on a phone', async () => {
+  cleanup()
+  vi.stubGlobal('innerWidth', 390)
+  render(<App />)
+  await costs('$0.20')
+  expect(open()).toEqual(['Summary', 'Cost per dumpling'])
+  fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+  expect(open()).toEqual(SECTIONS)
 })
 
 it.each(NAV)('%s in the sidebar opens its section when closed, then goes to it', (link, name) => {
