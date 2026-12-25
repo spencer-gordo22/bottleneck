@@ -3,6 +3,7 @@ latest csv prices and the cost model's expected result at that moment. The log i
 Shop state (mode, machine, recipe, inventory, menu price) lives in the objects, which each action writes
 (ontology.record); replaying the log gives the same state (state(), checked in the tests)."""
 import json
+import math
 
 import cost
 import db as dbmod
@@ -126,7 +127,7 @@ def _change_recipe(st, cfg, inputs):
         raise ActionError("pork_g + cabbage_g is 0: no filling")
     share = new["pork_g"] / filling
     if share < new["min_pork_share"]:
-        raise ActionError(f"that is {share:.1%} pork, below the {new['min_pork_share']:.0%} you allow at least")
+        raise ActionError(f"that is {math.floor(share * 1000) / 10}% pork, below the {new['min_pork_share'] * 100:g}% you allow at least")
     return changes
 
 
