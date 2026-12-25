@@ -9,11 +9,12 @@ describe('what moves this answer', () => {
       [{}, { buy_dumpling_g: 12 }],
       [{ passthrough_pct: 0.3 }, { passthrough_pct: 0.9 }],
       [{ labor_mode: 'machine', operator_min_shift_hours: 0 }, { labor_mode: 'machine', operator_min_shift_hours: 3 }],
+      [{ labor_mode: 'machine', prep_hours_per_day: 0 }, { labor_mode: 'machine', prep_hours_per_day: 2 }],
     ])
   })
 
   it('says which plan wins with the operator on a hand folder’s shift', () => {
-    const about = (...of: Parameters<typeof movers>) => movers(...of).at(-1)!.about
+    const about = (...of: Parameters<typeof movers>) => movers(...of).find((m) => m.name === 'Operator min. shift')!.about
     expect(about(12, 3, { best: 'buy', qty_per_day: 90 })).toBe(
       'machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, frozen wins at 90/day')
     expect(about(12, 3, { best: 'machine', qty_per_day: 1500 })).toContain('the machine still wins at 1,500/day')

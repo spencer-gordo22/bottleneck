@@ -58,7 +58,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
             <tr>
               <th>Change</th>
               <th colSpan={2}>
-                <Source tip="Dumplings a day where buying costs the same as making, the cheaper way of the two (the operator row is the machine alone). Above it, making costs less.">Break-even / day</Source>
+                <Source tip="Dumplings a day where buying costs the same as making, the cheaper way of the two (the operator and prep rows are the machine alone). Above it, making costs less.">Break-even / day</Source>
               </th>
             </tr>
           </thead>

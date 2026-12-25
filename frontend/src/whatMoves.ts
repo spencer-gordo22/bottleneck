@@ -17,6 +17,8 @@ export const movers = (ours: number, shift: number, staffed: Pick<OptimizeResult
   { name: 'Operator min. shift', about: 'machine operator is existing staff paid by the minute (my choice)' +
       (staffed ? `. With the same ${shift}-hour minimum as a hand folder, ${WINS[staffed.best]} at ${whole(staffed.qty_per_day)}/day` : ''),
     settings: [0, shift].map((h) => [h ? `${h} hr` : 'none', { labor_mode: 'machine', operator_min_shift_hours: h }]) },
+  { name: 'Prep hours', about: `${LABELS.prep_hours_per_day} (my guess), extra pay for the machine's operator`,
+    settings: [0, 2].map((h) => [`${h} h`, { labor_mode: 'machine', prep_hours_per_day: h }]) },
 ]
 
 /** the menu price 10% down and 10% up, to the cent */

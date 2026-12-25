@@ -37,7 +37,16 @@ it('says the break-evens leave the price shocks out', async () => {
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {
   show(null)
   const table = await screen.findByRole('table')
-  expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift'])
+  expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'])
+})
+
+it('works out the machine’s break-even without prep and with two hours of it', async () => {
+  vi.unstubAllGlobals()
+  fakeShop({ '/api/cost/sweep': ({ quantities, config }: { quantities: number[]; config: Record<string, unknown> }) => ({
+    ok: true, notes: [], machine_payback: { qty: 0, missing: [] }, points: quantities.map((qty) => ({ qty, make_per_dumpling: 1, buy_per_dumpling: 1, cheaper: 'tie' })),
+    break_even_qty: [config.labor_mode === 'machine' ? 50 + 30 * Number(config.prep_hours_per_day) : 1] }) })
+  show(null)
+  expect(cells((await screen.findByRole('button', { name: 'Prep hours' })).closest('tr')!)).toEqual(['Prep hours', '0 h → 50', '2 h → 110'])
 })
 
 it('gives the machine’s operator no minimum shift, then the hand folder’s', async () => {
