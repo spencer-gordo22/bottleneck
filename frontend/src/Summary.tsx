@@ -91,7 +91,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
           {!p && plan.loading && <Loading what="the best plan" />}
           {p && cost !== null && (
             <p className="big" aria-live="polite">
-              {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
+              {`Best plan: ${PLAN[p.best]}.`}
             </p>
           )}
           {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}

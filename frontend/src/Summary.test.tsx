@@ -38,7 +38,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 
 describe('Summary', () => {
   it('is the best plan in one line, five numbers, a bar for each way, what is in them behind a button and one small line', () => {
-    expect(text()).toBe('|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
+    expect(text()).toBe('|Summary|Best plan: make with a machine.' +
       '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median' + // 0.80 - 0.90
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|What&#x27;s in the cost' +
@@ -47,12 +47,12 @@ describe('Summary', () => {
 
   describe('the line on what flips the best plan', () => {
     const flips = { operator_hours: 2.41, machine_rate_per_hr: 1104.9, under_qty: { qty: 40.6, to: 'buy' as const } }
-    const line = (p: Partial<OptimizeResult>) => text(p).match(/margin\.\|(Flips.*?\.)\|\$/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
+    const line = (p: Partial<OptimizeResult>) => text(p).match(/Best plan: [^|]*\|(Flips.*?\.)\|\$/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
 
     it('is right under the plan, and not there when nothing would change it', () => {
       expect(line({ flips })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr · under 40/day.')
       expect(line({})).toBeUndefined()
-      expect(html({ flips })).toMatch(/margin\.<\/p><p class="muted flips">/) // beside the sentence that's read out, not in it
+      expect(html({ flips })).toMatch(/machine\.<\/p><p class="muted flips">/) // beside the sentence that's read out, not in it
     })
 
     it('names another plan that wins at the lower volume', () => {
@@ -82,15 +82,13 @@ describe('Summary', () => {
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {
-    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen. $0.42 a dumpling, 48% margin.')
-    expect(text({ best: 'hand' })).toContain('Best plan: make by hand. $0.50 a dumpling')
+    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost / dumpling|48%|margin|')
+    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost / dumpling|')
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
   })
 
-  it('says the same margin in the best plan line and on the tile', () => {
-    for (const [margin, shown] of [[0.697, '70%'], [0.5, '50%'], [-0.2, '−20%']] as const) {
-      expect(text({ margin })).toMatch(new RegExp(`a dumpling, ${shown} margin\\..*\\|${shown}\\|margin\\|`))
-    }
+  it('says the margin in whole percents, a loss with a minus', () => {
+    for (const [margin, shown] of [[0.697, '70%'], [0.5, '50%'], [-0.2, '−20%']] as const) expect(text({ margin })).toContain(`|${shown}|margin|`)
   })
 
   it('says where every number comes from', () => {
@@ -114,7 +112,7 @@ describe('Summary', () => {
   it('draws making with both only when the folding is split, and says so when it wins', () => {
     expect(text()).not.toContain('Mixed')
     const split = html({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } }, { hand_share: 0.3 })
-    expect(split).toContain('Best plan: make with both. $0.10 a dumpling')
+    expect(split).toContain('Best plan: make with both.<')
     expect(split).toMatch(/✓ Mixed<.*?title="[^"]*share folded by hand when the machine folds the rest[^"]*both paid\.\n[^"]*">\$0\.10</)
   })
 

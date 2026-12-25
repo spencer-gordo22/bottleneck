@@ -18,7 +18,7 @@ beforeEach(async () => {
   startOver() // each test is a new visitor
   sent = fakeShop({ '/api/decisions': () => log })
   render(<App />)
-  await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+  await screen.findByText('Best plan: make with a machine.')
 })
 afterEach(() => {
   cleanup()
@@ -30,12 +30,11 @@ describe('price shock sliders', () => {
   /** what the sliders say, All first */
   const says = () => [...document.querySelectorAll('.sliders strong')].map((s) => s.textContent)
 
-  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the best plan line and the tiles', async (name, key) => {
+  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the tiles', async (name, key) => {
     fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
     const cost = 0.2 + ADDS[key]
-    await screen.findByText(`Best plan: make with a machine. ${money(cost)} a dumpling, ${pct(1 - cost)} margin.`)
+    await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
-    expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)])
     const weeks = () => sent.filter(([path]) => path === '/api/scenario').map(([, body]) => body as { shocks: Record<string, number> })
     expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [key === 'fuel' ? 'gas' : key]: 0.5 })
   })
@@ -101,16 +100,15 @@ describe('price shock sliders', () => {
 describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
-    await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 90% margin.') // (2 - 0.20) / 2
-    expect([tile('margin'), tile('profit / day')]).toEqual(['90%', '$180']) // 1.80 x 100
+    await waitFor(() => expect([tile('margin'), tile('profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
     const box = screen.getByRole('spinbutton', { name: 'menu price, $' })
     fireEvent.change(box, { target: { value: '2' } })
-    await screen.findByText(/90% margin/)
+    await waitFor(() => expect(tile('margin')).toBe('90%'))
     fireEvent.change(box, { target: { value: '' } })
-    await screen.findByText(/80% margin/)
+    await waitFor(() => expect(tile('margin')).toBe('80%'))
     expect(asked().at(-1)).not.toHaveProperty('menu_price')
   })
 })
@@ -204,14 +202,14 @@ describe('start over', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
     fireEvent.change(screen.getByRole('slider', { name: 'Pork price change' }), { target: { value: '50' } })
-    await screen.findByText('Best plan: make with a machine. $0.24 a dumpling, 88% margin.')
+    await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.24', '88%']))
     const [before] = new Set(sent.map(([, , session]) => session))
     const asks = sent.length
 
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
     screen.getByText('Loading your shop…') // the old one is gone before the new one is here
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start over' }))
-    await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+    await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.20', '80%']))
     await waitFor(() => expect(sent.slice(asks).map(([path]) => path)).toContain('/api/objects')) // the last to be asked for
     const after = sent.slice(asks)
     expect(after.find(([path]) => path === '/api/optimize')![1]).not.toHaveProperty('menu_price') // not even the first time
