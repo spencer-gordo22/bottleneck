@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from './api'
 import { ApiError } from './api'
-import { sessionId } from './session'
+import { onStartOver, sessionId, sessionNotice, startOver } from './session'
 
 function fakeFetch(status: number, body: unknown, statusText = '') {
   const fn = vi.fn(async () =>
@@ -47,6 +47,42 @@ describe('request handling', () => {
 
 it('has a session id the server takes: 32 random characters, 0-9 and a-f', () => {
   expect(sessionId()).toMatch(/^[0-9a-f]{32}$/)
+})
+
+describe('your copy of the shop', () => {
+  it('tells the server it has answered for this id before, never on a new id', async () => {
+    startOver()
+    const calls = fakeFetch(200, [])
+    await Promise.all([api.getDecisions(), api.getDecisions()]) // both sent before the first answer
+    await api.getDecisions()
+    let answer = () => {}
+    calls.mockImplementationOnce(() => new Promise((done) => { answer = () => done(Response.json([])) }))
+    const late = api.getDecisions()
+    startOver()
+    await api.getDecisions()
+    answer() // about the old id, after the new one is known
+    await late
+    await api.getDecisions()
+    const known = calls.mock.calls.map((c) => ((c as unknown[])[1] as { headers: Record<string, string> }).headers['X-Session-Known'])
+    expect(known).toEqual([undefined, undefined, '1', '1', undefined, '1'])
+  })
+
+  it('starts over once, with the server’s reason, when several calls find it gone', async () => {
+    const moved = vi.fn()
+    const stop = onStartOver(moved)
+    fakeFetch(404, { ok: false, error: 'a made-up reason', unknown_session: true })
+    const answers = await Promise.allSettled([api.getSummary(), api.getDecisions(), api.getAssumptions()])
+    stop()
+    expect(answers.map((a) => a.status)).toEqual(['rejected', 'rejected', 'rejected'])
+    expect([moved.mock.calls.length, sessionNotice()]).toEqual([1, 'a made-up reason'])
+  })
+
+  it('keeps it when only something in it isn’t there', async () => {
+    const before = sessionId()
+    fakeFetch(404, { ok: false, error: 'decision 999 not found' })
+    await api.reviewDecision(999).catch(() => {})
+    expect(sessionId()).toBe(before)
+  })
 })
 
 describe('routes', () => {

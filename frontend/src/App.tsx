@@ -12,7 +12,7 @@ import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
 import { planRequest, typedNumber, typedVolume, type Typed } from './plan'
 import { Shop } from './Shop'
-import { sessionId, startOver } from './session'
+import { onStartOver, sessionId, sessionNotice, startOver } from './session'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, Problem } from './ui'
@@ -42,11 +42,8 @@ const shopState = (log: Decision[]): Config =>
   Object.assign({}, ...[...log].reverse().map((d) => d.changes_json)) as Config
 
 /** the page for one copy of the shop. starting over makes a new one of these, so nothing of the old shop is left on it */
-function Page({ role, setRole, restarted, onStartOver }: {
-  role: Role | null; setRole: (r: Role) => void; restarted: boolean; onStartOver: () => void
-}) {
+function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Role) => void; restarted: boolean }) {
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
-  const [shop] = useState(sessionId) // your copy
   const [version, setVersion] = useState(0) // bumped after each action so everything reloads
   const changed = () => setVersion((v) => v + 1)
   const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
@@ -55,20 +52,7 @@ function Page({ role, setRole, restarted, onStartOver }: {
     if (!document.activeElement?.closest('.panel')) opener.current = document.activeElement
     setOpen(o)
   }
-  const first = useRef<string>(undefined) // when your copy's first decision was saved
-  const [expired, setExpired] = useState(false)
-  const page = useLoad(
-    async () => {
-      const data = await Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()])
-      const at = data[2].at(-1)?.at
-      if (sessionId() === shop) {
-        setExpired(first.current !== undefined && at !== first.current) // the server cleared your copy and made a new one
-        first.current = at
-      }
-      return data
-    },
-    String(version),
-  )
+  const page = useLoad(() => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]), String(version))
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const saved = page.data && shopState(page.data[2]).menu_price_per_dumpling
   const [seen, setSeen] = useState(saved)
@@ -98,10 +82,9 @@ function Page({ role, setRole, restarted, onStartOver }: {
               </option>
             ))}
           </select>
-          <button autoFocus={restarted} onClick={onStartOver}>Start over</button>
-          <small className="muted" role="status">
-            {expired ? 'Your copy sat unused and was cleared. This is a fresh shop.' : 'Your own copy. Changes only affect you.'}
-          </small>
+          {/* the new page puts the focus here, and the description makes a screen reader say why */}
+          <button autoFocus={restarted} aria-describedby="copy" onClick={() => startOver()}>Start over</button>
+          <small id="copy" className="muted">{sessionNotice() ?? 'Your own copy. Changes only affect you.'}</small>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (
@@ -181,6 +164,7 @@ function Page({ role, setRole, restarted, onStartOver }: {
 
 export default function App() {
   const [role, setRole] = useState<Role | null>(null)
-  const [starts, setStarts] = useState(0)
-  return <Page key={starts} role={role} setRole={setRole} restarted={starts > 0} onStartOver={() => (startOver(), setStarts(starts + 1))} />
+  const [first] = useState(sessionId)
+  const id = useSyncExternalStore(onStartOver, sessionId, sessionId)
+  return <Page key={id} role={role} setRole={setRole} restarted={id !== first} />
 }

@@ -3,8 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ADDS, fakeShop, plan } from './fakeShop'
+import { ADDS, copies, fakeShop, plan } from './fakeShop'
 import { dollars, money, pct } from './format'
+import { sessionId, startOver } from './session'
 
 let sent: ReturnType<typeof fakeShop>
 const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body as { shocks: Record<string, number> })
@@ -14,6 +15,7 @@ const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t)
 let log: object[]
 beforeEach(async () => {
   log = []
+  startOver() // each test is a new visitor
   sent = fakeShop({ '/api/decisions': () => log })
   render(<App />)
   await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
@@ -185,14 +187,26 @@ describe('applying the best plan', () => {
   })
 })
 
-it('says so when the server has cleared your copy, until you start over', async () => {
-  await decide([saved('2030-01-02 10:00:00')])
-  screen.getByText('Your own copy. Changes only affect you.')
-  await decide([saved('2030-01-02 12:00:00')]) // the log starts again: the one before is gone
-  await screen.findByText('Your copy sat unused and was cleared. This is a fresh shop.')
-  log = []
-  fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
-  await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+it('says your copy was reset when the best plan is applied to one that is gone, until you start over', async () => {
+  cleanup()
+  sent = fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
+  render(<App />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply best plan' })
+  await waitFor(() => expect(apply.disabled).toBe(false))
+  const before = sessionId()
+
+  copies.clear() // the server restarts
+  fireEvent.click(apply)
+  const notice = await screen.findByText('Your copy was reset when the server restarted.')
+  const button = screen.getByRole('button', { name: 'Start over' })
+  expect([document.activeElement, button.getAttribute('aria-describedby')]).toEqual([button, notice.id]) // so it is read out
+  await screen.findByText(/^Best plan: make with a machine/)
+  expect(sent.filter(([path]) => path.startsWith('/api/actions')).map(([path, , session]) => [path, session])).toEqual([['/api/actions/buy_machine', before]])
+  expect(sent.at(-1)![2]).not.toBe(before)
+  expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
+
+  fireEvent.click(button)
   screen.getByText('Your own copy. Changes only affect you.')
 })
 

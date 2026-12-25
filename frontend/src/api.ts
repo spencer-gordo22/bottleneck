@@ -1,5 +1,5 @@
 // One typed function per backend route. Each returns the data or throws ApiError with the server's message.
-import { sessionId } from './session'
+import { sessionId, startOver } from './session'
 import type {
   ActionName,
   ActionRequest,
@@ -37,19 +37,27 @@ export class ApiError extends Error {
   }
 }
 
+let known: string | null = null // the session id the server last answered for, so it has a copy
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const session = sessionId()
   let res: Response
   try {
-    res = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Session': sessionId() } })
+    res = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Session': session, ...(known === session && { 'X-Session-Known': '1' }) } })
   } catch (e) {
     throw new ApiError(`could not reach the server: ${e instanceof Error ? e.message : String(e)}`, 0)
   }
   const body: unknown = await res.json().catch(() => null)
   const failed = body !== null && typeof body === 'object' && 'ok' in body && body.ok === false
+  const current = session === sessionId() // a late answer about the shop before you started over changes nothing
   if (!res.ok || failed) {
     const error = body !== null && typeof body === 'object' && 'error' in body ? body.error : null
-    throw new ApiError(typeof error === 'string' ? error : `request failed: ${res.status} ${res.statusText}`, res.status)
+    const message = typeof error === 'string' ? error : `request failed: ${res.status} ${res.statusText}`
+    const gone = res.status === 404 && body !== null && typeof body === 'object' && 'unknown_session' in body && body.unknown_session === true
+    if (gone && current) startOver(message)
+    throw new ApiError(message, res.status)
   }
+  if (current) known = session
   return body as T
 }
 
