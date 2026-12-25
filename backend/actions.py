@@ -65,24 +65,25 @@ def _cheaper(make, buy):
     return "make" if make < buy else "buy" if buy < make else "tie"
 
 
-def costs(cfg):
+def costs(cfg, prices=None):
     """Make and buy cost per dumpling at the shop's qty_per_day; missing values are listed, not guessed."""
     keys = cost.make_keys(cost._mode(cfg)) + cost.BUY_KEYS + ["qty_per_day"]
     gaps = cost.missing(cfg, {}, list(dict.fromkeys(keys)))
     if gaps:
         return {"status": "not_computed", "missing": gaps}
     q = cfg["qty_per_day"]
-    m, b = cost.make_cost(cfg, q), cost.buy_cost(cfg, q)
+    m, b = cost.make_cost(cfg, q, prices), cost.buy_cost(cfg, q, prices)
     return {"status": "computed", "qty_per_day": q, "make_per_dumpling": m["per_dumpling"],
             "buy_per_dumpling": b["per_dumpling"], "cheaper": _cheaper(m["per_dumpling"], b["per_dumpling"]),
             "notes": b["notes"]}
 
 
 def expected(cfg, shocks=None):
-    out = costs(cfg)
+    prices = cost.load_prices()  # once: the break-even prices many volumes
+    out = costs(cfg, prices)
     if out["status"] == "computed":
-        out["break_even_qty"] = scenario.break_even(lambda x: cost.make_cost(cfg, x)["per_dumpling"],
-                                                    lambda x: cost.buy_cost(cfg, x)["per_dumpling"], cost.shift_volume(cfg))
+        out["break_even_qty"] = scenario.break_even(lambda x: cost.make_cost(cfg, x, prices)["per_dumpling"],
+                                                    lambda x: cost.buy_cost(cfg, x, prices)["per_dumpling"], cost.shift_volume(cfg))
         if shocks is not None:
             gaps = cost.missing(cfg, {}, [k for k, _ in scenario.INVENTORY.values()])
             out["scenario"] = ({"status": "not_computed", "missing": gaps} if gaps
@@ -277,9 +278,10 @@ def review(decision_id):
 def _break_even(cfg, ways):
     """Where the cheaper way of folding costs the same as buying, dumplings a day. A way's own break-even
     counts only if the other way isn't already cheaper than buying there."""
+    prices = cost.load_prices()
     for q, way in sorted((e["break_even_qty"], w) for w, e in ways.items() if e["break_even_qty"] is not None):
-        buy = cost.buy_cost(cfg, q)["per_dumpling"]
-        if all(cost.make_cost({**cfg, "labor_mode": w}, q)["per_dumpling"] > buy - 1e-9 for w in ways if w != way):
+        buy = cost.buy_cost(cfg, q, prices)["per_dumpling"]
+        if all(cost.make_cost({**cfg, "labor_mode": w}, q, prices)["per_dumpling"] > buy - 1e-9 for w in ways if w != way):
             return q
     return None
 
