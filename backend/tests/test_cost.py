@@ -322,3 +322,9 @@ def test_learning_doubling_cuts_time_by_learning_rate():
 def test_learning_rejects_bad_values(lr, fb):
     with pytest.raises(CostError):
         cost.learned_fold_rate(100, 100, fb, lr)
+
+
+def test_folding_can_not_get_faster_than_any_real_input():
+    for lr, folded in ((0.9999999, 1e12), (0.99, 1e6)):  # one too big for a float, one only past MAX
+        with pytest.raises(CostError, match="too fast to be real"):
+            cost.learned_fold_rate(100, folded, 1e-9, lr)

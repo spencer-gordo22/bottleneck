@@ -142,7 +142,13 @@ def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
         raise CostError(f"learning_rate must be in [0, 1): 0.2 = 20% less time per doubling, got {learning_rate!r}")
     if isinstance(first_batch, bool) or not isinstance(first_batch, (int, float)) or first_batch <= 0:
         raise CostError(f"first_batch must be a number > 0, got {first_batch!r}")
-    return base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
+    try:
+        rate = base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
+    except OverflowError:
+        rate = math.inf
+    if rate > MAX:
+        raise CostError(f"learning_rate {learning_rate} from a first_batch of {first_batch} makes folding too fast to be real")
+    return rate
 
 
 def fold_rate_in_week(v, qty, week):
