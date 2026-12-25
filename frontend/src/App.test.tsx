@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // the whole page against a made-up server: what you move or type reaches the best plan and its tiles
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADDS, copies, fakeShop, plan } from './fakeShop'
@@ -11,6 +11,12 @@ let sent: ReturnType<typeof fakeShop>
 const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body as { shocks: Record<string, number> })
 /** the number on a tile, by its label */
 const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.label')?.textContent === label)?.querySelector('button')?.textContent
+
+/** the chart of costs by volume and what moves it, which asks for the most */
+const openVolume = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs vs volume (Potter ch. 4)' }))
+  await screen.findByRole('button', { name: 'Menu price, profit' })
+}
 
 let log: object[]
 beforeEach(async () => {
@@ -115,7 +121,7 @@ describe('menu price', () => {
 
 it('works out every section with the staff you type, and never calls that a decision', async () => {
   const last = (path: string) => (sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config
-  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load
+  await openVolume()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
   fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, people' }), { target: { value: '3' } })
   await waitFor(() => {
@@ -126,7 +132,7 @@ it('works out every section with the staff you type, and never calls that a deci
 })
 
 it('asks no more for a step of the mix slider than for one of the price shocks', async () => {
-  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load
+  await openVolume()
   const before = sent.length
   fireEvent.change(screen.getByRole('slider', { name: 'Mixed, share folded by hand' }), { target: { value: '0.3' } })
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
@@ -136,9 +142,12 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
   expect(after.every(([, body]) => (body as { config: object }).config && 'hand_share' in (body as { config: object }).config)).toBe(true)
 })
 
-const SECTIONS = ['Summary', 'The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
-  'Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
-const title = (name: string) => screen.getByRole('button', { name })
+/** what the sidebar calls each section, and its title */
+const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
+  ['Ontology', 'The ontology: objects, links, actions'], ['Price shocks', 'Price shocks and buffers (Potter ch. 1)'], ['Historical prices', 'Historical prices'],
+  ['CA prices', 'California prices'], ['Bottlenecks', 'Bottlenecks and variability (Potter ch. 6)'], ['Decisions', 'Actions and the decision log']]
+const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
+const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })
 /** the sections you can see into */
 const open = () => SECTIONS.filter((name) => !document.getElementById(title(name).getAttribute('aria-controls')!)!.hidden)
 
@@ -163,16 +172,14 @@ it('collapses all and expands all from one button, which says what it will do', 
   expect([open(), all().textContent]).toEqual([SECTIONS, 'Collapse all'])
 })
 
-it.each([
-  ['Ontology', SECTIONS[1]], ['Fixed costs', SECTIONS[2]], ['Price shocks', SECTIONS[3]],
-  ['CA prices', SECTIONS[4]], ['Bottlenecks', SECTIONS[5]], ['Decisions', SECTIONS[6]],
-])('%s in the sidebar opens its section when closed, then goes to it', (link, name) => {
+it.each(NAV)('%s in the sidebar opens its section when closed, then goes to it', (link, name) => {
   const went: unknown[] = []
   Element.prototype.scrollIntoView = function () { went.push([this === title(name).closest('section'), open()]) } // jsdom has none
   fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
-  fireEvent.click(screen.getByRole('button', { name: link }))
+  const go = () => fireEvent.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: link }))
+  go()
   expect(went).toEqual([[true, [name]]]) // open by the time it scrolls, and only that one
-  fireEvent.click(screen.getByRole('button', { name: link }))
+  go()
   expect(open()).toEqual([name]) // stays open
 })
 
@@ -258,7 +265,7 @@ it('gives the focus back when the side panel closes, to the section title if the
     return document.activeElement
   }
   expect(openAndClose(() => {})).toBe(chip)
-  expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title(SECTIONS[6]))
+  expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title('Actions and the decision log'))
 })
 
 it('waits for the plan you typed before it can be applied', async () => {
@@ -354,7 +361,7 @@ it.each(['Switch to buying', 'Approve', 'Turn down'])('says your copy was reset 
   log = [{ ...saved('2030-01-02 10:00:00'), action: 'propose_change', status: 'proposed', proposal_status: 'proposed', inputs_json: { action: 'buy_machine', inputs: {} } }]
   render(<App />)
   fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
-  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load, so only the form asks after it
+  await openVolume() // the last to load, so only the form asks after it
   const before = sessionId()
   const asks = sent.length
 

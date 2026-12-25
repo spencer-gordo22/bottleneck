@@ -23,7 +23,7 @@ import { StepTimes } from './StepTimes'
 import { onStartOver, sessionId, sessionNotice, startOver } from './session'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Config, Decision, ObjectRef, Role } from './types'
-import { Loading, Problem } from './ui'
+import { Loading, More, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { WhatIf } from './WhatIf'
 import { origin, ROLES } from './words'
@@ -33,7 +33,6 @@ const SECTIONS = [
   ['time', 'Time'],
   ['setup', 'Setup and ROI'],
   ['shop', 'Ontology'],
-  ['make-or-buy', 'Fixed costs'],
   ['what-if', 'Price shocks'],
   ['history', 'Historical prices'],
   ['market', 'CA prices'],
@@ -170,7 +169,11 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
                   )}
                 </Summary>
-                {plan.data && <Costs plan={plan.data} source={from} />}
+                <Costs plan={plan.data} source={from}>
+                  <More title="Fixed costs vs volume (Potter ch. 4)">
+                    <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
+                  </More>
+                </Costs>
                 <StepTimes config={trying} assumptions={assumptions} qty={qty} source={from} />
                 <Setup plan={plan.data} assumptions={assumptions} config={trying} from={from} />
                 <Shop
@@ -185,7 +188,6 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-                <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
                 <History shocks={shocks} />
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />

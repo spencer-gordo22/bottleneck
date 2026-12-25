@@ -1,4 +1,5 @@
-// Small shared pieces: a bar chart, loading and error text.
+// Small shared pieces: a bar chart, a button that opens more, loading and error text.
+import { useState, type ReactNode } from 'react'
 import { money } from './format'
 import { Source } from './Source'
 
@@ -25,6 +26,19 @@ export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: n
       ))}
       {line && <p className="muted key">{line.label}</p>}
     </div>
+  )
+}
+
+/** something extra in a section, behind a button: closed at first, and loaded only once you open it */
+export function More({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="group" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {title}
+      </button>
+      {open && children}
+    </>
   )
 }
 

@@ -5,12 +5,10 @@ import { MakeOrBuy } from './MakeOrBuy'
 import { NO_SHOCKS } from './shocks'
 import type { Summary } from './types'
 
-it('is a title with what it is about behind it, then the chart', () => {
+it('says it is loading until the chart is there', () => {
   const summary: Summary = {
     ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 },
   }
   const html = renderToStaticMarkup(<MakeOrBuy summary={summary} qty={100} price={0.5} shocks={NO_SHOCKS} assumptions={{}} config={{ menu_price_per_dumpling: 0.5 }} />)
-  expect(html).toMatch(/<h2><button [^>]*>Fixed costs vs volume \(Potter ch\. 4\)<\/button><\/h2>.*title="What one dumpling costs[^"]*4,800\/hr claim[^"]*">\?</)
-  expect(html.match(/<p/g)).toHaveLength(1) // only loading
-  expect(html).not.toMatch(/you keep|you lose|on the menu/)
+  expect(html).toBe('<p class="muted">Loading the costs…</p>')
 })

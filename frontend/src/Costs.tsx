@@ -1,4 +1,5 @@
 // What one dumpling costs each way: a bar a way, cut into what you pay for, and why the best one is the cheapest. Pieces the price shocks moved are striped.
+import type { ReactNode } from 'react'
 import { money, money3, pctShort } from './format'
 import { PIECES, whyBest, worth } from './pieces'
 import { Section } from './Section'
@@ -31,8 +32,17 @@ const note = (key: string, m: Method) =>
     : key === 'ingredients' && m === 'buy' ? ' The food inside, by your own recipe.'
       : key === 'labor' && m !== 'machine' ? ' A folder is paid for a whole shift, however little there is to prep and fold.' : ''
 
-/** source = where a setting's value comes from */
-export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: string) => string }) {
+/** children go under the bars. without a plan there's nothing to draw yet, or the summary says what's wrong */
+export function Costs({ plan, source, children }: { plan: OptimizeResult | null; /** where a setting's value comes from */ source: (key: string) => string; children?: ReactNode }) {
+  return (
+    <Section id="costs" title="Cost per dumpling">
+      {plan && <Ways plan={plan} source={source} />}
+      {children}
+    </Section>
+  )
+}
+
+function Ways({ plan, source }: { plan: OptimizeResult; source: (key: string) => string }) {
   const rows = WAYS.flatMap(([m, name]) => {
     const [now, today] = [plan.breakdown[m], plan.breakdown_today[m]] as (Record<string, number> | null | undefined)[]
     if (!now || !today) return [] // no price for it
@@ -53,7 +63,7 @@ export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: st
   })
   const longest = Math.max(...rows.map((r) => r.total))
   return (
-    <Section id="costs" title="Cost per dumpling">
+    <>
       {rows.map(({ m, name, total, pieces }) => (
         <div key={m} role="group" aria-label={name} className={`cost ${m === 'buy' ? 'buy' : 'make'}${m === plan.best ? ' best' : ''}`}>
           <span className="name">{m === plan.best ? `✓ ${name}` : name}</span>
@@ -79,6 +89,6 @@ export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: st
           Vendor claim: 4,800/hr
         </Source>
       </p>
-    </Section>
+    </>
   )
 }

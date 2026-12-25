@@ -3,7 +3,6 @@ import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import { dollars, money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
-import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
@@ -105,14 +104,17 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
     s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)}` }))
 
   return (
-    <Section id="make-or-buy" title="Fixed costs vs volume (Potter ch. 4)"
-      about={`What one dumpling costs, depending on how many you sell a day: costs you pay anyway, like a shift or the machine, are spread over more dumplings.${
-        d ? ` ${payback(d.machine_payback)}` : ''} That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
+    <>
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
         <>
-          {Object.values(shocks).some((x) => x !== 0) && <p className="muted">Break-evens at today&apos;s prices, without the shocks set above.</p>}
+          <p className="muted">
+            <Source tip={`A shift or the machine costs the same however many you sell. ${payback(d.machine_payback)} That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
+              The more you sell, the less of the fixed costs each dumpling carries.
+            </Source>
+            {Object.values(shocks).some((x) => x !== 0) && ' At today\'s prices, without the shocks set above.'}
+          </p>
           <Chart
             title="Cost per dumpling for making and buying, by dumplings sold a day"
             series={[
@@ -128,6 +130,6 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
           <WhatMoves config={config} assumptions={assumptions} qty={qty} price={price} shocks={shocks} />
         </>
       )}
-    </Section>
+    </>
   )
 }
