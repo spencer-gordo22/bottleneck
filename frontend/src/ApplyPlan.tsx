@@ -4,6 +4,7 @@ import { doAction } from './api'
 import { WhatChanged, WhyGrey } from './Decisions'
 import { money } from './format'
 import { stepsTo } from './plan'
+import { sessionId } from './session'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Method, ObjectRef, OptimizeResult, Role, Summary } from './types'
 import { Problem } from './ui'
 import { blockedReason, PLAN, problem } from './words'
@@ -25,8 +26,10 @@ export function ApplyPlan({ plan, summary, role, assumptions, onChanged, onOpen 
     setBusy(true)
     setError(null)
     setDone([])
+    const shop = sessionId()
     try {
       for (const { action, inputs } of steps ?? []) {
+        if (sessionId() !== shop) return // started over since: the new shop hasn't asked for this
         const req = { role, reason: `applied best plan: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
         const r = await doAction(action, req)
         setDone((before) => [...before, r])

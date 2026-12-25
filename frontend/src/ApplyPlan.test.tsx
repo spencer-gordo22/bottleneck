@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApplyPlan } from './ApplyPlan'
 import { fakeShop, plan } from './fakeShop'
+import { startOver } from './session'
 import type { Role, Summary } from './types'
 
 afterEach(() => {
@@ -47,6 +48,15 @@ it('is greyed out, and says why, for a role that can’t do every step', () => {
   render(button('owner', MACHINE, 'hand'))
   expect(shown().disabled).toBe(true)
   expect(screen.getByTitle(/no action goes back to folding by hand/)).toBeTruthy()
+})
+
+it('stops when you start over, so the new shop isn’t changed', async () => {
+  const sent = fakeShop()
+  render(button('owner', FROZEN))
+  fireEvent.click(shown())
+  startOver()
+  await new Promise((r) => setTimeout(r, 20))
+  expect(sent.map(([path]) => path)).toEqual(['/api/actions/buy_machine'])
 })
 
 it('stops at a step the server refuses, says so, and still reloads', async () => {
