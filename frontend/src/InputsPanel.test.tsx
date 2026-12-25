@@ -28,6 +28,8 @@ it('starts each box at the shop’s own number, and says where it comes from, al
   expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.8']) // still there to fix
 })
 
-it('says on the rent slider that buying has none', () => {
+it('says on each slider where the price at 0% comes from, and that buying has no rent', () => {
   expect(html()).toMatch(/title="Only making needs the extra kitchen\.\n[^"]*">Rent, energy, water</)
+  expect(html()).toMatch(/title="cabbage price[^"]*">Cabbage</)
+  for (const name of ['Pork', 'Flour', 'Fuel']) expect(html()).toMatch(new RegExp(`title="0% is the latest saved store price\\. Source: https://fred[^"]*">${name}<`))
 })

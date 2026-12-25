@@ -4,13 +4,17 @@ import type { Typed } from './plan'
 import { signed, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, ShockInput } from './types'
-import { INGREDIENTS, sourceOf } from './words'
+import { INGREDIENTS, LABELS } from './words'
 
 /** [the setting, its label with its unit, step] */
 const BOXES = [
   ['qty_per_day', 'dumplings / day', 1],
   ['menu_price_per_dumpling', 'menu price, $', 0.01],
 ] as const
+/** where the price at 0% comes from: a setting, or a series of store prices */
+const PRICES: Record<ShockInput, string> = {
+  pork: 'APU0000FD4101', flour: 'APU0000701111', cabbage: 'cabbage_usd_per_lb', seasoning: 'other_filling_usd_per_lb', gas: 'GASREGW', rent_energy: 'rent_energy_per_day',
+}
 const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 
 export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, config, from }: {
@@ -67,9 +71,10 @@ export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, conf
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
           <div key={k}>
             <span>
-              {k === 'rent_energy' ? (
-                <Source tip={`Only making needs the extra kitchen.\n${sourceOf('rent_energy_per_day', assumptions.rent_energy_per_day)}`}>{INGREDIENTS[k]}</Source>
-              ) : INGREDIENTS[k]}{' '}
+              <Source tip={PRICES[k] in LABELS ? `${k === 'rent_energy' ? 'Only making needs the extra kitchen.\n' : ''}${from(PRICES[k])}`
+                : `0% is the latest saved store price. Source: https://fred.stlouisfed.org/series/${PRICES[k]}`}>
+                {INGREDIENTS[k]}
+              </Source>{' '}
               <strong>{signed(shocks[k])}</strong>
             </span>
             <input
