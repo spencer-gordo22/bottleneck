@@ -13,7 +13,7 @@ function ReviewPanel({ r }: { r: Review }) {
   const verdict = r.cheaper_now === null || r.cheaper_then === null
     ? "Can't tell yet: one of the costs couldn't be worked out."
     : r.flipped
-      ? `Probably not anymore. Back then, ${SIDE[r.cheaper_then]} was cheaper; with today's prices, ${SIDE[r.cheaper_now]} is.`
+      ? `No. Back then, ${SIDE[r.cheaper_then]} was cheaper; with today's prices, ${SIDE[r.cheaper_now]} is.`
       : `Yes. ${SIDE[r.cheaper_now][0].toUpperCase()}${SIDE[r.cheaper_now].slice(1)} was cheaper then and still is today.`
   return (
     <div className="stack">
@@ -38,7 +38,7 @@ function ReviewPanel({ r }: { r: Review }) {
         </tbody>
       </table>
       <p>
-        <strong>Still the right call? </strong>
+        <strong>Same answer as then? </strong>
         {verdict}
       </p>
     </div>
