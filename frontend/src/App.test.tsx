@@ -127,6 +127,17 @@ it('works out every section with the staff you type, and never calls that a deci
   expect(document.body.innerHTML).not.toContain('Set by a decision')
 })
 
+it('asks no more for a step of the mix slider than for one of the price shocks', async () => {
+  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load
+  const before = sent.length
+  fireEvent.change(screen.getByRole('slider', { name: 'Mixed, share folded by hand' }), { target: { value: '0.3' } })
+  await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
+  const after = sent.slice(before)
+  const count = (path: string) => after.filter(([p]) => p === path).length
+  expect(['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'].map(count)).toEqual([4, 2, 1, 1]) // what backend/limits.py counts on
+  expect(after.every(([, body]) => (body as { config: object }).config && 'hand_share' in (body as { config: object }).config)).toBe(true)
+})
+
 const SECTIONS = ['Summary', 'The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
   'Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
 const title = (name: string) => screen.getByRole('button', { name })

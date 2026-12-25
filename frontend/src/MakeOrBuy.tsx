@@ -40,8 +40,8 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
       at: await Promise.all(m.settings.map(async ([, change]) =>
         lowest((await optimize({ config: { ...config, ...change } })).break_even_qty, change.labor_mode === 'machine'))),
     }))),
-    // ten requests, so it waits longer: a minute of typing at the top stays under the server's limit
-    useSettled(JSON.stringify([config, inputs.map((m) => m.settings)]), 1500),
+    // ten requests, so it waits longer: a minute of typing at the top stays under the server's limit. mixing moves none of them
+    useSettled(JSON.stringify([{ ...config, hand_share: undefined }, inputs.map((m) => m.settings)]), 1500),
   )
   const prices = price === null || qty === null ? [] : pricesAround(price)
   const earn = useLoad(

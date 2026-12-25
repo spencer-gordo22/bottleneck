@@ -1,6 +1,6 @@
 // Everything you can change to try something out, in one card under the headline.
 import { useRef, type SyntheticEvent } from 'react'
-import { money, whole } from './format'
+import { money, pct, whole } from './format'
 import type { Typed } from './plan'
 import { signed, type ShockPercents } from './shocks'
 import { Source } from './Source'
@@ -24,6 +24,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
   assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
 }) {
+  const mix = Number(typed.hand_share ?? config.hand_share ?? assumptions.hand_share?.value ?? 0)
   const each = Object.values(shocks)
   // a range input says nothing when set where it already is: at the biggest move, All can always go back to 0
   const furthest = each.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
@@ -62,6 +63,13 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${plan.staff.needed}.`}
         </p>
       )}
+      <div className="field">
+        <span>
+          <Source tip={from('hand_share')}>Mixed, by hand</Source> <strong>{pct(mix)}</strong>
+        </span>
+        <input type="range" min={0} max={1} step={0.05} value={mix} aria-label="Mixed, share folded by hand" aria-valuetext={pct(mix)}
+          onChange={(e) => onType({ ...typed, hand_share: e.target.value })} />
+      </div>
       <div className="sliders">
         <div>
           <span>
