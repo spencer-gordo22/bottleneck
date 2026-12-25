@@ -58,6 +58,21 @@ def test_one_address_has_one_request_worked_out_at_a_time(monkeypatch):
     assert [ask(path=p).status_code for p in ("/api/optimize", "/api/nope", "/api/reset")] == [500, 405, 403]  # each gave its turn back
 
 
+def test_one_address_has_only_so_many_requests_in_at_a_time(monkeypatch):
+    started, finish = threading.Event(), threading.Event()
+    monkeypatch.setattr(optimize, "run", lambda **k: started.set() or finish.wait(5) and {})
+    monkeypatch.setattr(limits, "AT_ONCE", 1)
+    slow = threading.Thread(target=ask, kwargs={"path": "/api/optimize"})
+    slow.start()
+    assert started.wait(5)
+    for path in ("/api/reset", "/", "/nope"):  # a page or a wrong address holds a thread too
+        assert ask(path=path).headers["Retry-After"] == "5"
+    assert ask("203.0.113.8").status_code == 403  # answered: someone else has their own seats
+    finish.set()
+    slow.join()
+    assert [ask(path=p).status_code for p in ("/nope", "/", "/api/reset")] == [405, 405, 403]  # each gave its seat back
+
+
 def test_moving_sliders_nonstop_stays_under_the_limits():
     changes = int(60 / 0.35)  # useSettled in frontend/src/useLoad.ts
     for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1), ("post_simulate", 1, 1)):

@@ -42,6 +42,13 @@ class RowId(IntegerConverter):
 app.url_map.converters.update(default=Id, int=RowId)  # what <x> and <int:x> take in every route below; the rest is a 404
 
 
+# all of a request is in before it counts or takes its turn, so half a one holds up nobody
+@app.before_request
+def come_in():
+    g.seat = limits.seat(limits.address())
+    request.get_data()
+
+
 # before open_shop, so a refused call costs next to nothing
 @app.before_request
 def slow_down():
@@ -54,7 +61,6 @@ def slow_down():
 def open_shop():
     if not request.path.startswith("/api/"):
         return
-    request.get_data()  # all of it is in before taking the turn, so half a request holds up nobody
     g.turn = limits.turn(limits.address())
     session = request.headers.get("X-Session")
     if session is None:
@@ -68,6 +74,8 @@ def close_shop(_):
     current.set(None)
     if "turn" in g:
         g.turn.release()
+    if "seat" in g:
+        g.seat.release()
     if "throwaway" in g:
         g.throwaway.unlink()
 

@@ -17,8 +17,11 @@ clock = time.monotonic
 _counts = Counter()  # this minute's only, so it can't grow without end
 _minute = None
 _lock = threading.Lock()
+BUSY = "Still busy with earlier requests from your network. Wait 5 s and try again."
 LONGEST_WAIT = 20  # s behind this address's other requests. without an end, the waiting ones could pile up and fill the memory
 _turns = weakref.WeakValueDictionary()  # address -> its lock, gone when nobody holds it or waits for it
+AT_ONCE = 450  # requests of one address in here at a time, waiting ones too. an office of 30 opening the page has 306
+_seats = weakref.WeakValueDictionary()  # address -> its free seats, like _turns
 
 
 def address():
@@ -31,13 +34,22 @@ def address():
     return str(ip if ip.version == 4 else ipaddress.ip_network((ip, 48), strict=False))  # one owner can have a whole /48
 
 
+def seat(who):
+    """A place for one request, so one address can't take every thread. The caller releases it."""
+    with _lock:
+        s = _seats.setdefault(who, threading.Semaphore(AT_ONCE))
+    if not s.acquire(blocking=False):
+        raise TooManyRequests(BUSY, retry_after=5)
+    return s
+
+
 def turn(who):
     """Waits until nothing else is being worked out for this address. The caller releases it: whatever one address asks for,
     everyone else's requests get their share of the server."""
     with _lock:
         t = _turns.setdefault(who, threading.Lock())
     if not t.acquire(timeout=LONGEST_WAIT):
-        raise TooManyRequests("Still busy with earlier requests from your network. Wait 5 s and try again.", retry_after=5)
+        raise TooManyRequests(BUSY, retry_after=5)
     return t
 
 
