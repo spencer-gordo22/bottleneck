@@ -49,6 +49,8 @@ def slow_down():
 def open_shop():
     if not request.path.startswith("/api/"):
         return
+    request.get_data()  # all of it is in before taking the turn, so half a request holds up nobody
+    g.turn = limits.turn(limits.address())
     session = request.headers.get("X-Session")
     if session is None:
         g.throwaway = sandbox.throwaway()
@@ -59,6 +61,8 @@ def open_shop():
 @app.teardown_request
 def close_shop(_):
     current.set(None)
+    if "turn" in g:
+        g.turn.release()
     if "throwaway" in g:
         g.throwaway.unlink()
 

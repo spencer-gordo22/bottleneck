@@ -3,6 +3,7 @@ import ipaddress
 import math
 import threading
 import time
+import weakref
 from collections import Counter
 
 from flask import request
@@ -16,6 +17,8 @@ clock = time.monotonic
 _counts = Counter()  # this minute's only, so it can't grow without end
 _minute = None
 _lock = threading.Lock()
+LONGEST_WAIT = 20  # s behind this address's other requests. without an end, the waiting ones could pile up and fill the memory
+_turns = weakref.WeakValueDictionary()  # address -> its lock, gone when nobody holds it or waits for it
 
 
 def address():
@@ -26,6 +29,16 @@ def address():
         return request.remote_addr
     ip = getattr(ip, "ipv4_mapped", None) or ip
     return str(ip if ip.version == 4 else ipaddress.ip_network((ip, 64), strict=False))  # one home has a whole /64
+
+
+def turn(who):
+    """Waits until nothing else is being worked out for this address. The caller releases it: whatever one address asks for,
+    everyone else's requests get their share of the server."""
+    with _lock:
+        t = _turns.setdefault(who, threading.Lock())
+    if not t.acquire(timeout=LONGEST_WAIT):
+        raise TooManyRequests("Still busy with earlier requests from your network. Wait 5 s and try again.", retry_after=5)
+    return t
 
 
 def count(who, what, most, words):

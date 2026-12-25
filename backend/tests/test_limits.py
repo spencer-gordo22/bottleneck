@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 import limits
@@ -37,6 +39,23 @@ def test_a_refused_post_does_no_work(clock, monkeypatch):
     monkeypatch.setattr(optimize, "run", lambda **k: ran.append(k) or {})
     monkeypatch.setitem(limits.POSTS, "post_optimize", 2)
     assert [ask(path="/api/optimize").status_code for _ in range(4)] == [200, 200, 429, 429] and len(ran) == 2
+
+
+def test_one_address_has_one_request_worked_out_at_a_time(monkeypatch):
+    started, finish = threading.Event(), threading.Event()
+    monkeypatch.setattr(optimize, "run", lambda **k: started.set() or finish.wait(5) and {})
+    monkeypatch.setattr(limits, "LONGEST_WAIT", .05)
+    slow = threading.Thread(target=ask, kwargs={"path": "/api/optimize"})
+    slow.start()
+    assert started.wait(5)
+    r = ask()
+    assert err(r, 429) == "Still busy with earlier requests from your network. Wait 5 s and try again."
+    assert r.headers["Retry-After"] == "5"
+    assert ask("203.0.113.8").status_code == 403  # answered: someone else doesn't wait
+    finish.set()
+    slow.join()
+    monkeypatch.setattr(optimize, "run", None)  # crashes when called
+    assert [ask(path=p).status_code for p in ("/api/optimize", "/api/nope", "/api/reset")] == [500, 405, 403]  # each gave its turn back
 
 
 def test_moving_sliders_nonstop_stays_under_the_limits():
