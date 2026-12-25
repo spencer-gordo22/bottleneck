@@ -190,6 +190,7 @@ describe('start over', () => {
     screen.getByText('Loading your shop…') // the old one is gone before the new one is here
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start over' }))
     await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+    await waitFor(() => expect(sent.slice(asks).map(([path]) => path)).toContain('/api/objects')) // the last to be asked for
     const after = sent.slice(asks)
     expect(after.find(([path]) => path === '/api/optimize')![1]).not.toHaveProperty('menu_price') // not even the first time
     expect(new Set(after.map(([, , session]) => session)).size).toBe(1)
