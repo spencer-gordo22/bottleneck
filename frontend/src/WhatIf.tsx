@@ -1,4 +1,4 @@
-// Price shocks: move store prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
+// Price shocks: move prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
@@ -14,7 +14,7 @@ const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: '
 const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 /** what the second and third line under the sliders mean */
 const SHOCK_TIPS = [
-  'The first week every cost has moved: your ingredients once the old stock is used up, frozen once the supplier changes its price, fuel and rent right away.',
+  'The first week every cost has moved: pork, flour and cabbage once the old stock is used up, frozen once the supplier changes its price, seasoning, fuel and rent right away.',
   'Every price above moved together, 5% at a time from -50% to +200%, until another plan costs less than today’s best one.',
 ]
 
@@ -50,7 +50,8 @@ export function WhatIf(props: {
       if (w !== null) weeks.set(w, [...(weeks.get(w) ?? []), ing])
     }
     const labels = new Map([...weeks].map(([w, ings]) => [w, [`${ings.join(', ')} out`]]))
-    labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier reprices'])
+    // it only passes on food: with fuel or rent alone its price stays put
+    if (sent.pork || sent.flour || sent.cabbage || sent.seasoning) labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier reprices'])
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
   }
   const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)
@@ -118,7 +119,7 @@ export function WhatIf(props: {
           />
           <p className="muted taps">
             <Source
-              tip={`Making keeps its old cost until the stock runs out.\n${RUN_OUT_ORDER.map((ing) => {
+              tip={`Pork, flour and cabbage keep their old price until the stock runs out. Seasoning, fuel and rent move right away.\n${RUN_OUT_ORDER.map((ing) => {
                 const week = d.run_out[ing].run_out_week
                 return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${sourceOf(STOCK[ing], assumptions[STOCK[ing]])}`
               }).join('\n')}`}

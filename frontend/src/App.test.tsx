@@ -61,6 +61,17 @@ describe('price shock sliders', () => {
     expect(says()).toEqual(Array(7).fill('0%'))
   })
 
+  it('marks the supplier on the chart only when a price it passes on moves', async () => {
+    await screen.findByText('Make', { selector: '#what-if *' })
+    expect(screen.queryByText(/supplier reprices/)).toBeNull()
+    move('Rent, energy, water', 50)
+    move('Fuel', 50)
+    await waitFor(() => expect(asked().at(-1)?.shocks).toMatchObject({ rent_energy: 50, fuel: 50 }))
+    expect(screen.queryByText(/supplier reprices/)).toBeNull()
+    move('Seasoning', 5)
+    await screen.findByText(/supplier reprices/)
+  })
+
   it('All pushed to where its handle already is still sets the other six', () => {
     move('Pork', 50)
     fireEvent.pointerUp(screen.getByRole('slider', { name: 'All price change' }))
