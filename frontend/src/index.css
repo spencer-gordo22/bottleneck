@@ -1059,3 +1059,21 @@ h2 .group {
 .times .slowest .bar > div {
   background: var(--text);
 }
+
+/* setup cost: the total across and the other two under it, in a row when wider. its pieces have room for $130,000 */
+.three .tile:where(:first-child) {
+  grid-column: 1 / -1;
+}
+#setup .hbar {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px;
+}
+@media (min-width: 640px) {
+  .three .tile {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 639px) {
+  #setup .hbar {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+}
