@@ -1,4 +1,5 @@
-"""One service day at the dumpling shop: fold -> steam (in batches) -> serve. Discrete-event, seeded.
+"""One service day at the dumpling shop. Discrete-event, seeded. Work passes along a line of stations: fold (one
+dumpling at a time), steam (in batches), serve (a whole order).
 
 Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
 Efficiency; chapters cited inline. Every number comes from config or data/assumptions.json, never from here.
@@ -75,6 +76,7 @@ def run(config=None, mode="hand", seed=0):
     if not isinstance(seed, int) or isinstance(seed, bool):
         raise SimulatorError(f"seed must be a whole number, got {seed!r}")
     v = _values(cfg, mode)
+    line = STATIONS
     per_order, capacity = v["dumplings_per_order"], v["steamer_capacity"]
     close = len(v["orders_per_hour"]) * 60  # minutes; the day stops here, unserved orders stay unserved
     rng = random.Random(seed)
@@ -94,7 +96,7 @@ def run(config=None, mode="hand", seed=0):
 
     t = 0.0
     events, seq = [], 0
-    queue = {s: deque() for s in STATIONS}  # (order, time it joined): dumplings at fold/steam, orders at serve
+    queue = {s: deque() for s in STATIONS}  # (order, time it joined): one per dumpling at fold/steam, per order at serve
     busy = {s: False for s in STATIONS}
     fill = {s: 0.0 for s in STATIONS}  # share of the station's capacity in use: a half-full steamer is 0.5
     busy_area = {s: 0.0 for s in STATIONS}
@@ -102,7 +104,7 @@ def run(config=None, mode="hand", seed=0):
     max_queue = {s: 0 for s in STATIONS}
     waits = {s: [] for s in STATIONS}
     processed = {s: 0 for s in STATIONS}
-    left = {}  # order -> dumplings not steamed yet
+    short = {}  # (order, serve or None for out of the shop) -> dumplings of it still to come
     orders = served = 0
     pending_check = None
 
@@ -119,29 +121,46 @@ def run(config=None, mode="hand", seed=0):
                 break
             schedule(at, "order")
 
+    def arrive(dumplings, at):
+        """Dumplings, each given as the order it's in, reach the at-th station of the line. Past the last they're out."""
+        nonlocal served
+        station = line[at] if at < len(line) else None
+        if station in ("fold", "steam"):
+            queue[station].extend((order, t) for order in dumplings)
+        else:  # serving and leaving are by the order: once all its dumplings are here
+            for order in dumplings:
+                short[order, station] = short.get((order, station), per_order) - 1
+                if short[order, station] == 0:
+                    if station:
+                        queue[station].append((order, t))
+                    else:
+                        served += 1
+        if station:
+            try_start(station)
+
     def try_start(station):
         # potter, origins of efficiency, ch. 6 (queues): work waits in front of a busy station
         if busy[station] or not queue[station]:
             return
+        if station == "steam":
+            return try_steam()
         order, since = queue[station].popleft()
         waits[station].append(t - since)
         busy[station], fill[station] = True, 1.0
-        schedule(t + draw(station), "done", (station, order))
+        schedule(t + draw(station), "done", (station, [order] * (per_order if station == "serve" else 1)))
 
     def try_steam():
         # potter, origins of efficiency, ch. 4, 9 (batching): one steamer, starts when it has a full batch
         # or the oldest waiting dumpling has waited steam_max_wait_minutes, then steams the whole load
         nonlocal pending_check
         q = queue["steam"]
-        if busy["steam"] or not q:
-            return
         deadline = q[0][1] + v["steam_max_wait_minutes"]
         if len(q) >= capacity or t >= deadline - EPS:
             load = [q.popleft() for _ in range(min(capacity, len(q)))]
             waits["steam"].extend(t - since for _, since in load)
             busy["steam"], fill["steam"] = True, len(load) / capacity
             processed["steam"] += len(load)
-            schedule(t + v["steam_minutes"], "steam_done", [order for order, _ in load])
+            schedule(t + v["steam_minutes"], "done", ("steam", [order for order, _ in load]))
         elif pending_check != deadline:
             pending_check = deadline
             schedule(deadline, "steam_check")
@@ -153,29 +172,16 @@ def run(config=None, mode="hand", seed=0):
             used_area[s] += fill[s] * (at - t)
         t = at
         if kind == "order":
-            left[orders] = per_order
-            queue["fold"].extend((orders, t) for _ in range(per_order))
+            arrive([orders] * per_order, 0)
             orders += 1
-            try_start("fold")
         elif kind == "steam_check":
-            try_steam()
-        elif kind == "steam_done":
-            busy["steam"], fill["steam"] = False, 0.0
-            for order in payload:
-                left[order] -= 1
-                if left[order] == 0:  # the order is served once all its dumplings are steamed
-                    queue["serve"].append((order, t))
-            try_start("serve")
-            try_steam()
+            try_start("steam")
         else:
-            station, order = payload
+            station, dumplings = payload
             busy[station], fill[station] = False, 0.0
-            processed[station] += 1
-            if station == "fold":
-                queue["steam"].append((order, t))
-                try_steam()
-            else:
-                served += 1
+            if station != "steam":  # a load counts when it goes in
+                processed[station] += 1
+            arrive(dumplings, line.index(station) + 1)
             try_start(station)
         for s in STATIONS:
             max_queue[s] = max(max_queue[s], len(queue[s]))
