@@ -134,6 +134,11 @@ def test_payback_counts_the_operators_whole_shift():
     assert cost.machine_payback({**c, "min_shift_hours": 4})["qty"] == 0
 
 
+def test_payback_isnt_zero_when_a_free_machine_only_ties():
+    c = {**CFG, "machine_price": 0, "min_shift_hours": 3, "operator_min_shift_hours": 3}  # both 60 a day at low volume
+    assert cost.machine_payback(c)["qty"] == pytest.approx(300)  # hand's shift is full there, the machine's isn't
+
+
 def test_payback_at_any_volume_never_and_missing():
     c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
     assert cost.machine_payback(c)["qty"] == cost.machine_payback({**c, "min_shift_hours": 1, "folders": 2})["qty"] == 0

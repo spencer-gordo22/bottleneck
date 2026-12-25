@@ -191,7 +191,7 @@ def machine_payback(config):
         return {"qty": None, "missing": gaps}
     v = _values(cfg, keys)
     fixed, wage = _machine_fixed(v), v["wage_hr"]
-    if fixed + wage * machine_hours(v, 0) <= wage * v["min_shift_hours"] * v["folders"]:  # a machine day costs less than the hand shifts
+    if fixed + wage * machine_hours(v, 0) < wage * v["min_shift_hours"] * v["folders"]:  # a machine day costs less than the hand shifts
         return {"qty": 0, "missing": []}
     # past the full shift each dumpling costs fold time by hand and machine time by machine
     by_hand = wage / v["fold_rate_per_hr"]
