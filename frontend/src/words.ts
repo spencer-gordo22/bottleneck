@@ -187,7 +187,7 @@ export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', s
 
 /** a message for anything thrown by api.ts */
 export function problem(e: unknown): string {
-  if (e instanceof Error && 'status' in e && e.status === 0) return "Can't reach the app's server. Is it running?"
+  if (e instanceof Error && 'status' in e && (e.status === 0 || Number(e.status) >= 502)) return "Can't reach the app's server."
   return plain(e instanceof Error ? e.message : String(e))
 }
 

@@ -36,6 +36,17 @@ it('asks again by itself once the wait the server asked for is over, and only th
   expect(now()).toEqual(['made-up refusal', 4]) // any other refusal would only come back
 })
 
+it('comes back by itself after a lost connection or a restart', async () => {
+  vi.useFakeTimers()
+  const answers = [() => { throw new TypeError('made-up drop') }, () => new Response('made-up restart', { status: 503 }), () => new Response('[7]')]
+  vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!()))
+  const { container } = render(<Part part="a" />)
+  await act(() => vi.advanceTimersByTimeAsync(4000))
+  expect(container.textContent).toMatch(/Can't reach/)
+  for (let i = 0; i < 2; i++) await act(() => vi.advanceTimersByTimeAsync(5000))
+  expect(container.textContent).toBe('[7]')
+})
+
 it('stops waiting when something else is asked for', async () => {
   vi.useFakeTimers()
   const answers = [refuse(429, '32'), new Response('[7]')]

@@ -39,6 +39,7 @@ describe('plain words', () => {
 
   it('explains a server that cannot be reached', () => {
     expect(problem(new ApiError('could not reach the server: x', 0))).toMatch(/Can't reach/)
+    expect(problem(new ApiError('request failed: 503', 503))).toMatch(/Can't reach/)
     expect(problem(new ApiError('qty_per_day is null', 400))).toBe('dumplings a day is null')
   })
 })

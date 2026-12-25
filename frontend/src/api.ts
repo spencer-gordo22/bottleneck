@@ -30,7 +30,7 @@ import type {
 export class ApiError extends Error {
   /** http status; 0 when the server could not be reached */
   status: number
-  /** seconds until it's worth asking again, when the server said so (too many requests this minute) */
+  /** seconds until it's worth asking again: what the server said (too many requests this minute), or a few when it's out of reach */
   wait: number
 
   constructor(message: string, status: number, wait = 0) {
@@ -41,6 +41,7 @@ export class ApiError extends Error {
   }
 }
 
+const AWAY = 5 // s, for a lost connection or a server that's restarting
 let known: string | null = null // the session id the server last answered for, so it has a copy
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -49,7 +50,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Session': session, ...(known === session && { 'X-Session-Known': '1' }) } })
   } catch (e) {
-    throw new ApiError(`could not reach the server: ${e instanceof Error ? e.message : String(e)}`, 0)
+    throw new ApiError(`could not reach the server: ${e instanceof Error ? e.message : String(e)}`, 0, AWAY)
   }
   const body: unknown = await res.json().catch(() => null)
   const failed = body !== null && typeof body === 'object' && 'ok' in body && body.ok === false
@@ -59,7 +60,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const message = typeof error === 'string' ? error : `request failed: ${res.status} ${res.statusText}`
     const gone = res.status === 404 && body !== null && typeof body === 'object' && 'unknown_session' in body && body.unknown_session === true
     if (gone && current) startOver(message)
-    throw new ApiError(message, res.status, Number(res.headers.get('Retry-After')) || 0)
+    throw new ApiError(message, res.status, Number(res.headers.get('Retry-After')) || (res.status >= 502 ? AWAY : 0))
   }
   if (current) known = session
   return body as T
