@@ -51,7 +51,7 @@ NAMES = {
     "ingredient": {"pork": "Pork", "flour": "Flour", "cabbage": "Cabbage", "other_filling": "Other filling"},
     "recipe": {"house": "House dumpling"},
     "supplier": {"frozen": "Frozen dumpling supplier", "ingredients": "Ingredient supplier"},
-    "dumpling": {"frozen": "Frozen dumpling"},
+    "dumpling": {"frozen": "Frozen dumpling", "house": "Your own dumpling"},
     "station": {"fold": "Fold", "steam": "Steam", "serve": "Serve"},
     "price_series": {"APU0000FD4101": "Pork price", "APU0000701111": "Flour price", "APU0000703112": "Ground beef price",
                      "WPU01130211": "Cabbage price index", "GASREGW": "Gas price"},
@@ -118,7 +118,7 @@ def links(a):
     out += [("supplier", "frozen", "supplies", "dumpling", "frozen", "{}")]
     out += [("shop", "shop", "has_station", "station", s, "{}") for s in NAMES["station"]]
     out += [("station", "fold", "feeds", "station", "steam", "{}"), ("station", "steam", "feeds", "station", "serve", "{}")]
-    out += [("recipe", "house", "made_at", "station", "fold", "{}")]
+    out += [("recipe", "house", "made_at", "station", "fold", "{}"), ("recipe", "house", "makes", "dumpling", "house", "{}")]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]

@@ -451,6 +451,8 @@ export type LinkName =
   /** station -> the station its work goes to next */
   | 'feeds'
   | 'made_at'
+  /** recipe -> the dumpling it's for */
+  | 'makes'
   | 'installed_at'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'
