@@ -211,6 +211,13 @@ def test_every_station_shows_its_links(client):
     assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam")]
 
 
+def test_every_station_shows_its_own_numbers_with_a_source(client):
+    for i, keys in {"fold": ["fold_rate_per_hr", "machine_rate_per_hr", "min_shift_hours", "prep_hours_per_day"],
+                    "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"], "serve": ["serve_minutes_per_order"]}.items():
+        shown = {p["key"]: p for p in client.get(f"/api/objects/station/{i}").json["properties"]}
+        assert all(shown[k]["source"] for k in keys)
+
+
 def test_object_route_actions_fit_the_object(client):
     def acts(path):
         return [a["action"] for a in client.get(f"/api/objects/{path}").json["actions"]]
