@@ -20,7 +20,7 @@ STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their
 MODES = ("hand", "machine")
 EPS = 1e-9
 DAYS = 30
-MOST = 20_000  # dumplings ordered in a day: a hundred normal days' worth. More would only fill the server's memory
+MOST = 5_000  # dumplings ordered in a day: over twice the busiest day the page can ask for. More would only keep the server busy
 PRACTICE = ("experienced", "new")
 LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
 # rate, spread and what else it takes, for a mode or, by hand and to order, the folder's practice
