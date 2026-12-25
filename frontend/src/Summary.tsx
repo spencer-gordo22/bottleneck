@@ -54,7 +54,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
             </p>
           )}
           {p && cost !== null && (
-            <div className="tiles" aria-live="polite">
+            <div className="tiles" aria-live="polite" aria-busy={plan.loading}>
               <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
                 {money(cost)}
               </Tile>

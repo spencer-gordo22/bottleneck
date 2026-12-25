@@ -679,6 +679,11 @@ input[type='range']::-moz-range-thumb {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
+/* the last answer, while the next one is slow to come */
+.tiles[aria-busy='true'] {
+  opacity: 0.5;
+  transition: opacity 0.1s 0.4s;
+}
 .tile {
   padding: 12px;
   grid-column: span 3;
