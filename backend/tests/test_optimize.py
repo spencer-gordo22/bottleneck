@@ -16,11 +16,11 @@ from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db
 from test_scenario import C  # noqa: E402  made-up values
 
 NONE = dict.fromkeys(opt.SHOCKS, 0)
-SHOP = {**C, "qty_per_day": 200, "menu_price_per_dumpling": 2, "target_margin": 0.5}  # made-up
+SHOP = {**C, "qty_per_day": 200, "menu_price_per_dumpling": 2}  # made-up
 
 
-def best(qty=200, price=2, margin=0.5, shocks=None, **changed):
-    return opt.optimize({**C, **changed}, cost.load_prices(), qty, price, margin, shocks)
+def best(qty=200, price=2, shocks=None, **changed):
+    return opt.optimize({**C, **changed}, cost.load_prices(), qty, price, shocks)
 
 
 @pytest.mark.parametrize("share,ways", [(0, ("hand", "machine")), (0.4, ("hand", "machine", "mixed"))])
@@ -63,13 +63,6 @@ def test_money_at_the_menu_price():
     assert r["profit_per_day"] == pytest.approx((2 - c) * 200)
     assert r["profit_per_year"] == pytest.approx((2 - c) * 200 * C["open_days_per_year"])
     assert best(200, 0.01)["profit_per_day"] < 0  # sold under cost is a loss, not an error
-
-
-def test_price_for_target_hits_the_target():
-    p = best(margin=0.6)["price_for_target"]
-    assert best(price=p, margin=0.6)["margin"] == pytest.approx(0.6)
-    r = best(margin=0)
-    assert r["price_for_target"] == pytest.approx(r["costs"][r["best"]])  # no margin: sell at cost
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
@@ -352,14 +345,14 @@ def test_blank_buying_cost_leaves_buying_out():
 def test_reads_no_db(monkeypatch):
     prices = cost.load_prices()
     monkeypatch.setattr(cost.dbmod, "get_db", lambda *a, **k: pytest.fail("read the db"))
-    opt.optimize(C, prices, 200, 2, 0.5, {"pork": 20})
+    opt.optimize(C, prices, 200, 2, {"pork": 20})
 
 
 @pytest.mark.parametrize("bad,says", [
     ({"config": {**SHOP, "hand_share": 1.5}}, "hand_share must be a number from 0 to 1"), ({"config": {**SHOP, "hand_share": -0.1}}, "hand_share must"),
     ({"qty_per_day": 0}, "qty_per_day must be"), ({"qty_per_day": "200"}, "qty_per_day must be"), ({"qty_per_day": True}, "qty_per_day"),
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
-    ({"target_margin": 0.95}, "target_margin must be"), ({"target_margin": -0.1}, "target_margin must be"),
+    ({"target_margin": 0.5}, "unknown"),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
     ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "shock pork"),
     ({"config": {**SHOP, "wage_hr": math.nan}}, "wage_hr must be"), ({"config": {**SHOP, "inventory_pork_lbs": math.inf}}, "inventory_pork_lbs"),
@@ -380,7 +373,7 @@ def test_route_uses_the_shops_values_for_anything_left_out():
     client = app.test_client()
     r = client.post("/api/optimize", json={"config": SHOP})
     assert r.status_code == 200 and r.json == {"ok": True, **best()}
-    assert r.json["shocks"] == NONE and r.json["target_margin"] == 0.5
+    assert r.json["shocks"] == NONE
     assert client.post("/api/optimize", json={"config": SHOP, "qty_per_day": 20, "shocks": {"pork": -90}}).json["qty_per_day"] == 20
     r = client.post("/api/optimize", json={"config": C})  # everything in the file is null in these tests
     assert r.status_code == 400 and "missing assumptions: qty_per_day" in r.json["error"]

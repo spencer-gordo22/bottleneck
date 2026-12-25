@@ -44,7 +44,7 @@ def test_the_config_takes_every_key_in_the_file_and_what_decisions_add():
 
 
 def test_null_is_the_same_as_left_out():
-    body = {**dict.fromkeys(bodies.OPTIMIZE), "config": dict.fromkeys(bodies.CONFIG), "menu_price": 2, "target_margin": 0.5}
+    body = {**dict.fromkeys(bodies.OPTIMIZE), "config": dict.fromkeys(bodies.CONFIG), "menu_price": 2}
     assert app.test_client().post("/api/optimize", json=body).status_code == 200
 
 

@@ -75,11 +75,10 @@ def _machine_flips(cfg, q, gap):
     return hours, q / (hours - v["prep_hours_per_day"] - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
 
 
-def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
+def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
     q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
     price = _number("menu_price", menu_price, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
-    target = _number("target_margin", target_margin, lambda x: 0 <= x < 0.95, "from 0 to under 0.95 (95%)")
     shocks = _shocks(shocks)
     days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]
 
@@ -97,7 +96,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     # a dearer operator or a slower machine makes mixing dearer too, so the lead over it isn't what they'd use up
     hours, speed = _machine_flips(cfg, q, gap) if best == "machine" and runner_up != "mixed" else (None, None)
     return {
-        "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
+        "qty_per_day": q, "menu_price": price, "shocks": shocks,
         "costs": costs,
         "staff": {**cost.staff(cost._values(cfg, cost.LABOR_KEYS["hand"]), q), "cost": costs["hand"]},
         "breakdown": parts_at(shocks),
@@ -110,7 +109,6 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
         "keep_per_dumpling": keep,
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
-        "price_for_target": c / (1 - target),
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},
@@ -120,7 +118,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     }
 
 
-def run(qty_per_day=None, menu_price=None, target_margin=None, shocks=None, config=None):
+def run(qty_per_day=None, menu_price=None, shocks=None, config=None):
     """The route: anything left out is the shop's own value."""
     cfg = cost._filled(config)
 
@@ -129,4 +127,4 @@ def run(qty_per_day=None, menu_price=None, target_margin=None, shocks=None, conf
             cost._require_all(cfg, [key])
         return cfg[key] if x is None else x
     return optimize(cfg, cost.load_prices(), given(qty_per_day, "qty_per_day"),
-                    given(menu_price, "menu_price_per_dumpling"), given(target_margin, "target_margin"), shocks)
+                    given(menu_price, "menu_price_per_dumpling"), shocks)

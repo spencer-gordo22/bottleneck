@@ -34,7 +34,7 @@ CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_pe
 SWEEP = {"config": CONFIG, "quantities": [NUMBER, 200]}  # each is priced on its own; the page sends about 45
 SIMULATE = {"config": CONFIG, "mode": WORD, "seed": NUMBER, "fold_ahead": FLAG, "practice": WORD}
 SCENARIO = {"shocks": SHOCKS, "qty_per_day": NUMBER, "config": CONFIG}
-OPTIMIZE = {"qty_per_day": NUMBER, "menu_price": NUMBER, "target_margin": NUMBER,
+OPTIMIZE = {"qty_per_day": NUMBER, "menu_price": NUMBER,
             "shocks": dict.fromkeys(optimize.SHOCKS, NUMBER), "config": CONFIG}
 
 

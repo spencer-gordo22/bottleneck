@@ -12,10 +12,10 @@ const breakdown: Breakdown = {
   mixed: null,
 }
 const plan: OptimizeResult = {
-  ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 },
+  ok: true, qty_per_day: 90, menu_price: 0.8, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 },
   costs: { buy: 0.42, hand: 0.5, machine: 0.2, mixed: null }, staff: { folders: 1, cost: 0.5, most_per_day: 240, needed: 1 }, breakdown, breakdown_today: breakdown, best: 'machine', best_today: 'machine', runner_up: 'buy',
   gap: { usd: 0.22, share: 0.52 }, margin: 0.75, keep_per_dumpling: 0.6, profit_per_day: 54, profit_per_year: 5400,
-  flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null }, price_for_target: 0.2 / 0.3, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
+  flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null }, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
 }
 const place = (name: string, per_piece: number, dumpling: Competitor['dumpling']): Competitor => ({
   name, city: 'Nowhere', item: 'made-up dumplings', pieces: 1, price: per_piece, per_piece, dumpling, kind: 'sourced', url: `https://${name}.test`, read: '2030-01-02',

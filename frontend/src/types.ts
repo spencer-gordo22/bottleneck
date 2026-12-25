@@ -180,8 +180,6 @@ export interface OptimizeRequest {
   qty_per_day?: number
   /** > 0 */
   menu_price?: number
-  /** a fraction from 0 up to 0.95: 0.7 = 70% */
-  target_margin?: number
   shocks?: Partial<ShockPct>
   config?: Config
 }
@@ -215,7 +213,6 @@ export interface Breakdown {
 export interface OptimizeResult extends Ok {
   qty_per_day: number
   menu_price: number
-  target_margin: number
   shocks: ShockPct
   /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank, mixed when hand_share is 0 or 1 */
   costs: { buy: number | null; hand: number; machine: number; mixed: number | null }
@@ -243,8 +240,6 @@ export interface OptimizeResult extends Ok {
   keep_per_dumpling: number
   profit_per_day: number
   profit_per_year: number
-  /** menu price where the best plan makes target_margin */
-  price_for_target: number
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
   /** where the best plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the

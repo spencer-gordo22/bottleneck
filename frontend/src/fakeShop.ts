@@ -7,7 +7,7 @@ configure({ asyncUtilTimeout: 4000 }) // ms a test waits for the page. the usual
 
 const a = (value: number | number[], unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
 export const ASSUMPTIONS = {
-  qty_per_day: a(100, 'dumplings/day'), menu_price_per_dumpling: a(1, 'USD/dumpling'), target_margin: a(0.5, 'fraction'),
+  qty_per_day: a(100, 'dumplings/day'), menu_price_per_dumpling: a(1, 'USD/dumpling'),
   orders_per_hour: a([2, 3], 'orders/hour, list'), pork_g: a(4, 'g/dumpling'), cabbage_g: a(3, 'g/dumpling'),
   wrapper_dough_g: a(2, 'g/dumpling'), other_filling_g: a(1, 'g/dumpling'), passthrough_pct: a(0.5, 'fraction'), passthrough_lag_months: a(1, 'months'),
   min_shift_hours: a(3, 'hours/shift'), max_shift_hours: a(9, 'hours/shift'), prep_hours_per_day: a(1, 'hours/day'), wage_hr: a(10, 'USD/hr'),
@@ -21,17 +21,17 @@ const PARTS = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding
 const HAND = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.45, prep: 0.01, rent_energy: 0.05, delivery: 0.01 }
 const FROZEN = { food: 0.1, supplier: 0.39, delivery: 0.01 }
 
-export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, shocks = {} }: OptimizeRequest): OptimizeResult {
+export function plan({ qty_per_day = 100, menu_price = 1, shocks = {} }: OptimizeRequest): OptimizeResult {
   const all = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, ...shocks }
   const machine = 0.2 + Object.entries(ADDS).reduce((sum, [k, add]) => sum + (add * all[k as keyof ShockPct]) / 50, 0)
   const parts = { ...PARTS }
   for (const k of Object.keys(ADDS) as (keyof ShockPct)[]) parts[k === 'fuel' ? 'delivery' : k] += (ADDS[k] * all[k]) / 50
   const keep = menu_price - machine
   return {
-    ok: true, qty_per_day, menu_price, target_margin, shocks: all, costs: { buy: 0.5, hand: 0.6, machine, mixed: null }, staff: { folders: 1, cost: 0.6, most_per_day: 240, needed: 1 }, best: 'machine', best_today: 'machine',
+    ok: true, qty_per_day, menu_price, shocks: all, costs: { buy: 0.5, hand: 0.6, machine, mixed: null }, staff: { folders: 1, cost: 0.6, most_per_day: 240, needed: 1 }, best: 'machine', best_today: 'machine',
     breakdown: { buy: FROZEN, hand: HAND, machine: parts, mixed: null }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS, mixed: null },
     runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
-    profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300, price_for_target: machine / (1 - target_margin),
+    profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300,
     flips: { operator_hours: 5.21, machine_rate_per_hr: 31.9, under_qty: { qty: 40, to: 'buy' } },
     break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
   }

@@ -14,7 +14,8 @@ then the simulator folding the day's dumplings before opening unless told to fol
 then the simulator saying the folder's practice and the fold rate it used (no number moved),
 then the simulator answering with the average and range of 30 days instead of one day,
 then a folder's longest day in the shop's config (no number moved),
-then the share folded by hand when the machine folds the rest, in the shop's config (0 here, no number moved)."""
+then the share folded by hand when the machine folds the rest, in the shop's config (0 here, no number moved),
+then the target margin out of the shop's config, as nothing uses it (no number moved)."""
 import json
 import sys
 from pathlib import Path
