@@ -72,7 +72,8 @@ def _values(cfg, way):
     return v
 
 
-def run(config=None, mode="hand", seed=0, fold_ahead=True, practice="experienced"):
+def _settings(config=None, mode="hand", seed=0, fold_ahead=True, practice="experienced"):
+    """The values a day runs on, and what an answer says about how it was run."""
     cfg = config or {}
     mode = mode or "hand"
     fold_ahead = True if fold_ahead is None else fold_ahead
@@ -92,7 +93,29 @@ def run(config=None, mode="hand", seed=0, fold_ahead=True, practice="experienced
     # stations, so folding holds nothing up: an ordered dumpling goes from the stock straight to the station after fold.
     # shortcut: the stock is exactly what that day's orders take, so it never runs out and none is left over; start the
     # day with a guess at the orders if running out should be possible
-    line = [s for s in v["order"] if not (fold_ahead and s == "fold")]
+    v["line"] = [s for s in v["order"] if not (fold_ahead and s == "fold")]
+    return v, {
+        "mode": mode,
+        "seed": seed,
+        "practice": practice,
+        "fold_rate_per_hr": v["fold_rate"],
+        "fold_cv": v["fold_cv"],
+        "service_minutes": len(v["orders_per_hour"]) * 60,
+        "fold_ahead": fold_ahead,
+        "order": v["order"],
+    }
+
+
+def run(*args, **settings):
+    """One day. Takes what _settings does."""
+    v, about = _settings(*args, **settings)
+    day = _day(v, about["seed"])
+    # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
+    return {**about, **day, "bottleneck": max(v["line"], key=lambda s: day["stations"][s]["utilization"])}
+
+
+def _day(v, seed):
+    line = v["line"]
     per_order, capacity = v["dumplings_per_order"], v["steamer_capacity"]
     close = len(v["orders_per_hour"]) * 60  # minutes; the day stops here, unserved orders stay unserved
     rng = random.Random(seed)
@@ -213,19 +236,9 @@ def run(config=None, mode="hand", seed=0, fold_ahead=True, practice="experienced
                     "processed": processed[s]} for s in line}
     ordered = orders * per_order
     return {
-        "mode": mode,
-        "seed": seed,
-        "practice": practice,
-        "fold_rate_per_hr": v["fold_rate"],
-        "fold_cv": v["fold_cv"],
-        "service_minutes": close,
-        "fold_ahead": fold_ahead,
-        "order": v["order"],
         # folding only, at the cost model's rate: no prep or setup in the hours
-        "folded_stock": {"at_open": ordered, "hours": ordered / v["fold_rate"]} if fold_ahead else None,
+        "folded_stock": None if "fold" in line else {"at_open": ordered, "hours": ordered / v["fold_rate"]},
         "stations": {"fold": None, **stations},
-        # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
-        "bottleneck": max(line, key=lambda s: stations[s]["utilization"]),
         "orders_ordered": orders,
         "orders_served": served,
         "dumplings_ordered": ordered,
