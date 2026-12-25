@@ -7,6 +7,7 @@ from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 import actions
+import bodies
 import competitors
 import cost
 import import_prices
@@ -91,32 +92,31 @@ def index():
     return app.send_static_file("index.html")
 
 
-def _call(fn, *keys, **path):
-    """Validate the json body at the boundary, then call fn with path values and the named body keys."""
+def _call(fn, fields, **path):
+    """Validate the json body at the boundary, then call fn with path values and the body's fields."""
     body = request.get_json(silent=True)
     if body is None and request.get_data().strip() not in (b"", b"null"):  # a typo must not run on the shop's own values
         raise ApiError("request body must be valid json, sent as application/json")
     body = {} if body is None else body
     if not isinstance(body, dict):
         raise ApiError("request body must be a json object")
-    if "config" in keys and not isinstance(body.get("config") or {}, dict):
-        raise ApiError("config must be an object")
-    return jsonify(ok=True, **fn(**path, **{k: body.get(k) for k in keys}))
+    bodies.check(body, fields)
+    return jsonify(ok=True, **fn(**path, **{k: body.get(k) for k in fields}))
 
 
 @app.post("/api/actions/<action>")
 def post_action(action):
-    return _call(actions.act, "role", "reason", "inputs", action=action)
+    return _call(actions.act, {**bodies.ANSWER, "inputs": None}, action=action)
 
 
 @app.post("/api/proposals/<int:proposal_id>/approve")
 def post_approve(proposal_id):
-    return _call(actions.approve, "role", "reason", proposal_id=proposal_id)
+    return _call(actions.approve, bodies.ANSWER, proposal_id=proposal_id)
 
 
 @app.post("/api/proposals/<int:proposal_id>/reject")
 def post_reject(proposal_id):
-    return _call(actions.reject, "role", "reason", proposal_id=proposal_id)
+    return _call(actions.reject, bodies.ANSWER, proposal_id=proposal_id)
 
 
 @app.get("/api/decisions")
@@ -185,22 +185,22 @@ def get_prices(series):
 
 @app.post("/api/cost/sweep")
 def post_cost_sweep():
-    return _call(cost.sweep, "config", "quantities")
+    return _call(cost.sweep, bodies.SWEEP)
 
 
 @app.post("/api/simulate")
 def post_simulate():
-    return _call(simulator.run_days, "config", "mode", "seed", "fold_ahead", "practice")
+    return _call(simulator.run_days, bodies.SIMULATE)
 
 
 @app.post("/api/scenario")
 def post_scenario():
-    return _call(scenario.run, "shocks", "qty_per_day", "config")
+    return _call(scenario.run, bodies.SCENARIO)
 
 
 @app.post("/api/optimize")
 def post_optimize():
-    return _call(optimize.run, "qty_per_day", "menu_price", "target_margin", "shocks", "config")
+    return _call(optimize.run, bodies.OPTIMIZE)
 
 
 @app.post("/api/reset")
