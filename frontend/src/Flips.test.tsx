@@ -10,21 +10,21 @@ const html = (p: Partial<OptimizeResult> = {}) => renderToStaticMarkup(<Flips p=
 const line = (p?: Partial<OptimizeResult>) => html(p).replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ')
 
 it('says what would make another plan win, and nothing when nothing would', () => {
-  expect(line()).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr · under 40/day.')
+  expect(line()).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr · under 41/day.')
   expect(line({ flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null } })).toBe('')
 })
 
 it('names another plan that wins at the lower volume', () => {
-  expect(line({ runner_up: 'hand' })).toBe('Flips to folding by hand if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr. To frozen under 40/day.')
+  expect(line({ runner_up: 'hand' })).toBe('Flips to folding by hand if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr. To frozen under 41/day.')
 })
 
 it('shows only the parts there are', () => {
   const none = { operator_hours: null, machine_rate_per_hr: null }
-  expect(line({ best: 'hand', runner_up: 'machine', flips: { ...flips, ...none } })).toBe('Flips to frozen if: under 40/day.')
+  expect(line({ best: 'hand', runner_up: 'machine', flips: { ...flips, ...none } })).toBe('Flips to frozen if: under 41/day.')
   expect(line({ flips: { ...flips, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr.')
   expect(line({ flips: { ...flips, machine_rate_per_hr: 0.5, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day.') // not "< 0/hr"
   expect(line({ flips: { ...flips, operator_hours: 3 } })).toContain('≥ 3 h/day')
-  expect(line({ flips: { ...flips, operator_hours: 24.1 } })).toBe('Flips to frozen if: machine &lt; 1,104/hr · under 40/day.') // a day has 24
+  expect(line({ flips: { ...flips, operator_hours: 24.1 } })).toBe('Flips to frozen if: machine &lt; 1,104/hr · under 41/day.') // a day has 24
 })
 
 it('explains each number, with its sources', () => {

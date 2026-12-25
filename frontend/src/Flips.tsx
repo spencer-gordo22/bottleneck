@@ -7,7 +7,8 @@ import { INSTEAD } from './words'
 
 const digits = (n: number, most: number) => n.toLocaleString('en-US', { maximumFractionDigits: most })
 
-/** where the best plan changes. every number is rounded to the side where what it says is true: hours up, the rest down.
+/** where the best plan changes. every number is rounded to the side where what it says is true: hours up, speed down.
+ *  dumplings are whole, so "under" the nearest one is true too, and it's the break-even the rest of the page shows.
  *  more hours than a day has take a second person, so they aren't offered */
 export function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key: string) => string }) {
   const { operator_hours: hours, machine_rate_per_hr: rate, under_qty: under } = p.flips
@@ -17,7 +18,7 @@ export function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from
   const below = under && (
     <Source tip={`At about ${digits(under.qty, 1)} dumplings a day, ${INSTEAD[under.to]} and ${INSTEAD[p.best]} cost the same. Just under that, ${INSTEAD[under.to]} is the best plan. ` +
       `With fewer dumplings, each one carries more of the costs that are the same every day, like rent and setup.\n${from('qty_per_day')}`}>
-      under {whole(Math.floor(under.qty))}/day
+      under {whole(under.qty)}/day
     </Source>
   )
   const apart = hours !== null && under !== null && under.to !== p.runner_up // another plan wins there
