@@ -69,7 +69,7 @@ describe('WhatChanged', () => {
   }
 
   it('has a chip for each changed object, old to new, and one for the decision', () => {
-    expect(chips({ status: 'applied', changed: [PORK] }).chips).toEqual(['Pork pork on hand: 3 lb → 8 lb', 'saved as Decision #7'])
+    expect(chips({ status: 'applied', changed: [PORK] }).chips).toEqual(['Pork on hand: 3 lb → 8 lb', 'saved as Decision #7'])
   })
 
   it('says so when nothing changed, and still links the decision', () => {

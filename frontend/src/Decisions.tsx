@@ -155,13 +155,18 @@ export function WhatChanged({ r, assumptions, onOpen }: {
   r: ActionResult | RejectResult; assumptions: Assumptions; onOpen: (o: ObjectRef) => void
 }) {
   const saved = `Decision #${r.decision_id}`
+  /** what changed, without the object's name again: "Pork on hand", not "Pork pork on hand" */
+  const moved = (o: ActionResult['changed'][number]) => {
+    const all = oldToNew(o, assumptions)
+    return all.startsWith(`${o.name.toLowerCase()} `) ? all.slice(o.name.length + 1) : all
+  }
   return (
     <div role="status" className="stack">
       <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing in the shop changed.' : OUTCOME[r.status]}</p>
       <div className="row">
         {r.changed.map((o) => (
           <button key={`${o.type}/${o.id}`} className="chip" onClick={() => onOpen(o)}>
-            <strong>{o.name}</strong> {oldToNew(o, assumptions)}
+            <strong>{o.name}</strong> {moved(o)}
           </button>
         ))}
         <button className="chip" onClick={() => onOpen({ type: 'decision', id: String(r.decision_id), name: saved })}>
