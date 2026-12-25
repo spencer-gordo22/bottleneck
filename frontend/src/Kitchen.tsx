@@ -166,7 +166,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
               )
             })}
           </div>
-          <p>
+          <p aria-live="polite">
             <Source
               tip={`Served or not by closing time, on average over ${d.days} simulated days. An order that comes in just before closing can't be done in time and counts as unserved. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
             >
