@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError } from './api'
 import { problem } from './words'
 
@@ -38,4 +38,10 @@ export function useLoad<T>(load: () => Promise<T>, key: string): Load<T> {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for everything load reads
   }, [key, again])
   return { data: done.data, error: done.error, loading: done.key !== key }
+}
+
+/** for a slider: a finger that lands on one to scroll the page has moved the handle by the time the browser sees it's a scroll, so that is put back */
+export function usePutBack<T>(now: T, set: (before: T) => void) {
+  const before = useRef(now)
+  return { onPointerDown: () => void (before.current = now), onPointerCancel: () => set(before.current) }
 }

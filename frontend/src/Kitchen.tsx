@@ -6,7 +6,7 @@ import type { Assumptions, Config, Range, SimulationResult, Station } from './ty
 import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
-import { useLoad, useSettled } from './useLoad'
+import { useLoad, usePutBack, useSettled } from './useLoad'
 import { sourceOf, STATIONS } from './words'
 
 const hours1 = (h: number) => `${h.toFixed(h < 0.1 ? 2 : 1)} h`
@@ -63,6 +63,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
   const [ahead, setAhead] = useState(true) // before opening, as in the cost model
   const [practice, setPractice] = useState<'experienced' | 'new'>('experienced')
   const practiced = mode === 'hand' && !ahead // the only way a folder's practice changes the day
+  const putBack = usePutBack(scale, setScale)
   const sent = useSettled(scale)
   // an experienced folder has practiced on what the shop folds a day; nothing else here depends on it
   const practicedOn = practiced && practice === 'experienced' && qty !== null ? { qty_per_day: qty } : {}
@@ -111,6 +112,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             aria-label="How busy, compared to a normal day"
             aria-valuetext={`${scale} times a normal day`}
             onChange={(e) => setScale(Number(e.target.value))}
+            {...putBack}
           />
         </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">

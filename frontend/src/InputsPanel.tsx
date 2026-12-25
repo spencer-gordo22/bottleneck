@@ -5,6 +5,7 @@ import type { Typed } from './plan'
 import { signed, SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
+import { usePutBack } from './useLoad'
 import { FOLD_FROM, INGREDIENTS, LABELS, MAKE_FROM, workedOut } from './words'
 
 /** [the setting, its label with its unit, step] */
@@ -32,6 +33,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   // pushed to where its handle already is, All gets no change event, so letting go sets the six. only after a press that
   // began on it: not a right click, a text selection that ends there, or tabbing in
   const pressed = useRef(false)
+  const [mixBack, priceBack] = [usePutBack(typed, onType), usePutBack(shocks, onShocks)]
   const letGo = (e: SyntheticEvent<HTMLInputElement>) => {
     if (pressed.current) setAll(e.currentTarget)
     pressed.current = false
@@ -69,7 +71,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           <Source tip={from('hand_share')}>Mixed, folded by hand</Source> <strong>{pct(mix)}</strong>
         </span>
         <input type="range" min={0} max={1} step={0.05} value={mix} aria-label="Mixed, share folded by hand" aria-valuetext={pct(mix)}
-          onChange={(e) => onType({ ...typed, hand_share: e.target.value })} />
+          onChange={(e) => onType({ ...typed, hand_share: e.target.value })} {...mixBack} />
       </div>
       <div className="sliders">
         <div>
@@ -82,9 +84,9 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
             aria-label="All price change"
             aria-valuetext={shared}
             onChange={(e) => setAll(e.currentTarget)}
-            onPointerDown={(e) => (pressed.current = e.button === 0)}
+            onPointerDown={(e) => (priceBack.onPointerDown(), (pressed.current = e.button === 0))}
             onKeyDown={(e) => (pressed.current = /^(Arrow|Page|Home|End)/.test(e.key))}
-            onPointerCancel={() => (pressed.current = false)}
+            onPointerCancel={() => ((pressed.current = false), priceBack.onPointerCancel())}
             onPointerUp={letGo}
             onKeyUp={letGo}
           />
@@ -104,6 +106,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
               aria-label={`${INGREDIENTS[k]} price change`}
               aria-valuetext={signed(shocks[k])}
               onChange={(e) => onShocks({ ...shocks, [k]: Number(e.target.value) })}
+              {...priceBack}
             />
           </div>
         ))}

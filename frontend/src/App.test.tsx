@@ -66,6 +66,19 @@ describe('price shock sliders', () => {
     expect(says()).toEqual(Array(7).fill('+10%'))
   })
 
+  it('a finger that lands on a slider to scroll the page changes nothing', async () => {
+    const says = () => [...document.querySelectorAll('.controls ~ * strong, #kitchen .field strong')].map((s) => s.textContent)
+    move('Flour', 20) // so All has more than one number to put back
+    const before = says()
+    for (const slider of screen.getAllByRole('slider')) {
+      fireEvent.pointerDown(slider)
+      fireEvent.change(slider, { target: { value: slider.getAttribute('max') } })
+      expect(says()).not.toEqual(before)
+      fireEvent.pointerCancel(slider)
+      expect(says()).toEqual(before)
+    }
+  })
+
   it.each([50, -15])('All goes straight back to 0 when only one had moved, to %i', (to) => {
     move('Cabbage', to)
     expect(says()[0]).toBe('mixed')
