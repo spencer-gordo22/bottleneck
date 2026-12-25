@@ -394,5 +394,40 @@
     "kind": "assumed",
     "source": "my choice: no source found",
     "note": "spread of serve time as a share of its mean (std / mean)"
+  },
+  "setup_lease_deposit": {
+    "value": 6504,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "2 months of rent (one san fernando owner was charged two, senate district 20 release 2024-02-13, https://sd20.senate.ca.gov/news/increasing-commercial-tenant-protections-california-small-businesses-and-nonprofits) x $2.71 a sq ft a month (los angeles county strip centers, colliers q3 2026, https://www.colliers.com/en/download-article?itemId=e34ff18c-5502-4374-8cac-470925a924f9) x 1,200 sq ft (median takeout shop, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf), read 2026-12-25",
+    "note": "one-time. comes back at the end of the lease. weak: one owner's deposit"
+  },
+  "setup_buildout": {
+    "value": 130000,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "median construction cost of a takeout shop of 1,200 sq ft, restaurantowner.com startup cost survey, 2018 dollars, read 2026-12-25; https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf",
+    "note": "one-time. national, 2018 dollars; probably low for california today"
+  },
+  "setup_equipment": {
+    "value": 8556,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "webstaurantstore regular prices, read 2026-12-25: 3-tier 24 inch steamer with ring and cover $381.95, https://www.webstaurantstore.com/town-36524-24-stainless-steel-steamer/88536524.html; stock pot range $409.99, https://www.webstaurantstore.com/54155/stock-pot-ranges.html; 4 ft steam hood $2,929, https://www.webstaurantstore.com/57489/restaurant-hood-systems.html; 2 worktables $468.98, https://www.webstaurantstore.com/13729/stainless-steel-work-tables-with-undershelf.html; fridge $1,329 and freezer $1,419, https://www.webstaurantstore.com/13421/reach-in-refrigerators-and-freezers.html; 20 qt mixer $999, https://www.webstaurantstore.com/14255/commercial-mixers.html; 3-compartment sink $619, https://www.webstaurantstore.com/14927/3-compartment-sinks.html",
+    "note": "one-time, without the folding machine. the list is my choice, the prices are sourced; before tax, shipping and installation. the survey's median takeout shop spent $70,000"
+  },
+  "setup_permits": {
+    "value": 2736,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "los angeles county fee schedule 2026-27, read 2026-12-25: health permit, 0-30 seats, high risk $1,206 + plan check, 501-1,999 sq ft $1,530; http://www.publichealth.lacounty.gov/eh/docs/permit/public-health-financial-management-fee-schedule.pdf",
+    "note": "one-time here, but the health permit is due again every year. city building and fire permits not included"
+  },
+  "setup_opening_inventory": {
+    "value": 5000,
+    "unit": "USD",
+    "kind": "my choice",
+    "source": "my choice: no survey for a shop this size; a coffee franchise asks for at least $5,000 (2025), read 2026-12-25; https://www.franchiserealitycheck.com/s/2025-Pilar-Coffee-FDD-Item-7.pdf",
+    "note": "one-time: the first food and supplies"
   }
 }

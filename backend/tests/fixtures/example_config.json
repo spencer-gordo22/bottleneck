@@ -59,6 +59,11 @@
     "fold_cv_new": 0.3,
     "fold_cv_hand": 0.1,
     "fold_cv_machine": 0.1,
-    "serve_cv": 0.1
+    "serve_cv": 0.1,
+    "setup_lease_deposit": 100,
+    "setup_buildout": 1000,
+    "setup_equipment": 500,
+    "setup_permits": 50,
+    "setup_opening_inventory": 10
   }
 }

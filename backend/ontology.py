@@ -61,7 +61,8 @@ NAMES = {
 # the one object each assumption describes. the recipe grams are on the recipe's uses links instead (GRAMS)
 HOME = {key: (t, i) for t, i, keys in [
     ("shop", "shop", ["qty_per_day", "open_days_per_week", "open_days_per_year", "rent_energy_per_day",
-                      "menu_price_per_dumpling", "delivery_miles", "truck_mpg", "orders_per_hour", "dumplings_per_order"]),
+                      "menu_price_per_dumpling", "delivery_miles", "truck_mpg", "orders_per_hour", "dumplings_per_order",
+                      "setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]),
     ("ingredient", "pork", ["inventory_pork_lbs"]),
     ("ingredient", "flour", ["inventory_flour_lbs"]),
     ("ingredient", "cabbage", ["inventory_cabbage_lbs", "cabbage_usd_per_lb"]),
