@@ -66,7 +66,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
-  const [run, setRun] = useState<Run>({ busy: false, done: [], error: null }) // here, so closing the summary halfway doesn't lose it
+  const [run, setRun] = useState<Run>({ busy: false, done: [], error: null }) // here, so a plan that fails to load halfway doesn't lose it
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 

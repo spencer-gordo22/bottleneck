@@ -31,8 +31,8 @@ it('is closed until you open it, and stays as you left it when the summary close
   fireEvent.click(toggle())
   expect(toggle().getAttribute('aria-expanded')).toBe('true')
   expect(document.getElementById(toggle().getAttribute('aria-controls')!)!.contains(row('Machine'))).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: 'Hide summary' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Show summary' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Summary' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Summary' }))
   row('Machine')
 })
 

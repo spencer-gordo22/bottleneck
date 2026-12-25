@@ -3,6 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { CostParts } from './CostParts'
+import { Section } from './Section'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
@@ -77,8 +78,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; competitors: Competitors
   children?: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
-  const [inside, setInside] = useState(false) // here, so it's as you left it when the summary opens again
+  const [inside, setInside] = useState(false) // here, so it's as you left it when the plan fails to load and comes back
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
   const from = (k: string) => {
     const box = CONTROLS.find(([, , key]) => key === k)
@@ -113,11 +113,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
         </p>
       )}
       {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
-      <button className="group" aria-expanded={open} aria-controls={open ? 'summary' : undefined} onClick={() => setOpen(!open)}>
-        {open ? 'Hide summary' : 'Show summary'}
-      </button>
-      {open && (
-        <div id="summary" className="card stack">
+      <Section id="summary" title="Summary">
           {p && cost !== null && (
             <div className="tiles">
               <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
@@ -187,8 +183,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               Vendor claim: 4,800/hr
             </Source>
           </p>
-        </div>
-      )}
+      </Section>
     </section>
   )
 }

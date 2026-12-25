@@ -37,7 +37,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Headline', () => {
   it('is the title, the best plan in one line, five numbers, three to change, a bar for each way, what is in them behind a button and one small line', () => {
     expect(text()).toBe('|Optimizing a dumpling shop|Make or buy, and at what price.|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
-      '|Hide summary' +
+      '|Summary' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|profit margin, %' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
@@ -47,7 +47,7 @@ describe('Headline', () => {
 
   describe('the line on what flips the best plan', () => {
     const flips = { operator_hours: 2.41, machine_rate_per_hr: 1104.9, under_qty: { qty: 40.6, to: 'buy' as const } }
-    const line = (p: Partial<OptimizeResult>) => text(p).match(/margin\.\|(.*?)\|Hide summary/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
+    const line = (p: Partial<OptimizeResult>) => text(p).match(/margin\.\|(.*?)\|Summary/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
 
     it('is right under the plan, and not there when nothing would change it', () => {
       expect(line({ flips })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr · under 40/day.')

@@ -115,7 +115,7 @@ describe('menu price', () => {
   })
 })
 
-const SECTIONS = ['The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
+const SECTIONS = ['Summary', 'The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
   'Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
 const title = (name: string) => screen.getByRole('button', { name })
 /** the sections you can see into */
@@ -132,15 +132,16 @@ it.each(SECTIONS)('%s closes and opens from its title, and nothing else does', (
 describe('summary', () => {
   it('closes down to the title and the best plan, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })
-    const open = screen.getByRole('button', { name: 'Hide summary', expanded: true })
+    /** the words you can see above the ontology */
+    const words = () => [...document.querySelectorAll('.main > :first-child :is(h1, h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
     fireEvent.change(box()!, { target: { value: '2' } })
 
-    fireEvent.click(open)
-    expect(open.closest('section')!.textContent).toBe(
-      'Optimizing a dumpling shopMake or buy, and at what price.Best plan: make with a machine. $0.20 a dumpling, 80% margin.Flips to frozen if: operator ≥ 5.3 h/day\u00a0· machine < 31/hr\u00a0· under 40/day.Show summary')
+    fireEvent.click(title('Summary'))
+    expect(words()).toEqual(['Optimizing a dumpling shop', 'Make or buy, and at what price.', 'Best plan: make with a machine. $0.20 a dumpling, 80% margin.',
+      'Flips to frozen if: operator ≥ 5.3 h/day\u00a0· machine < 31/hr\u00a0· under 40/day.', 'Summary'])
     expect(box()).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show summary', expanded: false }))
+    fireEvent.click(title('Summary'))
     expect(tile('cost / dumpling')).toBe('$0.20')
     expect(box()).toHaveProperty('value', '2')
     screen.getByText('Vendor claim: 4,800/hr')
@@ -242,8 +243,8 @@ describe('applying the best plan', () => {
   }
 
   it('carries on when the summary is closed and opened again', async () => {
-    fireEvent.click(button('Hide summary'))
-    fireEvent.click(button('Show summary'))
+    fireEvent.click(button('Summary'))
+    fireEvent.click(button('Summary'))
     await finishesOnce()
   })
 
@@ -257,10 +258,10 @@ describe('applying the best plan', () => {
   })
 
   it('shows what changed when it finished with the summary closed', async () => {
-    fireEvent.click(button('Hide summary'))
+    fireEvent.click(button('Summary'))
     finish()
     await waitFor(() => expect(calls('/api/summary')).toBe(2)) // it reloads once it's done
-    fireEvent.click(button('Show summary'))
+    fireEvent.click(button('Summary'))
     expect(await screen.findAllByText('Done. Nothing in the shop changed.')).toHaveLength(2)
   })
 })
