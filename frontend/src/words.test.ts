@@ -36,6 +36,7 @@ describe('plain words', () => {
     expect(sourceOf('inventory_pork_lbs', a)).toBe('pork on hand: 9 lb. Source: https://example.test')
     expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('My choice: a guess')
     expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: enough for a week' })).toMatch(/\. My choice: enough for a week$/)
+    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: pork_g x qty_per_day' })).toMatch(/\. My choice: pork in each dumpling x dumplings a day$/)
   })
 
   it('explains a server that cannot be reached', () => {

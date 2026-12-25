@@ -139,7 +139,8 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
 /** hover text for a number that comes straight from your list */
 export function sourceOf(key: string, a: Assumption | undefined): string {
   if (!a) return LABELS[key] ?? key
-  const where = a.kind === 'sourced' ? `Source: ${a.source}` : `My choice${a.source.startsWith('my choice') ? a.source.slice('my choice'.length) : `: ${a.source}`}`
+  const source = plain(a.source)
+  const where = a.kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
   return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}`
 }
 
