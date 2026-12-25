@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { change, dollars, money, money3, pct, pct1, pctShort, whole } from './format'
+import { change, dollars, money, money3, months, pct, pct1, pctShort, whole } from './format'
 
 it('writes money to the cent, rounded normally', () => {
   expect([1.234, 1.236, 1234.5, 0, -12.4, -0.001].map(money)).toEqual(['$1.23', '$1.24', '$1,234.50', '$0.00', '−$12.40', '$0.00'])
@@ -28,6 +28,10 @@ it('writes a part of a cost to a tenth of a cent', () => {
 
 it('writes volumes in whole dumplings', () => {
   expect([93.4, 93.6, 1234.2, -0.4].map(whole)).toEqual(['93', '94', '1,234', '0'])
+})
+
+it('writes a wait in whole months, and says when it never ends', () => {
+  expect([0.4, 0.6, 1.4, 1.6, 37.4, 1234, null].map(months)).toEqual(['under a month', '1 month', '1 month', '2 months', '37 months', '1,234 months', 'never'])
 })
 
 it('says n/a for a missing or broken number', () => {

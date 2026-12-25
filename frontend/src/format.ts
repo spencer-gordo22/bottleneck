@@ -29,6 +29,9 @@ export const pctShort = (fraction: number) => pct1(fraction).replace('.0%', '%')
 /** a count, e.g. dumplings a day, in whole ones */
 export const whole = (n: number) => known(n, minus(n, at(n, 0)) + at(n, 0))
 
+/** a wait: 37 months; null = it never comes */
+export const months = (n: number | null) => (n === null ? 'never' : n < 0.5 ? 'under a month' : `${whole(n)} ${Math.round(n) === 1 ? 'month' : 'months'}`)
+
 /** from one price to another, worked out from the two as shown */
 export function change(from: number, to: number): string {
   const by = (Math.round(to * 100) - Math.round(from * 100)) / 100
