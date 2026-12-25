@@ -3,6 +3,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import app  # noqa: E402,F401  starting the app builds the seed
@@ -10,6 +12,10 @@ import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
 import ontology  # noqa: E402
+import sandbox  # noqa: E402
+from errors import ApiError  # noqa: E402
+
+A, B = "a" * 32, "b" * 32
 
 
 def test_the_seed_is_the_original_shop():
@@ -25,3 +31,46 @@ def test_the_seed_is_the_original_shop():
         assert counts == {t: len(ids) for t, ids in ontology.NAMES.items()}
     finally:
         conn.close()
+
+
+@pytest.fixture
+def seed(tmp_path, monkeypatch):
+    monkeypatch.setattr(dbmod, "SEED", tmp_path / "seed.db")
+    dbmod.build(dbmod.SEED).close()
+
+
+def reasons(path):
+    conn = dbmod.get_db(path=path)
+    try:
+        return [r for (r,) in conn.execute("SELECT reason FROM decisions")]
+    finally:
+        conn.close()
+
+
+def decide(path, reason):
+    conn = dbmod.get_db(write=True, path=path)
+    with conn:
+        conn.execute("INSERT INTO decisions (action, role, reason, status, inputs_json, changes_json, config_json, prices_json,"
+                     " expected_json) VALUES ('buy_machine', 'owner', ?, 'applied', '{}', '{}', '{}', '{}', '{}')", (reason,))
+    conn.close()
+
+
+def test_each_session_has_its_own_file(seed):
+    a, b = sandbox.path_for(A), sandbox.path_for(B)
+    assert a != b and a.parent == b.parent == dbmod.SEED.parent
+    decide(a, "only a's")
+    assert reasons(a) == ["only a's"] and reasons(b) == reasons(dbmod.SEED) == []
+
+
+def test_the_same_session_keeps_its_file(seed):
+    decide(sandbox.path_for(A), "still here")
+    assert reasons(sandbox.path_for(A)) == ["still here"]
+
+
+@pytest.mark.parametrize("bad", [None, "", "a" * 31, "a" * 65, "A" * 32, "g" * 32, "a" * 32 + "\n", "../" + "a" * 32,
+                                 "a" * 30 + "/b", "a" * 30 + ".b", "a" * 31 + "\0", 7, b"a" * 32])
+def test_a_bad_id_is_turned_away_and_makes_no_file(seed, bad):
+    before = sorted(dbmod.SEED.parent.iterdir())
+    with pytest.raises(ApiError, match="X-Session") as e:
+        sandbox.path_for(bad)
+    assert e.value.status == 400 and sorted(dbmod.SEED.parent.iterdir()) == before
