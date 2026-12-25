@@ -76,6 +76,13 @@
     "source": "my choice",
     "note": "people folding by hand at the same time, more when the work takes longer than max_shift_hours"
   },
+  "hand_share": {
+    "value": 0,
+    "unit": "fraction",
+    "kind": "my choice",
+    "source": "my choice: no mixing",
+    "note": "share of the dumplings folded by hand while the machine folds the rest, 0.3 = 30%"
+  },
   "machine_price": {
     "value": 4084,
     "unit": "USD",

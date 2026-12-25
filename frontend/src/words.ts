@@ -16,6 +16,7 @@ export const LABELS: Record<string, string> = {
   max_shift_hours: 'longest a folder works in a day',
   prep_hours_per_day: 'time to make dough and filling and clean up',
   folders: 'fewest people folding by hand at once',
+  hand_share: 'share folded by hand when the machine folds the rest',
   machine_price: 'price of a folding machine',
   machine_rate_per_hr: 'dumplings the machine folds an hour',
   machine_life_years: 'years the machine lasts',
