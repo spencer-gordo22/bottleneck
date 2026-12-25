@@ -1,5 +1,5 @@
 // Top of the page: what it's for, the best plan, and what it earns.
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { CostParts } from './CostParts'
@@ -7,7 +7,7 @@ import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, origin, PLAN, WAYS, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, origin, PLAN, WAYS, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -22,6 +22,45 @@ function Tile({ label, tip, tone = '', small, children }: {
       <span className="label">{label}</span>
       {small && <p>{small}</p>}
     </div>
+  )
+}
+
+const digits = (n: number, most: number) => n.toLocaleString('en-US', { maximumFractionDigits: most })
+
+/** where the best plan changes. every number is rounded to the side where what it says is true: hours up, the rest down */
+function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key: string) => string }) {
+  const { operator_hours: hours, machine_rate_per_hr: rate, under_qty: under } = p.flips
+  if (hours === null && !under) return null
+  const to = INSTEAD[hours === null ? under!.to : p.runner_up]
+  const { folding, prep } = p.breakdown.machine
+  const below = under && (
+    <Source tip={`At about ${digits(under.qty, 1)} dumplings a day, ${INSTEAD[under.to]} and ${INSTEAD[p.best]} cost the same. Just under that, ${INSTEAD[under.to]} is the best plan. ` +
+      `With fewer dumplings, each one carries more of the costs that are the same every day, like rent and setup.\n${from('qty_per_day')}`}>
+      under {whole(Math.floor(under.qty))}/day
+    </Source>
+  )
+  const apart = hours !== null && under !== null && under.to !== p.runner_up // another plan wins there
+  const ifs = [
+    hours !== null && (
+      <Source tip={`At ${whole(p.qty_per_day)} dumplings a day the operator is paid ${digits(((folding + prep) * p.qty_per_day) / wage, 2)} hours a day now, for prep, setup and cleaning, and folding. ` +
+        `At about ${digits(hours, 2)} the machine costs the same as ${to}. Past that, ${to} is the best plan.\n` +
+        ['prep_hours_per_day', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours', 'wage_hr'].map(from).join('\n')}>
+        operator ≥ {digits(Math.ceil(hours * 10) / 10, 1)} h/day
+      </Source>
+    ),
+    rate !== null && rate >= 1 && (
+      <Source tip={`The machine's speed is the vendor's claim, not tested. At about ${digits(rate, 1)} dumplings an hour, folding takes the operator so long that the machine costs the same as ${to}. ` +
+        `Any slower and ${to} is the best plan.\n${from('machine_rate_per_hr')}`}>
+        machine &lt; {whole(Math.floor(rate))}/hr
+      </Source>
+    ),
+    !apart && below,
+  ].filter(Boolean)
+  return (
+    <p className="muted flips">
+      Flips to {to} if: {ifs.map((x, i) => <Fragment key={i}>{i > 0 && '\u00a0· '}{x}</Fragment>)}.
+      {apart && <> To {INSTEAD[under.to]} {below}.</>}
+    </p>
   )
 }
 
@@ -72,6 +111,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${margin} margin.`}
         </p>
       )}
+      {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
       <button className="group" aria-expanded={open} aria-controls={open ? 'summary' : undefined} onClick={() => setOpen(!open)}>
         {open ? 'Hide summary' : 'Show summary'}
       </button>

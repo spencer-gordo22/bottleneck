@@ -108,6 +108,8 @@ const MONEY_UNITS: Record<string, string> = {
 }
 
 export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine' }
+/** the same as something to compare with or switch to */
+export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding by hand', machine: 'the machine' }
 /** the names beside the bars, in the order they're drawn */
 export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const
 

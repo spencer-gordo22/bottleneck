@@ -26,6 +26,8 @@ const a = (value: number, unit: string, source: string) => ({ value, unit, kind:
 const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
   target_margin: a(0.7, 'fraction', 'a made-up target'), open_days_per_year: a(100, 'days/year', 'made up'),
+  wage_hr: a(2, 'USD/hr', 'a made-up wage'), prep_hours_per_day: a(0.45, 'hours/day', 'a made-up hour'),
+  machine_rate_per_hr: { ...a(600, 'dumplings/hr', 'a made-up listing'), kind: 'sourced' },
 }
 
 const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors, typed: Typed = {}) => renderToStaticMarkup(
@@ -41,6 +43,37 @@ describe('Headline', () => {
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|What&#x27;s in the cost' +
       '|Vendor claim: 4,800/hr|')
+  })
+
+  describe('the line on what flips the best plan', () => {
+    const flips = { operator_hours: 2.41, machine_rate_per_hr: 1104.9, under_qty: { qty: 40.6, to: 'buy' as const } }
+    const line = (p: Partial<OptimizeResult>) => text(p).match(/margin\.\|(.*?)\|Hide summary/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
+
+    it('is right under the plan, and not there when nothing would change it', () => {
+      expect(line({ flips })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr · under 40/day.')
+      expect(line({})).toBeUndefined()
+      expect(html({ flips })).toMatch(/margin\.<\/p><p class="muted flips">/) // beside the sentence that's read out, not in it
+    })
+
+    it('names another plan that wins at the lower volume', () => {
+      expect(line({ flips, runner_up: 'hand' })).toBe('Flips to folding by hand if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr. To frozen under 40/day.')
+    })
+
+    it('shows only the parts there are', () => {
+      const none = { operator_hours: null, machine_rate_per_hr: null }
+      expect(line({ best: 'hand', runner_up: 'machine', flips: { ...flips, ...none } })).toBe('Flips to frozen if: under 40/day.')
+      expect(line({ flips: { ...flips, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day · machine &lt; 1,104/hr.')
+      expect(line({ flips: { ...flips, machine_rate_per_hr: 0.5, under_qty: null } })).toBe('Flips to frozen if: operator ≥ 2.5 h/day.') // not "< 0/hr"
+      expect(line({ flips: { ...flips, operator_hours: 3 } })).toContain('≥ 3 h/day')
+    })
+
+    it('explains each number, with its sources', () => {
+      const tips = html({ flips })
+      // (0.03 + 0.01) a dumpling x 90 a day / 2 an hour
+      expect(tips).toMatch(/title="At 90 dumplings a day the operator is paid 1\.8 hours a day now, for prep, setup and cleaning, and folding\. At about 2\.41 the machine costs the same as frozen\.[^"]*Your choice: a made-up hour\n[^"]*Your choice: a made-up wage">operator/)
+      expect(tips).toMatch(/title="The machine&#x27;s speed is the vendor&#x27;s claim, not tested\. At about 1,104\.9 dumplings an hour[^"]*Source: a made-up listing">machine/)
+      expect(tips).toMatch(/title="At about 40\.6 dumplings a day, frozen and the machine cost the same\.[^"]*a made-up guess">under/)
+    })
   })
 
   it('says when the numbers are with a price shock', () => {

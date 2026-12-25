@@ -554,6 +554,16 @@ input[type='range']::-moz-range-thumb {
   min-height: 40px;
 }
 
+/* small text with numbers to tap in it: lines a tap apart */
+.flips {
+  font-size: 13px;
+  line-height: 40px;
+  margin-top: -10px; /* the tall line leaves enough room above */
+}
+.flips .source-of {
+  line-height: 1.5; /* keeps its underline by the text */
+}
+
 /* how busy each kitchen station is */
 .bar-row {
   min-height: 40px;

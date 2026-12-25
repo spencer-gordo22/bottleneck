@@ -123,7 +123,7 @@ describe('summary', () => {
 
     fireEvent.click(open)
     expect(open.closest('section')!.textContent).toBe(
-      'Optimizing a dumpling shopMake or buy, and at what price.Best plan: make with a machine. $0.20 a dumpling, 80% margin.Show summary')
+      'Optimizing a dumpling shopMake or buy, and at what price.Best plan: make with a machine. $0.20 a dumpling, 80% margin.Flips to frozen if: operator ≥ 5.3 h/day\u00a0· machine < 31/hr\u00a0· under 40/day.Show summary')
     expect(box()).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show summary', expanded: false }))
