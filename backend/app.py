@@ -2,6 +2,7 @@ import hmac
 import json
 import logging
 import os
+import sys
 
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -24,6 +25,8 @@ from errors import ApiError
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge one would fill the memory every copy shares
 build()
+# s until a busy request lets another one in. at python's usual .005, one that reads thousands of prices waits seconds in all
+sys.setswitchinterval(.0001)
 
 
 class Id(BaseConverter):
