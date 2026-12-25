@@ -1,14 +1,14 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { planRequest, stepsTo, typedNumber, typedVolume } from './plan'
+import { planRequest, stepsTo, usable } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }
   expect(planRequest({})).toEqual({ shocks })
-  expect(planRequest({ qty: '50', price: '1.5' })).toEqual({ qty_per_day: 50, menu_price: 1.5, shocks })
-  expect(['0.4', '50.6'].map((qty) => planRequest({ qty }).qty_per_day)).toEqual([1, 51]) // whole dumplings
-  expect(planRequest({ qty: '', price: ' ' })).toEqual({ shocks }) // cleared, on the way to typing something else
-  expect(planRequest({ qty: '0', price: '-5' })).toEqual({ qty_per_day: 0, menu_price: -5, shocks }) // the server says what is wrong
+  expect(planRequest({ qty_per_day: '50', menu_price_per_dumpling: '1.5' })).toEqual({ qty_per_day: 50, menu_price: 1.5, shocks })
+  expect(['0.4', '50.6'].map((qty_per_day) => planRequest({ qty_per_day }).qty_per_day)).toEqual([1, 51]) // whole dumplings
+  expect(planRequest({ qty_per_day: '', menu_price_per_dumpling: ' ' })).toEqual({ shocks }) // cleared, on the way to typing something else
+  expect(planRequest({ qty_per_day: '0', menu_price_per_dumpling: '-5' })).toEqual({ qty_per_day: 0, menu_price: -5, shocks }) // the server says what is wrong
 })
 
 it('sends the sliders along, in whole percents', () => {
@@ -16,8 +16,8 @@ it('sends the sliders along, in whole percents', () => {
 })
 
 it('reads each box on its own, so a bad one doesn’t undo the others', () => {
-  expect(['2', '0.4', '', undefined, '0', '-3', 'x'].map(typedNumber)).toEqual([2, 0.4, null, null, null, null, null])
-  expect(['50', '50.4', '0.4', '', '0'].map(typedVolume)).toEqual([50, 50, 1, null, null])
+  for (const bad of ['', undefined, '0', '-3', 'x']) expect(usable({ qty_per_day: bad, menu_price_per_dumpling: '0.4' })).toEqual({ menu_price_per_dumpling: 0.4 })
+  expect(['50', '50.4', '0.4'].map((qty_per_day) => usable({ qty_per_day }).qty_per_day)).toEqual([50, 50, 1])
 })
 
 it('takes only the actions the shop still needs to get to a plan', () => {

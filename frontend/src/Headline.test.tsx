@@ -2,8 +2,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
-import type { Typed } from './plan'
+import { usable, type Typed } from './plan'
 import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeResult } from './types'
+import { origin } from './words'
 
 const breakdown: Breakdown = {
   buy: { food: 0.1, supplier: 0.31, delivery: 0.01 },
@@ -32,7 +33,8 @@ const assumptions: Assumptions = {
 }
 
 const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors, typed: Typed = {}) => renderToStaticMarkup(
-  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} typed={typed} onType={() => {}} assumptions={assumptions} config={config} competitors={others} />)
+  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} typed={typed} onType={() => {}} assumptions={assumptions} config={config} competitors={others}
+    from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
@@ -108,7 +110,7 @@ describe('Headline', () => {
     const inputs = (h: string) => [...h.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])
     expect(inputs(html())).toEqual(['90', '0.8'])
     expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5'])
-    const mine = html({ menu_price: 2 }, {}, competitors, { price: '2', qty: '' })
+    const mine = html({ menu_price: 2 }, {}, competitors, { menu_price_per_dumpling: '2', qty_per_day: '' })
     expect(inputs(mine)).toEqual(['', '2'])
     expect(mine).toContain('\nYou typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">75%<')
     expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
@@ -135,7 +137,7 @@ describe('Headline', () => {
   })
 
   it('says what is wrong instead of a number', () => {
-    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} typed={{ qty: '0' }} onType={() => {}} assumptions={{}} config={{}} competitors={competitors} />)
+    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} typed={{ qty_per_day: '0' }} onType={() => {}} assumptions={{}} config={{}} from={String} competitors={competitors} />)
     expect(failed).toContain('work out the best plan. fill in the wage')
     expect(failed).not.toContain('tile')
     expect(failed).toContain('value="0"') // still there to fix

@@ -12,7 +12,7 @@ import { Headline } from './Headline'
 import { Kitchen } from './Kitchen'
 import { MakeOrBuy } from './MakeOrBuy'
 import { Market } from './Market'
-import { planRequest, typedNumber, typedVolume, type Typed } from './plan'
+import { planRequest, usable, type Typed } from './plan'
 import { Shop } from './Shop'
 import { onStartOver, sessionId, sessionNotice, startOver } from './session'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
@@ -70,7 +70,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const [seen, setSeen] = useState(saved)
   if (saved !== seen) {
     setSeen(saved)
-    setTyped({ ...typed, price: undefined }) // a price you save replaces the one you were trying
+    setTyped({ ...typed, menu_price_per_dumpling: undefined }) // a price you save replaces the one you were trying
   }
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
@@ -142,11 +142,13 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
           (() => {
             const [summary, assumptions, log, competitors] = page.data
             const config = shopState(log)
-            const qty = typedVolume(asked.qty) ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
-            const price = typedNumber(asked.price) ?? competitors.menu_price
+            const tried = usable(asked)
+            const from = (key: string) => origin(key, assumptions, config, key in tried)
+            const qty = tried.qty_per_day ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
+            const price = tried.menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
-                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors}>
+                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
@@ -166,7 +168,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 />
                 <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
-                <Market data={competitors} price={price} from={origin('menu_price_per_dumpling', assumptions, config, typedNumber(asked.price) !== null)} />
+                <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}

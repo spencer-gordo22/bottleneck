@@ -2,27 +2,24 @@
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
-/** as typed. not there yet or cleared = the shop's own number */
-export type Typed = { qty?: string; price?: string }
+/** as typed, by the setting's name. not there yet or cleared = the shop's own number */
+export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string }
 
-const number = (s: string | undefined) => (s === undefined || s.trim() === '' ? undefined : Number(s))
+/** what's in each box that isn't empty. dumplings are whole, and at least one */
+const numbers = (typed: Typed): { [k in keyof Typed]?: number } =>
+  Object.fromEntries(Object.entries(typed).filter(([, s]) => s?.trim()).map(([k, s]) => {
+    const n = Number(s)
+    return [k, k === 'qty_per_day' && n > 0 ? Math.max(1, Math.round(n)) : n]
+  }))
 
-export function planRequest({ qty, price }: Typed, { gas, ...food }: ShockPercents = NO_SHOCKS): OptimizeRequest {
-  // whole dumplings, like the sections further down. one that can't be used goes as typed: the server says what's wrong
-  return { qty_per_day: typedVolume(qty) ?? number(qty), menu_price: number(price), shocks: { ...food, fuel: gas } }
+export function planRequest(typed: Typed, { gas, ...food }: ShockPercents = NO_SHOCKS): OptimizeRequest {
+  // one that can't be used goes as typed: the server says what's wrong
+  const { qty_per_day, menu_price_per_dumpling: menu_price } = numbers(typed)
+  return { qty_per_day, menu_price, shocks: { ...food, fuel: gas } }
 }
 
-/** a box on its own, for the sections further down; null when it's empty or can't be used, so the shop's number goes in */
-export function typedNumber(s: string | undefined): number | null {
-  const n = number(s)
-  return n !== undefined && n > 0 ? n : null
-}
-
-/** the charts need whole dumplings, at least one */
-export function typedVolume(s: string | undefined): number | null {
-  const n = typedNumber(s)
-  return n === null ? null : Math.max(1, Math.round(n))
-}
+/** the same for the sections further down: one that can't be used is left out, so the shop's number goes in */
+export const usable = (typed: Typed): ReturnType<typeof numbers> => Object.fromEntries(Object.entries(numbers(typed)).filter(([, n]) => n > 0))
 
 export type Step =
   | { action: 'buy_machine'; inputs: ActionInputs['buy_machine'] }

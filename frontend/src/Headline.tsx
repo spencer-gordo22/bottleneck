@@ -8,7 +8,7 @@ import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, origin, PLAN, WAYS, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, PLAN, WAYS, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -63,23 +63,20 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
   )
 }
 
-/** [what you type, its label, the shop's number it stands in for, step] */
+/** [the setting, its label, step] */
 const CONTROLS = [
-  ['qty', 'dumplings / day', 'qty_per_day', 1],
-  ['price', 'menu price, $', 'menu_price_per_dumpling', 0.01],
+  ['qty_per_day', 'dumplings / day', 1],
+  ['menu_price_per_dumpling', 'menu price, $', 0.01],
 ] as const
 
 /** children (the button that applies the plan) go under the costs */
-export function Headline({ plan, typed, onType, assumptions, config, competitors, children }: {
-  plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; competitors: Competitors
+export function Headline({ plan, typed, onType, assumptions, config, from, competitors, children }: {
+  plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config
+  /** where a setting's value comes from */ from: (key: string) => string; competitors: Competitors
   children?: ReactNode
 }) {
   const [inside, setInside] = useState(false) // here, so it's as you left it when the plan fails to load and comes back
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
-  const from = (k: string) => {
-    const box = CONTROLS.find(([, , key]) => key === k)
-    return origin(k, assumptions, config, box !== undefined && !!typed[box[0]])
-  }
   const parts = FINISHED.map(value)
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
   const theirs = value('buy_dumpling_g')
@@ -137,8 +134,8 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
             </div>
           )}
           <div className="controls">
-            {CONTROLS.map(([k, label, key, step]) => {
-              const shops = value(key) === null ? '' : String(value(key))
+            {CONTROLS.map(([k, label, step]) => {
+              const shops = String(value(k) ?? '')
               return (
                 <label key={k} className="field">
                   <span className="label">{label}</span>
