@@ -807,9 +807,11 @@ input[type='range']::-moz-range-thumb {
 }
 /* drawn, not read out: aria-expanded says it */
 .group::before {
+  content: '+ '; /* for browsers that don't know the next line */
   content: '+ ' / '';
 }
 .group[aria-expanded='true']::before {
+  content: '− ';
   content: '− ' / '';
 }
 /* a section's title opens and closes it, and still looks like a title */
