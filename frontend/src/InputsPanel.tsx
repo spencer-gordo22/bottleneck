@@ -41,7 +41,8 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
     <section className="card stack" aria-label="Inputs">
       <div className="controls">
         {BOXES.map(([k, label, step]) => {
-          const shops = String(config[k] ?? assumptions[k]?.value ?? '')
+          const own = config[k] ?? assumptions[k]?.value ?? ''
+          const shops = step === 0.01 && own !== '' ? Number(own).toFixed(2) : String(own) // $1.10, not 1.1
           return (
             <div key={k} className="field">
               <span className="label">

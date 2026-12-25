@@ -271,7 +271,7 @@ it('shows a menu price you save over the one you were trying, and keeps the othe
   fireEvent.change(screen.getByRole('spinbutton', { name: /menu price/ }), { target: { value: '1.2' } })
   fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '300' } })
   await decide([saved('2030-01-02 10:00:00', { menu_price_per_dumpling: 1.4 })])
-  await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.4'))
+  await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.40'))
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
 })
 
