@@ -14,7 +14,7 @@ const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t)
 let log: object[]
 beforeEach(async () => {
   log = []
-  sent = fakeShop(() => log)
+  sent = fakeShop({ '/api/decisions': () => log })
   render(<App />)
   await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
 })
@@ -114,6 +114,18 @@ it('shows a menu price you save over the one you were trying, and keeps the othe
   await decide([saved('2030-01-02 10:00:00', { menu_price_per_dumpling: 1.4 })])
   await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.4'))
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
+})
+
+it('waits for the plan you typed before it can be applied', async () => {
+  cleanup()
+  fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
+  render(<App />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply best plan' })
+  await waitFor(() => expect(apply.disabled).toBe(false))
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '50' } })
+  expect(apply.disabled).toBe(true)
+  await waitFor(() => expect(apply.disabled).toBe(false))
 })
 
 it('says so when the server has cleared your copy, until you start over', async () => {

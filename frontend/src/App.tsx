@@ -142,7 +142,8 @@ export default function App() {
               <>
                 <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors}>
                   {plan.data && (
-                    <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} onChanged={changed} onOpen={show} />
+                    <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} onChanged={changed} onOpen={show}
+                      waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
                   )}
                 </Headline>
                 <Shop

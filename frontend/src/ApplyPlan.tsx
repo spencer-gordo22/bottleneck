@@ -9,9 +9,10 @@ import type { ActionName, ActionRequest, ActionResult, Assumptions, Method, Obje
 import { Problem } from './ui'
 import { blockedReason, PLAN, problem } from './words'
 
-export function ApplyPlan({ plan, summary, role, assumptions, onChanged, onOpen }: {
+/** waiting: the plan or the shop on screen is about to change, so it can't be applied yet */
+export function ApplyPlan({ plan, summary, role, assumptions, waiting, onChanged, onOpen }: {
   plan: OptimizeResult; summary: Pick<Summary, 'mode' | 'labor_mode'>; role: Role | null; assumptions: Assumptions
-  onChanged: () => void; onOpen: (o: ObjectRef) => void
+  waiting?: boolean; onChanged: () => void; onOpen: (o: ObjectRef) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<ActionResult[]>([])
@@ -44,7 +45,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, onChanged, onOpen 
   return (
     <div className="stack">
       <div className="row">
-        <button disabled={busy || why !== null || steps?.length === 0} onClick={apply}>{busy ? 'Applying…' : label}</button>
+        <button disabled={busy || waiting || why !== null || steps?.length === 0} onClick={apply}>{busy ? 'Applying…' : label}</button>
         <WhyGrey buttons={[{ label, why }]} />
       </div>
       {error && <Problem what="apply the best plan" error={error} />}
