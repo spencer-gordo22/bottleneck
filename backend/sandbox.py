@@ -10,11 +10,13 @@ import time
 from collections import deque
 
 import db as dbmod
+import limits
 from errors import ApiError
 
 ID = re.compile(r"[0-9a-f]{32,64}")  # lowercase only: on some disks "A.db" and "a.db" are the same file
 IDLE_SECONDS = 60 * 60  # a copy nobody used for this long is deleted
 MOST = 500  # copies at once; past that the one used longest ago makes room
+NEW_A_MINUTE = 8  # from one address. one left idle lives through 61 clock minutes: 488 copies, fewer than MOST
 clock = time.monotonic
 _used = {}  # each copy -> when it was last used, longest ago first
 _dropped = deque(maxlen=5000)  # copies deleted below; one too old to be in here is put down to a restart
@@ -28,10 +30,11 @@ def _drop_oldest():
     path.unlink(missing_ok=True)
 
 
-def path_for(session, known=False):
+def path_for(session, known=False, who=None):
     """This session's own db. The id becomes a file name, so anything but a plain random id is turned away.
 
     A known one had a copy before. If that is gone the visitor is told, not moved to a new shop unseen.
+    who = the address asking, which can only make so many new ones a minute.
     """
     if not isinstance(session, str) or not ID.fullmatch(session):
         raise ApiError("X-Session must be 32 to 64 characters, 0-9 and a-f")
@@ -43,6 +46,8 @@ def path_for(session, known=False):
         if known and not path.exists():
             raise ApiError("Your copy was reset to free up space." if path in _dropped else
                            "Your copy was reset when the server restarted.", 404, unknown_session=True)
+        if not path.exists():
+            limits.count(who, "copies", NEW_A_MINUTE, "new copies of the shop")  # before one makes room
         if path not in _used and len(_used) >= MOST:
             _drop_oldest()
         if not path.exists():

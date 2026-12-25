@@ -2,6 +2,7 @@ import pytest
 
 import limits
 import optimize
+import sandbox
 from app import app
 from test_actions import assume, shop  # noqa: F401  autouse: fresh db, made-up values
 from test_app import err
@@ -51,3 +52,25 @@ def test_moving_sliders_nonstop_stays_under_the_limits():
 def test_who_is_asking(sent, who):
     with app.test_request_context(headers={"Fly-Client-IP": sent} if sent is not None else {}, environ_base={"REMOTE_ADDR": "127.0.0.1"}):
         assert limits.address() == who
+
+
+def visit(n, ip="203.0.113.7"):
+    return app.test_client().get("/api/decisions", headers={"X-Session": f"{n:032x}", "Fly-Client-IP": ip})
+
+
+def test_one_address_makes_8_new_copies_a_minute(clock, monkeypatch):
+    monkeypatch.setattr(sandbox, "_used", {})
+    monkeypatch.setattr(sandbox, "MOST", 8)
+    assert {visit(n).status_code for n in range(8)} == {200}
+    r = visit(8)
+    assert err(r, 429) == "Too many new copies of the shop from your network this minute. Wait 60 s and try again."
+    assert r.headers["Retry-After"] == "60" and len(sandbox._used) == 8  # nobody made room for it
+    assert {visit(n).status_code for n in range(8)} == {200}  # the ones there still work
+    assert visit(9, "203.0.113.8").status_code == 200  # someone else
+    clock[0] += 60
+    assert visit(8).status_code == 200
+
+
+def test_copies_left_idle_by_one_address_never_fill_every_place():
+    minutes = sandbox.IDLE_SECONDS // 60 + 1  # clock minutes an idle copy can live through
+    assert sandbox.NEW_A_MINUTE * minutes < sandbox.MOST

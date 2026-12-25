@@ -40,7 +40,7 @@ def open_shop():
     if session is None:
         g.throwaway = sandbox.throwaway()
     known = request.headers.get("X-Session-Known") == "1"  # the page has had an answer for this id before
-    current.set(g.throwaway if session is None else sandbox.path_for(session, known))
+    current.set(g.throwaway if session is None else sandbox.path_for(session, known, limits.address()))
 
 
 @app.teardown_request
