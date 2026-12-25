@@ -1,6 +1,6 @@
 // For tests only: stands in for the server with made-up values, so whole sections can load, be clicked and typed in.
 import { vi } from 'vitest'
-import type { OptimizeRequest, OptimizeResult, ShockPct } from './types'
+import type { OptimizeRequest, OptimizeResult, ShockPct, SimulateRequest, SimulationResult, StationStats } from './types'
 
 const a = (value: number | number[], unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
 export const ASSUMPTIONS = {
@@ -32,7 +32,14 @@ export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, s
   }
 }
 
-const station = { utilization: 0.2, busy: 0.2, max_queue: 1, queue_unit: 'orders', avg_wait_minutes: 0, processed: 1 }
+const station: StationStats = { utilization: 0.2, busy: 0.2, max_queue: 1, queue_unit: 'orders', avg_wait_minutes: 0, processed: 1 }
+/** one kitchen day, calm unless you change it */
+export const day = ({ mode = 'hand', fold_ahead = true, seed = 0 }: SimulateRequest): SimulationResult => ({
+  ok: true, mode, seed, fold_cv: 0.1, service_minutes: 60, fold_ahead, order: ['fold', 'steam', 'serve'],
+  folded_stock: fold_ahead ? { at_open: 1234, hours: 7.06 } : null,
+  stations: { fold: fold_ahead ? null : station, steam: { ...station, utilization: 0.4 }, serve: station }, bottleneck: 'steam',
+  orders_ordered: 9, orders_served: 9, dumplings_ordered: 1234, dumplings_served: 1234,
+})
 const run_out = { lbs_on_hand: 1, lbs_per_week: 1, weeks_of_stock: 1, run_out_week: 1 }
 const applied = (decision_id: number, type: string, id: string, name: string, key: string, now: string) => () => ({
   ok: true, decision_id, status: 'applied', changes: {}, changed: [{ type, id, name, values: [{ key, old: null, new: now }] }], expected: { status: 'not_computed', missing: [] },
@@ -50,7 +57,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
     points: quantities.map((qty) => ({ qty, make_per_dumpling: 20 / qty, buy_per_dumpling: 0.5, cheaper: 'make' })) }),
   '/api/scenario': () => ({ ok: true, notes: [], weeks: [1, 2].map((week) => ({ week, make_per_dumpling: 0.2, buy_per_dumpling: 0.5 })),
     run_out: { pork: run_out, flour: run_out, cabbage: run_out }, buy_price_change_week: 2, break_even_qty: { before: 40, after: 40 } }),
-  '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, fold_ahead: false, order: ['fold', 'steam', 'serve'], folded_stock: null, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
+  '/api/simulate': day,
 }
 
 /** the session ids the server has a copy for; clear it and the server has restarted */

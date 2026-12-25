@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
-import type { Assumptions, Config, Station } from './types'
+import type { Assumptions, Config } from './types'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
@@ -25,6 +25,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   )
   const d = day.data
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
+  const busiest = d?.stations[d.bottleneck]
   const missed = d ? d.orders_ordered - d.orders_served : 0
 
   return (
@@ -83,7 +84,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
       {d && (
         <>
           <div className="stack">
-            {(Object.keys(STATIONS) as Station[]).map((s) => {
+            {d.order.map((s) => {
               const st = d.stations[s]
               if (!st) return null
               const slowest = s === d.bottleneck
@@ -111,7 +112,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck]!.max_queue)} ${d.stations[d.bottleneck]!.queue_unit} waited at once.`}
+              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day.${busiest ? ` At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(busiest.max_queue)} ${busiest.queue_unit} waited at once.` : ''}`}
             >
               {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
             </Source>{' '}

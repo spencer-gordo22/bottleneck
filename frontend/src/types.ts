@@ -518,7 +518,7 @@ export interface SimulateRequest {
   mode?: 'hand' | 'machine'
   /** default 0; same seed, same day */
   seed?: number
-  /** default true: the day's dumplings are folded before opening. false = as orders come in */
+  /** default true: the day's dumplings are folded before opening, as in the cost model. false = as orders come in */
   fold_ahead?: boolean
 }
 
