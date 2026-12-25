@@ -79,6 +79,7 @@ export function Kitchen({ config, source, assumptions, laborMode }: { config: Co
   const staff = d?.mode === 'hand' ? hoursOf('folders') : 1 // it's one machine
   const behind = (step: Station) => sources([...from(d!, step), ...(step === 'fold' && staff > 1 ? ['folders'] : [])])
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
+  const each = hoursOf('dumplings_per_order')
   const busiest = d?.stations[d.bottleneck]
   const queues = busiest && spread(busiest.max_queue, whole)
   const missed = d && d.orders_unserved.max > 0
@@ -94,7 +95,7 @@ export function Kitchen({ config, source, assumptions, laborMode }: { config: Co
             {normal !== null && (
               <>
                 {', '}
-                <Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>
+                <Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>{each > 0 && ` (${whole(normal * scale * each)} dumplings)`}
               </>
             )}
           </span>
