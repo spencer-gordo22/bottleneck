@@ -12,7 +12,7 @@ const assumptions = {
 } as unknown as Assumptions
 const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
-const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} from={(k) => `from ${k}`} />)
+const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} config={{}} from={(k) => `from ${k}`} />)
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
 const name = (k: string) => LABELS[k][0].toUpperCase() + LABELS[k].slice(1)
 
@@ -31,11 +31,24 @@ it('lists the pieces, longest first, each sourced or my choice', () => {
   expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain('|$600|No folding machine in it: the best plan is to make by hand.|')
 })
 
+it('says how soon the machine alone pays back, or that it does not', () => {
+  expect(text(best)).toContain('|Machine alone: |$400| / |$12.50 a day saved| vs frozen = |32 days open|.|')
+  const dear = { ...setup, machine: { vs: 'hand' as const, saves_per_day: -3, payback_days: null } }
+  expect(text({ ...best, setup: dear })).toContain("|Machine alone: |doesn't pay back vs folding by hand|.|")
+  expect(html({ ...best, setup: dear })).toContain('it costs $3.00 a day more than folding by hand.')
+})
+
 it('at a loss there is no payback', () => {
   const loss = { ...best, profit_per_year: -500, setup: { ...setup, roi: -0.05, payback_months: null } }
   expect(text(loss)).toContain('|−5%|ROI / year|never|payback|')
   expect(html(loss)).toContain('title="A year loses $500, so nothing pays it back.')
+  expect(text(loss)).toContain('A leased shop pays far more. Buildout')
   expect(html({ ...loss, profit_per_year: 0 })).toContain('title="A year earns nothing, so')
+})
+
+it('says what the profit leaves out, and that buying counts no rent', () => {
+  expect(text(best)).toContain('and counts only |$7 a day| for rent and energy. A leased shop pays far more, so the real payback is longer. Buildout is in 2018 dollars.')
+  expect(text({ ...best, best: 'buy' })).toContain('and counts no rent. A leased shop')
 })
 
 it('waits for the numbers it needs', () => {

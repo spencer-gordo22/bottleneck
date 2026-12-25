@@ -1,20 +1,21 @@
-// What opening the shop costs, once, and how soon the profit pays it back.
-import { dollars, months, pct } from './format'
+// What opening the shop costs, once, and how soon the profit pays it back. The machine's price on its own too.
+import { dollars, money, money3, months, pct, whole } from './format'
 import { Section } from './Section'
 import { Source } from './Source'
-import type { Assumptions, OptimizeResult } from './types'
+import type { Assumptions, Config, OptimizeResult } from './types'
 import { Bars } from './ui'
-import { LABELS, PLAN } from './words'
+import { INSTEAD, LABELS, PLAN } from './words'
 
-export function Setup({ plan, assumptions, from }: {
-  plan: OptimizeResult | null; assumptions: Assumptions; /** where a setting's value comes from */ from: (key: string) => string
+export function Setup({ plan, assumptions, config, from }: {
+  plan: OptimizeResult | null; assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
 }) {
+  const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const s = plan?.setup
   return (
     <Section id="setup" title="Setup cost and ROI">
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
-        const { items, total, roi, payback_months: payback } = s
+        const { items, total, roi, payback_months: payback, machine: { vs, saves_per_day: saves, payback_days: days } } = s
         const year = plan.profit_per_year
         const inputs = ['qty_per_day', 'menu_price_per_dumpling', 'open_days_per_year'].map(from).join('\n')
         const tiles = [
@@ -42,6 +43,26 @@ export function Setup({ plan, assumptions, from }: {
               }
             })} />
             {!('machine_price' in items) && <p className="muted">No folding machine in it: the best plan is to {PLAN[plan.best]}.</p>}
+            <p>
+              Machine alone:{' '}
+              {days === null ? (
+                <Source tip={`At ${whole(plan.qty_per_day)} dumplings a day it costs ${money(-saves)} a day more than ${INSTEAD[vs]}.`}>doesn&apos;t pay back vs {INSTEAD[vs]}</Source>
+              ) : (
+                <>
+                  <Source tip={from('machine_price')}>{dollars(value('machine_price'))}</Source> /{' '}
+                  <Source tip={`(${money3(plan.costs[vs]!)} − ${money3(plan.costs.machine)}) x ${whole(plan.qty_per_day)} dumplings a day. The machine's cost has a share of its price in it already, so it really pays back a little sooner.\n${from('machine_rate_per_hr')}`}>
+                    {money(saves)} a day saved
+                  </Source>{' '}
+                  vs {INSTEAD[vs]} = <strong>{whole(days)} {Math.round(days) === 1 ? 'day' : 'days'} open</strong>
+                </>
+              )}
+              .
+            </p>
+            <small className="muted">
+              The profit is before serving staff, the dining room and other bills, and counts{' '}
+              {plan.best === 'buy' ? 'no rent' : <>only <Source tip={from('rent_energy_per_day')}>{dollars(value('rent_energy_per_day'))} a day</Source> for rent and energy</>}.
+              {' '}A leased shop pays far more{payback !== null && ', so the real payback is longer'}. Buildout is in 2018 dollars.
+            </small>
           </>
         )
       })()}
