@@ -59,6 +59,17 @@ describe('Headline', () => {
     expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
   })
 
+  it('says the same margin in the best plan line and on the tile', () => {
+    const line = (p: Partial<OptimizeResult>) => text(p).match(/a dumpling, (\S+) margin\./)![1]
+    for (const target_margin of [0, 0.3, 0.5, 0.7]) {
+      for (const off of [0, -0.0001, 0.0001, -0.003, 0.003, -0.04, 0.04, 0.25, -0.9]) { // equal, just under, just over, far, a loss
+        const p = { target_margin, margin: target_margin + off }
+        expect(text(p)).toContain(`|${line(p)}|margin|`)
+      }
+    }
+    expect([0.697, 0.6999, 0.7, 0.703, 0.5, -0.2].map((margin) => line({ margin }))).toEqual(['69.7%', '70%', '70%', '70%', '50%', '−20%'])
+  })
+
   it('says where every number comes from', () => {
     const tips = html()
     expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)

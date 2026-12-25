@@ -56,6 +56,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   const cost = p?.costs[p.best] ?? null
   // compared to one decimal, so 69.7% is short of 70% and says so
   const short = p !== null && Math.round(p.margin * 1000) < Math.round(p.target_margin * 1000)
+  const margin = p && (short && pct(p.margin) === pct(p.target_margin) ? pct1(p.margin) : pct(p.margin))
   const median = competitors.median_per_piece
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
@@ -66,7 +67,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
       {!p && plan.loading && <Loading what="the best plan" />}
       {p && cost !== null && (
         <p className="big" aria-live="polite">
-          {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
+          {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${margin} margin.`}
         </p>
       )}
       <button className="group" aria-expanded={open} aria-controls={open ? 'summary' : undefined} onClick={() => setOpen(!open)}>
@@ -88,7 +89,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                 tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
                 small={`${moneyUp(p.price_for_target)} for ${pct(p.target_margin)}`}
               >
-                {short && pct(p.margin) === pct(p.target_margin) ? pct1(p.margin) : pct(p.margin)}
+                {margin}
               </Tile>
               <Tile
                 label="profit / day"
