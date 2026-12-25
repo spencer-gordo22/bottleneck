@@ -854,6 +854,7 @@ h2 .group {
   bottom: 0;
   width: min(420px, 100vw);
   overflow-y: auto;
+  overflow-wrap: anywhere; /* a reason can be one long word */
   background: var(--card);
   border-left: 1px solid var(--line);
   padding: 24px;
