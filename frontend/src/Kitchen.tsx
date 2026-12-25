@@ -154,7 +154,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
       {!d && day.loading && <Loading what="the kitchen days" />}
       {d && (
         <>
-          <div className="stack">
+          <div className="stack" aria-busy={day.loading || sent !== scale}>
             {d.order.map((s) => {
               const st = d.stations[s]
               if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} staff={staff} speed={behind(s)} size={sources(['dumplings_per_order'])}
@@ -184,7 +184,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
               )
             })}
           </div>
-          <p aria-live="polite">
+          <p aria-live="polite" aria-busy={day.loading || sent !== scale}>
             <Source
               tip={`Served or not by closing time, on average over ${d.days} simulated days. An order that comes in just before closing can't be done in time and counts as unserved. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
             >

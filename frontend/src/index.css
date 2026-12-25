@@ -682,7 +682,7 @@ input[type='range']::-moz-range-thumb {
   gap: 12px;
 }
 /* the last answer, while the next one is slow to come */
-.tiles[aria-busy='true'] {
+[aria-busy='true'] {
   opacity: 0.5;
   transition: opacity 0.1s 0.4s;
 }
