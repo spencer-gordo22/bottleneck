@@ -335,8 +335,7 @@ export const TYPES: Record<ObjectType, string> = {
 export const LINKS: Record<LinkName, [string, string]> = {
   requires: ['requires', 'required by'],
   priced_by: ['price from', 'price of'],
-  bought_from: ['bought from', 'sells'],
-  sells: ['sells', 'sold by'],
+  supplies: ['supplies', 'supplied by'],
   can_do: ['can', 'done by'],
   can_approve: ['can approve', 'approved by'],
   can_change: ['can change', 'can be changed by'],

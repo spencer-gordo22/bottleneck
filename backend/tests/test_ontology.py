@@ -93,8 +93,8 @@ def test_seeded_links(fake):
         ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
         ("ingredient", "flour", "priced_by", "price_series", "APU0000701111"),
         ("ingredient", "cabbage", "priced_by", "price_series", "WPU01130211"),
-        *[("ingredient", i, "bought_from", "supplier", "ingredients") for i in ("pork", "flour", "cabbage", "other_filling")],
-        ("supplier", "frozen", "sells", "dumpling", "frozen"),
+        *[("supplier", "ingredients", "supplies", "ingredient", i) for i in ("pork", "flour", "cabbage", "other_filling")],
+        ("supplier", "frozen", "supplies", "dumpling", "frozen"),
         *[("shop", "shop", "has_station", "station", s) for s in ("fold", "steam", "serve")],
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"),
@@ -178,12 +178,12 @@ def test_object_route_has_properties_links_both_ways_and_actions(client, fake):
     assert r["properties"] == [{"key": "inventory_pork_lbs", "value": fake["inventory_pork_lbs"]["value"],
                                 "unit": fake["inventory_pork_lbs"]["unit"], "source": fake["inventory_pork_lbs"]["source"],
                                 "kind": "assumed"}]
-    assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
-        ("priced_by", "price_series", "APU0000FD4101"), ("bought_from", "supplier", "ingredients")]
+    assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [("priced_by", "price_series", "APU0000FD4101")]
     assert r["links_out"][0]["name"] == "Pork price"
-    (requires,) = r["links_in"]
+    requires, supplies = r["links_in"]
     assert (requires["link_name"], requires["type"], requires["id"]) == ("requires", "recipe", "house")
     assert requires["properties"]["grams"] == fake["pork_g"]["value"]
+    assert (supplies["link_name"], supplies["type"], supplies["id"]) == ("supplies", "supplier", "ingredients")
     assert r["actions"] == [{"action": "order_supplies", "roles": ["kitchen_manager", "owner"], "allowed": False},
                             {"action": "change_recipe", "roles": ["kitchen_manager", "owner"], "allowed": False}]
     owner = client.get("/api/objects/ingredient/pork?role=owner").json["actions"]

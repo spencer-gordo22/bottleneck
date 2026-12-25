@@ -441,8 +441,7 @@ export type ObjectType =
 export type LinkName =
   | 'requires'
   | 'priced_by'
-  | 'bought_from'
-  | 'sells'
+  | 'supplies'
   | 'can_do'
   /** role -> propose_change: who answers suggestions, yes or no */
   | 'can_approve'
