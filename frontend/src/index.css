@@ -412,6 +412,10 @@ h2 .group::after {
   height: 40px;
   transform: translate(-50%, -50%);
 }
+/* a long title wraps beside its question mark */
+.title {
+  flex-wrap: nowrap;
+}
 .title .source-of {
   width: 22px;
   border: 1px solid var(--line);
@@ -810,6 +814,8 @@ input[type='range']::-moz-range-thumb {
 }
 /* a section's title opens and closes it, and still looks like a title */
 h2 .group {
+  display: flex; /* a second line starts under the first, not under the sign */
+  gap: 8px;
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
