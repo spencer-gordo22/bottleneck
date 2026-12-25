@@ -158,6 +158,11 @@ def hand_hours(v, qty, rate=None):
     return v["folders"] * max(v["min_shift_hours"], qty / ((rate or v["fold_rate_per_hr"]) * v["folders"]))
 
 
+def machine_hours(v, qty):
+    """Hours of the machine's operator paid a day: setup and cleaning, then as long as it takes to fold."""
+    return v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"]
+
+
 def shift_volume(cfg):
     """Dumplings a day that fill the minimum shift; hand labor per dumpling stops falling there. None by machine."""
     if _mode(cfg) == "machine":
@@ -211,7 +216,7 @@ def make_cost(config, qty, prices=None):
         hours = hand_hours(v, q)
         labor = v["wage_hr"] * hours / q
     else:
-        hours = q / v["machine_rate_per_hr"] + v["machine_setup_clean_hours_per_day"]
+        hours = machine_hours(v, q)
         labor = (v["wage_hr"] * hours + _machine_fixed(v)) / q
     breakdown = {
         "ingredients": ingredients,
