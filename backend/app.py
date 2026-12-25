@@ -19,7 +19,7 @@ from db import build, current, get_db
 from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
-app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # a decision is kept, so a huge one would fill the memory every copy shares
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge one would fill the memory every copy shares
 build()
 
 

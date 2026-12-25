@@ -164,6 +164,10 @@ def test_a_huge_request_is_turned_away(client):
     assert client.get("/api/decisions").json == []
 
 
+def test_the_size_limit_is_32_kb(client):
+    assert [client.post("/api/scenario", data=b" " * (32 * 1024 + more)).status_code == 413 for more in (0, 1)] == [False, True]
+
+
 def test_summary(client, assume):
     s = client.get("/api/summary").json
     assert s["ok"] and s["mode"] == "buy" and s["labor_mode"] == "hand"
