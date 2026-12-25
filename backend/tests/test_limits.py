@@ -58,6 +58,23 @@ def test_one_address_has_one_request_worked_out_at_a_time(monkeypatch):
     assert [ask(path=p).status_code for p in ("/api/optimize", "/api/nope", "/api/reset")] == [500, 405, 403]  # each gave its turn back
 
 
+def test_only_so_many_requests_are_worked_out_at_once_for_everyone(monkeypatch):
+    started, finish = threading.Event(), threading.Event()
+    monkeypatch.setattr(optimize, "run", lambda **k: started.set() or finish.wait(5) and {})
+    monkeypatch.setattr(limits, "LONGEST_WAIT", .05)
+    monkeypatch.setattr(limits, "_working", threading.Semaphore(1))
+    slow = threading.Thread(target=ask, kwargs={"path": "/api/optimize"})
+    slow.start()
+    assert started.wait(5)
+    r = ask("203.0.113.8")
+    assert err(r, 429) == "The server is busy. Wait 5 s and try again."
+    assert r.headers["Retry-After"] == "5"
+    assert ask("203.0.113.8", "/").status_code == 405  # nothing to work out
+    finish.set()
+    slow.join()
+    assert [ask(ip).status_code for ip in ("203.0.113.7", "203.0.113.8", "203.0.113.9")] == [403] * 3  # each gave its place back
+
+
 def test_one_address_has_only_so_many_requests_in_at_a_time(monkeypatch):
     started, finish = threading.Event(), threading.Event()
     monkeypatch.setattr(optimize, "run", lambda **k: started.set() or finish.wait(5) and {})

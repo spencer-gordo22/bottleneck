@@ -77,6 +77,7 @@ def open_shop():
     if not request.path.startswith("/api/"):
         return
     g.turn = limits.turn(limits.address())
+    g.work = limits.work()
     session = request.headers.get("X-Session")
     if session is None:
         g.throwaway = sandbox.throwaway()
@@ -87,10 +88,9 @@ def open_shop():
 @app.teardown_request
 def close_shop(_):
     current.set(None)
-    if "turn" in g:
-        g.turn.release()
-    if "seat" in g:
-        g.seat.release()
+    for held in ("work", "turn", "seat"):
+        if held in g:
+            g.pop(held).release()
     if "throwaway" in g:
         g.throwaway.unlink()
 

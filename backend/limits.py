@@ -21,6 +21,8 @@ _lock = threading.Lock()
 BUSY = "Still busy with earlier requests from your network. Wait 5 s and try again."
 LONGEST_WAIT = 20  # s behind this address's other requests. without an end, the waiting ones could pile up and fill the memory
 _turns = weakref.WeakValueDictionary()  # address -> its lock, gone when nobody holds it or waits for it
+WORKING = 2  # requests worked out at once. python does one at a time, and with 50 in hand going from one to the next costs 10 times the work
+_working = threading.Semaphore(WORKING)
 AT_ONCE = 450  # requests of one address in here at a time, waiting ones too. an office of 30 opening the page has 306
 _seats = weakref.WeakValueDictionary()  # address -> its free seats, like _turns
 
@@ -52,6 +54,13 @@ def turn(who):
     if not t.acquire(timeout=LONGEST_WAIT):
         raise TooManyRequests(BUSY, retry_after=5)
     return t
+
+
+def work():
+    """Waits until fewer than WORKING are being worked out, for everyone together. The caller releases it."""
+    if not _working.acquire(timeout=LONGEST_WAIT):
+        raise TooManyRequests("The server is busy. Wait 5 s and try again.", retry_after=5)
+    return _working
 
 
 def count(who, what, most, words):
