@@ -1,5 +1,5 @@
 // Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { doAction, getDecisions } from './api'
 import { DecisionLog } from './DecisionLog'
 import { money, whole } from './format'
@@ -155,15 +155,13 @@ export function WhatChanged({ r, assumptions, onOpen }: {
   r: ActionResult | RejectResult; assumptions: Assumptions; onOpen: (o: ObjectRef) => void
 }) {
   const saved = `Decision #${r.decision_id}`
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => box.current?.scrollIntoView?.({ block: 'nearest' }), [r.decision_id]) // answering a suggestion low in the log shows it above the log
   /** what changed, without the object's name again: "Pork on hand", not "Pork pork on hand" */
   const moved = (o: ActionResult['changed'][number]) => {
     const all = oldToNew(o, assumptions)
     return all.startsWith(`${o.name.toLowerCase()} `) ? all.slice(o.name.length + 1) : all
   }
   return (
-    <div role="status" className="stack" ref={box}>
+    <div role="status" className="stack">
       <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing in the shop changed.' : OUTCOME[r.status]}</p>
       <div className="row">
         {r.changed.map((o) => (
