@@ -14,7 +14,7 @@ const data: Competitors = {
 const html = (price: number | null, d = data) => renderToStaticMarkup(<Market data={d} price={price} from="a made-up menu" />)
 
 it('sorts everyone by the price of one dumpling, with you standing out and each kind tagged', () => {
-  const rows = [...html(1.2).matchAll(/<div class="hbar ([^"]*)".*?<span class="name">(.*?)<span class="tag">([^<]+)<.*?width:([\d.]+)%.*?<button[^>]*>(\$[\d.]+)<\/button><\/span><\/div>/g)]
+  const rows = [...html(1.2).matchAll(/<div class="hbar\b ?([^"]*)".*?<span class="name">(.*?)<span class="tag">([^<]+)<.*?width:([\d.]+)%.*?<button[^>]*>(\$[\d.]+)<\/button><\/span><\/div>/g)]
     .map((m) => [m[2].replace(/<[^>]+>/g, '').trim(), m[1].trim(), m[3], Number(m[4]), m[5]])
   expect(rows).toEqual([['low', '', 'jiaozi', 25, '$1.00'], ['You', 'best', 'jiaozi', 30, '$1.20'],
     ['mid', '', 'jiaozi', 50, '$2.00'], ['dear', '', 'soup', 100, '$4.00']])

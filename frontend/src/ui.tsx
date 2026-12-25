@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { money } from './format'
 import { Source } from './Source'
 
-export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string; /** next to the name */ note?: string }
+export type Bar = { name: string; value: number; tip: string; best?: boolean; tag?: string; href?: string; /** next to the name */ note?: string }
 
 /** one bar a row, as long as its price; line = a price to mark across all of them */
 export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: number; label: string }; show?: (n: number) => string }) {
@@ -11,7 +11,7 @@ export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: n
   return (
     <div className={`hbars${rows.some((r) => r.tag) ? ' named' : ''}`}>
       {rows.map((r) => (
-        <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`}>
+        <div key={r.name} className={`hbar${r.best ? ' best' : ''}`}>
           <span className="name">
             {r.href ? <a href={r.href}>{r.name}</a> : r.name}
             {r.note && ` (${r.note})`}

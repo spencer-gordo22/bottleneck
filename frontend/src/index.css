@@ -637,19 +637,13 @@ input[type='range']::-moz-range-thumb {
   margin-right: 8px;
   border-left: 2px dashed var(--text);
 }
-.hbar.make .bar > div {
-  background: var(--make);
-}
-.hbar.buy .bar > div {
-  background: var(--buy);
-}
 .hbar:not(.best) .bar > div {
   opacity: 0.35;
 }
 .hbar.best {
   font-weight: 600;
 }
-.hbar.best:not(.make, .buy) .bar > div {
+.hbar.best .bar > div {
   background: var(--text);
 }
 
