@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import tempfile
 import threading
 from pathlib import Path
 
@@ -9,6 +10,8 @@ import ontology
 BACKEND = Path(__file__).resolve().parent
 # own folder so the fly volume can mount here without hiding assumptions.json and the price csvs in data/
 DB_PATH = BACKEND.parent / "data" / "db" / "bottleneck.db"
+_tmp = tempfile.TemporaryDirectory(prefix="bottleneck-")  # removed when the app stops
+SEED = Path(_tmp.name) / "seed.db"  # the original shop, built when the app starts (app.py)
 _lock = threading.Lock()
 _fresh = set()  # dbs whose price_series was reloaded from the saved csvs in this process
 
