@@ -190,12 +190,17 @@ def machine_payback(config):
     if gaps:
         return {"qty": None, "missing": gaps}
     v = _values(cfg, keys)
-    fixed = _machine_fixed(v) + v["wage_hr"] * v["machine_setup_clean_hours_per_day"]
-    if fixed <= v["wage_hr"] * v["min_shift_hours"] * v["folders"]:  # a machine day costs less than the hand shifts
+    fixed, wage = _machine_fixed(v), v["wage_hr"]
+    if fixed + wage * machine_hours(v, 0) <= wage * v["min_shift_hours"] * v["folders"]:  # a machine day costs less than the hand shifts
         return {"qty": 0, "missing": []}
     # past the full shift each dumpling costs fold time by hand and machine time by machine
-    saved = v["wage_hr"] / v["fold_rate_per_hr"] - v["wage_hr"] / v["machine_rate_per_hr"]
-    return {"qty": fixed / saved if saved > 0 else None, "missing": []}
+    by_hand = wage / v["fold_rate_per_hr"]
+    saved = by_hand - wage / v["machine_rate_per_hr"]
+    if saved <= 0:
+        return {"qty": None, "missing": []}
+    # it has to beat both what the operator's work costs and their minimum shift
+    return {"qty": max((fixed + wage * v["machine_setup_clean_hours_per_day"]) / saved,
+                       (fixed + wage * v["operator_min_shift_hours"]) / by_hand), "missing": []}
 
 
 def _delivery(v, gas, per_week, qty):

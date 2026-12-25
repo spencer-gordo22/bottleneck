@@ -125,6 +125,15 @@ def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders):
     assert sweep(c, [100])["machine_payback"] == {"qty": q, "missing": []}
 
 
+def test_payback_counts_the_operators_whole_shift():
+    c = {**MACHINE, "operator_min_shift_hours": 3}  # 11 + 3 hours of pay = 71 a day, by hand 0.2 each
+    q = cost.machine_payback(c)["qty"]
+    assert q == pytest.approx(71 / 0.2)
+    assert make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] == pytest.approx(make_cost(c, q)["per_dumpling"])
+    assert cost.machine_payback({**c, "min_shift_hours": 3})["qty"] > 0  # not cheaper than a hand shift of 60 a day
+    assert cost.machine_payback({**c, "min_shift_hours": 4})["qty"] == 0
+
+
 def test_payback_at_any_volume_never_and_missing():
     c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
     assert cost.machine_payback(c)["qty"] == cost.machine_payback({**c, "min_shift_hours": 1, "folders": 2})["qty"] == 0
