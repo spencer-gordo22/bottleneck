@@ -1,5 +1,6 @@
 import hmac
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
+import limits  # noqa: E402
 from app import app  # noqa: E402
 from test_actions import VALUES, assume, shop  # noqa: E402,F401  made-up values; shop = autouse db + prices + assumptions
 from test_cost import CFG  # noqa: E402
@@ -179,6 +181,19 @@ def test_a_huge_request_is_turned_away(client):
 
 def test_the_size_limit_is_32_kb(client):
     assert [client.post("/api/scenario", data=b" " * (32 * 1024 + more)).status_code == 413 for more in (0, 1)] == [False, True]
+
+
+def test_a_sender_that_stops_halfway_is_cut_off_after_10_s(client):
+    waits = []
+    gunicorns = type("Socket", (), {"settimeout": lambda self, s: waits.append(s)})()
+    client.get("/api/decisions", environ_overrides={"gunicorn.socket": gunicorns})
+    assert waits == [10]
+
+
+def test_the_server_has_one_worker_and_more_threads_than_one_address_can_take():
+    cmd = json.loads(re.search(r"^CMD (.+)$", (Path(__file__).resolve().parents[2] / "Dockerfile").read_text(), re.M)[1])
+    flag = dict(zip(cmd, cmd[1:]))
+    assert flag["--workers"] == "1" and int(flag["--threads"]) > limits.AT_ONCE  # one worker holds all the copies
 
 
 def test_summary(client, assume):

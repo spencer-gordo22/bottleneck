@@ -3,11 +3,11 @@ import json
 import logging
 import os
 import sys
+from contextlib import suppress
 
 from flask import Flask, g, jsonify, request
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.routing import BaseConverter, IntegerConverter
-from werkzeug.serving import WSGIRequestHandler
 
 import actions
 import bodies
@@ -28,7 +28,6 @@ app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge on
 build()
 # s until a busy request lets another one in. at python's usual .005, one that reads thousands of prices waits seconds in all
 sys.setswitchinterval(.0001)
-WSGIRequestHandler.timeout = 10  # s to wait for a sender that stops halfway
 
 
 class Id(BaseConverter):
@@ -46,7 +45,14 @@ app.url_map.converters.update(default=Id, int=RowId)  # what <x> and <int:x> tak
 @app.before_request
 def come_in():
     g.seat = limits.seat(limits.address())
-    request.get_data()
+    if "gunicorn.socket" in request.environ:
+        request.environ["gunicorn.socket"].settimeout(10)  # s to wait for a sender that stops halfway. gunicorn waits for ever
+    try:
+        request.get_data()
+    except RequestEntityTooLarge:
+        with suppress(OSError):  # cut off while still sending, they might never see the answer
+            request.environ["wsgi.input"].read(min(request.content_length, 2 ** 20))
+        raise
 
 
 # before open_shop, so a refused call costs next to nothing
