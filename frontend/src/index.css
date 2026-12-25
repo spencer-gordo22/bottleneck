@@ -695,12 +695,15 @@ input[type='range']::-moz-range-thumb {
 .panel:focus {
   outline: none;
 }
-/* the page makes room, so the panel never covers a control */
-.app:has(.panel) {
-  padding-right: min(420px, 100vw);
-}
-.app:has(.panel) .bar-row {
-  grid-template-columns: 80px minmax(60px, 1fr) minmax(0, 2fr);
+/* a wide page makes room, so the panel never covers a control. a narrower one would be squeezed to a sliver, so it
+   stays as it is, under the panel */
+@media (min-width: 1180px) {
+  .app:has(.panel) {
+    padding-right: 420px;
+  }
+  .app:has(.panel) .bar-row {
+    grid-template-columns: 80px minmax(60px, 1fr) minmax(0, 2fr);
+  }
 }
 
 .panel-top {
@@ -769,8 +772,7 @@ input[type='range']::-moz-range-thumb {
   .tile:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .bar-row,
-  .app:has(.panel) .bar-row {
+  .bar-row {
     grid-template-columns: 80px minmax(0, 1fr);
   }
   .bar-row > span {
@@ -827,9 +829,5 @@ input[type='range']::-moz-range-thumb {
   .chart .axis,
   .chart .marker-label {
     font-size: 20px;
-  }
-  /* the panel covers the whole screen, so the page behind it stays as it is */
-  .app:has(.panel) {
-    padding-right: 0;
   }
 }
