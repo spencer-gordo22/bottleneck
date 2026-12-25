@@ -50,8 +50,10 @@ describe('Headline', () => {
   it('says the price that reaches the target, and turns amber when the margin shown is under it', () => {
     expect(html()).not.toContain('warn')
     const near = { margin: 0.697, price_for_target: 1.1107 }
-    expect(html(near)).not.toContain('warn') // reads 70% of 70%
-    expect(text(near)).toContain('|70%|margin|$1.11 for 70%|')
+    expect(html(near)).toContain('warn')
+    expect(text(near)).toContain('|69.7%|margin|$1.11 for 70%|') // 70% would need no higher price
+    expect(text({ margin: 0.6999 })).toContain('|70%|margin|') // no decimal left to show
+    expect(html({ margin: 0.6999 })).not.toContain('warn')
     const low = { margin: 0.5, price_for_target: 1.2 }
     expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span><button [^>]*>50%</)
     expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
