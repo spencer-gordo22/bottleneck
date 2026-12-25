@@ -736,17 +736,17 @@ input[type='range']::-moz-range-thumb {
   font: 600 24px/1.2 var(--heading);
 }
 
-/* the best plan in numbers: big number, small label. 2 to a row and the fifth across; 3 + 2 on wider pages */
+/* the best plan in numbers: big number, small label. 2 to a row, and a fifth across; 3 + 2 or 3 + 3 on wider pages */
 .tiles {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
 .tile {
-  padding: 16px;
+  padding: 12px;
   grid-column: span 3;
 }
-.tile:nth-child(5) {
+.tile:where(:nth-child(5):last-child) {
   grid-column: 1 / -1;
 }
 @media (min-width: 640px) and (max-width: 1179px) {
@@ -755,6 +755,9 @@ input[type='range']::-moz-range-thumb {
   }
   .tile:nth-child(5) {
     grid-column: span 3;
+  }
+  .tiles:has(.tile:nth-child(6)) .tile {
+    grid-column: span 2;
   }
 }
 /* all in one row when they fit: later when the side panel takes its 420px */
@@ -775,6 +778,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 .tile .big {
+  font-size: 20px; /* six in a row, and a million a year on a phone */
   overflow-wrap: anywhere;
 }
 .tile .label {
