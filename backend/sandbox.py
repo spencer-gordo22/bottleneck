@@ -7,6 +7,7 @@ import secrets
 import shutil
 import threading
 import time
+from collections import deque
 
 import db as dbmod
 from errors import ApiError
@@ -16,17 +17,22 @@ IDLE_SECONDS = 60 * 60  # a copy nobody used for this long is deleted
 MOST = 500  # copies at once; past that the one used longest ago makes room
 clock = time.monotonic
 _used = {}  # each copy -> when it was last used, longest ago first
+_dropped = deque(maxlen=5000)  # copies deleted below; one too old to be in here is put down to a restart
 _lock = threading.Lock()  # a page's first requests arrive together; one of them makes the copy
 
 
 def _drop_oldest():
     path = next(iter(_used))
     del _used[path]
+    _dropped.append(path)
     path.unlink(missing_ok=True)
 
 
-def path_for(session):
-    """This session's own db. The id becomes a file name, so anything but a plain random id is turned away."""
+def path_for(session, known=False):
+    """This session's own db. The id becomes a file name, so anything but a plain random id is turned away.
+
+    A known one had a copy before. If that is gone the visitor is told, not moved to a new shop unseen.
+    """
     if not isinstance(session, str) or not ID.fullmatch(session):
         raise ApiError("X-Session must be 32 to 64 characters, 0-9 and a-f")
     path = dbmod.SEED.with_name(f"{session}.db")
@@ -34,6 +40,9 @@ def path_for(session):
         now = clock()
         while _used and now - next(iter(_used.values())) > IDLE_SECONDS:
             _drop_oldest()
+        if known and not path.exists():
+            raise ApiError("Your copy sat unused and was reset." if path in _dropped else
+                           "Your copy was reset when the server restarted.", 404, unknown_session=True)
         if path not in _used and len(_used) >= MOST:
             _drop_oldest()
         if not path.exists():

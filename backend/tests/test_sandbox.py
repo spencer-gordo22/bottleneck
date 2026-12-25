@@ -181,6 +181,58 @@ def test_a_bad_session_is_a_plain_error(seed):
     assert r.status_code == 400 and r.json["ok"] is False and "X-Session" in r.json["error"]
 
 
+def known(session):
+    """A visitor whose page has had an answer for this id before."""
+    c = visitor(session)
+    c.environ_base["HTTP_X_SESSION_KNOWN"] = "1"
+    return c
+
+
+def assert_told(r, error):
+    assert r.status_code == 404 and r.json == {"ok": False, "error": error, "unknown_session": True}
+
+
+RESTARTED = "Your copy was reset when the server restarted."
+UNUSED = "Your copy sat unused and was reset."
+
+
+def test_a_known_id_is_told_its_copy_went_with_a_restart(seed):  # the seed fixture is a server that just started
+    before = sorted(dbmod.SEED.parent.iterdir())
+    assert_told(known(A).get("/api/decisions"), RESTARTED)
+    assert_told(known(A).post("/api/actions/buy_machine", json={"role": "owner", "reason": "mine", "inputs": {}}), RESTARTED)
+    assert sorted(dbmod.SEED.parent.iterdir()) == before and reasons(dbmod.SEED) == []
+    r = visitor(A).get("/api/decisions")  # the same id without the header: a new copy, the action never ran
+    assert r.status_code == 200 and r.json == []
+
+
+def test_a_known_id_with_its_copy_works_as_normal(seed):
+    act(visitor(A), "buy_machine")
+    act(known(A), "switch_mode", to="make")
+    assert [d["action"] for d in known(A).get("/api/decisions").json] == ["switch_mode", "buy_machine"]
+
+
+def test_a_known_id_is_told_its_copy_sat_unused(seed, clock):
+    act(visitor(A), "buy_machine")
+    clock[0] = 60 * 60 + 1
+    assert_told(known(A).get("/api/decisions"), UNUSED)  # deleted by this very call
+    assert_told(known(A).get("/api/decisions"), UNUSED)
+
+
+def test_a_known_id_whose_copy_made_room_pushes_nobody_out(seed, monkeypatch):
+    monkeypatch.setattr(sandbox, "MOST", 2)
+    a, b, c = (sandbox.path_for(name * 32) for name in "abc")
+    assert_told(known(A).get("/api/decisions"), UNUSED)
+    assert_told(known("d" * 32).get("/api/decisions"), RESTARTED)
+    assert [p.exists() for p in (a, b, c)] == [False, True, True] and list(sandbox._used) == [b, c]
+
+
+def test_the_known_header_changes_nothing_for_a_bad_id_or_none(seed):
+    bad = "../../etc/passwd"
+    r = known(bad).get("/api/decisions")
+    assert r.status_code == 400 and r.json == visitor(bad).get("/api/decisions").json
+    assert known(None).get("/api/decisions").json == []
+
+
 def test_each_copy_is_append_only(seed):
     act(visitor(A), "buy_machine")
     conn = dbmod.get_db(write=True, path=sandbox.path_for(A))

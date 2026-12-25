@@ -31,7 +31,8 @@ def open_shop():
     session = request.headers.get("X-Session")
     if session is None:
         g.throwaway = sandbox.throwaway()
-    current.set(g.throwaway if session is None else sandbox.path_for(session))
+    known = request.headers.get("X-Session-Known") == "1"  # the page has had an answer for this id before
+    current.set(g.throwaway if session is None else sandbox.path_for(session, known))
 
 
 @app.teardown_request
@@ -44,7 +45,7 @@ def close_shop(_):
 # every failure is json {ok: false, error}, never an html page
 @app.errorhandler(ApiError)
 def api_error(e):
-    return jsonify(ok=False, error=str(e)), e.status
+    return jsonify(ok=False, error=str(e), **e.extra), e.status
 
 
 @app.errorhandler(HTTPException)
