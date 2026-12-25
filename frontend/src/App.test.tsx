@@ -72,10 +72,27 @@ describe('price shock sliders', () => {
     await screen.findByText(/supplier reprices/)
   })
 
-  it('All pushed to where its handle already is still sets the other six', () => {
-    move('Pork', 50)
-    fireEvent.pointerUp(screen.getByRole('slider', { name: 'All price change' }))
-    expect(says()).toEqual(Array(7).fill('+50%'))
+  describe('All, when its handle is already there', () => {
+    const all = () => screen.getByRole('slider', { name: 'All price change' })
+    it.each([
+      ['a press', () => { fireEvent.pointerDown(all(), { button: 0 }); fireEvent.pointerUp(all()) }],
+      ['the End key', () => { fireEvent.keyDown(all(), { key: 'End' }); fireEvent.keyUp(all(), { key: 'End' }) }],
+    ])('sets the other six on %s', (_, push) => {
+      move('Pork', 50)
+      push()
+      expect(says()).toEqual(Array(7).fill('+50%'))
+    })
+
+    it.each([
+      ['a right click', () => { fireEvent.pointerDown(all(), { button: 2 }); fireEvent.pointerUp(all(), { button: 2 }) }],
+      ['a press that began elsewhere', () => fireEvent.pointerUp(all())],
+      ['a touch that turns into a scroll', () => { fireEvent.pointerDown(all(), { button: 0 }); fireEvent.pointerCancel(all()); fireEvent.pointerUp(all()) }],
+      ['tabbing in and out', () => { fireEvent.keyUp(all(), { key: 'Tab' }); fireEvent.keyDown(all(), { key: 'Tab' }); fireEvent.keyUp(all(), { key: 'Tab' }) }],
+    ])('leaves them alone on %s', (_, touch) => {
+      move('Pork', 50)
+      touch()
+      expect(says()).toEqual(['mixed', '+50%', ...Array(5).fill('0%')])
+    })
   })
 })
 

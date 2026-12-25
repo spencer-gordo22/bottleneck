@@ -1,4 +1,5 @@
 // Price shocks: move prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
+import { useRef, type SyntheticEvent } from 'react'
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
@@ -41,6 +42,13 @@ export function WhatIf(props: {
   const furthest = each.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
   const shared = each.every((v) => v === furthest) ? signed(furthest) : 'mixed'
   const setAll = (all: HTMLInputElement) => onChange(Object.fromEntries(Object.keys(shocks).map((k) => [k, Number(all.value)])) as ShockPercents)
+  // pushed to where its handle already is, All gets no change event, so letting go sets the six. only after a press that
+  // began on it: not a right click, a text selection that ends there, or tabbing in
+  const pressed = useRef(false)
+  const letGo = (e: SyntheticEvent<HTMLInputElement>) => {
+    if (pressed.current) setAll(e.currentTarget)
+    pressed.current = false
+  }
 
   const markers: Marker[] = []
   if (d) {
@@ -70,7 +78,11 @@ export function WhatIf(props: {
             aria-label="All price change"
             aria-valuetext={shared}
             onChange={(e) => setAll(e.currentTarget)}
-            onPointerUp={(e) => setAll(e.currentTarget)} // pushed to where the handle already is, change never fires
+            onPointerDown={(e) => (pressed.current = e.button === 0)}
+            onKeyDown={(e) => (pressed.current = /^(Arrow|Page|Home|End)/.test(e.key))}
+            onPointerCancel={() => (pressed.current = false)}
+            onPointerUp={letGo}
+            onKeyUp={letGo}
           />
         </div>
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
