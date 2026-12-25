@@ -1,6 +1,7 @@
 // What opening the shop costs, once, and how soon the profit pays it back. The machine's price on its own too.
 import { dollars, money, money3, months, pct, whole } from './format'
 import { Section } from './Section'
+import { signed } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
 import { Bars } from './ui'
@@ -60,7 +61,7 @@ export function Setup({ plan, assumptions, config, from }: {
             </p>
             <small className="muted">
               The profit is before serving staff, the dining room and other bills, and counts{' '}
-              {plan.best === 'buy' ? 'no rent' : <>only <Source tip={from('rent_energy_per_day')}>{dollars(value('rent_energy_per_day'))} a day</Source> for rent and energy</>}.
+              {plan.best === 'buy' ? 'no rent' : <>only <Source tip={from('rent_energy_per_day') + (plan.shocks.rent_energy ? `\nWith ${signed(plan.shocks.rent_energy)} on it, set at the top.` : '')}>{dollars(plan.breakdown[plan.best]!.rent_energy! * plan.qty_per_day)} a day</Source> for rent and energy</>}.
               {' '}A leased shop pays far more{payback !== null && ', so the real payback is longer'}. Buildout is a national median from 2018.
               {' '}The machine&apos;s speed is the vendor&apos;s claim, for 14–18 g dumplings, smaller than ours.
             </small>

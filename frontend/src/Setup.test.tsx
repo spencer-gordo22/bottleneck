@@ -8,7 +8,7 @@ import { LABELS } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
-  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), machine_price: a(400, 'assumed'), rent_energy_per_day: a(7, 'my choice'),
+  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), machine_price: a(400, 'assumed'),
 } as unknown as Assumptions
 const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
@@ -47,7 +47,10 @@ it('at a loss there is no payback', () => {
 })
 
 it('says what the profit leaves out, and that buying counts no rent', () => {
-  expect(text(best)).toContain('and counts only |$7 a day| for rent and energy. A leased shop pays far more, so the real payback is longer. Buildout is a national median from 2018. The machine\'s speed is the vendor\'s claim, for 14–18 g dumplings, smaller than ours.')
+  expect(text(best)).toContain('and counts only |$5 a day| for rent and energy. A leased shop pays far more, so the real payback is longer. Buildout is a national median from 2018. The machine\'s speed is the vendor\'s claim, for 14–18 g dumplings, smaller than ours.')
+  const dearer = { ...plan({ shocks: { rent_energy: 50 } }), setup } // 0.05 + 0.06, 100 a day
+  expect(text(dearer)).toContain('and counts only |$11 a day| for rent and energy.')
+  expect(html(dearer)).toContain('from rent_energy_per_day\nWith +50% on it, set at the top."')
   expect(text({ ...best, best: 'buy' })).toContain('and counts no rent. A leased shop')
 })
 
