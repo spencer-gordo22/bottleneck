@@ -145,6 +145,7 @@ def links(a):
         for k, i in GRAMS.items()]
     priced_by = {"pork": cost.PORK, "flour": cost.FLOUR, "cabbage": cost.CABBAGE}
     out += [("ingredient", i, "priced_by", "price_series", s, "{}") for i, s in priced_by.items()]
+    out += [("step", "order", "priced_by", "price_series", cost.GAS, "{}")]  # every delivery is a trip
     out += [("supplier", "ingredients", "supplies", "ingredient", i, "{}") for i in NAMES["ingredient"]]
     out += [("supplier", "frozen", "supplies", "dumpling", "frozen", "{}")]
     out += [("shop", "shop", "has_station", "station", s, "{}") for s in NAMES["station"]]

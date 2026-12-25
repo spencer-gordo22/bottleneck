@@ -144,7 +144,7 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
 
       <div>
         <span className="label">Linked to</span>
-        {links.length === 0 ? <p className="muted">Nothing.</p> : (
+        {links.length === 0 ? <p className="muted">Nothing.{d.type === 'price_series' && " Your shop doesn't use this price."}</p> : (
           <div className="row">
             {links.map(([l, back]) => <Chip key={`${back}-${l.link_name}-${l.type}-${l.id}`} link={l} back={back} log={log} onOpen={onOpen} />)}
           </div>

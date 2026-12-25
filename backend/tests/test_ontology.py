@@ -103,6 +103,7 @@ def test_seeded_links(fake):
         *[("role", r, "works_at", "station", s) for r in ("owner", "kitchen_manager", "prep_cook") for s in ("fold", "steam", "serve")],
         ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
+    assert rows("SELECT from_id, to_id FROM links WHERE from_type = 'step' AND link_name = 'priced_by'") == [("order", "GASREGW")]
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
     for k, i in GRAMS.items():
