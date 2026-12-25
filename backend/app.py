@@ -7,6 +7,7 @@ import sys
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 from werkzeug.routing import BaseConverter, IntegerConverter
+from werkzeug.serving import WSGIRequestHandler
 
 import actions
 import bodies
@@ -27,6 +28,7 @@ app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge on
 build()
 # s until a busy request lets another one in. at python's usual .005, one that reads thousands of prices waits seconds in all
 sys.setswitchinterval(.0001)
+WSGIRequestHandler.timeout = 10  # s to wait for a sender that stops halfway
 
 
 class Id(BaseConverter):
