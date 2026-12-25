@@ -2,7 +2,7 @@
 import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import { dollars, money, whole } from './format'
-import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
+import type { Assumptions, Config, SweepPoint, SweepResult } from './types'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
@@ -13,7 +13,7 @@ import { FINISHED, payback } from './words'
 import { breakEven as inWords, lowest, movers, pricesAround } from './whatMoves'
 
 type Props = {
-  config: Config; qty: number | null; /** your menu price now */ price: number | null; shocks: ShockPercents; summary: Summary; assumptions: Assumptions
+  config: Config; qty: number | null; /** your menu price now */ price: number | null; shocks: ShockPercents; assumptions: Assumptions
 }
 
 /** make cost at x, read off the line between the two nearest points */
@@ -25,7 +25,7 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
 }
 
 /** the break-even again, for the cheaper way of folding unless a row is about the machine, with one input changed at a time */
-function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'summary'>) {
+function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const shift = value('min_shift_hours')
   const staffed = useLoad(
@@ -95,10 +95,12 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
   )
 }
 
-export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: Props) {
-  const quantities = volumes(qty, [summary.break_even_qty, summary.hand.break_even_qty])
-  const by = (labor_mode: 'hand' | 'machine') => costSweep({ quantities, config: { ...config, labor_mode } })
-  const sweep = useLoad(() => Promise.all([by('hand'), by('machine')]), JSON.stringify([quantities, config]))
+export function MakeOrBuy({ config, qty, price, shocks, assumptions }: Props) {
+  const sweep = useLoad(async () => {
+    const { hand, machine } = (await optimize({ config })).break_even_qty // the plan's have the shocks in them
+    const quantities = volumes(qty, [machine, hand])
+    return Promise.all((['hand', 'machine'] as const).map((labor_mode) => costSweep({ quantities, config: { ...config, labor_mode } })))
+  }, JSON.stringify([qty, config]))
   const [d, machine] = sweep.data ?? []
   const markers = (s: SweepResult, how: string): Marker[] =>
     s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)}` }))

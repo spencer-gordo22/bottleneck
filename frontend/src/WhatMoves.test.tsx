@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, fakeShop, plan } from './fakeShop'
 import { MakeOrBuy } from './MakeOrBuy'
 import { NO_SHOCKS } from './shocks'
-import type { Assumptions, OptimizeRequest, Summary } from './types'
+import type { Assumptions, OptimizeRequest } from './types'
 
 let sent: ReturnType<typeof fakeShop>
 beforeEach(() => {
@@ -16,9 +16,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const show = (price: number | null) => render(
-  <MakeOrBuy config={{}} qty={100} price={price} shocks={{ ...NO_SHOCKS, pork: 50 }} assumptions={ASSUMPTIONS as unknown as Assumptions}
-    summary={{ break_even_qty: 40, hand: { break_even_qty: 120 } } as Summary} />)
+const show = (price: number | null, config = {}) => render(
+  <MakeOrBuy config={config} qty={100} price={price} shocks={{ ...NO_SHOCKS, pork: 50 }} assumptions={ASSUMPTIONS as unknown as Assumptions} />)
 const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent)
 
 it('says what the menu price earns a day 10% either side, with the shocks and volume set above', async () => {
@@ -34,6 +33,17 @@ it('says the break-evens leave the price shocks out', async () => {
   const says = await screen.findByText(/^The more you sell/)
   expect(says.closest('p')!.textContent).toBe("The more you sell, the less of the fixed costs each dumpling carries. At today's prices, without the shocks set above.")
   expect(says.title).toMatch(/4,800\/hr claim/)
+})
+
+it("draws the chart around the break-evens of what's typed, without the shocks", async () => {
+  vi.unstubAllGlobals()
+  sent = fakeShop({ '/api/optimize': (body: OptimizeRequest) => ({ ...plan(body), break_even_qty: { hand: 300.5, machine: 70 } }) })
+  show(null, { folders: 3 })
+  await screen.findByText(/^The more you sell/)
+  expect(sent[0].slice(0, 2)).toEqual(['/api/optimize', { config: { folders: 3 } }])
+  const swept = sent.filter(([path]) => path === '/api/cost/sweep').map(([, body]) => body as { quantities: number[]; config: object })
+  expect(swept.map((b) => b.config)).toEqual([{ folders: 3, labor_mode: 'hand' }, { folders: 3, labor_mode: 'machine' }])
+  for (const { quantities } of swept) expect(quantities).toEqual(expect.arrayContaining([70, 300, 301]))
 })
 
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {

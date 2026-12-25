@@ -147,7 +147,7 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
   const after = sent.slice(before)
   const count = (path: string) => after.filter(([p]) => p === path).length
-  expect(['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'].map(count)).toEqual([4, 2, 1, 1]) // what backend/limits.py counts on
+  expect(['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'].map(count)).toEqual([5, 2, 1, 1]) // what backend/limits.py counts on
   expect(after.every(([, body]) => (body as { config: object }).config && 'hand_share' in (body as { config: object }).config)).toBe(true)
 })
 
