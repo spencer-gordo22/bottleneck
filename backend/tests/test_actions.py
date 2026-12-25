@@ -184,6 +184,18 @@ def test_shock_responses():
         act("respond_to_shock", "owner", "r", {"shocks": {"beef": 1}, "response": "absorb"})
 
 
+def test_a_full_log_takes_no_more_decisions(monkeypatch):
+    monkeypatch.setattr(actions, "MOST", 1)
+    act("propose_change", "prep_cook", "made up", {"action": "buy_machine"})
+    for more in (lambda: act("buy_machine", "owner", "made up"), lambda: approve(1, "owner", "made up"), lambda: reject(1, "owner", "made up")):
+        with pytest.raises(ActionError, match="log is full at 1 decisions: press Start over") as e:
+            more()
+        assert e.value.status == 409
+    db = dbmod.get_db()
+    assert db.execute("SELECT count(*) FROM decisions").fetchone()[0] == 1 and state(db) == {}
+    db.close()
+
+
 def test_proposal_approve():
     p = act("propose_change", "prep_cook", "less pork tastes fine", {"action": "change_recipe", "inputs": {"pork_g": 11}})
     assert current_state() == {}  # a proposal changes nothing

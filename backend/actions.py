@@ -14,6 +14,7 @@ ROLES = {"owner", "kitchen_manager", "prep_cook"}
 MODES = ("make", "buy")
 RECIPE = ("pork_g", "cabbage_g", "wrapper_g", "other_filling_g")
 RESPONSES = ("absorb", "raise_menu_price", "change_recipe", "switch_mode")
+MOST = 500  # decisions in one copy's log. every page load reads all of it, so an endless one would fill the server's memory
 
 
 class ActionError(ApiError):
@@ -185,6 +186,8 @@ def _run(fn):
 
 
 def _append(db, action, role, reason, status, inputs, changes, cfg, expected_result, proposal_id=None):
+    if db.execute("SELECT count(*) FROM decisions").fetchone()[0] >= MOST:
+        raise ActionError(f"this copy's log is full at {MOST} decisions: press Start over for a new one", 409)
     return db.execute(
         "INSERT INTO decisions (action, role, reason, status, proposal_id, inputs_json, changes_json, config_json,"
         " prices_json, expected_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
