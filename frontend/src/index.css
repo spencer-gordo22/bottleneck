@@ -153,6 +153,16 @@ p {
   max-width: 1200px;
 }
 
+/* beside the page it stays put while the page scrolls; a short window scrolls it on its own */
+@media (min-width: 861px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow-y: auto;
+  }
+}
+
 @media (max-width: 860px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
