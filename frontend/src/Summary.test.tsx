@@ -37,12 +37,9 @@ const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = com
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Summary', () => {
-  it('is the best plan in one line, five numbers, a bar for each way, what is in them behind a button and one small line', () => {
+  it('is the best plan in one line and five numbers', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine.' +
-      '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median' + // 0.80 - 0.90
-      '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
-      '|What&#x27;s in the cost' +
-      '|Vendor claim: 4,800/hr|')
+      '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median|') // 0.80 - 0.90
   })
 
   describe('the line on what flips the best plan', () => {
@@ -77,10 +74,6 @@ describe('Summary', () => {
     })
   })
 
-  it('says when the numbers are with a price shock', () => {
-    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 10, rent_energy: 0 } })).toContain('|With the price shocks set above. |Vendor claim')
-  })
-
   it('names each plan in plain words, and says a loss is a loss', () => {
     expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost / dumpling|48%|margin|')
     expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost / dumpling|')
@@ -98,22 +91,14 @@ describe('Summary', () => {
     expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day\. [^"]*a made-up guess">\$54</)
     expect(tips).toMatch(/title="\$54 on each day open\. [^"]*days open a year: 100 days a year\. Your choice: made up">\$5,400</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
-    expect(tips).toMatch(/title="Machine numbers assume the vendor&#x27;s claim, not tested[^"]*">Vendor claim/)
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
-  it('draws each cost to scale, with the best one standing out', () => {
-    const bars = [...html().matchAll(/<div class="hbar ([a-z ]+)"><span class="name">([^<]+)<.*?width:([\d.]+)%/g)].map((m) => [m[2], m[1], Number(m[3])])
-    expect(bars).toEqual([['Frozen', 'buy', 84], ['Hand', 'make', 100], ['✓ Machine', 'make best', 40]]) // of 0.50
-    expect(html()).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
-    expect(text({ costs: { buy: null, hand: 0.5, machine: 0.2, mixed: null } })).not.toContain('Frozen') // its cost can be blank
-  })
-
-  it('draws making with both only when the folding is split, and says so when it wins', () => {
-    expect(text()).not.toContain('Mixed')
+  it('says so when making with both wins, and who is paid', () => {
     const split = html({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } }, { hand_share: 0.3 })
-    expect(split).toContain('Best plan: make with both.<')
-    expect(split).toMatch(/✓ Mixed<.*?title="[^"]*share folded by hand when the machine folds the rest[^"]*both paid\.\n[^"]*">\$0\.10</)
+    expect(split).toContain('Best plan: make with both.')
+    expect(split).toMatch(/title="[^"]*share folded by hand when the machine folds the rest[^"]*both paid\.\n[^"]*">\$0\.10</)
+    expect(html({ best: 'hand' })).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
   })
 
   it('says on hover that the buying cost is scaled to your dumpling weight', () => {

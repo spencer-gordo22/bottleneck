@@ -20,14 +20,14 @@ const FROM: Record<(typeof PIECES)[number]['key'], (m: Method) => From> = {
   labor: (m) => LABOR[m],
   machine: () => [['machine_price'], ['machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
   rent: () => [['rent_energy_per_day'], ['qty_per_day']],
-  supplier: () => [['buy_case_price'], ['buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'wrapper_dough_g', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
+  supplier: () => [['buy_case_price', 'buy_dumpling_g'], ['buy_case_count', 'buy_case_price_date', 'wrapper_dough_g', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
   delivery: (m) => [['delivery_miles'], ['truck_mpg', m === 'buy' ? 'buy_deliveries_per_week' : 'make_deliveries_per_week', 'open_days_per_week', 'qty_per_day']],
 }
 const STORES = ['ingredients', 'supplier', 'delivery'] // these follow the latest store prices too
 
 /** what the amount alone doesn't say */
 const note = (key: string, m: Method) =>
-  key === 'supplier' ? " Their labor, freezer and margin: what's left of the case price after the food inside."
+  key === 'supplier' ? " Their labor, freezer and margin: what's left of the case price after the food inside, for enough frozen dumplings to match one of yours by weight."
     : key === 'ingredients' && m === 'buy' ? ' The food inside, by your own recipe.'
       : key === 'labor' && m !== 'machine' ? ' A folder is paid for a whole shift, however little there is to prep and fold.' : ''
 
@@ -74,6 +74,11 @@ export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: st
       ))}
       <p>{whyBest(plan)}</p>
       {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price shocks.</p>}
+      <p className="muted">
+        <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${source('machine_rate_per_hr')}`}>
+          Vendor claim: 4,800/hr
+        </Source>
+      </p>
     </Section>
   )
 }

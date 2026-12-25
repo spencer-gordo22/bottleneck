@@ -1,13 +1,12 @@
 // The best plan and what it earns, under the inputs.
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { change, dollars, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
-import { CostParts } from './CostParts'
 import { Section } from './Section'
 import { Source } from './Source'
-import { Bars, Loading, Problem } from './ui'
+import { Loading, Problem } from './ui'
 import type { Load } from './useLoad'
-import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, PLAN, WAYS, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, PLAN, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -62,13 +61,12 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
   )
 }
 
-/** children (the button that applies the plan) go under the costs */
+/** children (the button that applies the plan) go under the numbers */
 export function Summary({ plan, assumptions, config, from, competitors, children }: {
   plan: Load<OptimizeResult>; assumptions: Assumptions; config: Config
   /** where a setting's value comes from */ from: (key: string) => string; competitors: Competitors
   children?: ReactNode
 }) {
-  const [inside, setInside] = useState(false) // here, so it's as you left it when the plan fails to load and comes back
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
   const parts = FINISHED.map(value)
   const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
@@ -96,7 +94,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
           )}
           {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
           {p && cost !== null && (
-            <div className="tiles">
+            <div className="tiles" aria-live="polite">
               <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
                 {money(cost)}
               </Tile>
@@ -124,23 +122,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               {/* payback goes here, the sixth */}
             </div>
           )}
-          {p && (
-            <Bars
-              rows={WAYS.flatMap(([m, name]) => {
-                const each = p.costs[m]
-                // the tick says which one is best without its color
-                return each === null ? [] : [{ name: m === p.best ? `✓ ${name}` : name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
-              })}
-            />
-          )}
-          {p && <CostParts plan={p} source={from} open={inside} onOpen={setInside} />}
           {children}
-          <p className="muted">
-            {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set above. '}
-            <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${from('machine_rate_per_hr')}`}>
-              Vendor claim: 4,800/hr
-            </Source>
-          </p>
       </Section>
   )
 }

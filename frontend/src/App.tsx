@@ -8,6 +8,7 @@ import { ApplyPlan, type Run } from './ApplyPlan'
 import { AssumptionList } from './AssumptionList'
 import { Closed } from './closed'
 import { Decisions } from './Decisions'
+import { Costs } from './Costs'
 import { DocPage } from './Docs'
 import { Summary } from './Summary'
 import { InputsPanel } from './InputsPanel'
@@ -25,6 +26,7 @@ import { WhatIf } from './WhatIf'
 import { origin, ROLES } from './words'
 
 const SECTIONS = [
+  ['costs', 'Costs'],
   ['shop', 'Ontology'],
   ['make-or-buy', 'Fixed costs'],
   ['what-if', 'Price shocks'],
@@ -162,6 +164,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
                   )}
                 </Summary>
+                {plan.data && <Costs plan={plan.data} source={from} />}
                 <Shop
                   open={open}
                   onOpen={show}

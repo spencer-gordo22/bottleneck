@@ -45,9 +45,14 @@ it('tells on a tap what a piece is made of, its share, and where it comes from',
     'Worked out from: pork in each dumpling, flour in each wrapper, cabbage in each dumpling, seasoning: soy, sesame oil, wine, hoisin, ginger, scallion, ' +
     'cabbage price, price of the other filling, share of ingredients thrown out, and the latest store prices.\n[pork_g]\n[wrapper_g]\n[cabbage_g]\n[other_filling_g]')
   expect(tap('Frozen', /^Ingredients/)).toMatch(/^\$0\.100 a dumpling, 20% of the frozen cost\. The food inside, by your own recipe\.\n/)
-  expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and margin: .*\n\[buy_case_price\]$/s)
+  expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and margin: .*by weight\.\n.*\n\[buy_case_price\]\n\[buy_dumpling_g\]$/s)
   expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.450, prep \$0\.010\. A folder is paid for a whole shift, .*\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]$/s)
   expect(tap('Machine', /^Labor/)).not.toContain('whole shift')
+})
+
+it('says the machine is as fast as its seller claims', () => {
+  show()
+  expect(screen.getByRole('button', { name: 'Vendor claim: 4,800/hr' }).title).toMatch(/not tested, .*\n\[machine_rate_per_hr\]$/)
 })
 
 it('leaves frozen out when its cost is blank', () => {
