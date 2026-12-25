@@ -3,14 +3,16 @@ primary_region = "iad"
 
 [build]
 
+# one machine: each visitor's copy of the shop is in its temp folder (backend/sandbox.py). fly has no setting for that
+# here, so it was set with `fly scale count 1`. stopping when idle wipes the copies, which is fine
 [http_service]
   internal_port = 8080
   force_https = true
   auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0
-  max_machines_running = 1
 
+# not read any more: it holds the decision log from when everyone shared one shop
 [[mounts]]
   source = "data"
   destination = "/app/data/db"
