@@ -40,12 +40,12 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
 }
 
-/** answers every route the page asks for; returns what was sent, as [path, body] */
-export function fakeShop(): [string, unknown][] {
-  const sent: [string, unknown][] = []
+/** answers every route the page asks for; returns what was sent, as [path, body, session id] */
+export function fakeShop(): [string, unknown, string | null][] {
+  const sent: [string, unknown, string | null][] = []
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : {}
-    sent.push([path, body])
+    sent.push([path, body, new Headers(init?.headers).get('X-Session')])
     return Response.json(ANSWERS[path](body as never))
   })
   return sent

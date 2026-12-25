@@ -6,7 +6,7 @@ import App from './App'
 import { ADDS, fakeShop } from './fakeShop'
 import { money, pct } from './format'
 
-let sent: [string, unknown][]
+let sent: ReturnType<typeof fakeShop>
 const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body as { shocks: Record<string, number> })
 /** the number on a tile, by its label */
 const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.label')?.textContent === label)?.querySelector('button')?.textContent
