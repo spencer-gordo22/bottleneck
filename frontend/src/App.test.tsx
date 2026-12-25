@@ -153,8 +153,8 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
 
 /** what the sidebar calls each section, and its title */
 const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
-  ['Ontology', 'The ontology: objects, links, actions'], ['Bottlenecks', 'Bottlenecks and variability (Potter ch. 6)'], ['Historical prices', 'Historical prices'],
-  ['CA prices', 'California prices'], ['Decisions', 'Actions and the decision log']]
+  ['Ontology', 'Ontology'], ['Bottlenecks', 'Bottlenecks (Potter ch. 6)'], ['Historical prices', 'Historical prices'],
+  ['CA prices', 'California prices'], ['Decisions', 'Decisions']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })
 it('goes from the inputs and the answer down to the details', () => {
@@ -286,7 +286,7 @@ it('gives the focus back when the side panel closes, to the section title if the
     return document.activeElement
   }
   expect(openAndClose(() => {})).toBe(chip)
-  expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title('Actions and the decision log'))
+  expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title('Decisions'))
 })
 
 it('waits for the plan you typed before it can be applied', async () => {

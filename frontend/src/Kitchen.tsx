@@ -85,7 +85,7 @@ export function Kitchen({ config, source, assumptions, laborMode }: { config: Co
   const misses = d && spread(d.orders_unserved, whole)
 
   return (
-    <Section id="kitchen" title="Bottlenecks and variability (Potter ch. 6)">
+    <Section id="kitchen" title="Bottlenecks (Potter ch. 6)">
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px 32px' }}>
         {/* the orders open their source, so they can't sit inside the label */}
         <div className="field" style={{ flex: '1 1 230px' }}>

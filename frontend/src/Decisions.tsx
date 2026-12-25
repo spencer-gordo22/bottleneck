@@ -231,7 +231,7 @@ export function Decisions(props: {
   const [pick, setPick] = useState<Pick | null>(null)
   const [done, setDone] = useState<ActionResult | RejectResult | null>(null)
   return (
-    <Section id="decisions" title="Actions and the decision log">
+    <Section id="decisions" title="Decisions">
       {role === null && <p className="muted"><Source tip="Pick your role under “Who are you?” to make a decision. Each role can do different things.">Pick a role</Source></p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}

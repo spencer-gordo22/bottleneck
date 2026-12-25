@@ -65,7 +65,7 @@ describe('Shop', () => {
   it('says what the objects are before they load', () => {
     const html = renderToStaticMarkup(<Shop version={0} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
-    expect(html).toMatch(/<h2><button [^>]*>The ontology: objects, links, actions<\/button><\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
+    expect(html).toMatch(/<h2><button [^>]*>Ontology<\/button><\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
   })
 })
 
@@ -74,7 +74,7 @@ it('closes the side panel with Escape, also after tabbing out of it, and keeps i
   vi.stubGlobal('fetch', () => new Promise(() => {}))
   render(<Shop version={0} open={{ type: 'shop', id: 'shop', name: 'Your shop' }} onOpen={() => {}} onClose={onClose} role={null} shocks={NO_SHOCKS}
     config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: 'The ontology: objects, links, actions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ontology' }))
   expect(screen.getByText('Loading your shop…').closest('[hidden]')).not.toBeNull()
   screen.getByRole('complementary', { name: 'Your shop' })
   fireEvent.keyDown(document.body, { key: 'Escape' })

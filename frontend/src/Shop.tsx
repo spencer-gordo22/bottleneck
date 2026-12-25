@@ -223,7 +223,7 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   const fresh = (o: ObjectRef) => (setDone(null), onOpen(o))
   return (
     <>
-      <Section id="shop" title="The ontology: objects, links, actions"
+      <Section id="shop" title="Ontology"
         about="Every number belongs to an object. Open one to see its links, where each number comes from, and the decisions that changed it.">
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
