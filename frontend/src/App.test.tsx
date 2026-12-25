@@ -88,3 +88,8 @@ describe('start over', () => {
     screen.getByText('Your own copy. Changes only affect you.')
   })
 })
+
+it('says in the summary that the shop is already on the best plan', () => {
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'On best plan' })
+  expect([button.disabled, button.closest('#summary') !== null]).toEqual([true, true])
+})

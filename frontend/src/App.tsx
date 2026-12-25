@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
+import { ApplyPlan } from './ApplyPlan'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
 import { Headline } from './Headline'
@@ -45,6 +46,7 @@ export default function App() {
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
   const [shop, setShop] = useState(sessionId) // your copy; start over makes a new one
   const [version, setVersion] = useState(0) // bumped after each action so everything reloads
+  const changed = () => setVersion((v) => v + 1)
   const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
   const opener = useRef<Element | null>(null) // the card or chip that opened the panel gets the focus back
   const show = (o: ObjectRef) => {
@@ -118,7 +120,11 @@ export default function App() {
             const price = typedNumber(asked.price) ?? competitors.menu_price
             return (
               <>
-                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors} />
+                <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors}>
+                  {plan.data && (
+                    <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} onChanged={changed} onOpen={show} />
+                  )}
+                </Headline>
                 <Shop
                   open={open}
                   onOpen={show}
@@ -129,7 +135,7 @@ export default function App() {
                   config={config}
                   assumptions={assumptions}
                   log={log}
-                  onChanged={() => setVersion((v) => v + 1)}
+                  onChanged={changed}
                 />
                 <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                 <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
@@ -142,7 +148,7 @@ export default function App() {
                   config={config}
                   assumptions={assumptions}
                   log={log}
-                  onChanged={() => setVersion((v) => v + 1)}
+                  onChanged={changed}
                 />
               </>
             )

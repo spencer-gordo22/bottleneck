@@ -31,8 +31,10 @@ const CONTROLS = [
   ['margin', 'target margin, %', 'target_margin', 1],
 ] as const
 
-export function Headline({ plan, typed, onType, assumptions, config, competitors }: {
+/** children (the button that applies the plan) go under the costs */
+export function Headline({ plan, typed, onType, assumptions, config, competitors, children }: {
   plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; competitors: Competitors
+  children?: ReactNode
 }) {
   const [open, setOpen] = useState(true)
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
@@ -133,6 +135,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               })}
             />
           )}
+          {children}
           <p className="muted">
             {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}
             <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${from('machine_rate_per_hr')}`}>
