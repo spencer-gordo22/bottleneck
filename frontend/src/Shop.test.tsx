@@ -153,6 +153,16 @@ describe('ObjectPanel', () => {
     expect(html).not.toContain('Decisions about it')
   })
 
+  it('shows a step with what goes in and what comes out', () => {
+    const html = panel({ ...PORK, type: 'step', id: 'dough', name: 'Make dough', actions: [], history: [],
+      properties: [{ key: 'description', value: 'made-up words', unit: '', source: 'built into the app', kind: 'rule' }],
+      links_out: [{ link_name: 'consumes', type: 'ingredient', id: 'flour', name: 'Flour', properties: {} },
+        { link_name: 'produces', type: 'material', id: 'dough', name: 'Dough', properties: {} }], links_in: [] }, 'owner')
+    for (const part of ['<span class="label">Steps</span>', 'How it works', 'what it does', 'made-up words',
+      '<button class="chip">in: <strong>Flour</strong></button>', '<button class="chip">out: <strong>Dough</strong></button>']) expect(html).toContain(part)
+    expect(html).not.toContain('Decisions about it')
+  })
+
   it('names the switch after the supplier', () => {
     const frozen: ObjectDetail = { ...PORK, type: 'supplier', id: 'frozen', name: 'Frozen dumpling supplier',
       actions: [{ action: 'switch_mode', roles: ['owner'], allowed: true }] }
@@ -166,7 +176,7 @@ describe('shop words', () => {
     expect(LINKS).toEqual({
       requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], supplies: ['supplies', 'supplied by'],
       can_do: ['can', 'done by'], can_approve: ['can approve', 'approved by'], can_change: ['can change', 'can be changed by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
-      made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], changed: ['changed', 'changed by'],
+      made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],
     })
   })

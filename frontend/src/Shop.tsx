@@ -119,7 +119,7 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
       {children}
 
       {d.properties.length > 0 && <div>
-        <span className="label">{d.type === 'action' ? 'How it works' : 'Numbers'}</span>
+        <span className="label">{d.type === 'action' || d.type === 'step' ? 'How it works' : 'Numbers'}</span>
         <dl className="props">
           {d.properties.map((p) => (
             <div key={p.key}>
@@ -144,7 +144,8 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
         )}
       </div>
 
-      {d.type !== 'decision' && d.type !== 'action' && <div>
+      {/* no decision changes these */}
+      {!['decision', 'action', 'step', 'material'].includes(d.type) && <div>
         <span className="label">Decisions about it</span>
         {d.history.length === 0 ? <p className="muted">None yet.</p> : (
           <ul className="history">

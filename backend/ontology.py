@@ -46,6 +46,29 @@ ACTIONS = {
         "description": "asks the owner to do one of the other actions", "inputs": "the action, and whatever that action needs",
         "changes": "nothing until the owner approves", "rules": "only the owner can approve it or turn it down"},
 }
+# the work, in order: what each step does, what goes in and what comes out
+STEPS = {
+    "order": {
+        "name": "Order and receive", "description": "gets the ingredients in, or the frozen dumplings when you buy",
+        "in": [], "out": [("ingredient", "pork"), ("ingredient", "flour"), ("ingredient", "cabbage"),
+                          ("ingredient", "other_filling"), ("dumpling", "frozen")]},
+    "dough": {
+        "name": "Make dough", "description": "mixes flour and water into dough for the wrappers",
+        "in": [("ingredient", "flour")], "out": [("material", "dough")]},
+    "filling": {
+        "name": "Prep filling", "description": "mixes the pork, the cabbage and the other filling",
+        "in": [("ingredient", "pork"), ("ingredient", "cabbage"), ("ingredient", "other_filling")],
+        "out": [("material", "filling")]},
+    "fold": {
+        "name": "Fold", "description": "wraps the filling in the dough, by hand or by machine",
+        "in": [("material", "dough"), ("material", "filling")], "out": [("dumpling", "house")]},
+    "steam": {
+        "name": "Steam", "description": "steams your own dumplings, or the frozen ones when you buy",
+        "in": [("dumpling", "house"), ("dumpling", "frozen")], "out": [("material", "steamed")]},
+    "serve": {
+        "name": "Serve", "description": "plates an order and hands it over",
+        "in": [("material", "steamed")], "out": [("material", "served")]},
+}
 NAMES = {
     "shop": {"shop": "Your shop"},
     "ingredient": {"pork": "Pork", "flour": "Flour", "cabbage": "Cabbage", "other_filling": "Other filling"},
@@ -57,6 +80,8 @@ NAMES = {
                      "WPU01130211": "Cabbage price index", "GASREGW": "Gas price"},
     "role": {"owner": "Owner", "kitchen_manager": "Kitchen manager", "prep_cook": "Prep cook"},
     "action": {a: x["name"] for a, x in ACTIONS.items()},
+    "step": {s: x["name"] for s, x in STEPS.items()},
+    "material": {"dough": "Dough", "filling": "Filling", "steamed": "Steamed dumplings", "served": "Served order"},
 }
 # the one object each assumption describes. the recipe grams are on the recipe's requires links instead (GRAMS)
 HOME = {key: (t, i) for t, i, keys in [
@@ -104,6 +129,7 @@ def seed(db):
               for i in NAMES["supplier"]]
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
               for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
+    props += [("step", s, "description", json.dumps(x["description"]), "", "built into the app", "rule") for s, x in STEPS.items()]
     db.executemany(UPSERT, props)
     db.executemany(LINK, links(a))
 
@@ -122,6 +148,8 @@ def links(a):
     # settings = the ones this link is about. their values stay on the object that holds them, and one() reads them there
     out += [("dumpling", "house", "has_price", "shop", "shop", json.dumps({"settings": ["menu_price_per_dumpling"]})),
             ("dumpling", "frozen", "has_price", "supplier", "frozen", json.dumps({"settings": ["buy_case_price"]}))]
+    out += [("step", s, name, t, i, "{}") for s, x in STEPS.items()
+            for name, side in (("consumes", "in"), ("produces", "out")) for t, i in x[side]]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]

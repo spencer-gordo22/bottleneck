@@ -56,7 +56,7 @@ def test_seed_makes_the_objects(fake):
 
 def test_seed_copies_every_value_with_its_source(fake):
     got = {r[0]: list(r[1:]) for r in rows("SELECT key, value, unit, source, kind "
-                                           "FROM object_properties WHERE object_type NOT IN ('price_series', 'action') AND key <> 'active'")}
+                                           "FROM object_properties WHERE object_type NOT IN ('price_series', 'action', 'step') AND key <> 'active'")}
     assert set(got) == set(ontology.HOME)
     for k in ontology.HOME:
         assert got[k] == [json.dumps(fake[k]["value"]), fake[k]["unit"], fake[k]["source"], "assumed"]
@@ -88,7 +88,8 @@ def test_reseed_copies_the_file_in_again(fake):
 
 
 def test_seeded_links(fake):
-    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'requires')")
+    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'requires') "
+               "AND from_type <> 'step'")
     assert sorted(got) == sorted([
         ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
         ("ingredient", "flour", "priced_by", "price_series", "APU0000701111"),
@@ -181,7 +182,7 @@ def test_object_route_has_properties_links_both_ways_and_actions(client, fake):
                                 "kind": "assumed"}]
     assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [("priced_by", "price_series", "APU0000FD4101")]
     assert r["links_out"][0]["name"] == "Pork price"
-    requires, supplies = r["links_in"]
+    requires, supplies = r["links_in"][:2]
     assert (requires["link_name"], requires["type"], requires["id"]) == ("requires", "recipe", "house")
     assert requires["properties"]["grams"] == fake["pork_g"]["value"]
     assert (supplies["link_name"], supplies["type"], supplies["id"]) == ("supplies", "supplier", "ingredients")
@@ -240,6 +241,19 @@ def test_a_dumpling_shows_its_price_from_the_object_that_holds_it(client, fake):
         conn.execute("UPDATE object_properties SET value = '77' WHERE key = 'menu_price_per_dumpling'")
     conn.close()
     assert shown("house") == {"menu_price_per_dumpling": 77}
+
+
+def test_every_step_starts_from_what_an_earlier_one_made(client):
+    have = set()
+    for s in client.get("/api/objects/step").json["objects"]:
+        step = client.get(f"/api/objects/step/{s['id']}").json
+        ends = {name: {(x["type"], x["id"]) for x in step["links_out"] if x["link_name"] == name} for name in ("consumes", "produces")}
+        assert ends["consumes"] <= have and ends["produces"] and step["properties"][0]["key"] == "description"
+        have |= ends["produces"]
+    assert have == {(t, i) for t in ("ingredient", "material", "dumpling") for i in ontology.NAMES[t]}
+    grams = {i for (i,) in rows("SELECT to_id FROM links WHERE link_name = 'requires'")}
+    mixed = {i for (i,) in rows("SELECT to_id FROM links WHERE link_name = 'consumes' AND to_type = 'ingredient'")}
+    assert mixed == grams  # what the recipe asks for is what goes in
 
 
 def test_object_route_actions_fit_the_object(client):

@@ -434,6 +434,10 @@ export type ObjectType =
   | 'role'
   /** something a role can do; id is the action name */
   | 'action'
+  /** a piece of the work, from ordering to serving */
+  | 'step'
+  /** what a step makes on the way: dough, filling */
+  | 'material'
   /** made by buy_machine */
   | 'machine'
   /** one per logged decision; id is the decision id */
@@ -456,6 +460,9 @@ export type LinkName =
   /** dumpling -> the object that holds its price, properties.settings = which setting */
   | 'has_price'
   | 'installed_at'
+  /** step -> what goes in, step -> what comes out */
+  | 'consumes'
+  | 'produces'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'
   /** respond_to_shock decision -> the price series it shocked, properties.shock = the fraction */

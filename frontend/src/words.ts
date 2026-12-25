@@ -327,6 +327,8 @@ export const TYPES: Record<ObjectType, string> = {
   price_series: 'Prices',
   role: 'People',
   action: 'Actions',
+  step: 'Steps',
+  material: 'Made in the kitchen',
   machine: 'Machines',
   decision: 'Decisions',
 }
@@ -345,6 +347,8 @@ export const LINKS: Record<LinkName, [string, string]> = {
   makes: ['makes', 'recipe:'],
   has_price: ['price set by', 'sets the price of'],
   installed_at: ['works at', 'has'],
+  consumes: ['in:', 'goes into'],
+  produces: ['out:', 'comes from'],
   changed: ['changed', 'changed by'],
   responds_to: ['answered a change in', 'answered by'],
 }
