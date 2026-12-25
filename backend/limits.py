@@ -10,8 +10,8 @@ from flask import request
 from werkzeug.exceptions import TooManyRequests
 
 # posts a minute to one route. the page waits 0.35 s for a slider to rest (useSettled), so it sees at most 171 changes a
-# minute. each asks optimize 4 times, sweep twice at most and scenario once; loading the page asks 14, 2 and 1 more
-POSTS = {"post_optimize": 700, "post_cost_sweep": 350, "post_scenario": 180}
+# minute. each asks optimize 4 times, sweep twice at most, scenario or simulate once; loading the page asks 14, 2, 1 and 1 more
+POSTS = {"post_optimize": 700, "post_cost_sweep": 350, "post_scenario": 180, "post_simulate": 180}
 OTHER_POSTS = 60
 clock = time.monotonic
 _counts = Counter()  # this minute's only, so it can't grow without end

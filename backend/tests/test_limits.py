@@ -60,7 +60,7 @@ def test_one_address_has_one_request_worked_out_at_a_time(monkeypatch):
 
 def test_moving_sliders_nonstop_stays_under_the_limits():
     changes = int(60 / 0.35)  # useSettled in frontend/src/useLoad.ts
-    for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1)):
+    for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1), ("post_simulate", 1, 1)):
         assert changes * each + load <= limits.POSTS[route]
 
 
