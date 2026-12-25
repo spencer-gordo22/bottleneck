@@ -56,8 +56,7 @@ def assume(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def shop(tmp_path, monkeypatch, assume):
-    monkeypatch.setattr(dbmod, "SEED", tmp_path / "t.db")
+def shop(assume):
     dbmod.build()
     set_prices()
     assume(VALUES)

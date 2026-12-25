@@ -31,7 +31,6 @@ def null_assumptions(tmp_path, monkeypatch):
     p = tmp_path / "assumptions.json"
     p.write_text(json.dumps(a))
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
-    monkeypatch.setattr(dbmod, "SEED", tmp_path / "t.db")
     dbmod.build()  # the simulator reads the objects, seeded from the all-null file
 
 

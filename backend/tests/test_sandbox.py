@@ -17,11 +17,12 @@ import sandbox  # noqa: E402
 from errors import ApiError  # noqa: E402
 
 A, B = "a" * 32, "b" * 32
+SEED = dbmod.SEED  # the one the app built, before the tests point it elsewhere
 
 
 def test_the_seed_is_the_original_shop():
-    assert dbmod.SEED.is_relative_to(tempfile.gettempdir())
-    conn = dbmod.get_db(path=dbmod.SEED)
+    assert SEED.is_relative_to(tempfile.gettempdir())
+    conn = dbmod.get_db(path=SEED)
     try:
         assert conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 0
         shop = ontology.config(conn)
@@ -35,8 +36,7 @@ def test_the_seed_is_the_original_shop():
 
 
 @pytest.fixture
-def seed(tmp_path, monkeypatch):
-    monkeypatch.setattr(dbmod, "SEED", tmp_path / "seed.db")
+def seed(monkeypatch):
     dbmod.build()
     monkeypatch.setattr(sandbox, "_used", {})
 
