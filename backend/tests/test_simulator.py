@@ -145,6 +145,8 @@ def test_a_day_too_big_for_the_server_is_an_error():
     assert run(day)["fold_ahead"]
     with pytest.raises(SimulatorError, match="20,000 dumplings a day at most"):
         run({**day, "dumplings_per_order": simulator.MOST + 1})
+    with pytest.raises(SimulatorError, match="20,000 dumplings a day at most"):
+        run({**day, "orders_per_hour": [0.001], "dumplings_per_order": simulator.MOST + 1})  # rare, but it would all come at once
 
 
 def test_simulate_route():

@@ -62,7 +62,7 @@ def _values(cfg, way):
         if not _num(v[k]) or not 1 <= v[k] <= cost.MAX or v[k] != int(v[k]):
             raise SimulatorError(f"{k} must be a whole number >= 1, up to {cost.MAX:,.0f}, got {v[k]!r}")
         v[k] = int(v[k])
-    if sum(hours) * v["dumplings_per_order"] > MOST:
+    if max(1, sum(hours)) * v["dumplings_per_order"] > MOST:  # however few orders are expected, one can come in
         raise SimulatorError(f"orders_per_hour x dumplings_per_order can come to {MOST:,} dumplings a day at most")
     for k in (rate, "steam_minutes", "serve_minutes_per_order"):
         if not _num(v[k]) or not 0 < v[k] <= cost.MAX:
