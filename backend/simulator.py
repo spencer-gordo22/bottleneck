@@ -1,5 +1,5 @@
 """Service days at the dumpling shop, one or many. Discrete-event, seeded. Work passes through the stations in the order the
-shop's feeds links put them: fold (one dumpling at a time), steam (in batches), serve (a whole order).
+shop's feeds links put them: fold (one dumpling at a time, or one a folder), steam (in batches), serve (a whole order).
 
 Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
 Efficiency; chapters cited inline. Every number about the shop comes from config or data/assumptions.json;
@@ -24,8 +24,9 @@ MOST = 5_000  # dumplings ordered in a day: over twice the busiest day the page 
 PRACTICE = ("experienced", "new")
 LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
 # rate, spread and what else it takes, for a mode or, by hand and to order, the folder's practice
-FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand"], "machine": ["machine_rate_per_hr", "fold_cv_machine"],
-             "experienced": ["fold_rate_per_hr", "fold_cv_hand", *LEARNED_KEYS], "new": ["fold_rate_per_hr", "fold_cv_new"]}
+FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand", "folders"], "machine": ["machine_rate_per_hr", "fold_cv_machine"],
+             "experienced": ["fold_rate_per_hr", "fold_cv_hand", "folders", *LEARNED_KEYS],
+             "new": ["fold_rate_per_hr", "fold_cv_new", "folders"]}
 COMMON_KEYS = ["orders_per_hour", "dumplings_per_order", "steamer_capacity", "steam_minutes",
                "steam_max_wait_minutes", "serve_minutes_per_order", "serve_cv"]
 
@@ -53,12 +54,12 @@ def _values(cfg, way):
     gaps = cost.missing(cfg, assumptions, keys)
     if gaps:
         raise SimulatorError(f"missing assumptions: {', '.join(gaps)} (not in config, and assumptions.json value is null)")
-    v = {k: cfg[k] if cfg.get(k) is not None else assumptions[k]["value"] for k in keys}
+    v = {"folders": 1, **{k: cfg[k] if cfg.get(k) is not None else assumptions[k]["value"] for k in keys}}  # one machine
     v["order"] = line
     hours = v["orders_per_hour"]
     if not isinstance(hours, list) or not hours or not all(_num(h) and 0 <= h <= cost.MAX for h in hours):
         raise SimulatorError(f"orders_per_hour must be a non-empty list of numbers >= 0, up to {cost.MAX:,.0f}, got {hours!r}")
-    for k in ("dumplings_per_order", "steamer_capacity"):
+    for k in ("dumplings_per_order", "steamer_capacity", "folders"):
         if not _num(v[k]) or not 1 <= v[k] <= cost.MAX or v[k] != int(v[k]):
             raise SimulatorError(f"{k} must be a whole number >= 1, up to {cost.MAX:,.0f}, got {v[k]!r}")
         v[k] = int(v[k])
@@ -161,8 +162,9 @@ def _day(v, seed):
     t = 0.0
     events, seq = [], 0
     queue = {s: deque() for s in STATIONS}  # (order, time it joined): one per dumpling at fold/steam, per order at serve
-    busy = {s: False for s in STATIONS}
-    fill = {s: 0.0 for s in STATIONS}  # share of the station's capacity in use: a half-full steamer is 0.5
+    at_once = {"fold": v["folders"], "steam": 1, "serve": 1}  # one a folder; the rest take one load or order at a time
+    busy = {s: 0 for s in STATIONS}  # how many of those it's on now
+    fill = {s: 0.0 for s in STATIONS}  # the same, but a half-full steamer is 0.5
     busy_area = {s: 0.0 for s in STATIONS}
     used_area = {s: 0.0 for s in STATIONS}
     max_queue = {s: 0 for s in STATIONS}
@@ -204,14 +206,14 @@ def _day(v, seed):
 
     def try_start(station):
         # potter, origins of efficiency, ch. 6 (queues): work waits in front of a busy station
-        if busy[station] or not queue[station]:
-            return
-        if station == "steam":
-            return try_steam()
-        order, since = queue[station].popleft()
-        waits[station].append(t - since)
-        busy[station], fill[station] = True, 1.0
-        schedule(t + draw(station), "done", (station, [order] * (per_order if station == "serve" else 1)))
+        while queue[station] and busy[station] < at_once[station]:
+            if station == "steam":
+                return try_steam()
+            order, since = queue[station].popleft()
+            waits[station].append(t - since)
+            busy[station] += 1
+            fill[station] = busy[station]
+            schedule(t + draw(station), "done", (station, [order] * (per_order if station == "serve" else 1)))
 
     def try_steam():
         # potter, origins of efficiency, ch. 4, 9 (batching): one steamer, starts when it has a full batch
@@ -222,7 +224,7 @@ def _day(v, seed):
         if len(q) >= capacity or t >= deadline - EPS:
             load = [q.popleft() for _ in range(min(capacity, len(q)))]
             waits["steam"].extend(t - since for _, since in load)
-            busy["steam"], fill["steam"] = True, len(load) / capacity
+            busy["steam"], fill["steam"] = 1, len(load) / capacity
             processed["steam"] += len(load)
             schedule(t + v["steam_minutes"], "done", ("steam", [order for order, _ in load]))
         elif pending_check != deadline:
@@ -242,7 +244,8 @@ def _day(v, seed):
             try_start("steam")
         else:
             station, dumplings = payload
-            busy[station], fill[station] = False, 0.0
+            busy[station] -= 1
+            fill[station] = busy[station]
             if station != "steam":  # a load counts when it goes in
                 processed[station] += 1
             arrive(dumplings, line.index(station) + 1)
@@ -253,16 +256,16 @@ def _day(v, seed):
         busy_area[s] += busy[s] * (close - t)
         used_area[s] += fill[s] * (close - t)
 
-    stations = {s: {"utilization": used_area[s] / close,  # capacity used; equals busy for one-at-a-time stations
-                    "busy": busy_area[s] / close,
+    stations = {s: {"utilization": used_area[s] / close / at_once[s],  # capacity used; only the steamer's isn't equal to busy
+                    "busy": busy_area[s] / close / at_once[s],
                     "max_queue": max_queue[s],
                     "queue_unit": "orders" if s == "serve" else "dumplings",
                     "avg_wait_minutes": sum(waits[s]) / len(waits[s]) if waits[s] else 0.0,
                     "processed": processed[s]} for s in line}
     ordered = orders * per_order
     return {
-        # folding only, at the cost model's rate: no prep or setup in the hours
-        "folded_stock": None if "fold" in line else {"at_open": ordered, "hours": ordered / v["fold_rate"]},
+        # folding only, at the cost model's rate, all folders together: no prep or setup in the hours
+        "folded_stock": None if "fold" in line else {"at_open": ordered, "hours": ordered / (v["fold_rate"] * v["folders"])},
         "stations": {"fold": None, **stations},
         "orders_ordered": orders,
         "orders_served": served,

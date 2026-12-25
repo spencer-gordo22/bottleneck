@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
 import { Kitchen } from './Kitchen'
-import type { Assumptions, SimulateRequest, SimulationResult } from './types'
+import type { Assumptions, Config, SimulateRequest, SimulationResult } from './types'
 
 afterEach(() => {
   cleanup()
@@ -21,9 +21,9 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
 })
 
 /** the section in a browser, with days of your own; returns the last thing asked of the server */
-function start(answer: (req: SimulateRequest) => SimulationResult = days) {
+function start(answer: (req: SimulateRequest) => SimulationResult = days, config: Config = {}) {
   const sent = fakeShop({ '/api/simulate': answer })
-  render(<Kitchen config={{}} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode="hand" />)
+  render(<Kitchen config={config} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode="hand" />)
   return () => sent.at(-1)![1] as SimulateRequest
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -69,6 +69,21 @@ it('says how many folders it takes when prep and folding are longer than one can
   await screen.findByText('needs 2 folders')
   press('Fold to order')
   await waitFor(() => expect(screen.queryByText('needs 2 folders')).toBeNull())
+})
+
+it('counts everyone on shift: the hours are for all of them, and it only needs more when their days are full', async () => {
+  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(hours) } }), { folders: 2 })
+  folding(8.4) // 16.8 hours of folding and one of prep, in two days of 9
+  await screen.findByText('Folded stock')
+  expect(rows()[0]).toBe('Foldingdone before open: 8.4 h')
+  expect(opened('8.4 h')).toMatch(/^Hours of folding alone, for 2 people together at .*\ndumplings one person folds an hour\n.*: 2\. Set by a decision\.$/)
+  cleanup()
+  folding(8.6)
+  await screen.findByText('needs 3 folders')
+  expect(opened('needs 3 folders')).toMatch(/^Prep and folding come to 18\.2 h on average, too long for 2 folders' day\.\n/)
+  press('Machine')
+  await waitFor(() => expect(rows()[0]).toBe('Foldingdone before open: 8.6 h'))
+  expect(opened('8.6 h')).toMatch(/for the machine at .*\ndumplings the machine folds an hour$/)
 })
 
 it('folds to order when asked: folding gets its bar and there is no stock', async () => {

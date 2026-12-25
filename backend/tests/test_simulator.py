@@ -21,7 +21,7 @@ from test_scenario import C  # noqa: E402  made-up cost config
 # made-up service day, not real numbers: 20 orders/hr x 10 = 200 dumplings/hr ordered for 3 hours.
 # steamer 25 per 10 min = 150/hr, so steam is the constraint; fold 300/hr is not.
 DAY = {
-    "orders_per_hour": [20, 20, 20], "dumplings_per_order": 10,
+    "orders_per_hour": [20, 20, 20], "dumplings_per_order": 10, "folders": 1,
     "fold_rate_per_hr": 300, "fold_cv_hand": 0.3, "machine_rate_per_hr": 900, "fold_cv_machine": 0.05,
     "steamer_capacity": 25, "steam_minutes": 10, "steam_max_wait_minutes": 5,
     "serve_minutes_per_order": 1, "serve_cv": 0.3,
@@ -120,7 +120,8 @@ def test_missing_and_bad_values():
     assert "machine_rate_per_hr" in str(pytest.raises(SimulatorError, to_order, {}, "machine").value)
     for bad, match in [({"orders_per_hour": []}, "orders_per_hour"), ({"orders_per_hour": [1, -1]}, "orders_per_hour"),
                        ({"steamer_capacity": 2.5}, "steamer_capacity"), ({"steam_minutes": 0}, "steam_minutes"),
-                       ({"fold_cv_hand": -1}, "fold_cv_hand")]:
+                       ({"fold_cv_hand": -1}, "fold_cv_hand"), ({"folders": 0}, "folders"), ({"folders": 1.5}, "folders"),
+                       ({"folders": 1e10}, "folders")]:
         with pytest.raises(SimulatorError, match=match):
             to_order({**DAY, **bad}, "hand")
     with pytest.raises(SimulatorError, match="mode"):
@@ -198,6 +199,29 @@ def test_a_day_worked_out_by_hand(seed, at_half_past):
     assert serve["avg_wait_minutes"] == pytest.approx(0)  # nobody ahead of it
     assert steam["utilization"] == pytest.approx(steam["busy"])  # every load is a full 6 of 6
     assert r["bottleneck"] == "steam"  # 30 > 18 > 6
+
+
+def test_two_folders_fold_two_at_once_worked_out_by_hand(at_half_past):
+    two = {**CALM, "folders": 2}
+    r = to_order(two)
+    # as above, but the 6 ordered at 30 are folded two a minute: at 31, 31, 32, 32, 33 and 33. steamed 33-43, served 43-45
+    assert r["orders_served"] == 3
+    fold, steam = r["stations"]["fold"], r["stations"]["steam"]
+    assert fold["utilization"] == fold["busy"] == pytest.approx(3 * 3 / 180)  # both of them, 3 minutes an order
+    assert fold["avg_wait_minutes"] == steam["avg_wait_minutes"] == pytest.approx(1)  # 0 + 0 + 1 + 1 + 2 + 2 = 6 over 6
+    assert (fold["max_queue"], fold["processed"]) == (4, 18)
+    ahead = run(two)  # 18 minutes of folding between them
+    assert ahead["folded_stock"] == {"at_open": 18, "hours": pytest.approx(18 / 60 / 2)}
+    assert ahead["stations"] == run(CALM)["stations"]
+    for settings in ({"fold_ahead": False}, {}):  # it's still one machine, whoever is on shift
+        assert run(two, "machine", **settings) == run(CALM, "machine", **settings)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_one_folder_too_few_is_a_busy_day_two_can_handle(seed):
+    one, two, lots = (to_order({**TEN_TIMES, "folders": n}, "hand", seed) for n in (1, 2, 10**9))
+    assert one["bottleneck"] == "fold" and one["orders_served"] < two["orders_served"] <= lots["orders_served"]
+    assert 0 < lots["stations"]["fold"]["utilization"] < two["stations"]["fold"]["utilization"] <= one["stations"]["fold"]["utilization"]
 
 
 def rewire(*feeds):

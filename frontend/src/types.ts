@@ -264,7 +264,7 @@ export interface Range {
 export interface StationRanges {
   /** share of capacity used over the day; a half-full steamer batch counts half */
   utilization: Range
-  /** share of the day the station was running */
+  /** share of the day the station was running; by hand, of all the folders' time */
   busy: Range
   max_queue: Range
   queue_unit: 'dumplings' | 'orders'
@@ -289,7 +289,7 @@ export interface SimulationResult extends Ok {
   fold_ahead: boolean
   /** the stations in the order the shop's feeds links put them */
   order: Station[]
-  /** what is folded when the doors open and the hours that took; null when folding to order */
+  /** what is folded when the doors open and the hours that took, by hand all folders together; null when folding to order */
   folded_stock: { at_open: Range; hours: Range } | null
   /** fold is null when it is done before opening */
   stations: { fold: StationRanges | null; steam: StationRanges; serve: StationRanges }
