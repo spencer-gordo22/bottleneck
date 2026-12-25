@@ -4,6 +4,7 @@ import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
 import { ApplyPlan, type Run } from './ApplyPlan'
+import { Closed } from './closed'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
 import { Headline } from './Headline'
@@ -28,6 +29,7 @@ const SECTIONS = [
   ['kitchen', 'Bottlenecks'],
   ['decisions', 'Decisions'],
 ] as const
+const EVERY = ['summary', ...SECTIONS.map(([id]) => id)]
 
 /** the address of each markdown file's page */
 const PAGES: Record<string, string> = { '#writeup': writeup, '#predictions': predictions }
@@ -67,6 +69,9 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
   const [run, setRun] = useState<Run>({ busy: false, done: [], error: null }) // here, so a plan that fails to load halfway doesn't lose it
+  const closing = useState<string[]>([]) // the closed sections
+  const [closed, setClosed] = closing
+  const allClosed = closed.length === EVERY.length
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -89,6 +94,9 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
           <small className="muted" tabIndex={-1} ref={sessionNotice() ? focus : undefined}>
             {sessionNotice() ?? 'Your own copy. Changes only affect you.'}
           </small>
+        </div>
+        <div className="collapse">
+          <button onClick={() => setClosed(allClosed ? [] : EVERY)}>{allClosed ? 'Expand all' : 'Collapse all'}</button>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (
@@ -126,7 +134,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const qty = typedVolume(asked.qty) ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
             const price = typedNumber(asked.price) ?? competitors.menu_price
             return (
-              <>
+              <Closed value={closing}>
                 <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
@@ -158,7 +166,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-              </>
+              </Closed>
             )
           })()}
       </main>

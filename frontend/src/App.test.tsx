@@ -129,6 +129,19 @@ it.each(SECTIONS)('%s closes and opens from its title, and nothing else does', (
   expect([title(name).getAttribute('aria-expanded'), open()]).toEqual(['true', SECTIONS])
 })
 
+it('collapses all and expands all from one button, which says what it will do', () => {
+  const all = () => screen.getByRole('button', { name: /^(Collapse|Expand) all$/ })
+  fireEvent.click(title('California prices'))
+  expect(all().textContent).toBe('Collapse all') // some are still open
+  fireEvent.click(all())
+  expect([open(), all().textContent]).toEqual([[], 'Expand all'])
+  fireEvent.click(title('Summary'))
+  expect([open(), all().textContent]).toEqual([['Summary'], 'Collapse all'])
+  fireEvent.click(title('Summary'))
+  fireEvent.click(all())
+  expect([open(), all().textContent]).toEqual([SECTIONS, 'Collapse all'])
+})
+
 describe('summary', () => {
   it('closes down to the title and the best plan, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })

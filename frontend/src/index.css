@@ -213,8 +213,11 @@ p {
   .main {
     padding: 24px 20px;
   }
+  .sidebar > .collapse {
+    padding-bottom: 0;
+  }
   /* the answer comes first, the rest of the sidebar goes under it */
-  .sidebar > :not(.who) {
+  .sidebar > :not(.who, .collapse) {
     order: 1;
   }
 }
