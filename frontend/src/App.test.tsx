@@ -156,15 +156,14 @@ it.each([
 })
 
 describe('summary', () => {
-  it('closes down to the title and the best plan, and opens again as you left it', () => {
+  it('closes down to its title, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })
     /** the words you can see above the ontology */
     const words = () => [...document.querySelectorAll('.main > :first-child :is(h1, h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
     fireEvent.change(box()!, { target: { value: '2' } })
 
     fireEvent.click(title('Summary'))
-    expect(words()).toEqual(['Dumpling shop efficiency', 'Best plan: make with a machine. $0.20 a dumpling, 80% margin.',
-      'Flips to frozen if: operator ≥ 5.3 h/day\u00a0· machine < 31/hr\u00a0· under 40/day.', 'Summary'])
+    expect(words()).toEqual(['Dumpling shop efficiency', 'Summary'])
     expect(box()).toBeNull()
 
     fireEvent.click(title('Summary'))

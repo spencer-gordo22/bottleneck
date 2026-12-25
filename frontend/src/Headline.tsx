@@ -1,4 +1,4 @@
-// Top of the page: what it's for, the best plan, and what it earns.
+// Top of the page: the headline, then the best plan and what it earns.
 import { Fragment, useState, type ReactNode } from 'react'
 import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
@@ -105,15 +105,15 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   return (
     <section className="stack">
       <h1>Dumpling shop efficiency</h1>
-      {plan.error && <Problem what="work out the best plan" error={plan.error} />}
-      {!p && plan.loading && <Loading what="the best plan" />}
-      {p && cost !== null && (
-        <p className="big" aria-live="polite">
-          {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${margin} margin.`}
-        </p>
-      )}
-      {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
       <Section id="summary" title="Summary">
+          {plan.error && <Problem what="work out the best plan" error={plan.error} />}
+          {!p && plan.loading && <Loading what="the best plan" />}
+          {p && cost !== null && (
+            <p className="big" aria-live="polite">
+              {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${margin} margin.`}
+            </p>
+          )}
+          {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
           {p && cost !== null && (
             <div className="tiles">
               <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
