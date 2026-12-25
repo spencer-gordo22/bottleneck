@@ -56,7 +56,7 @@ const FoldedAhead = ({ mode, at_open, hours, staff, prep, longest, speed, size, 
   </>
 }
 
-export function Kitchen({ config, source, assumptions, laborMode }: { config: Config; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
+export function Kitchen({ config, qty, source, assumptions, laborMode }: { config: Config; /** dumplings a day */ qty: number | null; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
@@ -64,14 +64,16 @@ export function Kitchen({ config, source, assumptions, laborMode }: { config: Co
   const [practice, setPractice] = useState<'experienced' | 'new'>('experienced')
   const practiced = mode === 'hand' && !ahead // the only way a folder's practice changes the day
   const sent = useSettled(scale)
+  // an experienced folder has practiced on what the shop folds a day; nothing else here depends on it
+  const practicedOn = practiced && practice === 'experienced' && qty !== null ? { qty_per_day: qty } : {}
 
   const base = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
   const day = useLoad(
     () =>
       base === null
         ? Promise.reject(new Error('fill in orders_per_hour first'))
-        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent) }, mode, fold_ahead: ahead, ...(practiced && { practice }) }),
-    JSON.stringify([sent, mode, ahead, practiced && practice, base, config]),
+        : simulate({ config: { ...config, ...practicedOn, orders_per_hour: base.map((n) => n * sent) }, mode, fold_ahead: ahead, ...(practiced && { practice }) }),
+    JSON.stringify([sent, mode, ahead, practiced && practice, base, config, practicedOn]),
   )
   const d = day.data
   const sources = (keys: string[]) => keys.map(source).join('\n')

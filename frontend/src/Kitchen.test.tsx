@@ -15,7 +15,7 @@ afterEach(() => {
 
 it('opens on a day 5 times as busy as normal, with the slider right under the title', () => {
   const orders = { orders_per_hour: { value: [2, 3], unit: 'orders/hour, list', kind: 'assumed' as const, source: 'made up', note: '' } }
-  const html = renderToStaticMarkup(<Kitchen config={{}} source={String} assumptions={orders} laborMode="hand" />)
+  const html = renderToStaticMarkup(<Kitchen config={{}} qty={90} source={String} assumptions={orders} laborMode="hand" />)
   expect(html).toContain('<strong>5×</strong> normal')
   expect(html).toContain('25 orders') // 5 orders on a normal day
   expect(html).not.toMatch(/<\/h2><p>/)
@@ -25,7 +25,7 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
 function start(answer: (req: SimulateRequest) => SimulationResult = days, config: Config = {}) {
   const sent = fakeShop({ '/api/simulate': answer })
   const assumptions = ASSUMPTIONS as unknown as Assumptions
-  render(<Kitchen config={config} source={(k) => origin(k, assumptions, config, false)} assumptions={assumptions} laborMode="hand" />)
+  render(<Kitchen config={config} qty={700} source={(k) => origin(k, assumptions, config, false)} assumptions={assumptions} laborMode="hand" />)
   return () => sent.at(-1)![1] as SimulateRequest
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -163,7 +163,7 @@ it('says "<1" when only some days missed an order, and "All" when none did', asy
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {
   fakeShop()
-  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} source={String} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} />
+  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} qty={90} source={String} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} />
   const pressed = () => screen.getAllByRole('button', { pressed: true })[0].textContent
   const { rerender } = render(kitchen('hand'))
   expect(pressed()).toBe('Hand')
@@ -173,4 +173,15 @@ it('follows the shop when it buys a machine, unless you picked a way yourself', 
   rerender(kitchen('machine'))
   expect(pressed()).toBe('Hand')
   await screen.findByText(/orders/)
+})
+
+it('gives an experienced folder the practice of the volume at the top, and asks nobody else about it', async () => {
+  const asked = start()
+  await screen.findByText('Folded stock')
+  expect(asked().config).not.toHaveProperty('qty_per_day')
+  press('Fold to order')
+  await waitFor(() => expect(asked().config).toMatchObject({ qty_per_day: 700 }))
+  press('New')
+  await waitFor(() => expect(asked().practice).toBe('new'))
+  expect(asked().config).not.toHaveProperty('qty_per_day')
 })

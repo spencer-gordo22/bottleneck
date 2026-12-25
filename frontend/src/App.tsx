@@ -190,7 +190,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-                <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
+                <Kitchen config={trying} qty={qty} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <History shocks={shocks}>
                   <More title="Price shocks and buffers (Potter ch. 1)">
                     <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
