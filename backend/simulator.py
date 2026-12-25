@@ -1,5 +1,5 @@
-"""One service day at the dumpling shop. Discrete-event, seeded. Work passes along a line of stations: fold (one
-dumpling at a time), steam (in batches), serve (a whole order).
+"""One service day at the dumpling shop. Discrete-event, seeded. Work passes through the stations in the order the
+shop's feeds links put them: fold (one dumpling at a time), steam (in batches), serve (a whole order).
 
 Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
 Efficiency; chapters cited inline. Every number comes from config or data/assumptions.json, never from here.
@@ -10,9 +10,10 @@ import random
 from collections import deque
 
 import cost
+import ontology
 from errors import ApiError
 
-STATIONS = ("fold", "steam", "serve")
+STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their order
 MODES = ("hand", "machine")
 EPS = 1e-9
 FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand"], "machine": ["machine_rate_per_hr", "fold_cv_machine"]}
@@ -42,11 +43,15 @@ def _values(cfg, mode):
     """Each key from config, else assumptions.json; every missing one is named in one error."""
     practice = _practice_keys(cfg, mode)
     keys = required_keys(mode) + practice
-    assumptions = cost._assumptions()
+    # one read of the shop
+    assumptions, line = ontology._read(lambda db: (ontology.assumptions(db), ontology.station_order(db)))
+    if sorted(line) != sorted(STATIONS):
+        raise SimulatorError(f"the simulator needs the stations {', '.join(STATIONS)}, the shop has {', '.join(line)}")
     gaps = cost.missing(cfg, assumptions, keys)
     if gaps:
         raise SimulatorError(f"missing assumptions: {', '.join(gaps)} (not in config, and assumptions.json value is null)")
     v = {k: cfg[k] if cfg.get(k) is not None else assumptions[k]["value"] for k in keys}
+    v["order"] = line
     hours = v["orders_per_hour"]
     if not isinstance(hours, list) or not hours or not all(_num(h) and h >= 0 for h in hours):
         raise SimulatorError(f"orders_per_hour must be a non-empty list of numbers >= 0, got {hours!r}")
@@ -76,7 +81,7 @@ def run(config=None, mode="hand", seed=0):
     if not isinstance(seed, int) or isinstance(seed, bool):
         raise SimulatorError(f"seed must be a whole number, got {seed!r}")
     v = _values(cfg, mode)
-    line = STATIONS
+    line = v["order"]
     per_order, capacity = v["dumplings_per_order"], v["steamer_capacity"]
     close = len(v["orders_per_hour"]) * 60  # minutes; the day stops here, unserved orders stay unserved
     rng = random.Random(seed)

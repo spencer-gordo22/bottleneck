@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
+import ontology  # noqa: E402
 import simulator  # noqa: E402
 from simulator import SimulatorError, required_keys, run  # noqa: E402
 
@@ -127,16 +128,23 @@ def test_simulate_route():
     assert r.status_code == 400 and "missing assumptions" in r.json["error"]
 
 
-@pytest.mark.parametrize("seed", SEEDS)
-def test_a_day_worked_out_by_hand(seed, monkeypatch):
+CALM = {
+    "orders_per_hour": [1, 1, 1], "dumplings_per_order": 6,
+    "fold_rate_per_hr": 60, "fold_cv_hand": 0,  # 1 minute a dumpling
+    "steamer_capacity": 6, "steam_minutes": 10, "steam_max_wait_minutes": 15,
+    "serve_minutes_per_order": 2, "serve_cv": 0,
+}
+
+
+@pytest.fixture
+def at_half_past(monkeypatch):
     # no setting turns random arrivals off, so this pins them: each hour's one order comes in at half past
     monkeypatch.setattr(simulator.random.Random, "expovariate", lambda self, rate: 0.5 / rate)
-    r = run({
-        "orders_per_hour": [1, 1, 1], "dumplings_per_order": 6,
-        "fold_rate_per_hr": 60, "fold_cv_hand": 0,  # 1 minute a dumpling
-        "steamer_capacity": 6, "steam_minutes": 10, "steam_max_wait_minutes": 15,
-        "serve_minutes_per_order": 2, "serve_cv": 0,
-    }, "hand", seed)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_a_day_worked_out_by_hand(seed, at_half_past):
+    r = run(CALM, "hand", seed)
     # one order, in minutes past the hour. each is out before the next one comes in, so all three go the same way:
     #   30      6 dumplings ordered
     #   31-36   one folded each minute              fold busy 6 x 1 = 6
@@ -157,3 +165,42 @@ def test_a_day_worked_out_by_hand(seed, monkeypatch):
     assert serve["avg_wait_minutes"] == pytest.approx(0)  # nobody ahead of it
     assert steam["utilization"] == pytest.approx(steam["busy"])  # every load is a full 6 of 6
     assert r["bottleneck"] == "steam"  # 30 > 18 > 6
+
+
+def rewire(*feeds):
+    """The shop's stations feed each other this way only."""
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute("DELETE FROM links WHERE link_name = 'feeds'")
+        conn.executemany(ontology.INSERT_LINK, [("station", a, "feeds", "station", b, "{}") for a, b in feeds])
+    conn.close()
+
+
+@pytest.mark.parametrize("line, waits", [
+    # 30 ordered and served, 32 all 6 to fold, 33-38 folded one a minute, 38 a full steamer, 48 out
+    (("serve", "fold", "steam"), {"serve": 0, "fold": 2.5, "steam": 2.5}),
+    # 30 a full steamer, 40 all 6 to fold, 41-46 folded, 46-48 served once the 6th is
+    (("steam", "fold", "serve"), {"steam": 0, "fold": 2.5, "serve": 0}),
+])
+def test_the_feeds_links_set_the_way_work_goes(line, waits, at_half_past):
+    rewire(*zip(line, line[1:]))
+    r = run(CALM)
+    assert (r["orders_served"], r["dumplings_served"]) == (3, 3 * 6)
+    assert {s: x["avg_wait_minutes"] for s, x in r["stations"].items()} == pytest.approx(waits)
+    assert {s: x["processed"] for s, x in r["stations"].items()} == {"fold": 18, "steam": 18, "serve": 3}
+    assert {s: x["busy"] * 180 for s, x in r["stations"].items()} == pytest.approx({"fold": 18, "steam": 30, "serve": 6})
+
+
+def test_a_broken_chain_of_stations_is_an_error():
+    from app import app
+    for feeds in ([("fold", "steam")], [("fold", "steam"), ("steam", "serve"), ("serve", "fold")]):  # a gap, a loop
+        rewire(*feeds)
+        r = app.test_client().post("/api/simulate", json={"config": DAY})
+        assert r.status_code == 400 and "one chain" in r.json["error"]
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute("DELETE FROM links WHERE to_id = 'serve'")
+    conn.close()
+    rewire(("fold", "steam"))
+    with pytest.raises(SimulatorError, match="needs the stations fold, steam, serve, the shop has fold, steam"):
+        run(DAY)
