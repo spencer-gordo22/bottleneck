@@ -41,6 +41,9 @@ const getHash = () => location.hash
 const shopState = (log: Decision[]): Config =>
   Object.assign({}, ...[...log].reverse().map((d) => d.changes_json)) as Config
 
+/** a reset you didn't ask for puts the focus on why: it's read out, and a space you were typing doesn't press Start over */
+const focus = (el: HTMLElement | null) => el?.focus()
+
 /** the page for one copy of the shop. starting over makes a new one of these, so nothing of the old shop is left on it */
 function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Role) => void; restarted: boolean }) {
   const [shocks, setShocks] = useState<ShockPercents>(NO_SHOCKS) // shared with respond to the price change
@@ -82,9 +85,10 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
               </option>
             ))}
           </select>
-          {/* the new page puts the focus here, and the description makes a screen reader say why */}
-          <button autoFocus={restarted} aria-describedby="copy" onClick={() => startOver()}>Start over</button>
-          <small id="copy" className="muted">{sessionNotice() ?? 'Your own copy. Changes only affect you.'}</small>
+          <button autoFocus={restarted && !sessionNotice()} onClick={() => startOver()}>Start over</button>
+          <small className="muted" tabIndex={-1} ref={sessionNotice() ? focus : undefined}>
+            {sessionNotice() ?? 'Your own copy. Changes only affect you.'}
+          </small>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (

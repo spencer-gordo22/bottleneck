@@ -72,6 +72,7 @@ describe('summary', () => {
 
 describe('start over', () => {
   it('asks for everything again as a new visitor, with nothing left moved, typed or open', async () => {
+    expect(document.activeElement).toBe(document.body) // a first visit moves the focus nowhere
     const role = screen.getByRole('combobox', { name: 'Who are you?' })
     fireEvent.change(role, { target: { value: 'owner' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
@@ -199,14 +200,13 @@ it('says your copy was reset when the best plan is applied to one that is gone, 
   copies.clear() // the server restarts
   fireEvent.click(apply)
   const notice = await screen.findByText('Your copy was reset when the server restarted.')
-  const button = screen.getByRole('button', { name: 'Start over' })
-  expect([document.activeElement, button.getAttribute('aria-describedby')]).toEqual([button, notice.id]) // so it is read out
+  expect(document.activeElement).toBe(notice) // so it is read out, and what you were typing presses nothing
   await screen.findByText(/^Best plan: make with a machine/)
   expect(sent.filter(([path]) => path.startsWith('/api/actions')).map(([path, , session]) => [path, session])).toEqual([['/api/actions/buy_machine', before]])
   expect(sent.at(-1)![2]).not.toBe(before)
   expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
 
-  fireEvent.click(button)
+  fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
   screen.getByText('Your own copy. Changes only affect you.')
 })
 
