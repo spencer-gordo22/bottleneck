@@ -1,6 +1,7 @@
 import json
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -74,3 +75,11 @@ def test_a_bad_id_is_turned_away_and_makes_no_file(seed, bad):
     with pytest.raises(ApiError, match="X-Session") as e:
         sandbox.path_for(bad)
     assert e.value.status == 400 and sorted(dbmod.SEED.parent.iterdir()) == before
+
+
+def test_requests_arriving_together_share_one_copy(seed, monkeypatch):
+    copies, real = [], sandbox.shutil.copyfile
+    monkeypatch.setattr(sandbox.shutil, "copyfile", lambda *a: (copies.append(a), real(*a)))
+    with ThreadPoolExecutor(8) as pool:
+        paths = set(pool.map(sandbox.path_for, [A] * 40))
+    assert len(paths) == len(copies) == 1 and reasons(paths.pop()) == []
