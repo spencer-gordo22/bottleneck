@@ -90,6 +90,13 @@
     "source": "my choice",
     "note": "paid time to set up and clean the machine, every open day"
   },
+  "operator_min_shift_hours": {
+    "value": 0,
+    "unit": "hours/shift",
+    "kind": "assumed",
+    "source": "my choice",
+    "note": "0 = no minimum: the machine operator is existing staff, paid by the minute"
+  },
   "machine_maintenance_pct_per_year": {
     "value": 0.1,
     "unit": "fraction",

@@ -18,6 +18,7 @@ export const LABELS: Record<string, string> = {
   machine_rate_per_hr: 'dumplings the machine folds an hour',
   machine_life_years: 'years the machine lasts',
   machine_setup_clean_hours_per_day: 'time to set up and clean the machine',
+  operator_min_shift_hours: 'shortest shift the machine operator is paid for',
   machine_maintenance_pct_per_year: "machine upkeep a year, as a share of its price",
   waste_pct: 'share of ingredients thrown out',
   rent_energy_per_day: 'kitchen rent, energy and water a day',
@@ -61,7 +62,7 @@ export const LABELS: Record<string, string> = {
 export const FOLD_FROM = {
   hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'folders'],
   machine: ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr',
-    'wage_hr', 'machine_setup_clean_hours_per_day'],
+    'wage_hr', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours'],
 }
 export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
 export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',

@@ -72,7 +72,7 @@ HOME = {key: (t, i) for t, i, keys in [
     ("dumpling", "frozen", ["buy_dumpling_g"]),
     ("station", "fold", ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "folders", "learning_rate", "first_batch", "fold_cv_new", "fold_cv_hand", "fold_cv_machine",
                          "machine_price", "machine_rate_per_hr", "machine_life_years",
-                         "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year"]),
+                         "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year", "operator_min_shift_hours"]),
     ("station", "steam", ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"]),
     ("station", "serve", ["serve_minutes_per_order", "serve_cv"]),
 ] for key in keys}

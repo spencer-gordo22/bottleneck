@@ -15,6 +15,7 @@
     "machine_life_years": 1,
     "machine_setup_clean_hours_per_day": 1,
     "machine_maintenance_pct_per_year": 0.1,
+    "operator_min_shift_hours": 0,
     "waste_pct": 0.1,
     "rent_energy_per_day": 100,
     "buy_case_price": 100,

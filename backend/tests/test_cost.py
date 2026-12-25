@@ -17,7 +17,7 @@ CFG = {
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
     "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "folders": 1,  # no minimum unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
-    "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0,
+    "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
     "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
@@ -105,6 +105,13 @@ def test_machine_cost_includes_upkeep_and_operator_time():
     r = make_cost({**MACHINE, "labor_mode": "machine"}, 50)
     assert r["breakdown"]["labor"] * 50 == pytest.approx(10 + 1 + 20 + 20 * 50 / 500)
     assert r["labor_hours_per_day"] == pytest.approx(1 + 50 / 500)
+
+
+def test_an_operator_with_a_minimum_shift_is_paid_all_of_it():
+    c = {**MACHINE, "labor_mode": "machine", "operator_min_shift_hours": 3}  # an hour of setup, then 2 hours fold 1000
+    hours = lambda q: make_cost(c, q)["labor_hours_per_day"]  # noqa: E731
+    assert hours(10) == hours(1000) == 3 and hours(1500) == 4
+    assert make_cost(c, 10)["breakdown"]["labor"] * 10 == pytest.approx(10 + 1 + 3 * 20)
 
 
 @pytest.mark.parametrize("shift,folders", [(0, 1), (1, 1), (0.5, 2)])  # shifts cost less a day (0-20) than the machine (31)

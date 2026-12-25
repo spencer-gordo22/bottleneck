@@ -28,7 +28,7 @@ RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_u
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
 LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
-                          "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year"]}
+                          "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year", "operator_min_shift_hours"]}
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
                                           "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
@@ -159,8 +159,9 @@ def hand_hours(v, qty, rate=None):
 
 
 def machine_hours(v, qty):
-    """Hours of the machine's operator paid a day: setup and cleaning, then as long as it takes to fold."""
-    return v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"]
+    """Hours of the machine's operator paid a day: setup and cleaning, then as long as it takes to fold, or
+    operator_min_shift_hours if that's longer."""
+    return max(v["operator_min_shift_hours"], v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"])
 
 
 def shift_volume(cfg):

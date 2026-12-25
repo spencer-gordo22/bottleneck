@@ -5,7 +5,8 @@ machine's operator and upkeep, then the summary comparing buying with the cheape
 then actions returning what they changed, then the simulator saying how much fold times vary,
 then the supplier passing on ingredient dollars instead of a % of the case,
 then a target margin in the shop's config,
-then a new shop starting out buying (mode only, no number moved)."""
+then a new shop starting out buying (mode only, no number moved),
+then the operator's minimum shift in the shop's config."""
 import json
 import sys
 from pathlib import Path
