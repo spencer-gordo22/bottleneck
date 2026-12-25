@@ -119,6 +119,9 @@ def links(a):
     out += [("shop", "shop", "has_station", "station", s, "{}") for s in NAMES["station"]]
     out += [("station", "fold", "feeds", "station", "steam", "{}"), ("station", "steam", "feeds", "station", "serve", "{}")]
     out += [("recipe", "house", "made_at", "station", "fold", "{}"), ("recipe", "house", "makes", "dumpling", "house", "{}")]
+    # settings = the ones this link is about. their values stay on the object that holds them, and one() reads them there
+    out += [("dumpling", "house", "has_price", "shop", "shop", json.dumps({"settings": ["menu_price_per_dumpling"]})),
+            ("dumpling", "frozen", "has_price", "supplier", "frozen", json.dumps({"settings": ["buy_case_price"]}))]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
@@ -290,11 +293,13 @@ def one(t, i, role=None):
             LEFT JOIN objects o ON o.type = l.from_type AND o.id = l.from_id
             WHERE l.to_type = ? AND l.to_id = ? ORDER BY l.rowid""", (t, i))
         links = lambda rows: [{**dict(r), "properties": json.loads(r["properties"])} for r in rows]  # noqa: E731
+        out, known = links(out), assumptions(db)
+        props += [{"key": k, **known[k]} for x in out for k in x["properties"].get("settings", []) if k in known]
         history = [{**dict(r), "properties": json.loads(r["properties"])} for r in db.execute(
             """SELECT d.id, d.action, d.role, d.at, d.reason, d.status, l.link_name, l.properties FROM links l
                JOIN decisions d ON d.id = CAST(l.from_id AS INTEGER)
                WHERE l.from_type = 'decision' AND l.to_type = ? AND l.to_id = ? ORDER BY d.id DESC""", (t, i))]
-        got = {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts,
+        got = {**dict(o), "properties": props, "links_out": out, "links_in": links(into), "actions": acts,
                "history": history}
         if t == "station":
             names = dict(db.execute("SELECT id, name FROM objects WHERE type = 'station'").fetchall())

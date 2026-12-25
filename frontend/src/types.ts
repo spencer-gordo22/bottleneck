@@ -453,6 +453,8 @@ export type LinkName =
   | 'made_at'
   /** recipe -> the dumpling it's for */
   | 'makes'
+  /** dumpling -> the object that holds its price, properties.settings = which setting */
+  | 'has_price'
   | 'installed_at'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'

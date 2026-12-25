@@ -343,6 +343,7 @@ export const LINKS: Record<LinkName, [string, string]> = {
   feeds: ['feeds', 'fed by'],
   made_at: ['made at', 'makes'],
   makes: ['makes', 'recipe:'],
+  has_price: ['price set by', 'sets the price of'],
   installed_at: ['works at', 'has'],
   changed: ['changed', 'changed by'],
   responds_to: ['answered a change in', 'answered by'],

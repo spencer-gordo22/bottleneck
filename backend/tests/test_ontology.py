@@ -99,6 +99,7 @@ def test_seeded_links(fake):
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"), ("recipe", "house", "makes", "dumpling", "house"),
         ("role", "owner", "can_approve", "action", "propose_change"),
+        ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
@@ -227,6 +228,18 @@ def test_every_station_shows_its_own_numbers_with_a_source(client):
                     "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"], "serve": ["serve_minutes_per_order"]}.items():
         shown = {p["key"]: p for p in client.get(f"/api/objects/station/{i}").json["properties"]}
         assert all(shown[k]["source"] for k in keys)
+
+
+def test_a_dumpling_shows_its_price_from_the_object_that_holds_it(client, fake):
+    def shown(i):
+        return {p["key"]: p["value"] for p in client.get(f"/api/objects/dumpling/{i}").json["properties"]}
+    assert shown("frozen") == {k: fake[k]["value"] for k in ("buy_dumpling_g", "buy_case_price")}
+    assert shown("house") == {"menu_price_per_dumpling": fake["menu_price_per_dumpling"]["value"]}
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute("UPDATE object_properties SET value = '77' WHERE key = 'menu_price_per_dumpling'")
+    conn.close()
+    assert shown("house") == {"menu_price_per_dumpling": 77}
 
 
 def test_object_route_actions_fit_the_object(client):
