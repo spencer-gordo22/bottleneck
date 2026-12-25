@@ -8,7 +8,7 @@ A make or buy tool for a small dumpling shop: should you make your own dumplings
 
 ## The finding
 
-Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0.33 a dumpling, 70% margin, $153.36 a day before serving, the dining room and other bills.
+Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0.33 a dumpling, 70% margin, $153 a day before serving, the dining room and other bills.
 
 - Buying frozen costs $0.58 a dumpling and folding by hand $0.61.
 - The machine beats buying above about 93 a day, if the vendor's speed claim is actually true. By hand it takes about 214.

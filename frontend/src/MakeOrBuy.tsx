@@ -1,7 +1,7 @@
 // Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
-import { money, whole } from './format'
+import { dollars, money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
 import { Source, Title } from './Source'
 import { Loading, Problem } from './ui'
@@ -76,7 +76,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
                 </td>
                 {earn.data.map((p) => (
                   <td key={p.menu_price}>
-                    <span className="muted">{money(p.menu_price)} →</span> {money(p.profit_per_day)}
+                    <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)}
                   </td>
                 ))}
               </tr>
