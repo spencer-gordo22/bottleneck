@@ -3,7 +3,6 @@ import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
 import type { Assumptions, Config, Ingredient, OptimizeResult } from './types'
-import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { toFractions, type ShockPercents } from './shocks'
@@ -49,7 +48,7 @@ export function WhatIf(props: {
   const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)
 
   return (
-    <Section id="what-if" title="Price shocks and buffers (Potter ch. 1)">
+    <>
       {plan && plan.full_hit_week !== null && (
         <div className="taps" aria-live="polite">
           {shockLines(plan).map((line, i) => (
@@ -90,6 +89,6 @@ export function WhatIf(props: {
           </p>
         </>
       )}
-    </Section>
+    </>
   )
 }

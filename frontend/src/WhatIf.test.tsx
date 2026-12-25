@@ -12,7 +12,7 @@ const text = (p: OptimizeResult | null) => html(p)
   .replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 it('says first what the shock does to the best plan', () => {
-  expect(text(plan)).toContain('(Potter ch. 1)|Switch to: buy frozen.|Full hit in 6 weeks.|Switch point: +35% on all six prices.|')
+  expect(text(plan)).toBe('|Switch to: buy frozen.|Full hit in 6 weeks.|Switch point: +35% on all six prices.|Loading the next 16 weeks…|')
 })
 
 it('says nothing about it without a shock, or before the plan is in', () => {

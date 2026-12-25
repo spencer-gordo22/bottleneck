@@ -18,6 +18,8 @@ const openVolume = async () => {
   await screen.findByRole('button', { name: 'Menu price, profit' })
 }
 
+const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price shocks and buffers (Potter ch. 1)' }))
+
 let log: object[]
 beforeEach(async () => {
   log = []
@@ -36,7 +38,8 @@ describe('price shock sliders', () => {
   /** what the sliders say, All first */
   const says = () => [...document.querySelectorAll('.sliders strong')].map((s) => s.textContent)
 
-  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the tiles', async (name, key) => {
+  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the tiles and the next 16 weeks', async (name, key) => {
+    openWeeks()
     fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
     const cost = 0.2 + ADDS[key]
     await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
@@ -69,7 +72,8 @@ describe('price shock sliders', () => {
   })
 
   it('marks the supplier on the chart only when a price it passes on moves', async () => {
-    await screen.findByText('Make', { selector: '#what-if *' })
+    openWeeks()
+    await screen.findByText('Make', { selector: '#history *' })
     expect(screen.queryByText(/supplier reprices/)).toBeNull()
     move('Rent, energy, water', 50)
     move('Fuel', 50)
@@ -122,6 +126,7 @@ describe('menu price', () => {
 it('works out every section with the staff you type, and never calls that a decision', async () => {
   const last = (path: string) => (sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config
   await openVolume()
+  openWeeks()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
   fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, people' }), { target: { value: '3' } })
   await waitFor(() => {
@@ -133,6 +138,8 @@ it('works out every section with the staff you type, and never calls that a deci
 
 it('asks no more for a step of the mix slider than for one of the price shocks', async () => {
   await openVolume()
+  openWeeks()
+  await screen.findByText('Make', { selector: '#history *' })
   const before = sent.length
   fireEvent.change(screen.getByRole('slider', { name: 'Mixed, share folded by hand' }), { target: { value: '0.3' } })
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
@@ -144,7 +151,7 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
 
 /** what the sidebar calls each section, and its title */
 const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
-  ['Ontology', 'The ontology: objects, links, actions'], ['Price shocks', 'Price shocks and buffers (Potter ch. 1)'], ['Historical prices', 'Historical prices'],
+  ['Ontology', 'The ontology: objects, links, actions'], ['Historical prices', 'Historical prices'],
   ['CA prices', 'California prices'], ['Bottlenecks', 'Bottlenecks and variability (Potter ch. 6)'], ['Decisions', 'Actions and the decision log']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })

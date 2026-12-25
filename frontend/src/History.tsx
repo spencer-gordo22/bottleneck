@@ -1,5 +1,5 @@
 // Historical prices: how far each price has moved in a month, with your shock marked on it.
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { getPrices } from './api'
 import { pctShort } from './format'
 import { bins, byMonth, changes, happened, percentile } from './moves'
@@ -84,7 +84,8 @@ function Histogram({ name, all, low, high, shock }: { name: string; all: number[
   )
 }
 
-export function History({ shocks }: { /** as the sliders hold them */ shocks: ShockPercents }) {
+/** children go under the charts */
+export function History({ shocks, children }: { /** as the sliders hold them */ shocks: ShockPercents; children?: ReactNode }) {
   const prices = useLoad(load, 'prices') // once: they don't change while the page is open
   return (
     <Section id="history" title="Historical prices"
@@ -124,6 +125,7 @@ export function History({ shocks }: { /** as the sliders hold them */ shocks: Sh
           </div>
         </>
       )}
+      {children}
     </Section>
   )
 }

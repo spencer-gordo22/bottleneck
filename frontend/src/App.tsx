@@ -33,7 +33,6 @@ const SECTIONS = [
   ['time', 'Time'],
   ['setup', 'Setup and ROI'],
   ['shop', 'Ontology'],
-  ['what-if', 'Price shocks'],
   ['history', 'Historical prices'],
   ['market', 'CA prices'],
   ['kitchen', 'Bottlenecks'],
@@ -188,8 +187,11 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-                <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
-                <History shocks={shocks} />
+                <History shocks={shocks}>
+                  <More title="Price shocks and buffers (Potter ch. 1)">
+                    <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
+                  </More>
+                </History>
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
                 <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
