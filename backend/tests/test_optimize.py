@@ -174,6 +174,18 @@ def test_hand_break_even_counts_the_whole_shift():
     assert be > 300 and best(be, min_shift_hours=3)["costs"]["hand"] == pytest.approx(best(be, min_shift_hours=3)["costs"]["buy"])
 
 
+@pytest.mark.parametrize("changed", [
+    {"buy_case_price": 38}, {"buy_case_price": 36, "prep_hours_per_day": 1}, {"buy_case_price": 42, "min_shift_hours": 10},
+    {"rent_energy_per_day": 0, "buy_case_price": 25, "buy_deliveries_per_week": 800},  # by hand wins up to 2 folders
+])
+def test_hand_break_even_with_several_folders_is_the_first_place_the_costs_meet(changed):
+    c = {"min_shift_hours": 8, **changed}
+    gap = lambda q: (lambda costs: costs["hand"] - costs["buy"])(best(q, **c)["costs"])  # noqa: E731
+    be = best(**c)["break_even_qty"]["hand"]
+    assert be > 800 and gap(be * (1 - 1e-6)) * gap(be * (1 + 1e-6)) < 0
+    assert all(gap(be * i / 100) * gap(1) > 0 for i in range(1, 100))
+
+
 def test_machine_break_even_counts_the_operators_whole_shift():
     be = best()["break_even_qty"]["machine"]
     late = best(operator_min_shift_hours=0.1)["break_even_qty"]["machine"]  # a shift folds 50
@@ -220,6 +232,7 @@ def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     {}, {"min_shift_hours": 3}, {"min_shift_hours": 8, "operator_min_shift_hours": 2}, {"operator_min_shift_hours": 1.5},
     {"rent_energy_per_day": 0}, {"rent_energy_per_day": 0, "min_shift_hours": 2}, {"machine_price": 9000},
     {"buy_case_price_date": "2025-10", "min_shift_hours": 3}, {"machine_price": 9000, "rent_energy_per_day": 0, "min_shift_hours": 1},
+    {"min_shift_hours": 8, "machine_price": 1e6}, {"min_shift_hours": 7, "machine_price": 1e5, "buy_case_price": 25},  # a folder more every 800
 ])
 @pytest.mark.parametrize("qty", [0.5, 1, 30, 200, 450, 1000, 5000])
 def test_the_flip_volume_is_the_nearest_one_below(qty, changed):

@@ -47,7 +47,7 @@ def _ranked(costs):
 
 def _under(sides, best, q, bends):
     """The nearest volume below q where another plan starts to win, and which. None if none does, down to 1 a day."""
-    points = sorted({q, *(x for x in (1, *bends) if x < q)}, reverse=True)
+    points = sorted({q, *(x for x in (1, *bends) if 1 <= x < q)}, reverse=True)
     others = [m for m in METHODS if m != best and sides[m](q) is not None]
     for hi, lo in zip(points, points[1:]):
         found = []

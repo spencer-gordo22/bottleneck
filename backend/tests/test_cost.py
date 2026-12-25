@@ -110,6 +110,34 @@ def test_every_folder_is_paid():
     assert day(800) == pytest.approx(8 * 20) and make_cost(c, 800)["labor_hours_per_day"] == 8  # 4 hours each
 
 
+@pytest.mark.parametrize("shift", [4, 6, 8, 10])
+def test_a_day_too_long_for_one_folder_takes_more(shift):
+    c = {**CFG, "min_shift_hours": shift, "prep_hours_per_day": 1}
+    for qty, folders in [(700, 1), (701, 2), (1500, 2), (2000, 3)]:  # 100 an hour, 8 hours a day at most
+        work = 1 + qty / 100
+        r = make_cost(c, qty)
+        assert r["breakdown"]["labor"] * qty == pytest.approx(folders * max(shift, work / folders) * 20)
+        assert r["labor_hours_per_day"] >= folders * shift
+    assert make_cost({**c, "folders": 4}, 700)["labor_hours_per_day"] == max(4 * shift, 8)  # never fewer than the shop has
+
+
+@pytest.mark.parametrize("folders", [1, 2, 3])
+def test_more_folders_cost_no_more_when_a_shift_is_at_most_half_a_day(folders):
+    # n folders are needed only past n - 1 full days, and that's already n shifts of 4 hours
+    v = {**CFG, "min_shift_hours": 4, "prep_hours_per_day": 1, "folders": folders}
+    assert all(cost.hand_hours(v, q) == max(folders * 4, 1 + q / 100) for q in range(1, 10_000))
+    assert cost.labor_bends(v) == [(folders * 4 - 1) * 100]
+
+
+def test_labor_bends_at_every_full_shift_and_jumps_at_every_folder_more():
+    c = {**CFG, "min_shift_hours": 6}  # the 4th folder's 6 hours are full from the start
+    assert cost.labor_bends(c) == pytest.approx([600, 800, 800, 1200, 1600, 1600, 1800])
+    v = {**CFG, "fold_rate_per_hr": 218, "prep_hours_per_day": 0.1, "min_shift_hours": 8}
+    before, after = cost.labor_bends(v)[::2], cost.labor_bends(v)[1::2]
+    assert [cost.hand_hours(v, q) / 8 for q in before] == pytest.approx(range(1, 51))  # rounding doesn't add a folder
+    assert [cost.hand_hours(v, q) / 8 for q in after] == pytest.approx(range(2, 52))  # so it ends, though the steps don't
+
+
 def test_machine_spreads_its_price_over_life_and_volume():
     r = make_cost({**CFG, "labor_mode": "machine"}, 10)
     operator = 20 / 500  # wage over the machine's rate
@@ -163,6 +191,15 @@ def test_payback_counts_the_operators_whole_shift():
 def test_payback_isnt_zero_when_a_free_machine_only_ties():
     c = {**CFG, "machine_price": 0, "min_shift_hours": 3, "operator_min_shift_hours": 3}  # both 60 a day at low volume
     assert cost.machine_payback(c)["qty"] == pytest.approx(300)  # hand's shift is full there, the machine's isn't
+
+
+@pytest.mark.parametrize("rate", [500, 100])  # even a machine no faster than a folder
+def test_payback_can_be_where_it_takes_one_folder_more(rate):
+    c = {**MACHINE, "machine_price": 18_000, "machine_rate_per_hr": rate, "min_shift_hours": 10}
+    q = cost.machine_payback(c)["qty"]  # 218 a day and its folding, by hand 200 up to a full day of 800, then 400
+    assert q == pytest.approx(800)
+    by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
+    assert by("machine", q - 1) > by("hand", q - 1) and by("machine", q + 1) < by("hand", q + 1)
 
 
 def test_payback_at_any_volume_never_and_missing():

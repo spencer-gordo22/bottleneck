@@ -154,7 +154,7 @@ export interface Scenario {
 
 export interface LearningWeek {
   fold_rate_per_hr: number
-  /** paid hours, prep and folding (at least min_shift_hours a day), spread over the day's dumplings */
+  /** paid hours, prep and folding (at least min_shift_hours a folder), spread over the day's dumplings */
   hand_labor_per_dumpling: number
 }
 

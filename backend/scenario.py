@@ -77,7 +77,8 @@ def break_even(make, buy, bends=()):
         if am == ab:
             continue
         q = (bm - bb) / (ab - am)
-        if q > 0 and lo * (1 - 1e-9) <= q <= hi * (1 + 1e-9):  # a crossing right on a bend counts
+        near = 1e-9 * (two[1] - at)
+        if q > 0 and lo - near <= q <= hi + near:  # a crossing right on a bend counts
             return q
     return None
 

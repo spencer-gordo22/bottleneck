@@ -74,7 +74,7 @@
     "unit": "count",
     "kind": "assumed",
     "source": "my choice",
-    "note": "people folding by hand at the same time"
+    "note": "people folding by hand at the same time, more when the work takes longer than max_shift_hours"
   },
   "machine_price": {
     "value": 4084,
