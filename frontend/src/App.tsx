@@ -58,6 +58,12 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
     if (!document.activeElement?.closest('.panel')) opener.current = document.activeElement
     setOpen(o)
   }
+  const hide = () => {
+    setOpen(null)
+    const el = opener.current as HTMLElement | null // nothing hidden can take the focus: then it goes to the title that shows it
+    const to = el?.closest('[hidden]') ? el.closest('section')!.querySelector<HTMLElement>('h2 button') : el
+    to?.focus()
+  }
   const page = useLoad(() => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]), String(version))
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const saved = page.data && shopState(page.data[2]).menu_price_per_dumpling
@@ -149,7 +155,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 <Shop
                   open={open}
                   onOpen={show}
-                  onClose={() => (setOpen(null), (opener.current as HTMLElement | null)?.focus())}
+                  onClose={hide}
                   version={version}
                   role={role}
                   shocks={shocks}

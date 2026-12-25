@@ -226,6 +226,20 @@ it('shows a menu price you save over the one you were trying, and keeps the othe
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
 })
 
+it('gives the focus back when the side panel closes, to the section title if the section was closed meanwhile', async () => {
+  await decide([saved('2030-01-02 10:00:00')])
+  const chip = screen.getByRole('button', { name: /Ingredient supplier/ })
+  const openAndClose = (meanwhile: () => void) => {
+    chip.focus()
+    fireEvent.click(chip)
+    meanwhile()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    return document.activeElement
+  }
+  expect(openAndClose(() => {})).toBe(chip)
+  expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title(SECTIONS[6]))
+})
+
 it('waits for the plan you typed before it can be applied', async () => {
   cleanup()
   fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
