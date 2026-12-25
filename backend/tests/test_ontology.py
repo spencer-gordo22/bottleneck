@@ -11,6 +11,7 @@ import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
 import ontology  # noqa: E402
+from errors import ApiError  # noqa: E402
 
 import actions  # noqa: E402
 from test_actions import ALLOWED  # noqa: E402
@@ -103,6 +104,44 @@ def test_seeded_links(fake):
     # every link but can_change (which points at a type) points at an object that exists
     assert not rows("SELECT * FROM links l WHERE link_name <> 'can_change' AND NOT EXISTS "
                     "(SELECT 1 FROM objects o WHERE o.type = l.to_type AND o.id = l.to_id)")
+
+
+def order_with(feeds, stations=("fold", "steam", "serve")):
+    """The station order in a shop with these stations and feeds links only."""
+    conn = dbmod.get_db(write=True)
+    try:
+        conn.execute("DELETE FROM links WHERE link_name IN ('has_station', 'feeds')")
+        conn.executemany(ontology.INSERT_LINK, [("shop", "shop", "has_station", "station", s, "{}") for s in stations]
+                         + [("station", a, "feeds", "station", b, "{}") for a, b in feeds])
+        return ontology.station_order(conn)
+    finally:
+        conn.close()  # not committed, so the next call starts from the seed
+
+
+def test_station_order_follows_the_feeds_links(fake):
+    conn = dbmod.get_db()
+    assert ontology.station_order(conn) == ["fold", "steam", "serve"]
+    conn.close()
+    assert order_with([("steam", "fold"), ("serve", "steam")]) == ["serve", "steam", "fold"]
+    assert order_with([("steam", "serve"), ("serve", "fold")]) == ["steam", "serve", "fold"]
+    assert order_with([], ["steam"]) == ["steam"]
+    assert order_with([("fold", "steam"), ("fold", "serve")], ["fold", "serve"]) == ["fold", "serve"]  # steam isn't the shop's
+
+
+@pytest.mark.parametrize("feeds, stations, why", [
+    ([("fold", "steam")], ("fold", "steam", "serve"), "nothing feeds fold or serve, and only one can come first"),
+    ([], ("fold", "steam", "serve"), "nothing feeds fold or steam or serve"),
+    ([("fold", "steam"), ("steam", "fold")], ("fold", "steam"), r"(fold feeds steam feeds fold|steam feeds fold feeds steam), a loop"),
+    ([("steam", "serve"), ("serve", "steam")], ("fold", "steam", "serve"), "a loop"),
+    ([("fold", "fold")], ("fold",), "fold feeds fold, a loop"),
+    ([("fold", "steam"), ("fold", "serve")], ("fold", "steam", "serve"), "fold feeds both steam and serve"),
+    ([("fold", "serve"), ("steam", "serve")], ("fold", "steam", "serve"), "serve is fed by both fold and steam"),
+    ([("fold", "steam"), ("steam", "serve"), ("fold", "serve")], ("fold", "steam", "serve"), "fold feeds both steam and serve"),
+    ([], (), "the shop has no stations"),
+])
+def test_station_order_says_what_breaks_the_chain(fake, feeds, stations, why):
+    with pytest.raises(ApiError, match=f"the stations don't make one chain: .*{why}"):
+        order_with(feeds, stations)
 
 
 def test_roles_can_do_what_the_server_allows(fake):

@@ -1,6 +1,7 @@
 """The shop as objects with properties and links: the inputs the cost model, scenario and simulator read, and the
 shop's current state that actions write. data/assumptions.json and the saved price csvs only seed them."""
 import json
+from graphlib import CycleError, TopologicalSorter
 
 import cost
 import db as dbmod
@@ -206,6 +207,32 @@ def config(db):
     if db.execute("SELECT 1 FROM objects WHERE type = ? AND id = ?", MACHINE).fetchone():
         out["labor_mode"] = "machine"
     return out
+
+
+def station_order(db):
+    """The shop's stations in the order work moves through them: from the one nothing feeds, along the feeds links."""
+    def broken(why):
+        return ApiError(f"the stations don't make one chain: {why}")
+    stations = [s for (s,) in db.execute("SELECT to_id FROM links WHERE from_type = 'shop' AND link_name = 'has_station' ORDER BY rowid")]
+    feeds = [(a, b) for a, b in db.execute("SELECT from_id, to_id FROM links WHERE link_name = 'feeds' ORDER BY rowid")
+             if a in stations and b in stations]
+    if not stations:
+        raise broken("the shop has no stations")
+    fed_by = {s: [a for a, b in feeds if b == s] for s in stations}
+    try:
+        order = list(TopologicalSorter(fed_by).static_order())
+    except CycleError as e:
+        raise broken(f"{' feeds '.join(e.args[1])}, a loop") from None
+    for s in stations:
+        to = [b for a, b in feeds if a == s]
+        if len(to) > 1:
+            raise broken(f"{s} feeds both {' and '.join(to)}")
+        if len(fed_by[s]) > 1:
+            raise broken(f"{s} is fed by both {' and '.join(fed_by[s])}")
+    first = [s for s in stations if not fed_by[s]]
+    if len(first) > 1:
+        raise broken(f"nothing feeds {' or '.join(first)}, and only one can come first")
+    return order
 
 
 def _read(fn):
