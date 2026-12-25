@@ -13,6 +13,7 @@ export const LABELS: Record<string, string> = {
   fold_rate_per_hr: 'dumplings one person folds an hour',
   wage_hr: 'hourly pay for a folder',
   min_shift_hours: 'shortest shift a folder is paid for',
+  prep_hours_per_day: 'time to make dough and filling and clean up',
   folders: 'people folding by hand at once',
   machine_price: 'price of a folding machine',
   machine_rate_per_hr: 'dumplings the machine folds an hour',

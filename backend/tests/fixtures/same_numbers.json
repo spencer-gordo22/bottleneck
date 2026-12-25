@@ -151,7 +151,8 @@
     "wage_hr": 10,
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
-    "wrapper_g": 10
+    "wrapper_g": 10,
+    "prep_hours_per_day": 0
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -381,7 +382,8 @@
     "wage_hr": 10,
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
-    "wrapper_g": 10
+    "wrapper_g": 10,
+    "prep_hours_per_day": 0
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -482,7 +484,8 @@
     "wage_hr": 10,
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
-    "wrapper_g": 10
+    "wrapper_g": 10,
+    "prep_hours_per_day": 0
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -580,7 +583,8 @@
     "wage_hr": 10,
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
-    "wrapper_g": 10
+    "wrapper_g": 10,
+    "prep_hours_per_day": 0
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,
@@ -681,7 +685,8 @@
     "wage_hr": 10,
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
-    "wrapper_g": 10
+    "wrapper_g": 10,
+    "prep_hours_per_day": 0
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,

@@ -55,6 +55,13 @@
     "source": "my choice",
     "note": "folding is done ahead in one prep block a day; the folder is paid at least this long"
   },
+  "prep_hours_per_day": {
+    "value": 1,
+    "unit": "hours/day",
+    "kind": "my choice",
+    "source": "paid time to make dough and filling and clean up, on top of folding; my guess",
+    "note": "fits inside a hand folder's paid shift until it's full; the machine's operator is paid by the minute, so there it's extra"
+  },
   "folders": {
     "value": 1,
     "unit": "count",
