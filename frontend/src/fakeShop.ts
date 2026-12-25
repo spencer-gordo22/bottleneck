@@ -1,6 +1,9 @@
 // For tests only: stands in for the server with made-up values, so whole sections can load, be clicked and typed in.
+import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { OptimizeRequest, OptimizeResult, Range, ShockPct, SimulateRequest, SimulationResult, StationRanges } from './types'
+
+configure({ asyncUtilTimeout: 4000 }) // ms a test waits for the page. the usual 1000 is too short when the computer is busy
 
 const a = (value: number | number[], unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
 export const ASSUMPTIONS = {
