@@ -43,7 +43,7 @@ describe('ActionButtons', () => {
   })
 
   it('asks you to pick a role first', () => {
-    expect(Object.values(buttons(null)).every((why) => why === 'Pick your role under “Who are you?” first.')).toBe(true)
+    expect(Object.values(buttons(null)).every((why) => why === 'Pick your role at the top first.')).toBe(true)
     expect(Object.keys(buttons(null))).toHaveLength(7)
   })
 })

@@ -232,7 +232,7 @@ export function Decisions(props: {
   const [done, setDone] = useState<ActionResult | RejectResult | null>(null)
   return (
     <Section id="decisions" title="Decisions">
-      {role === null && <p className="muted"><Source tip="Pick your role under “Who are you?” to make a decision. Each role can do different things.">Pick a role</Source></p>}
+      {role === null && <p className="muted"><Source tip="Pick your role at the top to make a decision. Each role can do different things.">Pick a role</Source></p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}
       {pick && role && blockedReason(pick.action, role) === null && (
