@@ -2,7 +2,7 @@
 // made-up values only
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Groups, ObjectPanel, Shop } from './Shop'
 import { NO_SHOCKS } from './shocks'
 import type { Decision, ObjectDetail, ObjectList, Role } from './types'
@@ -62,6 +62,16 @@ describe('Shop', () => {
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
     expect(html).toMatch(/<h2>The ontology: objects, links, actions<\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
   })
+})
+
+it('closes the side panel with Escape, also after tabbing out of it', () => {
+  const onClose = vi.fn()
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
+  render(<Shop version={0} open={{ type: 'shop', id: 'shop', name: 'Your shop' }} onOpen={() => {}} onClose={onClose} role={null} shocks={NO_SHOCKS}
+    config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(onClose).toHaveBeenCalledTimes(1)
+  vi.unstubAllGlobals()
 })
 
 describe('ObjectPanel', () => {

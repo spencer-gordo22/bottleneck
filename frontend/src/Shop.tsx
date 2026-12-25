@@ -158,9 +158,14 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
   const [pick, setPick] = useState<Pick | null>(null)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => panel.current?.focus(), []) // keyboard and screen-reader users land in the panel, also after a chip
+  useEffect(() => {
+    // from anywhere: tabbing can leave the panel while it covers the page
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', escape)
+    return () => document.removeEventListener('keydown', escape)
+  })
   return (
-    <aside ref={panel} tabIndex={-1} className="panel stack" aria-label={target.name}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <aside ref={panel} tabIndex={-1} className="panel stack" aria-label={target.name}>
       <div className="row panel-top">
         <button onClick={onClose}>Close</button>
       </div>
