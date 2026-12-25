@@ -1,6 +1,6 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
-import { breakEven, movers, pricesAround, VOLUMES } from './whatMoves'
+import { breakEven, lowest, movers, pricesAround } from './whatMoves'
 
 describe('what moves this answer', () => {
   it('changes one input at a time, and turns the weight adjustment off by matching the weights', () => {
@@ -32,8 +32,8 @@ describe('what moves this answer', () => {
     expect(breakEven(null)).toBe('never')
   })
 
-  it('sweeps whole volumes, low to high', () => {
-    expect([VOLUMES[0], VOLUMES.at(-1)]).toEqual([10, 10000])
-    expect(VOLUMES.every((q, i) => Number.isInteger(q) && (i === 0 || q > VOLUMES[i - 1]))).toBe(true)
+  it("takes the way that breaks even first, or only the machine's", () => {
+    expect([{ hand: 90, machine: 50 }, { hand: 50, machine: 90 }, { hand: null, machine: 90 }, { hand: 90, machine: null }, { hand: null, machine: null }]
+      .map((x) => [lowest(x, false), lowest(x, true)])).toEqual([[50, 50], [50, 90], [90, 90], [90, null], [null, null]])
   })
 })

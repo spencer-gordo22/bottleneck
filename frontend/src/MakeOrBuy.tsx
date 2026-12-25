@@ -10,7 +10,7 @@ import { volumes } from './scale'
 import type { ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
 import { FINISHED, payback } from './words'
-import { breakEven as inWords, movers, pricesAround, VOLUMES } from './whatMoves'
+import { breakEven as inWords, lowest, movers, pricesAround } from './whatMoves'
 
 type Props = {
   config: Config; qty: number | null; /** your menu price now */ price: number | null; shocks: ShockPercents; summary: Summary; assumptions: Assumptions
@@ -24,7 +24,7 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
   return a.make_per_dumpling + ((x - a.qty) / (b.qty - a.qty)) * (b.make_per_dumpling - a.make_per_dumpling)
 }
 
-/** the same sweep again, for the cheaper way of folding unless a row says which, with one input changed at a time */
+/** the break-even again, for the cheaper way of folding unless a row is about the machine, with one input changed at a time */
 function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'summary'>) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const shift = value('min_shift_hours')
@@ -37,7 +37,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
     () => Promise.all(inputs.map(async (m) => ({
       name: m.name,
       at: await Promise.all(m.settings.map(async ([, change]) =>
-        (await costSweep({ quantities: VOLUMES, config: { ...config, labor_mode: 'cheaper', ...change } })).break_even_qty[0] ?? null)),
+        lowest((await optimize({ config: { ...config, ...change } })).break_even_qty, change.labor_mode === 'machine'))),
     }))),
     JSON.stringify([config, inputs.map((m) => m.settings)]),
   )

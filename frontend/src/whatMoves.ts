@@ -1,10 +1,7 @@
-// "What moves this answer": the break-even with one input at a time set to two values, from the same cost sweep.
+// "What moves this answer": the break-even with one input at a time set to two values, solved by the optimizer.
 import { whole } from './format'
 import type { Config, Method, OptimizeResult } from './types'
 import { LABELS } from './words'
-
-/** 100 volumes from 10 to 10,000 a day, closer together at the low end where costs bend most */
-export const VOLUMES = [...new Set(Array.from({ length: 100 }, (_, i) => Math.round(10 * 1000 ** (i / 99))))]
 
 const WINS: Record<Method, string> = { buy: 'frozen wins', hand: 'folding by hand wins', machine: 'the machine still wins' }
 
@@ -23,5 +20,9 @@ export const movers = (ours: number, shift: number, staffed: Pick<OptimizeResult
 
 /** the menu price 10% down and 10% up, to the cent */
 export const pricesAround = (price: number) => [0.9, 1.1].map((x) => Math.max(1, Math.round(price * x * 100)) / 100)
+
+/** the volume where making starts to cost less: by machine, or whichever way gets there first */
+export const lowest = ({ hand, machine }: OptimizeResult['break_even_qty'], byMachine: boolean) =>
+  byMachine || hand === null ? machine : Math.min(hand, machine ?? hand)
 
 export const breakEven = (q: number | null) => (q === null ? 'never' : whole(q))
