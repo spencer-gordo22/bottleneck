@@ -69,6 +69,27 @@
     "source": "paid time to make dough and filling and clean up, on top of folding; my guess",
     "note": "fits inside a hand folder's paid shift until it's full; the machine's operator is paid by the minute, so there it's extra"
   },
+  "dough_mix_minutes": {
+    "value": 10,
+    "unit": "min/batch",
+    "kind": "sourced",
+    "source": "adam liaw, basic dumplings: 'knead for about 10 minutes until the dough is smooth', stand mixer; https://adamliaw.com/recipe/how-to-make-basic-dumplings; read 2026-12-25",
+    "note": "a home recipe. mixing only, not weighing, resting or rolling wrappers. used only for the time per dumpling, never in a cost"
+  },
+  "filling_mix_minutes": {
+    "value": 10,
+    "unit": "min/batch",
+    "kind": "sourced",
+    "source": "adam liaw, basic dumplings: 'beat for about 10 minutes until the mixture is springy', stand mixer; https://adamliaw.com/recipe/how-to-make-basic-dumplings; read 2026-12-25",
+    "note": "a home recipe. mixing only, not weighing or chopping. used only for the time per dumpling, never in a cost"
+  },
+  "mix_batch_dumplings": {
+    "value": 100,
+    "unit": "dumplings/batch",
+    "kind": "sourced",
+    "source": "adam liaw, basic dumplings: 'makes about 100 dumplings'; https://adamliaw.com/recipe/how-to-make-basic-dumplings; read 2026-12-25",
+    "note": "dumplings one batch of dough and filling makes. used only for the time per dumpling, never in a cost"
+  },
   "folders": {
     "value": 1,
     "unit": "count",
