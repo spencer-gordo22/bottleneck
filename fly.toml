@@ -8,10 +8,10 @@ primary_region = "iad"
 [http_service]
   internal_port = 8080
   force_https = true
-  # keep on during review; set back to auto stop after
-  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 1
+  # keep on during review; set back to auto stop after
+  auto_stop_machines = "off" # after: "stop"
+  min_machines_running = 1 # after: 0
 
 # not read any more: it holds the decision log from when everyone shared one shop
 [[mounts]]
