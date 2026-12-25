@@ -8,43 +8,41 @@ import db as dbmod
 import import_prices
 from errors import ApiError
 
-# what each action is, for its object: name, who can do it, the object types it can change, and properties in plain
-# words. this only seeds: the permission checks read the can_do and can_approve links (allowed)
+# what each action is, for its object: name, who can do it, the object types it can change, the station it touches if any,
+# and properties in plain words. this only seeds: the permission checks read the can_do and can_approve links (allowed)
 ACTIONS = {
     "buy_machine": {
         "name": "Buy a folding machine", "roles": ["owner"],
-        "can_change": ["machine", "station"],
+        "can_change": ["machine", "station"], "station": "fold",
         "description": "switches folding from hand to a machine", "inputs": "nothing",
-        "changes": "adds the machine and puts it at the fold station", "rules": "the shop can only have one machine"},
+        "rules": "the shop can only have one machine"},
     "switch_mode": {
         "name": "Switch between making and buying", "roles": ["owner"],
         "can_change": ["supplier"],
         "description": "picks whether you make your dumplings or buy them frozen", "inputs": "make or buy",
-        "changes": "which supplier is in use", "rules": "has to differ from what you do now"},
+        "rules": "has to differ from what you do now"},
     "respond_to_shock": {
         "name": "Respond to the price change", "roles": ["owner"],
         "can_change": ["shop", "supplier", "recipe", "ingredient"],
         "description": "records what you do when prices move, with the next 16 weeks worked out",
         "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
-        "changes": "the menu price, the recipe or the supplier in use, depending on what you'll do",
         "rules": "a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
     "change_recipe": {
         "name": "Change the recipe", "roles": ["kitchen_manager", "owner"],
         "can_change": ["recipe", "ingredient"],
         "description": "changes how much goes into each dumpling",
-        "inputs": "new grams of pork, cabbage, flour or other filling", "changes": "the grams of each ingredient in the recipe",
+        "inputs": "new grams of pork, cabbage, flour or other filling",
         "rules": "pork can't go below the least pork share on the recipe, and at least one amount has to change"},
     "order_supplies": {
         "name": "Order supplies", "roles": ["kitchen_manager", "owner"],
         "can_change": ["ingredient"],
         "description": "adds to what you have on hand", "inputs": "pork, flour or cabbage, and how many lb",
-        "changes": "how much of that ingredient is on hand",
         "rules": "has to be more than 0 lb, and what's on hand now has to be filled in"},
     "propose_change": {
         "name": "Suggest a change to the owner", "roles": ["kitchen_manager", "owner", "prep_cook"],
         "can_change": [],
-        "description": "asks the owner to do one of the other actions", "inputs": "the action, and whatever that action needs",
-        "changes": "nothing until the owner approves", "rules": "only the owner can approve it or turn it down"},
+        "description": "asks the owner to do one of the other actions; nothing changes until they approve",
+        "inputs": "the action, and whatever that action needs", "rules": "only the owner can approve it or turn it down"},
 }
 # the work, in order: what each step does, what goes in, what comes out, the station it's done at and the settings that
 # time it, which that station holds. dough and filling are done at the folding station, in its prep hour
@@ -134,7 +132,7 @@ def seed(db):
     props += [("supplier", i, "active", json.dumps(i == "frozen"), "yes/no", "how the shop starts, before any decision", "my choice")
               for i in NAMES["supplier"]]
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
-              for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
+              for act, x in ACTIONS.items() for k in ("description", "inputs", "rules")]
     props += [("step", s, "description", json.dumps(x["description"]), "", "built into the app", "rule") for s, x in STEPS.items()]
     props += [("step", s, "time", '"not modeled"', "", "built into the app", "rule") for s, x in STEPS.items() if "times" not in x]
     db.executemany(UPSERT, props)
@@ -168,6 +166,7 @@ def links(a):
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
+    out += [("action", act, "touches", "station", x["station"], "{}") for act, x in ACTIONS.items() if "station" in x]
     return out
 
 

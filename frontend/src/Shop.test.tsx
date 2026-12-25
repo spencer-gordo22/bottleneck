@@ -143,12 +143,14 @@ describe('ObjectPanel', () => {
   it('shows an action like any other object, with what it can change', () => {
     const html = panel({ ...PORK, type: 'action', id: 'order_supplies', name: 'Order supplies', actions: [], history: [],
       properties: [{ key: 'rules', value: 'a made-up rule', unit: '', source: 'built into the app', kind: 'rule' }],
-      links_out: [{ link_name: 'can_change', type: 'type', id: 'ingredient', name: null, properties: {} }],
+      links_out: [{ link_name: 'can_change', type: 'type', id: 'ingredient', name: null, properties: {} },
+        { link_name: 'touches', type: 'station', id: 'fold', name: 'Fold', properties: {} }],
       links_in: [{ link_name: 'can_do', type: 'role', id: 'owner', name: 'Owner', properties: {} }] }, 'owner')
     expect(html).toContain('<span class="label">Actions</span>')
     expect(html).toContain('How it works')
     expect(html).toContain('a made-up rule')
     expect(html).toContain('<span class="tag">can change ingredients</span>')
+    expect(html).toContain('<button class="chip">touches <strong>Fold</strong></button>')
     expect(html).toContain('<button class="chip">done by <strong>Owner</strong></button>')
     expect(html).not.toContain('Decisions about it')
   })
@@ -175,7 +177,8 @@ describe('shop words', () => {
   it('reads each link from both ends', () => {
     expect(LINKS).toEqual({
       requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], supplies: ['supplies', 'supplied by'],
-      can_do: ['can', 'done by'], can_approve: ['can approve', 'approved by'], can_change: ['can change', 'can be changed by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
+      can_do: ['can', 'done by'], can_approve: ['can approve or turn down', 'approved or turned down by'],
+      can_change: ['can change', 'can be changed by'], touches: ['touches', 'touched by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
       made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], runs_at: ['runs at', 'runs'],
       can_run: ['can run', 'run by'], works_at: ['works at', 'worked by'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],

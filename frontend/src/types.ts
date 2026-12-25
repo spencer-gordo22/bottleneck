@@ -451,6 +451,8 @@ export type LinkName =
   | 'can_approve'
   /** action -> a type of object it can change (type 'type', id = the object type) */
   | 'can_change'
+  /** action -> the station it changes */
+  | 'touches'
   | 'has_station'
   /** station -> the station its work goes to next */
   | 'feeds'

@@ -339,8 +339,9 @@ export const LINKS: Record<LinkName, [string, string]> = {
   priced_by: ['price from', 'price of'],
   supplies: ['supplies', 'supplied by'],
   can_do: ['can', 'done by'],
-  can_approve: ['can approve', 'approved by'],
+  can_approve: ['can approve or turn down', 'approved or turned down by'],
   can_change: ['can change', 'can be changed by'],
+  touches: ['touches', 'touched by'],
   has_station: ['has', 'in'],
   feeds: ['feeds', 'fed by'],
   made_at: ['made at', 'makes'],
@@ -365,7 +366,7 @@ export const KINDS: Record<ObjectProperty['kind'], string> = {
   rule: 'how the app works',
 }
 
-const MORE_LABELS: Record<string, string> = { latest_price: 'latest reading', active: 'in use now', description: 'what it does', inputs: 'what you fill in', changes: 'what it changes' }
+const MORE_LABELS: Record<string, string> = { latest_price: 'latest reading', active: 'in use now', description: 'what it does', inputs: 'what you fill in' }
 export const propLabel = (key: string) => LABELS[key] ?? MORE_LABELS[key] ?? key.replace(/_/g, ' ')
 
 /** a property's value in words; yes/no for the supplier in use */

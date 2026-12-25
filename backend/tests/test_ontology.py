@@ -99,7 +99,7 @@ def test_seeded_links(fake):
         *[("shop", "shop", "has_station", "station", s) for s in ("fold", "steam", "serve")],
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"), ("recipe", "house", "makes", "dumpling", "house"),
-        ("role", "owner", "can_approve", "action", "propose_change"),
+        ("role", "owner", "can_approve", "action", "propose_change"), ("action", "buy_machine", "touches", "station", "fold"),
         *[("role", r, "works_at", "station", s) for r in ("owner", "kitchen_manager", "prep_cook") for s in ("fold", "steam", "serve")],
         ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
@@ -201,7 +201,8 @@ def test_every_station_shows_its_links(client):
     staff = [("works_at", "role", r) for r in ("Owner", "Kitchen manager", "Prep cook")]
     assert linked("fold", "links_out") == [("feeds", "station", "Steam")]
     assert linked("fold", "links_in") == [shop, ("made_at", "recipe", "House dumpling"), *[
-        ("runs_at", "step", s) for s in ("Make dough", "Prep filling", "Fold")], *staff]
+        ("runs_at", "step", s) for s in ("Make dough", "Prep filling", "Fold")], *staff,
+        ("touches", "action", "Buy a folding machine")]
     assert linked("steam", "links_out") == [("feeds", "station", "Serve")]
     assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold"), ("runs_at", "step", "Steam"), *staff]
     assert linked("serve", "links_out") == []
@@ -296,8 +297,8 @@ def test_object_route_errors(client):
 def test_every_action_is_an_object(client):
     assert {i for (i,) in rows("SELECT id FROM objects WHERE type = 'action'")} == set(actions.HANDLERS)
     r = client.get("/api/objects/action/change_recipe").json
-    assert [p["key"] for p in r["properties"]] == ["description", "inputs", "changes", "rules"]
-    assert all(p["value"] and p["kind"] == "rule" for p in r["properties"]) and "least pork share" in r["properties"][3]["value"]
+    assert [p["key"] for p in r["properties"]] == ["description", "inputs", "rules"]
+    assert all(p["value"] and p["kind"] == "rule" for p in r["properties"]) and "least pork share" in r["properties"][2]["value"]
     assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
         ("can_change", "type", "recipe"), ("can_change", "type", "ingredient")]
     assert [x["id"] for x in r["links_in"]] == ["kitchen_manager", "owner"]

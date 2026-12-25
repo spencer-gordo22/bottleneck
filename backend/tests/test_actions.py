@@ -405,15 +405,15 @@ def test_amounts_must_be_real_numbers(grams):
     assert rows() == []
 
 
-def test_actions_change_exactly_the_object_types_they_link_to():
+def test_actions_change_exactly_the_object_types_and_stations_they_link_to():
     runs = [*VALID.items(), ("switch_mode", {"to": "buy"})] + [
         ("respond_to_shock", {"shocks": {"pork": 0.1}, "response": r, **extra}) for r, extra in [
             ("raise_menu_price", {"menu_price_per_dumpling": 3}), ("change_recipe", {"cabbage_g": 9}), ("switch_mode", {"to": "make"})]]
     did = {a: set() for a in actions.HANDLERS}
     for action, inputs in runs:
-        did[action] |= {t for t, _ in changed(act(action, "owner", "r", inputs)["decision_id"])}
+        did[action] |= {x for t, i in changed(act(action, "owner", "r", inputs)["decision_id"]) for x in (t, i if t == "station" else t)}
     linked = {a: set() for a in actions.HANDLERS}
-    for a, t in objects(lambda db: db.execute("SELECT from_id, to_id FROM links WHERE link_name = 'can_change'").fetchall()):
+    for a, t in objects(lambda db: db.execute("SELECT from_id, to_id FROM links WHERE link_name IN ('can_change', 'touches')").fetchall()):
         linked[a].add(t)
     assert did == linked
 
