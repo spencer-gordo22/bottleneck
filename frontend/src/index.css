@@ -617,14 +617,43 @@ input[type='range']::-moz-range-thumb {
   font: 600 24px/1.2 var(--heading);
 }
 
-/* the best plan in numbers: big number, small label */
+/* the best plan in numbers: big number, small label. 2 to a row and the fifth across; 3 + 2 on wider pages */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
 .tile {
   padding: 16px;
+  grid-column: span 3;
+}
+.tile:nth-child(5) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 640px) and (max-width: 1179px) {
+  .tiles:has(.tile:nth-child(5)) .tile:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .tile:nth-child(5) {
+    grid-column: span 3;
+  }
+}
+/* all in one row when they fit: later when the side panel takes its 420px */
+@media (min-width: 1180px) {
+  .app:not(:has(.panel)) .tiles {
+    grid: auto / auto-flow minmax(0, 1fr);
+  }
+  .app:not(:has(.panel)) .tile {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1600px) {
+  .app .tiles {
+    grid: auto / auto-flow minmax(0, 1fr);
+  }
+  .app .tile {
+    grid-column: auto;
+  }
 }
 .tile .big {
   overflow-wrap: anywhere;
@@ -767,9 +796,6 @@ input[type='range']::-moz-range-thumb {
     padding: 8px 0;
   }
   .hbars.named .name {
-    grid-column: 1 / -1;
-  }
-  .tile:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
   .bar-row {
