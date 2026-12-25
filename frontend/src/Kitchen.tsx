@@ -26,16 +26,23 @@ const from = (d: SimulationResult, step: Station) => ({
 })[step]
 
 /** folding done before opening: no bar, only the hours it took and the dumplings it left for the next step */
-const FoldedAhead = ({ mode, at_open, hours, speed, size }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']> & { /** where they come from */ speed: string; size: string }) => (
-  <>
+const FoldedAhead = ({ mode, at_open, hours, prep, longest, speed, size, day }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']> & { /** hours a day */ prep: number; longest: number; /** where they come from */ speed: string; size: string; day: string }) => {
+  const folders = mode === 'hand' ? Math.ceil((prep + hours.avg) / longest - 1e-9) : 1 // as in the cost: a hair over a full day isn't one more
+  return <>
     <div className="bar-row">
       <strong>{STATIONS.fold}</strong>
       <span className="no-bar">
         done before open:{' '}
-        <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'} at the speed the cost uses. Nothing here checks that they fit in a morning.\n${speed}`}>
+        <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'} at the speed the cost uses. Nothing here checks that they fit in a morning${mode === 'hand' ? ", only in a folder's day" : ''}.\n${speed}`}>
           {hours1(hours.avg)}
         </Source>
         <Small>{spread(hours, hours1)}</Small>
+        {folders > 1 && (
+          <>
+            {', '}
+            <Source tip={`Prep and folding come to ${hours1(prep + hours.avg)} on average, too long for one folder's day.\n${day}`}>needs {folders} folders</Source>
+          </>
+        )}
       </span>
     </div>
     <div className="bar-row">
@@ -46,7 +53,7 @@ const FoldedAhead = ({ mode, at_open, hours, speed, size }: Pick<SimulationResul
       </span>
     </div>
   </>
-)
+}
 
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
@@ -67,6 +74,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   )
   const d = day.data
   const sources = (keys: string[]) => keys.map((k) => origin(k, assumptions, config, false)).join('\n')
+  const hoursOf = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
   const busiest = d?.stations[d.bottleneck]
   const queues = busiest && spread(busiest.max_queue, whole)
@@ -141,7 +149,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           <div className="stack">
             {d.order.map((s) => {
               const st = d.stations[s]
-              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} speed={sources(from(d, s))} size={sources(['dumplings_per_order'])} />
+              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} speed={sources(from(d, s))} size={sources(['dumplings_per_order'])}
+                prep={hoursOf('prep_hours_per_day')} longest={hoursOf('max_shift_hours')} day={sources(['prep_hours_per_day', 'max_shift_hours'])} />
               const slowest = busiest && pct(st.utilization.avg) === pct(busiest.utilization.avg) // a tie as shown is a tie
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>

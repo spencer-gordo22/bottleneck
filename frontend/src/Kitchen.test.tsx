@@ -43,10 +43,32 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
   expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20%'])
   expect(screen.getAllByRole('img')).toHaveLength(2)
-  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person at the speed the cost uses. Nothing here checks that they fit in a morning.\ndumplings one person folds an hour')
+  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person at the speed the cost uses. Nothing here checks that they fit in a morning, only in a folder\'s day.\ndumplings one person folds an hour')
   expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).\ndumplings in an order')
   expect(opened('20%')).toMatch(/\nminutes to plate and hand over an order$/)
   expect(opened('All 9 orders')).toContain('folds exactly enough for each day')
+})
+
+it('says how many folders it takes when prep and folding are longer than one can work in a day', async () => {
+  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: { avg: hours, min: 6, max: 20 } } }))
+  const needs = () => rows()[0]!.match(/needs .*/)?.[0]
+  // 9 hours a day at most, one of them prep
+  for (const [hours, said] of [[7.9, undefined], [8, undefined], [8.1, 'needs 2 folders'], [17, 'needs 2 folders'], [17.1, 'needs 3 folders']] as const) {
+    folding(hours)
+    await screen.findByText('Folded stock')
+    expect(needs()).toBe(said)
+    cleanup()
+  }
+  folding(8.1)
+  await screen.findByText('needs 2 folders')
+  expect(opened('needs 2 folders')).toBe('Prep and folding come to 9.1 h on average, too long for one folder\'s day.\ntime to make dough and filling and clean up: 1 hour a day. Your choice: made up\nlongest a folder works in a day: 9 hours. Your choice: made up')
+  press('Machine')
+  await waitFor(() => expect(needs()).toBeUndefined())
+  expect(opened('8.1 h')).toContain('Nothing here checks that they fit in a morning.')
+  press('Hand')
+  await screen.findByText('needs 2 folders')
+  press('Fold to order')
+  await waitFor(() => expect(screen.queryByText('needs 2 folders')).toBeNull())
 })
 
 it('folds to order when asked: folding gets its bar and there is no stock', async () => {
