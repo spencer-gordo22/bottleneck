@@ -57,6 +57,14 @@ it('names every part, and tells its amount, its share and where it comes from on
     'pork in each dumpling: 4 g per dumpling. Your choice: made up')
 })
 
+it('says by hand that folding and prep share one paid shift', () => {
+  show()
+  const tip = (way: string, part: string) => within(row(way)).getByRole('button', { name: part }).title
+  expect(tip('Hand', 'Folding labor')).toContain("of the hand cost. Includes the rest of the paid shift when there's less to fold.\n")
+  expect(tip('Hand', 'Prep labor')).toMatch(/less prep saves nothing\.\nWorked out from: time to make dough and filling and clean up, /)
+  expect(tip('Machine', 'Prep labor')).toMatch(/of the machine cost\.\nWorked out from: time to make dough and filling and clean up, /)
+})
+
 it('says the food inside is your recipe at your prices, whatever a frozen one weighs', () => {
   show()
   fireEvent.click(within(row('Frozen')).getByRole('button', { name: 'Food inside' }))

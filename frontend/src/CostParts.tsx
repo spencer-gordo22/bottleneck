@@ -32,6 +32,12 @@ const PARTS: Record<Method, Part[]> = {
   ]),
 }
 
+/** by hand both come out of one paid shift, which the amounts alone don't say */
+const BY_HAND: Record<string, string> = {
+  folding: " Includes the rest of the paid shift when there's less to fold.",
+  prep: " It's inside the folder's paid shift until that is full; before then, less prep saves nothing.",
+}
+
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
 
 /** source = where a setting's value comes from */
@@ -47,7 +53,7 @@ export function CostParts({ plan, source, open, onOpen }: {
       const moved = Math.abs(now[key] - today[key]) > 1e-9
       const by = now[key] / today[key] - 1 // said too, as a small move can look the same to a tenth of a cent
       const was = moved ? ` It was ${money3(today[key])} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
-      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
+      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${(m === 'hand' && BY_HAND[key]) || ''}${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
       return { key, label, moved, tip, value: now[key], today: today[key], look: `part ${key}${moved ? ' moved' : ''}` }
     })
     return [{ m, name, total, parts }]
