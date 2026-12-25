@@ -6,7 +6,7 @@ import { stepsTo } from './plan'
 import { sessionId } from './session'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Method, ObjectRef, OptimizeResult, Role, Summary } from './types'
 import { Problem } from './ui'
-import { blockedReason, PLAN, problem } from './words'
+import { blockedReason, movedPrices, PLAN, problem } from './words'
 
 /** one press of the button: still going, what it changed, what went wrong */
 export type Run = { busy: boolean; done: ActionResult[]; error: string | null }
@@ -22,6 +22,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
     : steps === null ? 'You own a machine, and no action goes back to folding by hand.'
     : steps.map((s) => blockedReason(s.action, role)).find((w) => w !== null) ?? null
   const label = steps?.length === 0 ? 'On best plan' : 'Apply best plan'
+  const prices = movedPrices(plan.shocks)
   const at = (m: Method) => `${PLAN[m]} at ${money(plan.costs[m] ?? NaN)}`
 
   const apply = async () => {
@@ -31,7 +32,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
     try {
       for (const { action, inputs } of steps ?? []) {
         if (sessionId() !== shop) return // started over since: the new shop hasn't asked for this
-        const req = { role, reason: `applied best plan at ${whole(plan.qty_per_day)} a day${Object.values(plan.shocks).some((x) => x !== 0) ? ' with the price shocks' : ''}: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
+        const req = { role, reason: `applied best plan at ${whole(plan.qty_per_day)} a day${prices && ` with ${prices}`}: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
         now.done.push(await doAction(action, req))
       }
     } catch (e) {

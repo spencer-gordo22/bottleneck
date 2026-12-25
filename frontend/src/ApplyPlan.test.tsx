@@ -43,6 +43,15 @@ it('buys the machine, then switches to making, each saved with why, and shows wh
   expect(screen.queryAllByRole('status')).toEqual([])
 })
 
+it('saves which prices were moved, and how much', async () => {
+  const sent = fakeShop()
+  const best = plan({})
+  render(<Kept plan={{ ...best, shocks: { ...best.shocks, pork: -15, fuel: 50 } }} summary={FROZEN} role="owner" assumptions={{}} onChanged={onChanged} onOpen={() => {}} />)
+  fireEvent.click(shown())
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[0][1]).toMatchObject({ reason: expect.stringMatching(/^applied best plan at 100 a day with pork [−-]15%, fuel \+50%: make with/) })
+})
+
 it('is greyed out, and says why, for a role that can’t do every step', () => {
   render(button(null, FROZEN))
   expect([shown().textContent, shown().disabled]).toEqual(['Apply best plan', true])

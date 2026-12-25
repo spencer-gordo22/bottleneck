@@ -207,6 +207,10 @@ export function already(action: ActionName, to: Choice | undefined, now: Now): s
 export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }
 export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel', rent_energy: 'Rent, energy, water' } as const
 
+/** "pork +20%, fuel -10%", or nothing when no price is moved */
+export const movedPrices = (shocks: Record<string, number>) => Object.entries(shocks).filter(([, v]) => v !== 0)
+  .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${signed(v)}`).join(', ')
+
 /** a message for anything thrown by api.ts */
 export function problem(e: unknown): string {
   if (e instanceof Error && 'status' in e && (e.status === 0 || Number(e.status) >= 502)) return "Can't reach the app's server."
@@ -279,16 +283,14 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
     case 'order_supplies':
       return `Order ${inputs.lbs} lb of ${inputs.ingredient}`
     case 'respond_to_shock': {
-      const shocks = Object.entries((inputs.shocks ?? {}) as Record<string, number>)
-        .filter(([, v]) => v !== 0)
-        .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${signed(v * 100)}`)
+      const shocks = movedPrices(Object.fromEntries(Object.entries((inputs.shocks ?? {}) as Record<string, number>).map(([k, v]) => [k, v * 100])))
       const r = inputs.response
       const what =
         r === 'raise_menu_price' ? `raise the menu price to ${money(Number(inputs.menu_price_per_dumpling))}`
           : r === 'change_recipe' ? `change the recipe: ${recipe()}`
             : r === 'switch_mode' ? `switch to ${to}`
               : RESPONSES.absorb
-      return `Respond to ${shocks.length ? shocks.join(', ') : 'no price change'}: ${what}`
+      return `Respond to ${shocks || 'no price change'}: ${what}`
     }
     case 'propose_change': {
       const p = phrase(String(inputs.action), (inputs.inputs ?? {}) as Record<string, unknown>)

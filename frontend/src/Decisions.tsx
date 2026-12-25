@@ -4,12 +4,12 @@ import { doAction, getDecisions } from './api'
 import { DecisionLog } from './DecisionLog'
 import { money, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
-import { signed, type ShockPercents } from './shocks'
+import type { ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
 import { Problem } from './ui'
-import { ACTIONS, already, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
+import { ACTIONS, already, blockedReason, INGREDIENTS, LABELS, movedPrices, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
 
 /** an action picked from a button; the panel can also say which ingredient */
 export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
@@ -102,12 +102,11 @@ function Inputs({ action, f, set, shocks, assumptions }: {
         </div>
       )
     case 'respond_to_shock': {
-      const moved = Object.entries(shocks).filter(([, v]) => v !== 0)
       return (
         <div className="stack">
           <p>
             Price change set at the top:{' '}
-            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${signed(v)}`).join(', ') : 'none (a slider there adds one)'}
+            {movedPrices(shocks) || 'none (a slider there adds one)'}
           </p>
           <label className="field">
             <span>What will you do?</span>

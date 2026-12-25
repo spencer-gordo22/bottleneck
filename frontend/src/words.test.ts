@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -29,6 +29,11 @@ describe('plain words', () => {
     expect(['hours/day', 'min/order', 'deliveries/week', 'lb'].map((unit) => showValue({ value: 1, unit }))).toEqual(
       ['1 hour a day', '1 minute an order', '1 a week', '1 lb'])
     expect(showValue({ value: null, unit: 'lb' })).toBe('not filled in yet')
+  })
+
+  it('lists the prices that were moved', () => {
+    expect(movedPrices({ pork: 0 })).toBe('')
+    expect(movedPrices({ pork: -15, flour: 0, fuel: 50 })).toMatch(/^pork .15%, fuel [+]50%$/)
   })
 
   it('says where a number comes from', () => {
