@@ -72,16 +72,19 @@ def test_seed_takes_the_latest_saved_price(fake):
     assert "APU0000FD4101.csv" in src and "2000-04-01" in src
 
 
-def test_reseed_updates_file_values_but_keeps_decided_ones(fake):
+def test_reseed_copies_the_file_in_again(fake):
     conn = dbmod.get_db(write=True)
     with conn:
-        conn.execute("UPDATE object_properties SET value = '99', source = 'decision #3' WHERE key = 'qty_per_day'")
         conn.execute("UPDATE object_properties SET value = '98' WHERE key = 'wage_hr'")
+        conn.execute("UPDATE links SET properties = json_set(properties, '$.grams', 6) WHERE to_id = 'flour' AND link_name = 'uses'")
+        links = conn.execute("SELECT COUNT(*) FROM links").fetchone()[0]
         ontology.seed(conn)
     conn.close()
-    values = dict(rows("SELECT key, value FROM object_properties"))
-    assert values["qty_per_day"] == "99" and values["wage_hr"] == json.dumps(fake["wage_hr"]["value"])
+    assert dict(rows("SELECT key, value FROM object_properties"))["wage_hr"] == json.dumps(fake["wage_hr"]["value"])
+    grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
+    assert grams["flour"] == fake["wrapper_g"]["value"]
     assert len(rows("SELECT * FROM objects")) == sum(map(len, ontology.NAMES.values()))  # no duplicates
+    assert len(rows("SELECT * FROM links")) == links
 
 
 def test_seeded_links(fake):
@@ -149,18 +152,6 @@ def test_roles_can_do_what_the_server_allows(fake):
     got = rows("SELECT from_id, to_id FROM links WHERE link_name = 'can_do' AND to_type = 'action'")
     assert sorted(got) == sorted((r, a) for a, roles in ALLOWED.items() for r in roles)
     assert ("prep_cook", "buy_machine") not in got and ("prep_cook", "propose_change") in got
-
-
-def test_reseed_keeps_decided_grams(fake):
-    conn = dbmod.get_db(write=True)
-    with conn:
-        conn.execute("""UPDATE links SET properties = json_set(properties, '$.grams', 7, '$.source', 'decision #2')
-                        WHERE to_id = 'pork' AND link_name = 'uses'""")
-        conn.execute("UPDATE links SET properties = json_set(properties, '$.grams', 6) WHERE to_id = 'flour' AND link_name = 'uses'")
-        ontology.seed(conn)
-    conn.close()
-    grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
-    assert grams["pork"] == 7 and grams["flour"] == fake["wrapper_g"]["value"]
 
 
 @pytest.fixture

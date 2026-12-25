@@ -82,14 +82,11 @@ HOME = {key: (t, i) for t, i, keys in [
 
 GRAMS = {"pork_g": "pork", "wrapper_g": "flour", "cabbage_g": "cabbage", "other_filling_g": "other_filling"}
 
-# a value a decision set (source "decision #N") is kept when the file is copied in again
 UPSERT = """INSERT INTO object_properties (object_type, object_id, key, value, unit, source, kind)
 VALUES (?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, kind = excluded.kind
-WHERE source NOT LIKE 'decision #%'"""
+ON CONFLICT DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, kind = excluded.kind"""
 LINK = """INSERT INTO links (from_type, from_id, link_name, to_type, to_id, properties) VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT DO UPDATE SET properties = excluded.properties
-WHERE json_extract(properties, '$.source') IS NULL OR json_extract(properties, '$.source') NOT LIKE 'decision #%'"""
+ON CONFLICT DO UPDATE SET properties = excluded.properties"""
 
 
 def seed(db):
@@ -108,8 +105,6 @@ def seed(db):
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
               for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
     db.executemany(UPSERT, props)
-    # only the seed writes these, so one taken out of the code is gone from an old db too
-    db.execute("DELETE FROM links WHERE link_name IN ('can_do', 'can_approve', 'can_change')")
     db.executemany(LINK, links(a))
 
 
