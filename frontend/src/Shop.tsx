@@ -182,6 +182,7 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
               shocks={shared.shocks}
               config={shared.config}
               assumptions={shared.assumptions}
+              onRefused={shared.onChanged}
               onCancel={() => setPick(null)}
               onDone={(r) => (setPick(null), setDone(r), shared.onChanged())}
             />

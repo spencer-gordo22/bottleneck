@@ -170,9 +170,9 @@ export function WhatChanged({ r, assumptions, onOpen }: {
   )
 }
 
-export function ActionForm({ pick, role, shocks, config, assumptions, onDone, onCancel }: {
+export function ActionForm({ pick, role, shocks, config, assumptions, onDone, onRefused, onCancel }: {
   pick: Pick; role: Role; shocks: ShockPercents; config: Config; assumptions: Assumptions
-  onDone: (r: ActionResult) => void; onCancel: () => void
+  onDone: (r: ActionResult) => void; /** the shop may not be what the page shows */ onRefused: () => void; onCancel: () => void
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const [start] = useState<Fields>({
@@ -193,6 +193,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
       onDone(await doAction(pick.action, req))
     } catch (err) {
       setError(problem(err))
+      onRefused()
     } finally {
       setBusy(false)
     }
@@ -240,6 +241,7 @@ export function Decisions(props: {
           shocks={props.shocks}
           config={props.config}
           assumptions={props.assumptions}
+          onRefused={onChanged}
           onCancel={() => setPick(null)}
           onDone={(r) => (setPick(null), setDone(r), onChanged())}
         />

@@ -153,3 +153,18 @@ it('can try again when the shop doesn’t load, without starting over', async ()
   await screen.findByRole('button', { name: 'On best plan' })
   expect(new Set(sent.map(([, , session]) => session)).size).toBe(1) // still the same copy
 })
+
+it('looks at the shop again when an action is refused, and keeps the form and why', async () => {
+  cleanup()
+  sent = fakeShop({ '/api/actions/switch_mode': () => ({ ok: false, error: 'a made-up refusal' }) })
+  render(<App />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Switch to buying' }))
+  fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'a made-up reason' } })
+  const asks = () => sent.filter(([path]) => path === '/api/decisions').length
+  const before = asks()
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  await screen.findByText(/a made-up refusal/)
+  await waitFor(() => expect(asks()).toBe(before + 1))
+  expect(screen.getByRole('textbox', { name: /Why\?/ })).toHaveProperty('value', 'a made-up reason')
+})
