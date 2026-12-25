@@ -26,8 +26,6 @@ export interface ApiErrorBody {
 export type Config = {
   /** fold by hand (default) or by machine; the cost sweep also takes 'cheaper', the cheaper of the two at each volume */
   labor_mode?: 'hand' | 'machine' | 'cheaper'
-  /** simulate, by hand: dumplings the folder has folded so far, 0 = new; left out = experienced */
-  dumplings_folded?: number
 } & { [assumptionKey: string]: number | number[] | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------
@@ -261,6 +259,10 @@ export interface StationStats {
 export interface SimulationResult extends Ok {
   mode: 'hand' | 'machine'
   seed: number
+  /** by hand and to order only: the folder's practice. null otherwise */
+  practice: 'experienced' | 'new' | null
+  /** the fold rate used, dumplings an hour */
+  fold_rate_per_hr: number
   /** how much fold times vary (std / mean), for this folder or the machine */
   fold_cv: number
   service_minutes: number
@@ -520,6 +522,8 @@ export interface SimulateRequest {
   seed?: number
   /** default true: the day's dumplings are folded before opening, as in the cost model. false = as orders come in */
   fold_ahead?: boolean
+  /** default experienced; changes the day only by hand and to order */
+  practice?: 'experienced' | 'new'
 }
 
 export interface ScenarioRequest {

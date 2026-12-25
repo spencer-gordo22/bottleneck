@@ -79,7 +79,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     for mode in ("hand", "machine"):
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "seed": 1})
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "fold_ahead": False})
-    call("T.SimulationResult", "post", "/api/simulate", {"config": {"dumplings_folded": 0}})
+    call("T.SimulationResult", "post", "/api/simulate", {"fold_ahead": False, "practice": "new"})
     call("T.Summary", "get", "/api/summary")
     call("T.ObjectTypes", "get", "/api/objects")
     for t in ontology.NAMES:

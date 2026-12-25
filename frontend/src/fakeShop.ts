@@ -34,8 +34,9 @@ export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, s
 
 const station: StationStats = { utilization: 0.2, busy: 0.2, max_queue: 1, queue_unit: 'orders', avg_wait_minutes: 0, processed: 1 }
 /** one kitchen day, calm unless you change it */
-export const day = ({ mode = 'hand', fold_ahead = true, seed = 0 }: SimulateRequest): SimulationResult => ({
-  ok: true, mode, seed, fold_cv: 0.1, service_minutes: 60, fold_ahead, order: ['fold', 'steam', 'serve'],
+export const day = ({ mode = 'hand', fold_ahead = true, practice = 'experienced', seed = 0 }: SimulateRequest): SimulationResult => ({
+  ok: true, mode, seed, practice: mode === 'hand' && !fold_ahead ? practice : null, fold_rate_per_hr: practice === 'new' ? 20 : 30,
+  fold_cv: practice === 'new' ? 0.4 : 0.1, service_minutes: 60, fold_ahead, order: ['fold', 'steam', 'serve'],
   folded_stock: fold_ahead ? { at_open: 1234, hours: 7.06 } : null,
   stations: { fold: fold_ahead ? null : station, steam: { ...station, utilization: 0.4 }, serve: station }, bottleneck: 'steam',
   orders_ordered: 9, orders_served: 9, dumplings_ordered: 1234, dumplings_served: 1234,

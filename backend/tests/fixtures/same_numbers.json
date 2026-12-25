@@ -1274,7 +1274,9 @@
    "fold",
    "steam",
    "serve"
-  ]
+  ],
+  "fold_rate_per_hr": 100,
+  "practice": null
  },
  "simulate_machine": {
   "bottleneck": "steam",
@@ -1315,7 +1317,9 @@
    "fold",
    "steam",
    "serve"
-  ]
+  ],
+  "fold_rate_per_hr": 1000,
+  "practice": null
  },
  "summary": {
   "break_even_qty": 71.09035679852886,

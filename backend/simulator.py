@@ -11,12 +11,17 @@ from collections import deque
 
 import cost
 import ontology
+import scenario
 from errors import ApiError
 
 STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their order
 MODES = ("hand", "machine")
 EPS = 1e-9
-FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand"], "machine": ["machine_rate_per_hr", "fold_cv_machine"]}
+PRACTICE = ("experienced", "new")
+LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
+# rate, spread and what else it takes, for a mode or, by hand and to order, the folder's practice
+FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand"], "machine": ["machine_rate_per_hr", "fold_cv_machine"],
+             "experienced": ["fold_rate_per_hr", "fold_cv_hand", *LEARNED_KEYS], "new": ["fold_rate_per_hr", "fold_cv_new"]}
 COMMON_KEYS = ["orders_per_hour", "dumplings_per_order", "steamer_capacity", "steam_minutes",
                "steam_max_wait_minutes", "serve_minutes_per_order", "serve_cv"]
 
@@ -25,24 +30,18 @@ class SimulatorError(ApiError):
     pass
 
 
-def required_keys(mode):
-    return FOLD_KEYS[mode] + COMMON_KEYS
+def required_keys(way):
+    return FOLD_KEYS[way] + COMMON_KEYS
 
 
 def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def _practice_keys(cfg, mode):
-    """What a hand folder still learning needs. dumplings_folded is how many they've folded so far; left out, they are
-    experienced and fold_cv_hand is used as it is."""
-    return ["fold_cv_new", *cost.LEARNING_KEYS] if mode == "hand" and cfg.get("dumplings_folded") is not None else []
-
-
-def _values(cfg, mode):
-    """Each key from config, else assumptions.json; every missing one is named in one error."""
-    practice = _practice_keys(cfg, mode)
-    keys = required_keys(mode) + practice
+def _values(cfg, way):
+    """Each key from config, else assumptions.json; every missing one is named in one error. way: one of FOLD_KEYS."""
+    keys = required_keys(way)
+    rate, cv = keys[:2]
     # one read of the shop
     assumptions, line = ontology._read(lambda db: (ontology.assumptions(db), ontology.station_order(db)))
     if sorted(line) != sorted(STATIONS):
@@ -59,23 +58,25 @@ def _values(cfg, mode):
         if not _num(v[k]) or v[k] < 1 or v[k] != int(v[k]):
             raise SimulatorError(f"{k} must be a whole number >= 1, got {v[k]!r}")
         v[k] = int(v[k])
-    for k in (FOLD_KEYS[mode][0], "steam_minutes", "serve_minutes_per_order"):
+    for k in (rate, "steam_minutes", "serve_minutes_per_order"):
         if not _num(v[k]) or v[k] <= 0:
             raise SimulatorError(f"{k} must be a number > 0, got {v[k]!r}")
-    if practice:
-        v["dumplings_folded"] = cfg["dumplings_folded"]
-    for k in (FOLD_KEYS[mode][1], "serve_cv", "steam_max_wait_minutes", *(practice and [*practice, "dumplings_folded"])):
+    for k in (cv, "serve_cv", "steam_max_wait_minutes"):
         if not _num(v[k]) or v[k] < 0:
             raise SimulatorError(f"{k} must be a number >= 0, got {v[k]!r}")
-    v["fold_cv"] = v[FOLD_KEYS[mode][1]] if not practice else cost.learned_fold_cv(
-        v["fold_cv_new"], v["fold_cv_hand"], v["dumplings_folded"], v["first_batch"], v["learning_rate"])
+    v["fold_rate"], v["fold_cv"] = v[rate], v[cv]
+    if way == "experienced":
+        # potter, origins of efficiency, ch. 6, 7 (learning curve): practice makes the work faster and steadier
+        cost._values(v, LEARNED_KEYS)  # checks them
+        v["fold_rate"] = cost.fold_rate_in_week(v, v["qty_per_day"], scenario.WEEKS)
     return v
 
 
-def run(config=None, mode="hand", seed=0, fold_ahead=True):
+def run(config=None, mode="hand", seed=0, fold_ahead=True, practice="experienced"):
     cfg = config or {}
     mode = mode or "hand"
     fold_ahead = True if fold_ahead is None else fold_ahead
+    practice = practice or "experienced"
     seed = 0 if seed is None else seed
     if mode not in MODES:
         raise SimulatorError(f"mode must be hand or machine, got {mode!r}")
@@ -83,7 +84,10 @@ def run(config=None, mode="hand", seed=0, fold_ahead=True):
         raise SimulatorError(f"seed must be a whole number, got {seed!r}")
     if not isinstance(fold_ahead, bool):
         raise SimulatorError(f"fold_ahead must be true or false, got {fold_ahead!r}")
-    v = _values(cfg, mode)
+    if practice not in PRACTICE:
+        raise SimulatorError(f"practice must be experienced or new, got {practice!r}")
+    practice = practice if mode == "hand" and not fold_ahead else None
+    v = _values(cfg, practice or mode)
     # potter, origins of efficiency, ch. 1 (buffers): folded before opening, the day's dumplings are a stock between the
     # stations, so folding holds nothing up: an ordered dumpling goes from the stock straight to the station after fold.
     # shortcut: the stock is exactly what that day's orders take, so it never runs out and none is left over; start the
@@ -94,7 +98,7 @@ def run(config=None, mode="hand", seed=0, fold_ahead=True):
     rng = random.Random(seed)
 
     # potter, origins of efficiency, ch. 2 (new process): hand vs machine folding, each with its own numbers
-    times = {"fold": (60 / v[FOLD_KEYS[mode][0]], v["fold_cv"]),
+    times = {"fold": (60 / v["fold_rate"], v["fold_cv"]),
              "serve": (v["serve_minutes_per_order"], v["serve_cv"])}
 
     def draw(station):
@@ -211,12 +215,14 @@ def run(config=None, mode="hand", seed=0, fold_ahead=True):
     return {
         "mode": mode,
         "seed": seed,
+        "practice": practice,
+        "fold_rate_per_hr": v["fold_rate"],
         "fold_cv": v["fold_cv"],
         "service_minutes": close,
         "fold_ahead": fold_ahead,
         "order": v["order"],
         # folding only, at the cost model's rate: no prep or setup in the hours
-        "folded_stock": {"at_open": ordered, "hours": ordered / v[FOLD_KEYS[mode][0]]} if fold_ahead else None,
+        "folded_stock": {"at_open": ordered, "hours": ordered / v["fold_rate"]} if fold_ahead else None,
         "stations": {"fold": None, **stations},
         # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
         "bottleneck": max(line, key=lambda s: stations[s]["utilization"]),

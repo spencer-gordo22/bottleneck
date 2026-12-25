@@ -1,4 +1,5 @@
 import json
+import math
 import statistics
 import sys
 from functools import partial
@@ -11,8 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import ontology  # noqa: E402
+import scenario  # noqa: E402
 import simulator  # noqa: E402
+from errors import ApiError  # noqa: E402
 from simulator import SimulatorError, required_keys, run  # noqa: E402
+from test_scenario import C  # noqa: E402  made-up cost config
 
 # made-up service day, not real numbers: 20 orders/hr x 10 = 200 dumplings/hr ordered for 3 hours.
 # steamer 25 per 10 min = 150/hr, so steam is the constraint; fold 300/hr is not.
@@ -21,6 +25,8 @@ DAY = {
     "fold_rate_per_hr": 300, "fold_cv_hand": 0.3, "machine_rate_per_hr": 900, "fold_cv_machine": 0.05,
     "steamer_capacity": 25, "steam_minutes": 10, "steam_max_wait_minutes": 5,
     "serve_minutes_per_order": 1, "serve_cv": 0.3,
+    # practice changes nothing here: an experienced folder is as fast as a new one
+    "learning_rate": 0, "first_batch": 1, "qty_per_day": 1, "open_days_per_week": 1,
 }
 SEEDS = range(5)
 to_order = partial(run, fold_ahead=False)
@@ -60,33 +66,37 @@ def test_same_seed_same_result():
     assert to_order(DAY, "hand", 7) != to_order(DAY, "hand", 8)
 
 
-PRACTICE = {"fold_cv_new": 0.6, "learning_rate": 0.2, "first_batch": 100}  # made-up
+LEARNS = {"fold_cv_new": 0.6, "learning_rate": 0.2, "first_batch": 100, "qty_per_day": 10, "open_days_per_week": 5}  # made-up
 
 
-def test_a_new_folder_varies_more_and_the_seed_still_fixes_the_day(monkeypatch):
-    day = {**DAY, **PRACTICE, "serve_cv": 0}  # only folding is random
+@pytest.mark.parametrize("practice, cv", [("new", 0.6), ("experienced", 0.3)])
+def test_practice_makes_folding_faster_and_steadier(practice, cv, monkeypatch):
+    day = {**DAY, **LEARNS, "serve_cv": 0}  # only folding is random
     drawn, real = [], simulator.random.Random.lognormvariate
     monkeypatch.setattr(simulator.random.Random, "lognormvariate", lambda *a: drawn.append(real(*a)) or drawn[-1])
-
-    def spread(**folder):
-        drawn.clear()
-        a = to_order({**day, **folder}, "hand", 7)
-        times = list(drawn)
-        assert a == to_order({**day, **folder}, "hand", 7)  # same seed, same day
-        assert statistics.stdev(times) / statistics.mean(times) == pytest.approx(a["fold_cv"], rel=0.2)
-        assert statistics.mean(times) == pytest.approx(60 / DAY["fold_rate_per_hr"], rel=0.1)  # steadier, not faster
-        return a["fold_cv"]
-    new, one_doubling, experienced = spread(dumplings_folded=0), spread(dumplings_folded=200), spread()
-    assert (new, one_doubling, experienced) == pytest.approx((0.6, 0.3 + 0.3 * 0.8, 0.3))
+    r = to_order(day, "hand", 7, practice=practice)
+    rate = 300 if practice == "new" else 300 / 0.8 ** math.log2((100 + 10 * 5 * 15) / 100)  # after 15 weeks: week 16
+    assert (r["practice"], r["fold_rate_per_hr"], r["fold_cv"]) == (practice, pytest.approx(rate), cv)
+    assert statistics.mean(drawn) == pytest.approx(60 / rate, rel=0.1)
+    assert statistics.stdev(drawn) / statistics.mean(drawn) == pytest.approx(cv, rel=0.2)
 
 
-def test_folder_experience_is_checked_and_only_matters_by_hand():
-    with pytest.raises(SimulatorError, match="fold_cv_new, learning_rate, first_batch"):
-        to_order({**DAY, "dumplings_folded": 0}, "hand")
-    for bad in ({"dumplings_folded": -1}, {"dumplings_folded": "x"}, {"dumplings_folded": 0, "first_batch": "x"}):
-        with pytest.raises(SimulatorError, match=list(bad)[-1]):
-            to_order({**DAY, **PRACTICE, **bad}, "hand")
-    assert to_order({**DAY, "dumplings_folded": 0}, "machine", 1) == to_order(DAY, "machine", 1)
+def test_an_experienced_folder_is_the_scenarios_week_16():
+    week_16 = scenario.run({}, 100, {**C, **LEARNS})["learning"]["week_16"]
+    r = to_order({**DAY, **LEARNS, "fold_rate_per_hr": C["fold_rate_per_hr"], "qty_per_day": 100})
+    assert r["practice"] == "experienced" and r["fold_rate_per_hr"] == week_16["fold_rate_per_hr"] > C["fold_rate_per_hr"]
+
+
+def test_practice_is_checked_and_only_matters_by_hand_and_to_order():
+    with pytest.raises(SimulatorError, match="practice"):
+        run(DAY, practice="expert")
+    assert "fold_cv_new" in str(pytest.raises(SimulatorError, to_order, {}, practice="new").value)
+    for bad in ({"learning_rate": 1}, {"first_batch": 0}, {"qty_per_day": "x"}):
+        with pytest.raises(ApiError, match=list(bad)[0]):
+            to_order({**DAY, **bad})
+    for day in (partial(run, {**DAY, **LEARNS}), partial(to_order, {**DAY, **LEARNS}, "machine")):
+        assert day(practice="new") == day(practice="experienced") and day()["practice"] is None
+    assert run({**DAY, **LEARNS})["fold_rate_per_hr"] == 300  # ahead is at the cost model's rate
 
 
 def test_output_shape_and_counts():
@@ -107,7 +117,7 @@ def test_flow_never_creates_dumplings():
 def test_missing_and_bad_values():
     with pytest.raises(SimulatorError) as e:
         to_order({}, "hand")
-    assert all(k in str(e.value) for k in required_keys("hand"))
+    assert all(k in str(e.value) for k in required_keys("experienced"))
     assert "machine_rate_per_hr" in str(pytest.raises(SimulatorError, to_order, {}, "machine").value)
     for bad, match in [({"orders_per_hour": []}, "orders_per_hour"), ({"orders_per_hour": [1, -1]}, "orders_per_hour"),
                        ({"steamer_capacity": 2.5}, "steamer_capacity"), ({"steam_minutes": 0}, "steam_minutes"),
@@ -133,7 +143,7 @@ def test_simulate_route():
 
 
 CALM = {
-    "orders_per_hour": [1, 1, 1], "dumplings_per_order": 6,
+    **DAY, "orders_per_hour": [1, 1, 1], "dumplings_per_order": 6,
     "fold_rate_per_hr": 60, "fold_cv_hand": 0,  # 1 minute a dumpling
     "steamer_capacity": 6, "steam_minutes": 10, "steam_max_wait_minutes": 15,
     "serve_minutes_per_order": 2, "serve_cv": 0,
@@ -235,3 +245,12 @@ def test_a_day_folded_ahead_worked_out_by_hand(at_half_past):
     assert {s: x and (x["busy"] * 180, x["avg_wait_minutes"]) for s, x in r["stations"].items()} == {
         "fold": None, "steam": (pytest.approx(30), 0), "serve": (pytest.approx(6), 0)}
     assert r["orders_served"] == 3 and r["bottleneck"] == "steam"
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_at_ten_times_the_orders_a_new_folder_falls_further_behind(seed):
+    day = {**TEN_TIMES, **LEARNS}
+    new, experienced = (to_order(day, "hand", seed, practice=p) for p in ("new", "experienced"))
+    assert new["stations"]["fold"]["utilization"] > experienced["stations"]["fold"]["utilization"]
+    unserved = lambda r: r["orders_ordered"] - r["orders_served"]  # noqa: E731
+    assert unserved(new) > unserved(experienced)
