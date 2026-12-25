@@ -53,3 +53,23 @@ it('shows on tap which prices, which years and where they are from', async () =>
   expect(screen.getByRole('link').getAttribute('href')).toBe('https://fred.stlouisfed.org/series/APU0000FD4101')
   expect(document.querySelector('[title*="WPU01130211"]')!.getAttribute('title')).toMatch(/ fell at least 40% .* An index of what US farms get for cabbage/)
 })
+
+it('marks both tails and your shock on the bars, which stay put whatever the shock', async () => {
+  const { rerender } = render(<History shocks={{ ...NO_SHOCKS, pork: 15 }} />)
+  await screen.findByText('Pork')
+  const words = () => [...document.querySelectorAll('.histogram')].map((c) => [...c.querySelectorAll('.marker-label')].map((t) => t.textContent))
+  const at = () => Number(document.querySelector('.handle[x]')!.getAttribute('x'))
+  const bars = () => [...document.querySelectorAll('.histogram')].map((c) => [...c.querySelectorAll('rect.months')].map((r) => r.outerHTML))
+  expect(words()).toEqual([['tail −10%', 'tail 0%', 'your shock +15%'], ['tail +1%', 'tail +2%', '← your shock 0%'], ['tail −40%', 'tail +60%', 'your shock 0%']])
+  expect(screen.getByRole('img', { name: /^Pork/ }).getAttribute('aria-label')).toBe(
+    'Pork, change from one month to the next: 9 in 10 months were between −10% and 0%, your shock is +15%')
+  expect([...document.querySelectorAll('.histogram')[0].querySelectorAll('title')].map((t) => t.textContent).filter((t) => !/: 0 /.test(t!))).toEqual(
+    ['−10.5% to −9.5%: 1 month', '−0.5% to +0.5%: 18 months', '+19.5% to +20.5%: 1 month'])
+  const [before, inside] = [bars(), at()]
+  expect(before.map((b) => b.length)).toEqual([3, 2, 2])
+  rerender(<History shocks={{ ...NO_SHOCKS, pork: 50 }} />) // more than any month
+  expect(words()[0]).toContain('your shock +50% →')
+  expect(at()).toBeGreaterThan(inside)
+  expect(at()).toBeLessThan(360)
+  expect(bars()).toEqual(before)
+})

@@ -1078,9 +1078,64 @@ h2 .group {
   }
 }
 
-/* historical prices, two to a row */
+/* historical prices: a small chart for each, two to a row. no color: these prices are neither make nor buy */
 .histograms {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 24px 16px;
+}
+.histogram svg {
+  max-width: 480px;
+}
+.histogram .months {
+  fill: var(--muted);
+}
+.histogram .gap {
+  fill: var(--card);
+}
+.histogram .yours {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.histogram .ring {
+  stroke: var(--card);
+  stroke-width: 4;
+}
+.histogram .handle {
+  fill: var(--text);
+}
+/* a line that passes behind a label leaves it readable */
+.histogram .marker-label {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 6;
+}
+.histogram .mine {
+  font-weight: 600;
+}
+.histogram-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.histogram-key i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  background: var(--muted);
+}
+.histogram-key .tail {
+  background: repeating-linear-gradient(135deg, var(--card) 0 2px, var(--muted) 2px 4px);
+}
+.histogram-key .handle {
+  width: 8px;
+  background: var(--text);
+}
+@media (max-width: 639px) {
+  .histogram .axis,
+  .histogram .marker-label {
+    font-size: 14px;
+  }
 }
