@@ -15,7 +15,7 @@ import ontology  # noqa: E402
 import scenario  # noqa: E402
 import simulator  # noqa: E402
 from errors import ApiError  # noqa: E402
-from simulator import SimulatorError, required_keys, run  # noqa: E402
+from simulator import SimulatorError, required_keys, run, run_days  # noqa: E402
 from test_scenario import C  # noqa: E402  made-up cost config
 
 # made-up service day, not real numbers: 20 orders/hr x 10 = 200 dumplings/hr ordered for 3 hours.
@@ -254,3 +254,31 @@ def test_at_ten_times_the_orders_a_new_folder_falls_further_behind(seed):
     assert new["stations"]["fold"]["utilization"] > experienced["stations"]["fold"]["utilization"]
     unserved = lambda r: r["orders_ordered"] - r["orders_served"]  # noqa: E731
     assert unserved(new) > unserved(experienced)
+
+
+def numbers(r, at=""):
+    """Every number in an answer by where it is, like {".stations.steam.busy": 0.5}."""
+    if isinstance(r, dict):
+        return {path: x for k in r for path, x in numbers(r[k], f"{at}.{k}").items()}
+    return {at: r} if isinstance(r, (int, float)) else {}
+
+
+@pytest.mark.parametrize("settings", [{}, {"mode": "machine"}, {"fold_ahead": False}, {"fold_ahead": False, "practice": "new"}])
+def test_many_days_give_the_average_and_range_of_the_single_ones(settings, monkeypatch):
+    reads, real = [], ontology._read
+    monkeypatch.setattr(ontology, "_read", lambda fn: reads.append(1) or real(fn))
+    day = {**TEN_TIMES, **LEARNS}
+    many = run_days(day, seed=5, **settings)
+    assert len(reads) == 1 and many["days"] == 30
+    assert many == run_days(day, seed=5, **settings) != run_days(day, seed=6, **settings)
+    got, days = numbers(many), [numbers(run(day, seed=s, **settings)) for s in range(5, 35)]
+    ranged = [k for k in days[0] if k + ".avg" in got]
+    assert {".stations.steam.utilization", ".stations.steam.max_queue", ".orders_served"} < set(ranged)
+    for k in ranged:
+        values = [d[k] for d in days]
+        assert (got[k + ".min"], got[k + ".max"]) == (min(values), max(values))
+        assert got[k + ".avg"] == pytest.approx(statistics.fmean(values)) and min(values) <= got[k + ".avg"] <= max(values)
+    assert {k: got[k] for k in days[0] if k not in ranged} == {k: x for k, x in days[0].items() if k not in ranged}
+    assert many["orders_served"]["min"] < many["orders_served"]["max"]
+    uses = {s: x["utilization"]["avg"] for s, x in many["stations"].items() if x}
+    assert many["bottleneck"] == max(uses, key=uses.get)

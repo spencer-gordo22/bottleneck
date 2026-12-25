@@ -1,4 +1,4 @@
-"""One service day at the dumpling shop. Discrete-event, seeded. Work passes through the stations in the order the
+"""Service days at the dumpling shop, one or many. Discrete-event, seeded. Work passes through the stations in the order the
 shop's feeds links put them: fold (one dumpling at a time), steam (in batches), serve (a whole order).
 
 Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
@@ -7,6 +7,7 @@ Efficiency; chapters cited inline. Every number comes from config or data/assump
 import heapq
 import math
 import random
+import statistics
 from collections import deque
 
 import cost
@@ -17,6 +18,7 @@ from errors import ApiError
 STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their order
 MODES = ("hand", "machine")
 EPS = 1e-9
+DAYS = 30
 PRACTICE = ("experienced", "new")
 LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
 # rate, spread and what else it takes, for a mode or, by hand and to order, the folder's practice
@@ -110,8 +112,27 @@ def run(*args, **settings):
     """One day. Takes what _settings does."""
     v, about = _settings(*args, **settings)
     day = _day(v, about["seed"])
-    # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
     return {**about, **day, "bottleneck": max(v["line"], key=lambda s: day["stations"][s]["utilization"])}
+
+
+def run_days(*args, **settings):
+    """DAYS seeded days in a row, seed the first one's: each number as its average and range over them. Takes what
+    _settings does."""
+    v, about = _settings(*args, **settings)
+    # potter, origins of efficiency, ch. 6 (variability): one day can be lucky, so it takes many to see what's usual
+    over = _ranges([_day(v, about["seed"] + i) for i in range(DAYS)])
+    # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
+    return {**about, "days": DAYS, **over,
+            "bottleneck": max(v["line"], key=lambda s: over["stations"][s]["utilization"]["avg"])}
+
+
+def _ranges(xs):
+    """The same answer from every day, with each number as its average, lowest and highest."""
+    if isinstance(xs[0], dict):
+        return {k: _ranges([x[k] for x in xs]) for k in xs[0]}
+    if not _num(xs[0]):
+        return xs[0]  # the same every day
+    return {"avg": statistics.mean(xs), "min": min(xs), "max": max(xs)}  # an exact mean: rounding can't put it outside
 
 
 def _day(v, seed):
