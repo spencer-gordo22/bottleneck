@@ -11,7 +11,7 @@ import { FOLD_FROM, INGREDIENTS, LABELS, MAKE_FROM, workedOut } from './words'
 const BOXES = [
   ['qty_per_day', 'dumplings / day', 1],
   ['menu_price_per_dumpling', 'menu price, $', 0.01],
-  ['folders', 'staff, people', 1],
+  ['folders', 'staff, by hand', 1],
   ['open_days_per_year', 'days open / year', 1],
 ] as const
 /** where the price at 0% comes from: a setting, or a series of store prices */
@@ -64,7 +64,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
       )}
       <div className="field">
         <span>
-          <Source tip={from('hand_share')}>Mixed, by hand</Source> <strong>{pct(mix)}</strong>
+          <Source tip={from('hand_share')}>Mixed, folded by hand</Source> <strong>{pct(mix)}</strong>
         </span>
         <input type="range" min={0} max={1} step={0.05} value={mix} aria-label="Mixed, share folded by hand" aria-valuetext={pct(mix)}
           onChange={(e) => onType({ ...typed, hand_share: e.target.value })} />

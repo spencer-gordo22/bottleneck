@@ -130,7 +130,7 @@ it('works out every section with the staff you type, and never calls that a deci
   await openVolume()
   openWeeks()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, people' }), { target: { value: '3' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, by hand' }), { target: { value: '3' } })
   await waitFor(() => {
     for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3 })
   })
