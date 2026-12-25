@@ -28,6 +28,8 @@ def refused(path, body):
     ("simulate", {"mode": "h" * 65}, "mode must be 1 to 64 letters"),
     ("simulate", {"seed": True}, "seed must be a number"),
     ("simulate", {"seed": 10**400}, "seed must be a number"),
+    ("scenario", {"qty_per_day": 5e-324}, "qty_per_day must be a number: 0, or from 0.000000001 to 1,000,000,000"),
+    ("simulate", {"config": {"orders_per_hour": [1e-300]}}, "orders_per_hour must be a number"),  # one order every never
     ("simulate", {"fold_ahead": 1}, "fold_ahead must be true or false"),
     ("proposals/1/approve", {"role": ["owner"], "reason": "r"}, "role must be"),
     ("proposals/1/reject", {"role": "owner", "reason": 5}, "reason must be text"),

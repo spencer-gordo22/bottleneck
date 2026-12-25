@@ -10,7 +10,9 @@ import scenario
 from errors import ApiError
 
 # one value: its json types, what else has to hold, and both in words
-NUMBER = ((int, float), lambda x: abs(x) <= cost.MAX, f"a number, at most {cost.MAX:,.0f} above or below 0")  # nan fails too
+# nan fails too. the models divide by some of these, and by next to nothing that is infinity
+NUMBER = ((int, float), lambda x: x == 0 or 1 / cost.MAX <= abs(x) <= cost.MAX,
+          f"a number: 0, or from {1 / cost.MAX:.9f} to {cost.MAX:,.0f} above or below it")
 FLAG = ((bool,), lambda x: True, "true or false")
 WORD = ((str,), re.compile(r"[A-Za-z0-9_-]{1,64}").fullmatch, "1 to 64 letters, digits, _ or -")  # an id, a choice or a month
 # counted as sent, spaces and all. sqlite can't hold half a surrogate pair, and its text functions stop at \0
