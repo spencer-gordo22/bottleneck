@@ -72,6 +72,9 @@ p {
   margin-bottom: 8px;
 }
 
+.whole {
+  white-space: nowrap;
+}
 .muted {
   color: var(--muted);
 }

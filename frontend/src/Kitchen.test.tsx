@@ -59,8 +59,9 @@ it('folds to order when asked: folding gets its bar and there is no stock', asyn
 })
 
 it('never says folding took no time', async () => {
-  start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(0.01) } }))
-  await screen.findByRole('button', { name: '<0.1 h' })
+  start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: { avg: 0.041, min: 0.03, max: 0.12 } } }))
+  await screen.findByRole('button', { name: '0.04 h' })
+  expect(rows()[0]).toBe('Foldingdone before open: 0.04 h 0.03–0.1 h')
 })
 
 it('draws the stations in the order the shop has them', async () => {

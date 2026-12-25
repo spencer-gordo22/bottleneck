@@ -8,13 +8,13 @@ import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { origin, sourceOf, STATIONS } from './words'
 
-const hours1 = (h: number) => `${h < 0.05 ? '<0.1' : h.toFixed(1)} h`
+const hours1 = (h: number) => `${h.toFixed(h < 0.1 ? 2 : 1)} h`
 /** the lowest to the highest day, "71–86%"; empty when both show the same */
 const spread = ({ min, max }: Range, as: (n: number) => string) =>
   as(min) === as(max) ? '' : `${as(min).replace(/%$| h$/, '')}–${as(max)}`
 /** the average of a count: 0 only when every day was */
 const count = ({ avg }: Range) => (avg > 0 && avg < 1 ? '<1' : whole(avg))
-const Small = ({ children }: { children: string }) => children && <small className="muted"> {children}</small>
+const Small = ({ children }: { children: string }) => children && <small className="muted whole"> {children}</small>
 
 /** the settings behind a step's numbers; by hand and to order, folding depends on the folder's practice */
 const from = (d: SimulationResult, step: Station) => ({
@@ -116,7 +116,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </button>
         </div>
         {practiced && (
-          <div className="row toggle" role="group" aria-label="How practiced the folder is">
+          <div className="row toggle" role="group" aria-label="How practiced the folder is" style={{ flexBasis: '100%' }}>
             <button aria-pressed={practice === 'experienced'} onClick={() => setPractice('experienced')}>
               Experienced
             </button>
