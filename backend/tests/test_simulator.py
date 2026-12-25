@@ -153,6 +153,8 @@ def test_simulate_route():
     r = c.post("/api/simulate", json={"config": DAY, "mode": "machine", "seed": 3})
     assert r.status_code == 200 and r.json["ok"] and r.json["mode"] == "machine" and r.json["seed"] == 3
     assert c.post("/api/simulate", json={"config": DAY}).json["mode"] == "hand"  # default
+    r = c.post("/api/simulate", json={"config": {**DAY, "fold_cv_new": 0.3}, "fold_ahead": False, "practice": "new"}).json
+    assert (r["fold_ahead"], r["practice"]) == (False, "new")
     r = c.post("/api/simulate", json={"config": {}, "mode": "hand"})
     assert r.status_code == 400 and "missing assumptions" in r.json["error"]
 
@@ -214,6 +216,7 @@ def rewire(*feeds):
 def test_the_feeds_links_set_the_way_work_goes(line, waits, at_half_past):
     rewire(*zip(line, line[1:]))
     r = to_order(CALM)
+    assert r["order"] == list(line)
     assert r["orders_served"] == 3
     assert {s: x["avg_wait_minutes"] for s, x in r["stations"].items()} == pytest.approx(waits)
     assert {s: x["processed"] for s, x in r["stations"].items()} == {"fold": 18, "steam": 18, "serve": 3}

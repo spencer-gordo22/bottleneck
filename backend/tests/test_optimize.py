@@ -210,6 +210,8 @@ def test_the_machine_loses_at_its_flip_points(qty, shocks, changed, flips_to):
 def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     r = best(20)
     assert r["best"] == "buy" and (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"]) == (None, None)
+    r = best(1000, machine_price=1e6)
+    assert r["best"] == "hand" and (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"]) == (None, None)
     free = best(200, wage_hr=0, machine_price=0, min_shift_hours=8, rent_energy_per_day=0)  # nothing to pay by the hour
     assert (free["flips"]["operator_hours"], free["flips"]["machine_rate_per_hr"]) == (None, None)
 
@@ -231,6 +233,14 @@ def test_the_flip_volume_is_the_nearest_one_below(qty, changed):
         under, over = around(flip["qty"])
         assert (best(under, **changed)["best"], best(over, **changed)["best"]) == (flip["to"], r["best"])
         assert {best(x, **changed)["best"] for x in steps if x > flip["qty"]} <= {r["best"]}
+
+
+def test_the_flip_volume_is_at_the_shocked_prices():
+    pork = {"pork": 50}
+    flip = best(450, shocks=pork)["flips"]["under_qty"]
+    assert flip["qty"] > best(450)["flips"]["under_qty"]["qty"]  # buying makes sense for longer
+    under, over = around(flip["qty"])
+    assert [best(q, shocks=pork)["best"] for q in (under, over)] == [flip["to"], "machine"]
 
 
 def test_the_flip_volume_names_the_plan_that_wins_there_not_the_runner_up():
