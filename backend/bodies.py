@@ -1,4 +1,4 @@
-"""What a POST body may hold: its fields, their json types and how long a text can be. Checked before anything else reads it.
+"""What a POST body may hold: its fields, their json types and how long a text or list can be. Checked before anything else reads it.
 Whether a value makes sense (a mode that exists, a price above 0) is up to the code that uses it."""
 import re
 
@@ -27,9 +27,9 @@ INPUTS = {
 SUGGESTED = {a: i for a, i in INPUTS.items() if a != "propose_change"}
 
 ANSWER = {"role": WORD, "reason": REASON}
-CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_per_hour": [NUMBER], "buy_case_price_date": WORD,
-          "mode": WORD, "labor_mode": WORD}
-SWEEP = {"config": CONFIG, "quantities": [NUMBER]}
+CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_per_hour": [NUMBER, 24],  # the hours in a day
+          "buy_case_price_date": WORD, "mode": WORD, "labor_mode": WORD}
+SWEEP = {"config": CONFIG, "quantities": [NUMBER, 200]}  # each is priced on its own; the page sends about 45
 SIMULATE = {"config": CONFIG, "mode": WORD, "seed": NUMBER, "fold_ahead": FLAG, "practice": WORD}
 SCENARIO = {"shocks": SHOCKS, "qty_per_day": NUMBER, "config": CONFIG}
 OPTIMIZE = {"qty_per_day": NUMBER, "menu_price": NUMBER, "target_margin": NUMBER,
@@ -56,10 +56,11 @@ def check(x, want, name=""):
                 raise ApiError(f"unknown {one or 'field'} {k[:64]}: use {', '.join(want) or 'nothing'}")
             check(v, want[k], f"{one} {k}".strip())
     elif isinstance(want, list):
-        if not isinstance(x, list):
-            raise ApiError(f"{name} must be a list")
+        each, most = want
+        if not isinstance(x, list) or len(x) > most:
+            raise ApiError(f"{name} must be a list of at most {most}")
         for v in x:
-            check(v, want[0], f"each of {name}")
+            check(v, each, f"each of {name}")
     else:
         types, fits, words = want
         if type(x) not in types or not fits(x):  # not isinstance: true is an int to python

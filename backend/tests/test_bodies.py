@@ -22,6 +22,8 @@ def refused(path, body):
     ("simulate", {"config": {"wage_hr": "20"}}, "config wage_hr must be a number"),
     ("simulate", {"config": {"orders_per_hour": [2, "3"]}}, "each of config orders_per_hour must be a number"),
     ("simulate", {"config": {"orders_per_hour": {"0": 2}}}, "config orders_per_hour must be a list"),
+    ("simulate", {"config": {"orders_per_hour": [0] * 25}}, "config orders_per_hour must be a list of at most 24"),
+    ("cost/sweep", {"quantities": [1] * 201}, "quantities must be a list of at most 200"),
     ("simulate", {"config": {"labor_mode": ["hand"]}}, "config labor_mode must be 1 to 64 letters"),
     ("simulate", {"mode": "h" * 65}, "mode must be 1 to 64 letters"),
     ("simulate", {"seed": True}, "seed must be a number"),
