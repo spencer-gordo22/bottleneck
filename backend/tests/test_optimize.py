@@ -50,15 +50,31 @@ def test_price_for_target_hits_the_target():
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
-    pct = {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100}
+    pct = {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100, "rent_energy": 30}
     r = best(shocks=pct)
     stock = {"inventory_cabbage_lbs": 0}  # C holds 20 weeks of cabbage, past the scenario's 16
-    s = {"pork": 0.5, "flour": 0.2, "cabbage": -0.1, "seasoning": 0.4, "gas": 1}
+    s = {"pork": 0.5, "flour": 0.2, "cabbage": -0.1, "seasoning": 0.4, "gas": 1, "rent_energy": 0.3}
     for w in ("hand", "machine"):
         run = scenario.run(s, 200, {**C, **stock, "labor_mode": w})
         assert r["costs"][w] == pytest.approx(run["weeks"][15]["make_per_dumpling"])
         assert r["costs"]["buy"] == pytest.approx(run["weeks"][15]["buy_per_dumpling"])
         assert r["break_even_qty"][w] == pytest.approx(run["break_even_qty"]["after"])
+
+
+@pytest.mark.parametrize("qty", [50, 200, 3000])
+def test_rent_moves_only_the_making_side(qty):
+    now, up = best(qty), best(qty, shocks={"rent_energy": 50})
+    rise = 0.5 * C["rent_energy_per_day"] / qty
+    assert rise > 0
+    for w in ("hand", "machine"):
+        assert up["costs"][w] - now["costs"][w] == pytest.approx(rise)
+        assert up["break_even_qty"][w] > now["break_even_qty"][w]
+    assert up["costs"]["buy"] == now["costs"]["buy"]
+
+
+def test_rent_can_change_the_best_plan():
+    q = best()["break_even_qty"]["machine"] + 5
+    assert (best(q)["best"], best(q, shocks={"rent_energy": 50})["best"]) == ("machine", "buy")
 
 
 def test_headroom_is_the_first_step_where_the_best_plan_changes():
@@ -82,9 +98,9 @@ def test_headroom_can_be_a_drop_or_never():
 
 
 def test_headroom_moves_fuel_too():
-    # full passthrough and no waste: the ingredients cost both sides the same, so only fuel can change the best plan.
-    # buying has twice the deliveries, so dearer fuel brings the machine in
-    c = {"passthrough_pct": 1, "waste_pct": 0}
+    # full passthrough and no waste or rent: the ingredients cost both sides the same, so only fuel can change the best plan.
+    # buying has twice the deliveries, so dearer fuel brings the machine in. a paid shift keeps folding by hand out of it
+    c = {"passthrough_pct": 1, "waste_pct": 0, "rent_energy_per_day": 0, "min_shift_hours": 4}
     q = best(**c)["break_even_qty"]["machine"] - 0.5
     r = best(q, **c)
     assert r["best"] == "buy" and r["headroom_pct"] > 0
@@ -117,6 +133,7 @@ def test_machine_break_even_counts_the_operators_whole_shift():
 def test_full_hit_week():
     # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
     assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1
+    assert best(100, shocks={"rent_energy": 10})["full_hit_week"] == 1
     assert best(100, shocks={"pork": 10})["full_hit_week"] == 6
     assert best(100, shocks={"pork": 10}, passthrough_lag_months=0)["full_hit_week"] == 4
     assert best(100, shocks={"cabbage": 10})["full_hit_week"] == 21

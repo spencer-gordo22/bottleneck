@@ -132,7 +132,7 @@ ACTIONS_FOR = {
     "price_series": ["respond_to_shock"],
 }
 STOCKED = ("pork", "flour", "cabbage")  # ingredients with an on-hand amount to order more of
-# the price series each scenario shock moves; seasoning has none
+# the price series each scenario shock moves; seasoning and rent have none
 SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "GASREGW"}
 
 

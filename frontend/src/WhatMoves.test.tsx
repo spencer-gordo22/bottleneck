@@ -49,5 +49,5 @@ it('gives the machine’s operator no minimum shift, then the hand folder’s', 
   expect(swept).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(swept).toContainEqual({ labor_mode: 'cheaper', passthrough_pct: 0.3 }) // the other rows still pick the cheaper way
   // who wins is worked out with the sliders above, like the best plan
-  expect(sent.map(([, body]) => body)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0 }, config: { operator_min_shift_hours: 3 } })
+  expect(sent.map(([, body]) => body)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
 })

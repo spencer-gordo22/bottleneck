@@ -74,6 +74,13 @@ def test_seasoning_moves_making_in_week_1_and_buying_by_the_suppliers_share():
     assert buy == pytest.approx([0] * (change - 1) + [rise * CFG["passthrough_pct"]] * (17 - change))
 
 
+def test_rent_moves_only_making_from_week_1():
+    base, up = run({}, 100, C), run({"rent_energy": 0.5}, 100, C)
+    assert [a["make_per_dumpling"] - b["make_per_dumpling"] for a, b in zip(up["weeks"], base["weeks"])] == pytest.approx([0.5 * CFG["rent_energy_per_day"] / 100] * 16)
+    assert [w["buy_per_dumpling"] for w in up["weeks"]] == [w["buy_per_dumpling"] for w in base["weeks"]]
+    assert up["break_even_qty"]["after"] > up["break_even_qty"]["before"] == base["break_even_qty"]["before"]
+
+
 def test_break_even_before_is_where_the_costs_meet():
     q = run({}, 100, C)["break_even_qty"]["before"]
     assert make_cost(CFG, q)["per_dumpling"] == pytest.approx(buy_cost(CFG, q)["per_dumpling"])

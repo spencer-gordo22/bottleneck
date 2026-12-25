@@ -11,10 +11,10 @@ export const ASSUMPTIONS = {
 }
 
 /** what +50% on one price adds to a machine-made dumpling, so each slider gives its own answer */
-export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, seasoning: 0.05, fuel: 0.01 }
+export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, seasoning: 0.05, fuel: 0.01, rent_energy: 0.06 }
 
 export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, shocks = {} }: OptimizeRequest): OptimizeResult {
-  const all = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, ...shocks }
+  const all = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, ...shocks }
   const machine = 0.2 + Object.entries(ADDS).reduce((sum, [k, add]) => sum + (add * all[k as keyof ShockPct]) / 50, 0)
   const keep = menu_price - machine
   return {

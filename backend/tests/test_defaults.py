@@ -11,6 +11,15 @@ import db as dbmod  # noqa: E402
 import optimize  # noqa: E402
 
 
+def test_what_price_shocks_do_to_each_plan():
+    dbmod.build()
+    food = optimize.run(shocks=dict.fromkeys(("pork", "flour", "cabbage"), 50))["costs"]
+    every = optimize.run(shocks=dict.fromkeys(optimize.SHOCKS, 50))
+    assert (food["machine"], food["buy"]) == pytest.approx((0.378, 0.607), abs=0.001)
+    assert (every["costs"]["machine"], every["costs"]["buy"]) == pytest.approx((0.468, 0.617), abs=0.001)
+    assert every["break_even_qty"]["machine"] == pytest.approx(132, abs=1)
+
+
 def test_the_machine_wins_only_while_its_operator_has_no_minimum_shift():
     dbmod.build()
     none, shift = (optimize.run(config={"operator_min_shift_hours": h}) for h in (0, 4))

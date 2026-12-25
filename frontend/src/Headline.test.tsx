@@ -6,7 +6,7 @@ import type { Typed } from './plan'
 import type { Assumptions, Competitor, Competitors, Config, OptimizeResult } from './types'
 
 const plan: OptimizeResult = {
-  ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0 },
+  ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 },
   costs: { buy: 0.42, hand: 0.5, machine: 0.2 }, best: 'machine', best_today: 'machine', runner_up: 'buy',
   gap: { usd: 0.22, share: 0.52 }, margin: 0.75, keep_per_dumpling: 0.6, profit_per_day: 54, profit_per_year: 5400,
   price_for_target: 0.2 / 0.3, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
@@ -38,7 +38,7 @@ describe('Headline', () => {
   })
 
   it('says when the numbers are with a price shock', () => {
-    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 10 } })).toContain('|With the price shocks set below. |Vendor claim')
+    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 10, rent_energy: 0 } })).toContain('|With the price shocks set below. |Vendor claim')
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {

@@ -26,9 +26,9 @@ describe('build', () => {
   it('sends slider percents as fractions with the chosen response', () => {
     const shocks = { ...NO_SHOCKS, pork: 20 }
     expect(build('respond_to_shock', { ...f, response: 'raise_menu_price' }, shocks, start)).toEqual({
-      shocks: { pork: 0.2, flour: 0, cabbage: 0, seasoning: 0, gas: 0 }, response: 'raise_menu_price', menu_price_per_dumpling: 2.5,
+      shocks: { pork: 0.2, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0 }, response: 'raise_menu_price', menu_price_per_dumpling: 2.5,
     })
-    expect(build('respond_to_shock', f, shocks, start)).toEqual({ shocks: { pork: 0.2, flour: 0, cabbage: 0, seasoning: 0, gas: 0 }, response: 'absorb' })
+    expect(build('respond_to_shock', f, shocks, start)).toEqual({ shocks: { pork: 0.2, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0 }, response: 'absorb' })
   })
 
   it('wraps a suggestion around the suggested action', () => {

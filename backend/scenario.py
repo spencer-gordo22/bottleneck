@@ -9,7 +9,7 @@ from cost import CostError
 
 WEEKS = 16
 WEEKS_PER_MONTH = 365.25 / 12 / 7  # calendar average, converts passthrough_lag_months to weeks
-SHOCKABLE = ("pork", "flour", "cabbage", "seasoning", "gas")
+SHOCKABLE = ("pork", "flour", "cabbage", "seasoning", "gas", "rent_energy")
 INVENTORY = {"pork": ("inventory_pork_lbs", "pork_g"),
              "flour": ("inventory_flour_lbs", "wrapper_g"),
              "cabbage": ("inventory_cabbage_lbs", "cabbage_g")}
@@ -111,18 +111,19 @@ def _inputs(cfg):
 
 def _shocked(cfg, v, s, prices):
     """Store prices before and after the shocks, and make and buy cost per dumpling at any volume: today's unless given
-    another ingredient cost, gas multiplier, hand labor, or USD to add to buying."""
+    another ingredient cost, gas or rent multiplier, hand labor, or USD to add to buying."""
     old = {"pork": cost._latest(prices, cost.PORK)[1], "flour": cost._latest(prices, cost.FLOUR)[1],
            "cabbage": v["cabbage_usd_per_lb"], "seasoning": v["other_filling_usd_per_lb"]}
     new = {k: p * (1 + s[k]) for k, p in old.items()}
     gas = 1 + s["gas"]  # gas is not stocked: both deliveries move in week 1
+    rent = 1 + s["rent_energy"]  # the extra kitchen is ours alone: the supplier has nothing to pass on
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
     extra = v["passthrough_pct"] * (ing_new - ing_old)
 
-    def make_at(qty, ing=ing_old, gas_mult=1, labor=None):
+    def make_at(qty, ing=ing_old, gas_mult=1, rent_mult=1, labor=None):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
         labor = b["labor"] if labor is None else labor
-        return ing * (1 + v["waste_pct"]) + labor + b["rent_energy"] + b["delivery"] * gas_mult
+        return ing * (1 + v["waste_pct"]) + labor + b["rent_energy"] * rent_mult + b["delivery"] * gas_mult
 
     def buy_at(qty, add=0, gas_mult=1):
         r = cost.buy_cost(cfg, qty, prices)
@@ -131,7 +132,7 @@ def _shocked(cfg, v, s, prices):
         b = r["breakdown"]
         return b["case"] + b["passthrough"] + add + b["delivery"] * gas_mult
 
-    return old, new, gas, extra, make_at, buy_at, lambda qty: make_at(qty, ing_new, gas), lambda qty: buy_at(qty, extra, gas)
+    return old, new, gas, rent, extra, make_at, buy_at, lambda qty: make_at(qty, ing_new, gas, rent), lambda qty: buy_at(qty, extra, gas)
 
 
 def long_run(cfg, shocks, prices):
@@ -159,7 +160,7 @@ def full_hit_week(cfg, shocks, q):
     v, s = _inputs(cfg), _shocks(shocks)
     basket = [k for k in (*INVENTORY, "seasoning") if s[k]]
     if not basket:
-        return 1 if s["gas"] else None  # gas is not stocked
+        return 1 if s["gas"] or s["rent_energy"] else None  # neither is stocked
     left = [_stock(v, q)[k]["weeks_of_stock"] or 0 for k in basket if k in INVENTORY]  # the week stock runs out is still part old price
     return max([_change_week(v), *(_week_of(w) + 1 for w in left)])
 
@@ -170,7 +171,7 @@ def run(shocks=None, qty_per_day=None, config=None):
     q = cost._qty(qty_per_day)
     v = _inputs(cfg)
     prices = cost.load_prices()
-    old, new, gas, extra, make_at, buy_at, make_after, buy_after = _shocked(cfg, v, s, prices)
+    old, new, gas, rent, extra, make_at, buy_at, make_after, buy_after = _shocked(cfg, v, s, prices)
     out, change_week = _stock(v, q), _change_week(v)
     stock, use = ({k: o[f] for k, o in out.items()} for f in ("lbs_on_hand", "lbs_per_week"))
     labor, learning = _learning(cfg, v, q)
@@ -179,7 +180,7 @@ def run(shocks=None, qty_per_day=None, config=None):
     for w in range(1, WEEKS + 1):
         # no stock of seasoning is counted, so it costs the new price from week 1
         p = {**new, **{k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}}
-        weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas, labor(w)),
+        weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas, rent, labor(w)),
                       "buy_per_dumpling": buy_at(q, extra if w >= change_week else 0, gas)})
     return {
         "qty_per_day": q,

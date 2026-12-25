@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { planRequest, stepsTo, typedNumber, typedVolume } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
-  const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0 }
+  const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }
   expect(planRequest({})).toEqual({ shocks })
   expect(planRequest({ qty: '50', price: '1.5', margin: '40' })).toEqual({ qty_per_day: 50, menu_price: 1.5, target_margin: 0.4, shocks })
   expect(['0.4', '50.6'].map((qty) => planRequest({ qty }).qty_per_day)).toEqual([1, 51]) // whole dumplings
@@ -12,7 +12,7 @@ it('asks for what you typed, and leaves the rest to the shop', () => {
 })
 
 it('sends the sliders along, in whole percents', () => {
-  expect(planRequest({}, { pork: 20, flour: 0, cabbage: -5, seasoning: 10, gas: 50 })).toEqual({ shocks: { pork: 20, flour: 0, cabbage: -5, seasoning: 10, fuel: 50 } })
+  expect(planRequest({}, { pork: 20, flour: 0, cabbage: -5, seasoning: 10, gas: 50, rent_energy: 15 })).toEqual({ shocks: { pork: 20, flour: 0, cabbage: -5, seasoning: 10, fuel: 50, rent_energy: 15 } })
 })
 
 it('reads each box on its own, so a bad one doesn’t undo the others', () => {

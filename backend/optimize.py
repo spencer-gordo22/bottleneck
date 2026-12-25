@@ -8,7 +8,7 @@ from cost import CostError
 
 METHODS = ("buy", "hand", "machine")
 SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "seasoning": "seasoning",
-          "fuel": "gas"}  # names here -> names in scenario.py
+          "fuel": "gas", "rent_energy": "rent_energy"}  # names here -> names in scenario.py
 SHOCK_PCT = (-90, 300)
 SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
 

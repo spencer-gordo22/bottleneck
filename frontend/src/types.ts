@@ -3,7 +3,7 @@
 export type Role = 'owner' | 'kitchen_manager' | 'prep_cook'
 export type Choice = 'make' | 'buy'
 export type Ingredient = 'pork' | 'flour' | 'cabbage'
-export type ShockInput = Ingredient | 'seasoning' | 'gas'
+export type ShockInput = Ingredient | 'seasoning' | 'gas' | 'rent_energy'
 /** fractions: 0.2 = +20%; unshocked inputs stay flat */
 export type Shocks = Partial<Record<ShockInput, number>>
 export type PriceSeriesId = 'APU0000FD4101' | 'APU0000701111' | 'APU0000703112' | 'WPU01130211' | 'GASREGW'
@@ -173,7 +173,7 @@ export type ScenarioResult = Ok & Scenario
 /** buy frozen, make by hand, make with a machine */
 export type Method = 'buy' | 'hand' | 'machine'
 /** in %: 20 = +20%, from -90 to 300 */
-export type ShockPct = Record<Ingredient | 'seasoning' | 'fuel', number>
+export type ShockPct = Record<Ingredient | 'seasoning' | 'fuel' | 'rent_energy', number>
 
 /** anything left out is the shop's own value */
 export interface OptimizeRequest {

@@ -513,7 +513,7 @@ input[type='range']::-moz-range-thumb {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
-.sliders label,
+.sliders > div,
 .field {
   display: flex;
   flex-direction: column;

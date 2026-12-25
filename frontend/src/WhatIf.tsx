@@ -53,9 +53,12 @@ export function WhatIf(props: {
       <h2>Price shocks and buffers (Potter ch. 1)</h2>
       <div className="sliders">
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
-          <label key={k}>
+          <div key={k}>
             <span>
-              {INGREDIENTS[k]} <strong>{signed(shocks[k])}</strong>
+              {k === 'rent_energy' ? (
+                <Source tip={`Only making needs the extra kitchen.\n${sourceOf('rent_energy_per_day', assumptions.rent_energy_per_day)}`}>{INGREDIENTS[k]}</Source>
+              ) : INGREDIENTS[k]}{' '}
+              <strong>{signed(shocks[k])}</strong>
             </span>
             <input
               type="range"
@@ -67,7 +70,7 @@ export function WhatIf(props: {
               aria-valuetext={signed(shocks[k])}
               onChange={(e) => onChange({ ...shocks, [k]: Number(e.target.value) })}
             />
-          </label>
+          </div>
         ))}
       </div>
       {plan && plan.full_hit_week !== null && (

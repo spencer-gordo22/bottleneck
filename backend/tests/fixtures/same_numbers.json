@@ -201,7 +201,8 @@
       "flour": 0,
       "gas": 0,
       "pork": 0.1,
-      "seasoning": 0
+      "seasoning": 0,
+      "rent_energy": 0
      },
      "weeks": [
       {
@@ -821,7 +822,8 @@
      "flour": 0,
      "gas": 0,
      "pork": 0.1,
-     "seasoning": 0
+     "seasoning": 0,
+     "rent_energy": 0
     },
     "weeks": [
      {
@@ -1016,7 +1018,8 @@
    "flour": 0,
    "gas": 0.1,
    "pork": 0.2,
-   "seasoning": 0
+   "seasoning": 0,
+   "rent_energy": 0
   },
   "weeks": [
    {
@@ -1141,7 +1144,8 @@
    "flour": 0,
    "gas": 0,
    "pork": 0,
-   "seasoning": 0
+   "seasoning": 0,
+   "rent_energy": 0
   },
   "weeks": [
    {
