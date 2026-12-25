@@ -68,6 +68,7 @@ export interface Competitors extends Ok {
   menu_price: number | null
   /** our menu price's place among the jiaozi and us, 1 = cheapest; null without a menu price */
   rank: number | null
+  /** the places the median is from, and us */
   of: number
 }
 
