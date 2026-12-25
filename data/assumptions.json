@@ -196,11 +196,11 @@
     "note": "days the restaurant is open per week"
   },
   "open_days_per_year": {
-    "value": 364,
+    "value": 363,
     "unit": "days/year",
-    "kind": "assumed",
-    "source": "my choice",
-    "note": "days open per year; spreads the machine price over its life"
+    "kind": "sourced",
+    "source": "independent asian quick-service restaurants in california, operating assumptions of the california energy commission, table e-2, october 2014, read 2026-12-25; https://web.archive.org/web/20190228012558id_/https://www.energy.ca.gov/2014publications/CEC-500-2014-095/CEC-500-2014-095.pdf",
+    "note": "days open per year; spreads the machine price over its life, and makes a day's profit a year's. the report's sit-down places: 312"
   },
   "passthrough_pct": {
     "value": 0.7,
