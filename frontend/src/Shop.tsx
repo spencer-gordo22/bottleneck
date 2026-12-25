@@ -7,7 +7,7 @@ import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
 import { Section } from './Section'
-import { Source } from './Source'
+import { linked, Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { ACTIONS, already, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what, type Now } from './words'
@@ -135,7 +135,7 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
               </dt>
               <dd>
                 <strong>{propValue(p)}</strong>
-                <span className="muted source">{plain(p.source)}</span>
+                <span className="muted source">{linked(plain(p.source))}</span>
               </dd>
             </div>
           ))}

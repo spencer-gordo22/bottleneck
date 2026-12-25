@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 const EDGE = 8 // px kept free at the sides of the screen
 
 /** links in a source can be followed; the rest is plain text */
-const linked = (tip: string) =>
+export const linked = (tip: string) =>
   tip.split(/(https?:\/\/[^\s;]*[^\s;.,)])/).map((part, i) => (i % 2 ? <a key={i} href={part}>{part}</a> : part))
 
 /** click, tap or Enter opens it. Escape, a click elsewhere, scrolling away or a second click closes it */
