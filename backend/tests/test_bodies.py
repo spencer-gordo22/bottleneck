@@ -92,3 +92,18 @@ def test_a_reason_is_at_most_500_characters():
         for path in ("actions/switch_mode", "proposals/1/approve", "proposals/1/reject"):
             assert "reason must be text of at most 500 characters" in refused(f"/api/{path}", {"role": "owner", "reason": bad})
     assert [d["reason"] for d in c.get("/api/decisions").json] == [longest]
+
+
+@pytest.mark.parametrize("path", [f"decisions/{2**63}/review", "decisions/١/review", "decisions/-1/review", "decisions/1.5/review",
+                                  "objects/" + "a" * 65, "objects/ingredient/..%2f..%2fdb.py", "objects/ingredient/pork'%20OR%20'1",
+                                  "objects/ingredient/%00", "prices/" + "9" * 9000])
+def test_an_odd_id_in_the_address_is_a_plain_404(path):
+    assert err(app.test_client().get(f"/api/{path}"), 404).startswith("The requested URL was not found")
+
+
+def test_an_odd_id_can_not_be_posted_to_either():
+    c, answer = app.test_client(), {"role": "owner", "reason": "r"}
+    for path in (f"proposals/{2**63}/approve", f"proposals/{2**63}/reject", "actions/buy-machine", "actions/" + "a" * 65):
+        err(c.post(f"/api/{path}", json=answer), 405)  # not 404: the page's own files are looked up at any address, by GET
+    assert "not found" in err(c.post(f"/api/proposals/{'9' * 18}/approve", json=answer), 404)
+    assert "role must be 1 to 64" in err(c.get("/api/objects/ingredient/pork?role=" + "a" * 65), 400)

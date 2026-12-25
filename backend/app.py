@@ -5,6 +5,7 @@ import os
 
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
+from werkzeug.routing import BaseConverter, IntegerConverter
 
 import actions
 import bodies
@@ -23,6 +24,17 @@ from errors import ApiError
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # a decision is kept, so a huge one would fill the memory every copy shares
 build()
+
+
+class Id(BaseConverter):
+    regex = "[A-Za-z0-9_]{1,64}"
+
+
+class RowId(IntegerConverter):
+    regex = "[0-9]{1,18}"  # a longer one doesn't fit in sqlite
+
+
+app.url_map.converters.update(default=Id, int=RowId)  # what <x> and <int:x> take in every route below; the rest is a 404
 
 
 # before open_shop, so a refused call costs next to nothing
@@ -152,7 +164,9 @@ def get_objects(t):
 
 @app.get("/api/objects/<t>/<i>")
 def get_object(t, i):
-    return jsonify(ok=True, **ontology.one(t, i, request.args.get("role")))
+    role = request.args.get("role")
+    bodies.check(role, bodies.WORD, "role")
+    return jsonify(ok=True, **ontology.one(t, i, role))
 
 
 @app.get("/api/summary")
