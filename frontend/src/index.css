@@ -196,6 +196,12 @@ p {
   .who select {
     flex: 1;
   }
+  /* an iphone zooms the page in on a smaller one */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
   .who small {
     flex-basis: 100%;
   }
