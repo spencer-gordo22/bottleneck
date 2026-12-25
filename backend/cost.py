@@ -165,9 +165,12 @@ def machine_hours(v, qty):
 
 
 def shift_volume(cfg):
-    """Dumplings a day that fill the minimum shift; hand labor per dumpling stops falling there. None by machine."""
+    """Dumplings a day that fill the minimum shift; the labor cost bends there. None when the machine's operator always
+    works longer than their minimum."""
     if _mode(cfg) == "machine":
-        return None
+        v = _values(cfg, ["operator_min_shift_hours", "machine_setup_clean_hours_per_day", "machine_rate_per_hr"])
+        left = v["operator_min_shift_hours"] - v["machine_setup_clean_hours_per_day"]  # to fold in, after setup
+        return left * v["machine_rate_per_hr"] if left > 0 else None
     v = _values(cfg, ["min_shift_hours", "fold_rate_per_hr", "folders"])
     return v["min_shift_hours"] * v["fold_rate_per_hr"] * v["folders"]
 

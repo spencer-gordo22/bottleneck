@@ -63,7 +63,7 @@ def _a_b(f, q):
 def break_even(make, buy, bend=None):
     """Lowest volume (dumplings/day) where make and buy cost the same; None if blank or they never cross.
 
-    bend: the volume where a hand folder's minimum shift is full (cost.shift_volume). Each side of it is solved alone.
+    bend: the volume where a minimum shift is full (cost.shift_volume). Each side of it is solved alone.
     """
     if buy(1) is None:
         return None

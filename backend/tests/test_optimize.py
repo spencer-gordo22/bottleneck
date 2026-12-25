@@ -104,6 +104,16 @@ def test_hand_break_even_counts_the_whole_shift():
     assert be > 300 and best(be, min_shift_hours=3)["costs"]["hand"] == pytest.approx(best(be, min_shift_hours=3)["costs"]["buy"])
 
 
+def test_machine_break_even_counts_the_operators_whole_shift():
+    be = best()["break_even_qty"]["machine"]
+    late = best(operator_min_shift_hours=0.1)["break_even_qty"]["machine"]  # a shift folds 50
+    early = best(operator_min_shift_hours=4)["break_even_qty"]["machine"]  # a shift folds 2000
+    assert late == pytest.approx(be) and be > 50  # the shift is already full there
+    assert be < early < 2000
+    r = best(early, operator_min_shift_hours=4)
+    assert r["costs"]["machine"] == pytest.approx(r["costs"]["buy"])
+
+
 def test_full_hit_week():
     # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
     assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1
