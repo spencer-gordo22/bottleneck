@@ -13,7 +13,8 @@ from errors import ApiError
 NUMBER = ((int, float), lambda x: abs(x) <= cost.MAX, f"a number, at most {cost.MAX:,.0f} above or below 0")  # nan fails too
 FLAG = ((bool,), lambda x: True, "true or false")
 WORD = ((str,), re.compile(r"[A-Za-z0-9_-]{1,64}").fullmatch, "1 to 64 letters, digits, _ or -")  # an id, a choice or a month
-TEXT = ((str,), lambda x: True, "text")
+# counted as sent, spaces and all. sqlite can't hold half a surrogate pair, and its text functions stop at \0
+REASON = ((str,), re.compile(r"[^\0\ud800-\udfff]{0,500}").fullmatch, "text of at most 500 characters")
 
 SHOCKS, RECIPE, SWITCH = dict.fromkeys(scenario.SHOCKABLE, NUMBER), dict.fromkeys(actions.RECIPE, NUMBER), {"to": WORD}
 # a response to a price change -> what it takes on top of the shocks
@@ -25,7 +26,7 @@ INPUTS = {
 }
 SUGGESTED = {a: i for a, i in INPUTS.items() if a != "propose_change"}
 
-ANSWER = {"role": WORD, "reason": TEXT}
+ANSWER = {"role": WORD, "reason": REASON}
 CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_per_hour": [NUMBER], "buy_case_price_date": WORD,
           "mode": WORD, "labor_mode": WORD}
 SWEEP = {"config": CONFIG, "quantities": [NUMBER]}

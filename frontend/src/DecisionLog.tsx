@@ -71,7 +71,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
     )
   return (
     <form className="stack" onSubmit={submit}>
-      <input aria-label="Why?" placeholder={`Why ${choice === 'approve' ? 'approve' : 'turn it down'}?`} value={reason} onChange={(e) => setReason(e.target.value)} required />
+      <input aria-label="Why?" maxLength={500} placeholder={`Why ${choice === 'approve' ? 'approve' : 'turn it down'}?`} value={reason} onChange={(e) => setReason(e.target.value)} required />
       {error && <Problem what="save that" error={error} />}
       <span className="row">
         <button type="submit" disabled={!reason.trim()}>{choice === 'approve' ? 'Approve' : 'Turn down'}</button>

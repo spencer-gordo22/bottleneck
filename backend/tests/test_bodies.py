@@ -78,3 +78,13 @@ def test_an_action_or_a_suggestion_of_it_still_goes_through(action):
     if action != "propose_change":
         suggested = {"role": "owner", "reason": "r", "inputs": {"action": action, "inputs": inputs}}
         assert c.post("/api/actions/propose_change", json=suggested).status_code == 200
+
+
+def test_a_reason_is_at_most_500_characters():
+    c = app.test_client()
+    longest = "é\n" * 249 + " 🥟"
+    assert c.post("/api/actions/buy_machine", json={"role": "owner", "reason": longest}).status_code == 200
+    for bad in (longest + ".", " " * 501, "half a dumpling \ud83e", "\0"):
+        for path in ("actions/switch_mode", "proposals/1/approve", "proposals/1/reject"):
+            assert "reason must be text of at most 500 characters" in refused(f"/api/{path}", {"role": "owner", "reason": bad})
+    assert [d["reason"] for d in c.get("/api/decisions").json] == [longest]

@@ -208,7 +208,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
       <Inputs action={pick.action} f={f} set={set} shocks={shocks} assumptions={assumptions} />
       <label className="field">
         <span>Why? (saved with the decision)</span>
-        <textarea rows={2} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
+        <textarea rows={2} maxLength={500} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
       </label>
       {error && <Problem what="save that" error={error} />}
       <div className="row">
