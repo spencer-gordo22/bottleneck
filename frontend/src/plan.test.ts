@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { planRequest, typedNumber, typedVolume } from './plan'
+import { planRequest, stepsTo, typedNumber, typedVolume } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, fuel: 0 }
@@ -18,4 +18,13 @@ it('sends the sliders along, in whole percents', () => {
 it('reads each box on its own, so a bad one doesn’t undo the others', () => {
   expect(['2', '0.4', '', undefined, '0', '-3', 'x'].map(typedNumber)).toEqual([2, 0.4, null, null, null, null, null])
   expect(['50', '50.4', '0.4', '', '0'].map(typedVolume)).toEqual([50, 50, 1, null, null])
+})
+
+it('takes only the actions the shop still needs to get to a plan', () => {
+  const [buy_machine, make, buy] = [{ action: 'buy_machine', inputs: {} }, { action: 'switch_mode', inputs: { to: 'make' } }, { action: 'switch_mode', inputs: { to: 'buy' } }]
+  const [frozen, hand, machine] = [{ mode: 'buy', labor_mode: 'hand' }, { mode: 'make', labor_mode: 'hand' }, { mode: 'make', labor_mode: 'machine' }] as const
+  expect([frozen, hand, machine].map((shop) => stepsTo('machine', shop))).toEqual([[buy_machine, make], [buy_machine], []])
+  expect([frozen, hand, machine].map((shop) => stepsTo('buy', shop))).toEqual([[], [buy], [buy]])
+  expect([frozen, hand, machine].map((shop) => stepsTo('hand', shop))).toEqual([[make], [], null]) // a machine can't be sold
+  expect(stepsTo('machine', { mode: 'buy', labor_mode: 'machine' })).toEqual([make]) // it has one, unused
 })

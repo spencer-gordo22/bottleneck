@@ -1,6 +1,6 @@
 // The numbers you can change at the top of the page, as typed, and what they ask the optimizer.
 import { NO_SHOCKS, type ShockPercents } from './shocks'
-import type { OptimizeRequest } from './types'
+import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
 /** as typed. not there yet or cleared = the shop's own number */
 export type Typed = { qty?: string; price?: string; /** in % */ margin?: string }
@@ -23,4 +23,16 @@ export function typedNumber(s: string | undefined): number | null {
 export function typedVolume(s: string | undefined): number | null {
   const n = typedNumber(s)
   return n === null ? null : Math.max(1, Math.round(n))
+}
+
+export type Step = { [A in 'buy_machine' | 'switch_mode']: { action: A; inputs: ActionInputs[A] } }['buy_machine' | 'switch_mode']
+
+/** the actions that take the shop to a plan, in order: none when it's there already, null when no action gets there */
+export function stepsTo(plan: Method, { mode, labor_mode }: Pick<Summary, 'mode' | 'labor_mode'>): Step[] | null {
+  if (plan === 'hand' && labor_mode === 'machine') return null // a machine can't be sold
+  const to = plan === 'buy' ? 'buy' : 'make'
+  const steps: Step[] = []
+  if (plan === 'machine' && labor_mode === 'hand') steps.push({ action: 'buy_machine', inputs: {} })
+  if (mode !== to) steps.push({ action: 'switch_mode', inputs: { to } })
+  return steps
 }
