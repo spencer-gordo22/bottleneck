@@ -27,14 +27,19 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
 /** the same sweep again, for the cheaper way of folding unless a row says which, with one input changed at a time */
 function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'summary'>) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
-  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), value('min_shift_hours'))
+  const shift = value('min_shift_hours')
+  const staffed = useLoad(
+    () => optimize({ qty_per_day: qty ?? undefined, config: { ...config, operator_min_shift_hours: shift } }),
+    JSON.stringify([config, qty, shift]),
+  )
+  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), shift, staffed.data)
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
       name: m.name,
       at: await Promise.all(m.settings.map(async ([, change]) =>
         (await costSweep({ quantities: VOLUMES, config: { ...config, labor_mode: 'cheaper', ...change } })).break_even_qty[0] ?? null)),
     }))),
-    JSON.stringify([config, inputs]),
+    JSON.stringify([config, inputs.map((m) => m.settings)]),
   )
   const prices = price === null || qty === null ? [] : pricesAround(price)
   const earn = useLoad(

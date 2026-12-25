@@ -25,7 +25,7 @@ it('says what the menu price earns a day 10% either side, with the shocks and vo
   show(1)
   const row = (await screen.findByRole('button', { name: 'Menu price, profit' })).closest('tr')!
   expect(cells(row)).toEqual(['Menu price, profit', '$0.90 → $66', '$1.10 → $86']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
-  const bodies = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body)
+  const bodies = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body).filter((b) => 'menu_price' in (b as object))
   expect(bodies).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
 })
 
@@ -39,6 +39,7 @@ it('gives the machine’s operator no minimum shift, then the hand folder’s', 
   show(null)
   const row = (await screen.findByRole('button', { name: 'Operator min. shift' })).closest('tr')!
   expect(cells(row)).toEqual(['Operator min. shift', 'none → 40', '3 hr → 40'])
+  await within(row).findByTitle('Machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, the machine still wins at 100/day.')
   const swept = sent.filter(([path]) => path === '/api/cost/sweep').map(([, body]) => (body as { config: object }).config)
   expect(swept).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(swept).toContainEqual({ labor_mode: 'cheaper', passthrough_pct: 0.3 }) // the other rows still pick the cheaper way
