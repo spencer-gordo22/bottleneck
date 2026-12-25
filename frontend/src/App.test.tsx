@@ -115,6 +115,19 @@ describe('menu price', () => {
   })
 })
 
+const SECTIONS = ['Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
+const title = (name: string) => screen.getByRole('button', { name })
+/** the sections you can see into */
+const open = () => SECTIONS.filter((name) => !document.getElementById(title(name).getAttribute('aria-controls')!)!.hidden)
+
+it.each(SECTIONS)('%s closes and opens from its title, and nothing else does', (name) => {
+  expect(open()).toEqual(SECTIONS)
+  fireEvent.click(title(name))
+  expect([title(name).getAttribute('aria-expanded'), open()]).toEqual(['false', SECTIONS.filter((n) => n !== name)])
+  fireEvent.click(title(name))
+  expect([title(name).getAttribute('aria-expanded'), open()]).toEqual(['true', SECTIONS])
+})
+
 describe('summary', () => {
   it('closes down to the title and the best plan, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })

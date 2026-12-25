@@ -6,6 +6,7 @@ import { money, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
 import { signed, type ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
+import { Section } from './Section'
 import { Source } from './Source'
 import { Problem } from './ui'
 import { ACTIONS, blockedReason, INGREDIENTS, LABELS, oldToNew, problem, RESPONSES, sourceOf } from './words'
@@ -230,8 +231,7 @@ export function Decisions(props: {
   const [pick, setPick] = useState<Pick | null>(null)
   const [done, setDone] = useState<ActionResult | RejectResult | null>(null)
   return (
-    <section id="decisions" className="card stack">
-      <h2>Actions and the decision log</h2>
+    <Section id="decisions" title="Actions and the decision log">
       {role === null && <p className="muted"><Source tip="Pick your role under “Who are you?” to make a decision. Each role can do different things.">Pick a role</Source></p>}
       <ActionButtons role={role} onPick={(p) => (setPick(p), setDone(null))} />
       {done && <WhatChanged r={done} assumptions={props.assumptions} onOpen={props.onOpen} />}
@@ -249,6 +249,6 @@ export function Decisions(props: {
         />
       )}
       <DecisionLog log={log} role={role} onDone={(r) => (setDone(r), onChanged())} />
-    </section>
+    </Section>
   )
 }

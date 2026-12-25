@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
 import type { Assumptions, Config, Range, SimulationResult, Station } from './types'
+import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
@@ -73,8 +74,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   const misses = d && spread(d.orders_unserved, whole)
 
   return (
-    <section id="kitchen" className="card stack">
-      <h2>Bottlenecks and variability (Potter ch. 6)</h2>
+    <Section id="kitchen" title="Bottlenecks and variability (Potter ch. 6)">
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px 32px' }}>
         {/* the orders open their source, so they can't sit inside the label */}
         <div className="field" style={{ flex: '1 1 230px' }}>
@@ -178,6 +178,6 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           <small className="muted">Average of {d.days} simulated days.</small>
         </>
       )}
-    </section>
+    </Section>
   )
 }

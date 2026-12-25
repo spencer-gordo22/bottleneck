@@ -4,6 +4,7 @@ import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
 import type { Assumptions, Config, Ingredient, OptimizeResult, ShockInput } from './types'
+import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { signed, toFractions, type ShockPercents } from './shocks'
@@ -65,8 +66,7 @@ export function WhatIf(props: {
   const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)
 
   return (
-    <section id="what-if" className="card stack">
-      <h2>Price shocks and buffers (Potter ch. 1)</h2>
+    <Section id="what-if" title="Price shocks and buffers (Potter ch. 1)">
       <div className="sliders">
         <div>
           <span>
@@ -143,6 +143,6 @@ export function WhatIf(props: {
           </p>
         </>
       )}
-    </section>
+    </Section>
   )
 }
