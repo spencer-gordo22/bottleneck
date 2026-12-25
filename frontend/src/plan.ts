@@ -25,7 +25,9 @@ export function typedVolume(s: string | undefined): number | null {
   return n === null ? null : Math.max(1, Math.round(n))
 }
 
-export type Step = { [A in 'buy_machine' | 'switch_mode']: { action: A; inputs: ActionInputs[A] } }['buy_machine' | 'switch_mode']
+export type Step =
+  | { action: 'buy_machine'; inputs: ActionInputs['buy_machine'] }
+  | { action: 'switch_mode'; inputs: ActionInputs['switch_mode'] }
 
 /** the actions that take the shop to a plan, in order: none when it's there already, null when no action gets there */
 export function stepsTo(plan: Method, { mode, labor_mode }: Pick<Summary, 'mode' | 'labor_mode'>): Step[] | null {

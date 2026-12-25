@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+// made-up values only
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ApplyPlan } from './ApplyPlan'
+import { fakeShop, plan } from './fakeShop'
+import type { Role, Summary } from './types'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const FROZEN = { mode: 'buy', labor_mode: 'hand' } as const
+const MACHINE = { mode: 'make', labor_mode: 'machine' } as const
+const onChanged = vi.fn()
+const button = (role: Role | null, summary: Pick<Summary, 'mode' | 'labor_mode'>, best = plan({}).best) =>
+  <ApplyPlan plan={{ ...plan({}), best }} summary={summary} role={role} assumptions={{}} onChanged={onChanged} onOpen={() => {}} />
+const shown = () => screen.getByRole<HTMLButtonElement>('button', { name: /best plan|Applying/ })
+
+it('buys the machine, then switches to making, each saved with why, and shows what changed', async () => {
+  const sent = fakeShop()
+  const { rerender } = render(button('owner', FROZEN))
+  fireEvent.click(shown())
+  expect(shown().disabled).toBe(true) // no second press while it runs
+  await screen.findByRole('button', { name: 'saved as Decision #2' })
+  const reason = 'applied best plan: make with a machine at $0.20 vs buy frozen at $0.50'
+  expect(sent.map(([path, body]) => [path, body])).toEqual([
+    ['/api/actions/buy_machine', { role: 'owner', reason, inputs: {} }],
+    ['/api/actions/switch_mode', { role: 'owner', reason, inputs: { to: 'make' } }],
+  ])
+  expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([expect.stringContaining('Fold'), expect.stringContaining('Ingredient supplier')])
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  rerender(button('owner', MACHINE))
+  expect([shown().textContent, shown().disabled]).toEqual(['On best plan', true])
+})
+
+it('is greyed out, and says why, for a role that can’t do every step', () => {
+  render(button(null, FROZEN))
+  expect([shown().textContent, shown().disabled]).toEqual(['Apply best plan', true])
+  expect(screen.getByTitle(/Pick your role/)).toBeTruthy()
+  cleanup()
+  render(button('prep_cook', FROZEN))
+  expect(shown().disabled).toBe(true)
+  expect(screen.getByTitle(/Only the owner/)).toBeTruthy()
+  cleanup()
+  render(button('owner', MACHINE, 'hand'))
+  expect(shown().disabled).toBe(true)
+  expect(screen.getByTitle(/no action goes back to folding by hand/)).toBeTruthy()
+})
+
+it('stops at a step the server refuses, says so, and still reloads', async () => {
+  onChanged.mockClear()
+  const paths: string[] = []
+  vi.stubGlobal('fetch', async (path: string) => (paths.push(path), Response.json({ ok: false, error: 'already has a machine' }, { status: 409 })))
+  render(button('owner', FROZEN))
+  fireEvent.click(shown())
+  await screen.findByText(/already has a machine/)
+  expect(paths).toEqual(['/api/actions/buy_machine'])
+  expect([onChanged.mock.calls.length, shown().disabled]).toEqual([1, false])
+})
