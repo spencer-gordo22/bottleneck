@@ -69,6 +69,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
               <tr key={row.name}>
                 <td>
                   <Source tip={`${inputs[i].about[0].toUpperCase()}${inputs[i].about.slice(1)}.`}>{row.name}</Source>
+                  {inWords(row.at[0]) === inWords(row.at[1]) && <span className="muted">, no effect today</span>}
                 </td>
                 {row.at.map((q, j) => (
                   <td key={j}>
@@ -85,7 +86,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
                 </td>
                 {earn.data.map((p, i) => (
                   <td key={i}>
-                    <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)}
+                    <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)} profit
                   </td>
                 ))}
               </tr>
