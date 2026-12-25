@@ -115,7 +115,8 @@ describe('menu price', () => {
   })
 })
 
-const SECTIONS = ['Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
+const SECTIONS = ['The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
+  'Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
 const title = (name: string) => screen.getByRole('button', { name })
 /** the sections you can see into */
 const open = () => SECTIONS.filter((name) => !document.getElementById(title(name).getAttribute('aria-controls')!)!.hidden)

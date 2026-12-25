@@ -5,7 +5,8 @@ import { getObject, getObjects, getObjectTypes } from './api'
 import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
-import { Source, Title } from './Source'
+import { Section } from './Section'
+import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
@@ -202,17 +203,18 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   )
   const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
   return (
-    <section id="shop" className="card stack">
-      <Title about="Every number belongs to an object. Open one to see its links, where each number comes from, and the decisions that changed it.">
-        The ontology: objects, links, actions
-      </Title>
+    <>
+      <Section id="shop" title="The ontology: objects, links, actions"
+        about="Every number belongs to an object. Open one to see its links, where each number comes from, and the decisions that changed it.">
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
       {lists.data && <Groups lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}
+      </Section>
+      {/* outside the section: chips all over the page open it, also while the ontology is closed */}
       {open && (
         <Panel key={`${open.type}/${open.id}`} target={open} version={version} done={done} setDone={setDone} onOpen={onOpen}
           onClose={() => (setDone(null), onClose())} {...shared} />
       )}
-    </section>
+    </>
   )
 }

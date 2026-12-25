@@ -3,7 +3,8 @@ import { costSweep, optimize } from './api'
 import { Chart, type Marker } from './Chart'
 import { dollars, money, whole } from './format'
 import type { Assumptions, Config, Summary, SweepPoint, SweepResult } from './types'
-import { Source, Title } from './Source'
+import { Section } from './Section'
+import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
 import { volumes } from './scale'
@@ -103,11 +104,9 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
     s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)}` }))
 
   return (
-    <section id="make-or-buy" className="card stack">
-      <Title about={`What one dumpling costs, depending on how many you sell a day: costs you pay anyway, like a shift or the machine, are spread over more dumplings.${
+    <Section id="make-or-buy" title="Fixed costs vs volume (Potter ch. 4)"
+      about={`What one dumpling costs, depending on how many you sell a day: costs you pay anyway, like a shift or the machine, are spread over more dumplings.${
         d ? ` ${payback(d.machine_payback)}` : ''} That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
-        Fixed costs vs volume (Potter ch. 4)
-      </Title>
       {sweep.error && <Problem what="work out the costs" error={sweep.error} />}
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
@@ -128,6 +127,6 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
           <WhatMoves config={config} assumptions={assumptions} qty={qty} price={price} shocks={shocks} />
         </>
       )}
-    </section>
+    </Section>
   )
 }
