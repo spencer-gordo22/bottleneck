@@ -28,7 +28,7 @@ function Tile({ label, tip, tone = '', small, children }: {
 const CONTROLS = [
   ['qty', 'dumplings / day', 'qty_per_day', 1],
   ['price', 'menu price, $', 'menu_price_per_dumpling', 0.01],
-  ['margin', 'target margin, %', 'target_margin', 1],
+  ['margin', 'profit margin, %', 'target_margin', 1],
 ] as const
 
 /** children (the button that applies the plan) go under the costs */

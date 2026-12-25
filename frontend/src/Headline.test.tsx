@@ -32,7 +32,7 @@ describe('Headline', () => {
     expect(text()).toBe('|Optimizing a dumpling shop|Make or buy, and at what price.|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|Hide summary' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
-      '|dumplings / day|menu price, $|target margin, %' +
+      '|dumplings / day|menu price, $|profit margin, %' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|Vendor claim: 4,800/hr|')
   })
