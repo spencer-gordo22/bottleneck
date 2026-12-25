@@ -78,11 +78,13 @@ def test_the_parts_add_up_to_each_cost(qty, shocks):
 def test_the_parts_match_a_hand_calculation():
     # 10 g of each: pork 4, the rest 1 a pound, 10% waste. pork +50% is 6, and the supplier passes on half the rise
     food = {"pork": 60 / G * 1.1, "flour": 10 / G * 1.1, "cabbage": 10 / G * 1.1, "seasoning": 10 / G * 1.1}
-    r = best(100, shocks={"pork": 50}, machine_setup_clean_hours_per_day=1, machine_maintenance_pct_per_year=0.1)
+    r = best(100, shocks={"pork": 50}, machine_setup_clean_hours_per_day=1, machine_maintenance_pct_per_year=0.1,
+             prep_hours_per_day=0.5, min_shift_hours=2)
     gas = 4 * 10 / 20 / 500  # one run a week, over 500 dumplings
-    assert r["breakdown"]["hand"] == pytest.approx({**food, "labor": 20 / 100, "rent_energy": 50 / 100, "delivery": gas})
+    assert r["breakdown"]["hand"] == pytest.approx({  # 2 hours are paid: half an hour of prep, the rest is folding
+        **food, "folding": 20 * 1.5 / 100, "prep": 20 * 0.5 / 100, "rent_energy": 50 / 100, "delivery": gas})
     assert r["breakdown"]["machine"] == pytest.approx({
-        **food, "labor": 20 * (1 + 100 / 500) / 100, "rent_energy": 50 / 100, "delivery": gas,
+        **food, "folding": 20 * (1 + 100 / 500) / 100, "prep": 20 * 0.5 / 100, "rent_energy": 50 / 100, "delivery": gas,
         "machine": (1000 / 100 + 1000 * 0.1 / 100) / 100})
     case = 50 / 100 + 0.5 * 15 / G  # pork went up 1 and cabbage 0.5 a pound since the case was priced
     assert r["breakdown"]["buy"] == pytest.approx({"food": (70 + 0.5 * 20) / G, "supplier": case - 70 / G, "delivery": 2 * gas})

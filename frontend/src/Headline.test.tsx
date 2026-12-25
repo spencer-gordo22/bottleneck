@@ -7,8 +7,8 @@ import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeR
 
 const breakdown: Breakdown = {
   buy: { food: 0.1, supplier: 0.31, delivery: 0.01 },
-  hand: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.36, rent_energy: 0.05, delivery: 0.01 },
-  machine: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.04, rent_energy: 0.05, delivery: 0.01, machine: 0.02 },
+  hand: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.35, prep: 0.01, rent_energy: 0.05, delivery: 0.01 },
+  machine: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.03, prep: 0.01, rent_energy: 0.05, delivery: 0.01, machine: 0.02 },
 }
 const plan: OptimizeResult = {
   ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 },

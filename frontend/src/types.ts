@@ -193,8 +193,10 @@ export interface MakeParts {
   flour: number
   cabbage: number
   seasoning: number
-  /** by hand the folder's shift; by machine its operator, setup and cleaning */
-  labor: number
+  /** by hand the rest of the folder's paid shift; by machine its operator, setup and cleaning */
+  folding: number
+  /** labor too: making dough and filling and cleaning up */
+  prep: number
   rent_energy: number
   /** gas for the ingredient runs */
   delivery: number

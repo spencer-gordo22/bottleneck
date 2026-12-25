@@ -13,8 +13,8 @@ export const ASSUMPTIONS = {
 /** what +50% on one price adds to a machine-made dumpling, so each slider gives its own answer */
 export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, seasoning: 0.05, fuel: 0.01, rent_energy: 0.06 }
 
-const PARTS = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.04, rent_energy: 0.05, delivery: 0.01, machine: 0.02 }
-const HAND = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.46, rent_energy: 0.05, delivery: 0.01 }
+const PARTS = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.03, prep: 0.01, rent_energy: 0.05, delivery: 0.01, machine: 0.02 }
+const HAND = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.45, prep: 0.01, rent_energy: 0.05, delivery: 0.01 }
 const FROZEN = { food: 0.1, supplier: 0.39, delivery: 0.01 }
 
 export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, shocks = {} }: OptimizeRequest): OptimizeResult {

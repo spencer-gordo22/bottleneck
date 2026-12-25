@@ -628,7 +628,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* what's in each cost: the bars above again, split into parts. a part has its own shade of the row's color, at least
-   three of the eight steps from dark to light away from the parts beside it */
+   three of the nine steps from dark to light away from the parts beside it */
 .split {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr) 60px;
@@ -670,15 +670,18 @@ input[type='range']::-moz-range-thumb {
   vertical-align: -1px;
 }
 .seasoning {
-  --shade: black 45%;
+  --shade: black 48%;
+}
+.prep {
+  --shade: black 36%;
 }
 .machine {
-  --shade: black 30%;
+  --shade: black 24%;
 }
 .flour {
-  --shade: black 15%;
+  --shade: black 12%;
 }
-.labor,
+.folding,
 .food {
   --shade: black 0%;
 }

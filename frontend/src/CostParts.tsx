@@ -8,12 +8,13 @@ import { WAYS, workedOut } from './words'
 type Part = [key: string, name: string, from: string[], stores?: 'stores']
 
 const delivery = (trips: string): Part => ['delivery', 'Delivery gas', ['delivery_miles', 'truck_mpg', trips, 'open_days_per_week', 'qty_per_day'], 'stores']
-const make = (labor: string[], machine: Part[]): Part[] => [
+const make = (folding: string[], machine: Part[]): Part[] => [
   ['pork', 'Pork', ['pork_g', 'waste_pct'], 'stores'],
   ['flour', 'Flour', ['wrapper_g', 'waste_pct'], 'stores'],
   ['cabbage', 'Cabbage', ['cabbage_g', 'cabbage_usd_per_lb', 'waste_pct']],
   ['seasoning', 'Seasoning', ['other_filling_g', 'other_filling_usd_per_lb', 'waste_pct']],
-  ['labor', 'Labor', [...labor, 'qty_per_day']],
+  ['folding', 'Folding labor', [...folding, 'qty_per_day']],
+  ['prep', 'Prep labor', ['prep_hours_per_day', 'wage_hr', 'qty_per_day']],
   ['rent_energy', 'Rent, energy, water', ['rent_energy_per_day', 'qty_per_day']],
   ...machine,
   delivery('make_deliveries_per_week'),
@@ -25,7 +26,7 @@ const PARTS: Record<Method, Part[]> = {
     ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'wrapper_dough_g', 'passthrough_lag_months', ...FOOD], 'stores'],
     delivery('buy_deliveries_per_week'),
   ],
-  hand: make(['min_shift_hours', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
+  hand: make(['min_shift_hours', 'prep_hours_per_day', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
   machine: make(['machine_setup_clean_hours_per_day', 'machine_rate_per_hr', 'wage_hr', 'operator_min_shift_hours'], [
     ['machine', 'Machine', ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
   ]),
