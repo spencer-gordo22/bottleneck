@@ -1,4 +1,4 @@
-"""The best plan: buy frozen, make by hand or make with a machine, at a volume, menu price and price shock.
+"""The best plan: buy frozen, make by hand, with a machine or with both, at a volume, menu price and price shock.
 
 Costs are the long run after a shock (old stock gone, supplier's lag passed), worked out by cost.py and scenario.py.
 """
@@ -6,7 +6,7 @@ import cost
 import scenario
 from cost import CostError
 
-METHODS = ("buy", "hand", "machine")
+METHODS = ("buy", "hand", "machine", "mixed")  # when two cost the same, the first one
 SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "seasoning": "seasoning",
           "fuel": "gas", "rent_energy": "rent_energy"}  # names here -> names in scenario.py
 SHOCK_PCT = (-90, 300)
@@ -34,14 +34,19 @@ def _fractions(shocks):
     return {SHOCKS[k]: x / 100 for k, x in shocks.items()}
 
 
+def _ways(cfg):
+    """The ways of making: mixed is one only when hand_share is a real split, not none or all of it by hand."""
+    return [w for w in cost.LABOR_KEYS if cost._mode({**cfg, "labor_mode": w}) == w]
+
+
 def _long_run(cfg, prices, shocks, of=scenario.long_run):
-    """{method: its cost per dumpling at any volume, or the parts of it} under the shocks, in %."""
-    ways = {w: of({**cfg, "labor_mode": w}, _fractions(shocks), prices) for w in cost.LABOR_MODES}
-    return {"buy": ways["hand"][1], **{w: make for w, (make, _) in ways.items()}}
+    """{method: its cost per dumpling at any volume, or the parts of it} under the shocks, in %. None for mixed without a split."""
+    ways = {w: of({**cfg, "labor_mode": w}, _fractions(shocks), prices) for w in _ways(cfg)}
+    return {"buy": ways["hand"][1], "mixed": lambda qty: None, **{w: make for w, (make, _) in ways.items()}}
 
 
 def _ranked(costs):
-    """Methods from cheapest up; buying is left out when its cost is blank."""
+    """Methods from cheapest up; one is left out when its cost is blank."""
     return sorted((m for m in METHODS if costs[m] is not None), key=costs.get)
 
 
@@ -87,9 +92,10 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     costs = {m: f(q) for m, f in sides.items()}
     best, runner_up = _ranked(costs)[:2]
     best_today = best_at(0)
-    bends = {w: cost.labor_bends({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
+    bends = {w: cost.labor_bends({**cfg, "labor_mode": w}) for w in _ways(cfg)}
     c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
-    hours, speed = _machine_flips(cfg, q, gap) if best == "machine" else (None, None)
+    # a dearer operator or a slower machine makes mixing dearer too, so the lead over it isn't what they'd use up
+    hours, speed = _machine_flips(cfg, q, gap) if best == "machine" and runner_up != "mixed" else (None, None)
     return {
         "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
         "costs": costs,
@@ -104,7 +110,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
         "price_for_target": c / (1 - target),
-        "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], b) for w, b in bends.items()},
+        "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},
         # the smallest rise in every price together that changes today's best plan, else the smallest drop, else None

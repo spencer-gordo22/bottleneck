@@ -169,8 +169,8 @@ export type ScenarioResult = Ok & Scenario
 
 // ---------- POST /api/optimize (the best plan) ----------
 
-/** buy frozen, make by hand, make with a machine */
-export type Method = 'buy' | 'hand' | 'machine'
+/** buy frozen, make by hand, make with a machine, make with both */
+export type Method = 'buy' | 'hand' | 'machine' | 'mixed'
 /** in %: 20 = +20%, from -90 to 300 */
 export type ShockPct = Record<Ingredient | 'seasoning' | 'fuel' | 'rent_energy', number>
 
@@ -208,6 +208,8 @@ export interface Breakdown {
   hand: MakeParts
   /** machine: its price over its life, plus upkeep */
   machine: MakeParts & { machine: number }
+  /** hand_share of them by hand, the rest by machine; null when that's none or all of them */
+  mixed: (MakeParts & { machine: number }) | null
 }
 
 export interface OptimizeResult extends Ok {
@@ -215,8 +217,8 @@ export interface OptimizeResult extends Ok {
   menu_price: number
   target_margin: number
   shocks: ShockPct
-  /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank */
-  costs: { buy: number | null; hand: number; machine: number }
+  /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank, mixed when hand_share is 0 or 1 */
+  costs: { buy: number | null; hand: number; machine: number; mixed: number | null }
   breakdown: Breakdown
   /** the same with no shock */
   breakdown_today: Breakdown
@@ -235,7 +237,8 @@ export interface OptimizeResult extends Ok {
   price_for_target: number
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
-  /** where the best plan changes, the rest staying as it is; null = it doesn't */
+  /** where the best plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the
+   *  runner-up is mixed: they'd make that dearer as well */
   flips: {
     /** machine best only: the operator's paid hours a day from which the runner-up wins */
     operator_hours: number | null

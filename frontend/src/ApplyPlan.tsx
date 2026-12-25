@@ -18,7 +18,8 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
 }) {
   const { busy, done, error } = run
   const steps = stepsTo(plan.best, summary)
-  const why = steps === null ? 'You own a machine, and no action goes back to folding by hand.'
+  const why = plan.best === 'mixed' ? 'No button here sets the shop up to fold part by hand and part by machine.'
+    : steps === null ? 'You own a machine, and no action goes back to folding by hand.'
     : steps.map((s) => blockedReason(s.action, role)).find((w) => w !== null) ?? null
   const label = steps?.length === 0 ? 'On best plan' : 'Apply best plan'
   const at = (m: Method) => `${PLAN[m]} at ${money(plan.costs[m] ?? NaN)}`

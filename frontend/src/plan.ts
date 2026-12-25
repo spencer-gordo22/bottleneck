@@ -31,6 +31,7 @@ export type Step =
 
 /** the actions that take the shop to a plan, in order: none when it's there already, null when no action gets there */
 export function stepsTo(plan: Method, { mode, labor_mode }: Pick<Summary, 'mode' | 'labor_mode'>): Step[] | null {
+  if (plan === 'mixed') return null // no action splits the folding
   if (plan === 'hand' && labor_mode === 'machine') return null // a machine can't be sold
   const to = plan === 'buy' ? 'buy' : 'make'
   const steps: Step[] = []

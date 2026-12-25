@@ -20,16 +20,18 @@ const make = (folding: string[], machine: Part[]): Part[] => [
   delivery('make_deliveries_per_week'),
 ]
 const FOOD = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb', 'passthrough_pct']
+const HAND = ['min_shift_hours', 'max_shift_hours', 'prep_hours_per_day', 'wage_hr', 'fold_rate_per_hr', 'folders']
+const OPERATOR = ['machine_setup_clean_hours_per_day', 'machine_rate_per_hr', 'wage_hr', 'operator_min_shift_hours']
+const MACHINE: Part[] = [['machine', 'Machine', ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']]]
 const PARTS: Record<Method, Part[]> = {
   buy: [
     ['food', 'Food inside', FOOD, 'stores'],
     ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'wrapper_dough_g', 'passthrough_lag_months', ...FOOD], 'stores'],
     delivery('buy_deliveries_per_week'),
   ],
-  hand: make(['min_shift_hours', 'max_shift_hours', 'prep_hours_per_day', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
-  machine: make(['machine_setup_clean_hours_per_day', 'machine_rate_per_hr', 'wage_hr', 'operator_min_shift_hours'], [
-    ['machine', 'Machine', ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
-  ]),
+  hand: make(HAND, []),
+  machine: make(OPERATOR, MACHINE),
+  mixed: make(['hand_share', ...new Set([...HAND, ...OPERATOR])], MACHINE),
 }
 
 /** by hand both come out of one paid shift, which the amounts alone don't say */
@@ -53,7 +55,7 @@ export function CostParts({ plan, source, open, onOpen }: {
       const moved = Math.abs(now[key] - today[key]) > 1e-9
       const by = now[key] / today[key] - 1 // said too, as a small move can look the same to a tenth of a cent
       const was = moved ? ` It was ${money3(today[key])} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
-      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${(m === 'hand' && BY_HAND[key]) || ''}${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
+      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${((m === 'hand' || m === 'mixed') && BY_HAND[key]) || ''}${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
       return { key, label, moved, tip, value: now[key], today: today[key], look: `part ${key}${moved ? ' moved' : ''}` }
     })
     return [{ m, name, total, parts }]

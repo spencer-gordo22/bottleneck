@@ -26,5 +26,6 @@ it('takes only the actions the shop still needs to get to a plan', () => {
   expect([frozen, hand, machine].map((shop) => stepsTo('machine', shop))).toEqual([[buy_machine, make], [buy_machine], []])
   expect([frozen, hand, machine].map((shop) => stepsTo('buy', shop))).toEqual([[], [buy], [buy]])
   expect([frozen, hand, machine].map((shop) => stepsTo('hand', shop))).toEqual([[make], [], null]) // a machine can't be sold
+  expect([frozen, hand, machine].map((shop) => stepsTo('mixed', shop))).toEqual([null, null, null]) // nor the folding split
   expect(stepsTo('machine', { mode: 'buy', labor_mode: 'machine' })).toEqual([make]) // it has one, unused
 })

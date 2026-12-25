@@ -3,7 +3,7 @@ import { whole } from './format'
 import type { Config, Method, OptimizeResult } from './types'
 import { LABELS } from './words'
 
-const WINS: Record<Method, string> = { buy: 'frozen wins', hand: 'folding by hand wins', machine: 'the machine still wins' }
+const WINS: Record<Method, string> = { buy: 'frozen wins', hand: 'folding by hand wins', machine: 'the machine still wins', mixed: 'a hand and machine mix wins' }
 
 /** each input with what it means and its two settings; ours = the weight of one of your dumplings, which switches the
  *  adjustment off, shift = the hours a hand folder is paid at least, staffed = the best plan with the operator paid them too */

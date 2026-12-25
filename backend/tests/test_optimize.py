@@ -23,13 +23,15 @@ def best(qty=200, price=2, margin=0.5, shocks=None, **changed):
     return opt.optimize({**C, **changed}, cost.load_prices(), qty, price, margin, shocks)
 
 
+@pytest.mark.parametrize("share,ways", [(0, ("hand", "machine")), (0.4, ("hand", "machine", "mixed"))])
 @pytest.mark.parametrize("qty", [20, 100, 200, 400, 5000])
-def test_ranking_and_costs_match_the_cost_model_with_no_shock(qty):
-    want = {"buy": buy_cost(C, qty)["per_dumpling"],
-            **{w: make_cost({**C, "labor_mode": w}, qty)["per_dumpling"] for w in ("hand", "machine")}}
-    r = best(qty)
-    assert r["costs"] == pytest.approx(want)
-    first, second, _ = sorted(want, key=want.get)
+def test_ranking_and_costs_match_the_cost_model_with_no_shock(qty, share, ways):
+    c = {**C, "hand_share": share}
+    want = {"buy": buy_cost(c, qty)["per_dumpling"],
+            **{w: make_cost({**c, "labor_mode": w}, qty)["per_dumpling"] for w in ways}}
+    r = best(qty, hand_share=share)
+    assert r["costs"] == pytest.approx({"mixed": None, **want})
+    first, second, *_ = sorted(want, key=want.get)
     assert (r["best"], r["best_today"], r["runner_up"]) == (first, first, second)
     assert r["gap"] == pytest.approx({"usd": want[second] - want[first], "share": 1 - want[first] / want[second]})
 
@@ -46,7 +48,8 @@ def test_money_at_the_menu_price():
 def test_price_for_target_hits_the_target():
     p = best(margin=0.6)["price_for_target"]
     assert best(price=p, margin=0.6)["margin"] == pytest.approx(0.6)
-    assert best(margin=0)["price_for_target"] == pytest.approx(min(best()["costs"].values()))  # no margin: sell at cost
+    r = best(margin=0)
+    assert r["price_for_target"] == pytest.approx(r["costs"][r["best"]])  # no margin: sell at cost
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
@@ -70,7 +73,8 @@ SHIFTS = {"min_shift_hours": 3, "operator_min_shift_hours": 0.5, "machine_setup_
 @pytest.mark.parametrize("shocks", [None, dict.fromkeys(opt.SHOCKS, 50),
                                     {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100, "rent_energy": 30}])
 def test_the_parts_add_up_to_each_cost(qty, shocks):
-    r, today = best(qty, shocks=shocks, **SHIFTS), best(qty, **SHIFTS)
+    shop = {**SHIFTS, "hand_share": 0.4, "prep_hours_per_day": 0.5}
+    r, today = best(qty, shocks=shocks, **shop), best(qty, **shop)
     assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
     assert r["breakdown_today"] == today["breakdown_today"] == today["breakdown"]
 
@@ -95,10 +99,11 @@ def test_the_parts_match_a_hand_calculation():
     ("fuel", "delivery", {"delivery"}), ("rent_energy", "rent_energy", set()),
 ])
 def test_each_shock_moves_only_its_own_parts(shock, make, buy):
-    r = best(shocks={shock: 50}, **SHIFTS)
+    r = best(shocks={shock: 50}, **SHIFTS, hand_share=0.4)
     up, now = r["breakdown"], r["breakdown_today"]
-    assert {m: {k for k in up[m] if up[m][k] != now[m][k]} for m in up} == {"buy": buy, "hand": {make}, "machine": {make}}
-    assert up["hand"][make] == up["machine"][make] == pytest.approx(1.5 * now["hand"][make])
+    assert {m: {k for k in up[m] if up[m][k] != now[m][k]} for m in up} == {
+        "buy": buy, "hand": {make}, "machine": {make}, "mixed": {make}}
+    assert up["hand"][make] == up["machine"][make] == up["mixed"][make] == pytest.approx(1.5 * now["hand"][make])
 
 
 @pytest.mark.parametrize("qty", [50, 200, 3000])
@@ -207,6 +212,7 @@ def around(x):
     (1000, None, {"prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5}, "hand"),
     (1000, None, {"operator_min_shift_hours": 3}, "hand"),  # paid longer than it takes to fold
     (200, None, {"buy_case_price_date": "2025-10"}, "hand"),  # buying's cost is blank
+    (200, None, {"hand_share": 0.3}, "buy"),  # mixing would be third
 ])
 def test_the_machine_loses_at_its_flip_points(qty, shocks, changed, flips_to):
     r = best(qty, shocks=shocks, **changed)
@@ -217,6 +223,49 @@ def test_the_machine_loses_at_its_flip_points(qty, shocks, changed, flips_to):
     slower, faster = around(r["flips"]["machine_rate_per_hr"])
     assert faster < C["machine_rate_per_hr"]
     assert [best(qty, shocks=shocks, **{**changed, "machine_rate_per_hr": x})["best"] for x in (slower, faster)] == [flips_to, "machine"]
+
+
+# made-up: a machine half as fast as a folder, and folders paid whole days of 8 hours. 900 a day:
+#   by hand     9 hours, so two of them: 16 x 20 = 320
+#   by machine  18 hours x 20 + 10 of machine = 370
+#   mixed       720 by hand in one 8 hour day, 180 by machine in 3.6 hours: 11.6 x 20 + 10 = 242
+# the rest of making comes to 0.226 a dumpling, so that's 0.581, 0.637 and 0.495. frozen is 0.517
+SLOW = {"machine_rate_per_hr": 50, "min_shift_hours": 8, "hand_share": 0.8}
+
+
+def test_making_with_both_is_the_best_plan_when_it_costs_less():
+    r = best(900, **SLOW)
+    assert r["costs"] == pytest.approx({"hand": 0.581, "machine": 0.637, "mixed": 0.495, "buy": 0.517}, abs=0.001)
+    assert (r["costs"]["hand"] - r["costs"]["mixed"]) * 900 == pytest.approx(320 - 242)
+    assert (r["best"], r["best_today"], r["runner_up"]) == ("mixed", "mixed", "buy")
+    assert set(r["breakdown"]["mixed"]) == set(r["breakdown"]["machine"]) and set(r["break_even_qty"]) == {"hand", "machine"}
+    assert (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"]) == (None, None)
+    pct = r["headroom_pct"]  # dearer rent is all ours, so frozen gets ahead
+    assert [best(900, shocks=dict.fromkeys(opt.SHOCKS, x), **SLOW)["best"] for x in (pct - 5, pct)] == ["mixed", "buy"]
+
+
+@pytest.mark.parametrize("share", [0, 1])
+@pytest.mark.parametrize("qty", [50, 900])
+def test_none_or_all_by_hand_is_no_mix(share, qty):
+    r = best(qty, **{**SLOW, "hand_share": share})
+    assert r["costs"]["mixed"] is r["breakdown"]["mixed"] is r["breakdown_today"]["mixed"] is None
+    assert "mixed" not in (r["best"], r["runner_up"]) and r == best(qty, **{**SLOW, "hand_share": 0})
+
+
+@pytest.mark.parametrize("share", [0.01, 0.3, 0.5, 0.9, 0.99])
+@pytest.mark.parametrize("changed", [{}, {"min_shift_hours": 8, "prep_hours_per_day": 1}, {"machine_rate_per_hr": 101, "min_shift_hours": 8},
+                                     {"operator_min_shift_hours": 4, "min_shift_hours": 4}])
+def test_mixing_never_beats_a_machine_that_folds_faster_than_a_person(share, changed):
+    # each dumpling moved to a folder takes longer, and the operator, setup and machine are paid all the same
+    for qty in (10, 200, 790, 810, 1700, 5000):
+        r = best(qty, **changed, hand_share=share)
+        assert r["costs"]["mixed"] > r["costs"]["machine"] and "mixed" not in (r["best"], r["best_today"])
+
+
+def test_mixing_second_to_the_machine_gives_no_operator_hours_or_speed():
+    r = best(1000, hand_share=0.1)
+    assert (r["best"], r["runner_up"]) == ("machine", "mixed")
+    assert (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"], r["flips"]["under_qty"]["to"]) == (None, None, "buy")
 
 
 def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
@@ -233,6 +282,7 @@ def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     {"rent_energy_per_day": 0}, {"rent_energy_per_day": 0, "min_shift_hours": 2}, {"machine_price": 9000},
     {"buy_case_price_date": "2025-10", "min_shift_hours": 3}, {"machine_price": 9000, "rent_energy_per_day": 0, "min_shift_hours": 1},
     {"min_shift_hours": 8, "machine_price": 1e6}, {"min_shift_hours": 7, "machine_price": 1e5, "buy_case_price": 25},  # a folder more every 800
+    SLOW, {**SLOW, "hand_share": 0.5, "operator_min_shift_hours": 2}, {**SLOW, "buy_case_price": 100, "machine_price": 100},
 ])
 @pytest.mark.parametrize("qty", [0.5, 1, 30, 200, 450, 1000, 5000])
 def test_the_flip_volume_is_the_nearest_one_below(qty, changed):
@@ -286,6 +336,7 @@ def test_reads_no_db(monkeypatch):
 
 
 @pytest.mark.parametrize("bad,says", [
+    ({"config": {**SHOP, "hand_share": 1.5}}, "hand_share must be a number from 0 to 1"), ({"config": {**SHOP, "hand_share": -0.1}}, "hand_share must"),
     ({"qty_per_day": 0}, "qty_per_day must be"), ({"qty_per_day": "200"}, "qty_per_day must be"), ({"qty_per_day": True}, "qty_per_day"),
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
     ({"target_margin": 0.95}, "target_margin must be"), ({"target_margin": -0.1}, "target_margin must be"),

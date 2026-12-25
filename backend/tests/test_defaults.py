@@ -34,7 +34,15 @@ def test_the_parts_add_up_to_each_cost():
     dbmod.build()
     for pct in (0, 50):
         r = optimize.run(shocks=dict.fromkeys(optimize.SHOCKS, pct))
-        assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
+        assert {m: parts and sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
+
+
+def test_mixing_costs_more_than_the_machine_alone():
+    dbmod.build()
+    now, half = optimize.run(), optimize.run(config={"hand_share": 0.5})
+    assert now["costs"]["mixed"] is None and (half["best"], half["runner_up"]) == ("machine", "buy")
+    # a folder's 4 hours instead of the operator's hour of prep, and 100 fewer on the machine
+    assert (half["costs"]["mixed"] - half["costs"]["machine"]) * 200 == pytest.approx(16.98 * (4 - 1 - 100 / 4800))
 
 
 def test_the_machine_loses_when_its_operator_is_paid_a_folders_shift():

@@ -55,6 +55,10 @@ it('is greyed out, and says why, for a role that can’t do every step', () => {
   render(button('owner', MACHINE, 'hand'))
   expect(shown().disabled).toBe(true)
   expect(screen.getByTitle(/no action goes back to folding by hand/)).toBeTruthy()
+  cleanup()
+  render(button('owner', FROZEN, 'mixed'))
+  expect([shown().textContent, shown().disabled]).toEqual(['Apply best plan', true])
+  expect(screen.getByTitle(/No button here sets the shop up to fold part by hand/)).toBeTruthy()
 })
 
 it('stops when you start over, so the new shop isn’t changed', async () => {

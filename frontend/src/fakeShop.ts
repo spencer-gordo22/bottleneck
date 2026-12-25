@@ -28,8 +28,8 @@ export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, s
   for (const k of Object.keys(ADDS) as (keyof ShockPct)[]) parts[k === 'fuel' ? 'delivery' : k] += (ADDS[k] * all[k]) / 50
   const keep = menu_price - machine
   return {
-    ok: true, qty_per_day, menu_price, target_margin, shocks: all, costs: { buy: 0.5, hand: 0.6, machine }, best: 'machine', best_today: 'machine',
-    breakdown: { buy: FROZEN, hand: HAND, machine: parts }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS },
+    ok: true, qty_per_day, menu_price, target_margin, shocks: all, costs: { buy: 0.5, hand: 0.6, machine, mixed: null }, best: 'machine', best_today: 'machine',
+    breakdown: { buy: FROZEN, hand: HAND, machine: parts, mixed: null }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS, mixed: null },
     runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
     profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300, price_for_target: machine / (1 - target_margin),
     flips: { operator_hours: 5.21, machine_rate_per_hr: 31.9, under_qty: { qty: 40, to: 'buy' } },

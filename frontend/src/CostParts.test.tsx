@@ -72,6 +72,17 @@ it('says the food inside is your recipe at your prices, whatever a frozen one we
   expect(screen.getByRole('note').textContent).not.toContain('frozen dumpling')
 })
 
+it('takes apart making with both like the machine, with the folders and the operator in the folding', () => {
+  const p = plan({})
+  const mixed = { ...p.breakdown.machine, folding: 0.2 }
+  show({}, { costs: { ...p.costs, mixed: 0.37 }, breakdown: { ...p.breakdown, mixed }, breakdown_today: { ...p.breakdown_today, mixed } })
+  const names = (name: string) => within(row(name)).getAllByRole('button').map((b) => b.textContent)
+  expect(names('Mixed')).toEqual(names('Machine'))
+  const tip = (part: string) => within(row('Mixed')).getByRole('button', { name: part }).title
+  expect(tip('Folding labor')).toMatch(/^\$0\.200 a dumpling.* of the mixed cost\. Includes the rest of the paid shift.*\nWorked out from: share folded by hand .*shortest shift a folder.*machine operator is paid for/)
+  expect(tip('Prep labor')).toContain("inside the folder's paid shift")
+})
+
 it('leaves frozen out when its cost is blank', () => {
   const p = plan({})
   show({}, { costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null }, breakdown_today: { ...p.breakdown_today, buy: null } })

@@ -66,6 +66,8 @@ export const FOLD_FROM = {
   hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'max_shift_hours', 'folders'],
   machine: ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr',
     'wage_hr', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours'],
+  mixed: ['hand_share', 'fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'max_shift_hours', 'folders', 'machine_price', 'machine_life_years',
+    'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours'],
 }
 export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb', 'waste_pct',
   'rent_energy_per_day', 'prep_hours_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week', 'open_days_per_week', 'qty_per_day']
@@ -109,11 +111,11 @@ const MONEY_UNITS: Record<string, string> = {
   USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
 
-export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine' }
+export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine', mixed: 'make with both' }
 /** the same as something to compare with or switch to */
-export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding by hand', machine: 'the machine' }
+export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding by hand', machine: 'the machine', mixed: 'a hand and machine mix' }
 /** the names beside the bars, in the order they're drawn */
-export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const
+export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine'], ['mixed', 'Mixed']] as const
 
 /** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {

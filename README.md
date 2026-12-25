@@ -19,7 +19,7 @@ Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0
 - Actions, like changing the recipe, are checked against your role and logged with a reason. Roles are a demo picker, not a login.
 - Every visitor gets their own copy of the shop, so your changes only affect you. Reload or press Start over for a fresh one. Copies live in the server's temp folder until they go unused for an hour or the server stops.
 - The models read their numbers from those objects, so a decision changes the results.
-- The optimizer (`backend/optimize.py`, `/api/optimize`) picks the cheapest of buying, folding by hand and folding by machine, at your volume and price shocks.
+- The optimizer (`backend/optimize.py`, `/api/optimize`) picks the cheapest of buying, folding by hand, folding by machine and splitting the folding between them, at your volume and price shocks.
 - Pork, flour and gas prices, and how the cabbage price moves, come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as a guess.
 - Menu prices at other California places (`data/competitors.json`, `/api/competitors`) show where ours sits. The median counts only jiaozi, the kind this shop sells.
 - The cost model, price shocks and kitchen simulator are built on ideas from Brian Potter's *The Origins of Efficiency*.

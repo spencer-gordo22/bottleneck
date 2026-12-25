@@ -89,6 +89,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   const theirs = value('buy_dumpling_g')
   const costTips: Record<Method, string> = {
     machine: workedOut([...MAKE_FROM, ...FOLD_FROM.machine]),
+    mixed: `${workedOut([...MAKE_FROM, ...FOLD_FROM.mixed])} The folders and the machine's operator are both paid.\n${from('hand_share')}`,
     hand: `${workedOut([...MAKE_FROM, ...FOLD_FROM.hand])} A folder is paid for a whole shift, however few there are to fold.\n${from('min_shift_hours')}`,
     buy: workedOut(BUY_FROM) + (ours === null || theirs === null ? '' :
       ` A frozen dumpling weighs ${theirs} g and yours weighs ${Math.round(ours * 10) / 10} g (${FINISHED.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}),` +
