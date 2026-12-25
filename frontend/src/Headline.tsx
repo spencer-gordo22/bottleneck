@@ -1,6 +1,6 @@
 // Top of the page: what it's for, the best plan, and what it earns.
 import { useState, type ReactNode } from 'react'
-import { change, money, pct, pct1, whole } from './format'
+import { change, dollars, money, pct, pct1, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
@@ -90,10 +90,10 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               </Tile>
               <Tile
                 label="profit / day"
-                tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${money(p.profit_per_year)} a year. ${BEFORE}\n` +
+                tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${dollars(p.profit_per_year)} a year. ${BEFORE}\n` +
                   `${from('qty_per_day')}\n${from('open_days_per_year')}`}
               >
-                {money(p.profit_per_day)}
+                {dollars(p.profit_per_day)}
               </Tile>
               {median !== null && (
                 <Tile

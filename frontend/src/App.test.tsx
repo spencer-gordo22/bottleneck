@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADDS, fakeShop } from './fakeShop'
-import { money, pct } from './format'
+import { dollars, money, pct } from './format'
 
 let sent: ReturnType<typeof fakeShop>
 const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body as { shocks: Record<string, number> })
@@ -27,7 +27,7 @@ describe('price shock sliders', () => {
     const cost = 0.2 + ADDS[key]
     await screen.findByText(`Best plan: make with a machine. ${money(cost)} a dumpling, ${pct(1 - cost)} margin.`)
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, fuel: 0, [key]: 50 })
-    expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), money((1 - cost) * 100)])
+    expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)])
   })
 })
 
@@ -35,7 +35,7 @@ describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
     await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 90% margin.') // (2 - 0.20) / 2
-    expect([tile('menu price'), tile('margin'), tile('profit / day')]).toEqual(['$2.00', '90%', '$180.00']) // 1.80 x 100
+    expect([tile('menu price'), tile('margin'), tile('profit / day')]).toEqual(['$2.00', '90%', '$180']) // 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
