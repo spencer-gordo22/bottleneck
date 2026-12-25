@@ -24,7 +24,7 @@
     "value": 14.75,
     "unit": "g/dumpling",
     "kind": "assumed",
-    "source": "ATK: (354 g flour + 236 g water) / 40 = 14.75, 1 cup boiling water = 236 g; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
+    "source": "my choice: 1 cup boiling water = 236 g, so (354 g flour + 236 g water) / 40 = 14.75, amounts from ATK; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "flour and water in one wrapper. only used for the finished weight of one of our dumplings against a frozen one; flour cost uses wrapper_g (dry)"
   },
   "other_filling_g": {
@@ -108,7 +108,7 @@
     "value": 4084,
     "unit": "USD",
     "kind": "assumed",
-    "source": "typical listing price, unverified",
+    "source": "my choice: typical listing price, unverified",
     "note": "purchase price of a dumpling machine"
   },
   "machine_rate_per_hr": {
@@ -269,7 +269,7 @@
     "value": 0.2,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "wright's law 20% per doubling from airplane production (potter ch. 7), applied to dumplings as my assumption",
+    "source": "my choice: wright's law 20% per doubling from airplane production (potter ch. 7), used for dumplings",
     "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% less time per doubling (an 80% curve). machine rate does not learn"
   },
   "inventory_pork_lbs": {
