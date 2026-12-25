@@ -52,7 +52,7 @@
     "value": 4,
     "unit": "hours/shift",
     "kind": "assumed",
-    "source": "my choice",
+    "source": "my choice; also the most california reporting time pay can ask for: half of an 8 hour shift, 2 to 4 hours, read 2026-12-25; https://www.dir.ca.gov/dlse/faq_reportingtimepay.htm",
     "note": "prep and folding are done ahead in one block a day; each folder is paid at least this long"
   },
   "max_shift_hours": {
