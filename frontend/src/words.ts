@@ -139,8 +139,8 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
 /** hover text for a number that comes straight from your list */
 export function sourceOf(key: string, a: Assumption | undefined): string {
   if (!a) return LABELS[key] ?? key
-  const where = a.kind === 'sourced' ? 'Source' : 'Your choice'
-  return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}: ${a.source}`
+  const where = a.kind === 'sourced' ? `Source: ${a.source}` : `My choice${a.source.startsWith('my choice') ? a.source.slice('my choice'.length) : `: ${a.source}`}`
+  return `${LABELS[key] ?? key}: ${showValue(a)}. ${where}`
 }
 
 /** hover text for a number that can also come from a decision, or from a box at the top */
@@ -366,10 +366,10 @@ export const LINKS: Record<LinkName, [string, string]> = {
 }
 
 export const KINDS: Record<ObjectProperty['kind'], string> = {
-  sourced: 'from a source',
+  sourced: 'sourced',
   observed: 'counted',
-  assumed: 'your guess',
-  'my choice': 'your choice',
+  assumed: 'my choice',
+  'my choice': 'my choice',
   decided: 'set by a decision',
   rule: 'how the app works',
 }

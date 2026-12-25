@@ -63,7 +63,7 @@ it('says how many folders it takes when prep and folding are longer than one can
   }
   folding(8.1)
   await screen.findByText('needs 2 folders')
-  expect(opened('needs 2 folders')).toBe('Prep and folding come to 9.1 h on average, too long for one folder\'s day.\ntime to make dough and filling and clean up: 1 hour a day. Your choice: made up\nlongest a folder works in a day: 9 hours. Your choice: made up')
+  expect(opened('needs 2 folders')).toBe('Prep and folding come to 9.1 h on average, too long for one folder\'s day.\ntime to make dough and filling and clean up: 1 hour a day. My choice: made up\nlongest a folder works in a day: 9 hours. My choice: made up')
   press('Machine')
   await waitFor(() => expect(needs()).toBeUndefined())
   expect(opened('8.1 h')).toContain('Nothing here checks that they fit in a morning.')

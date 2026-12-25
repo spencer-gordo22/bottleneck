@@ -85,8 +85,8 @@ it('closes the side panel with Escape, also after tabbing out of it, and keeps i
 describe('ObjectPanel', () => {
   it('shows each number with where it comes from, sourced and guessed told apart', () => {
     const html = panel(PORK, 'owner')
-    expect(html).toContain('<span class="tag kind-assumed">your guess</span>')
-    expect(html).toContain('<span class="tag kind-sourced">from a source</span>')
+    expect(html).toContain('<span class="tag kind-assumed">my choice</span>')
+    expect(html).toContain('<span class="tag kind-sourced">sourced</span>')
     expect(html).toContain('a made-up count of pork in each dumpling')
     expect(html).toContain('12 lb')
   })
@@ -95,7 +95,7 @@ describe('ObjectPanel', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
     expect(html).toContain('<button class="chip">required by <strong>House dumpling</strong></button>')
-    expect(html).toMatch(/<button [^>]*title="from a source: a made-up recipe">7 g</)
+    expect(html).toMatch(/<button [^>]*title="sourced: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<button class="chip">can <strong>Suggest change</strong></button>')
   })

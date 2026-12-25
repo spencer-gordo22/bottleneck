@@ -34,7 +34,8 @@ describe('plain words', () => {
   it('says where a number comes from', () => {
     const a = { value: 9, unit: 'lb', kind: 'sourced' as const, source: 'https://example.test', note: '' }
     expect(sourceOf('inventory_pork_lbs', a)).toBe('pork on hand: 9 lb. Source: https://example.test')
-    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('Your choice: a guess')
+    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('My choice: a guess')
+    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: enough for a week' })).toMatch(/\. My choice: enough for a week$/)
   })
 
   it('explains a server that cannot be reached', () => {
