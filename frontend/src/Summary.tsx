@@ -63,7 +63,7 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
 }
 
 /** children (the button that applies the plan) go under the costs */
-export function Headline({ plan, assumptions, config, from, competitors, children }: {
+export function Summary({ plan, assumptions, config, from, competitors, children }: {
   plan: Load<OptimizeResult>; assumptions: Assumptions; config: Config
   /** where a setting's value comes from */ from: (key: string) => string; competitors: Competitors
   children?: ReactNode

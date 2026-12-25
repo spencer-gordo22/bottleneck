@@ -1,7 +1,7 @@
 // made-up values only. renders to plain html with react-dom/server: no browser or extra test library
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Headline } from './Headline'
+import { Summary } from './Summary'
 import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeResult } from './types'
 import { origin } from './words'
 
@@ -32,11 +32,11 @@ const assumptions: Assumptions = {
 }
 
 const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors) => renderToStaticMarkup(
-  <Headline plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others}
+  <Summary plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others}
     from={(k) => origin(k, assumptions, config, false)} />)
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
-describe('Headline', () => {
+describe('Summary', () => {
   it('is the best plan in one line, five numbers, a bar for each way, what is in them behind a button and one small line', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median' + // 0.80 - 0.90
@@ -125,7 +125,7 @@ describe('Headline', () => {
   })
 
   it('says what is wrong instead of a number', () => {
-    const failed = renderToStaticMarkup(<Headline plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
+    const failed = renderToStaticMarkup(<Summary plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
     expect(failed).toContain('work out the best plan. fill in the wage')
     expect(failed).not.toContain('tile')
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('CA median') // nothing to compare with

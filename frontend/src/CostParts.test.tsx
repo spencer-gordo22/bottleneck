@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ASSUMPTIONS, plan } from './fakeShop'
-import { Headline } from './Headline'
+import { Summary } from './Summary'
 import type { Assumptions, Competitors, OptimizeResult } from './types'
 import { sourceOf } from './words'
 
@@ -18,7 +18,7 @@ const line = () => screen.queryByText(/of the machine cost moved/)?.textContent
 
 function show(shocks: Partial<OptimizeResult['shocks']> = {}, other: Partial<OptimizeResult> = {}) {
   const competitors: Competitors = { ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }
-  render(<Headline plan={{ data: { ...plan({ shocks }), ...other }, error: null, loading: false }}
+  render(<Summary plan={{ data: { ...plan({ shocks }), ...other }, error: null, loading: false }}
     assumptions={ASSUMPTIONS as unknown as Assumptions} config={{}} competitors={competitors} from={(k) => sourceOf(k, (ASSUMPTIONS as unknown as Assumptions)[k])} />)
   fireEvent.click(toggle())
 }
