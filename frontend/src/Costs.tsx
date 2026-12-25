@@ -38,7 +38,7 @@ export function Costs({ plan, grams, source, children }: {
 }) {
   return (
     <Section id="costs" title="Cost per dumpling">
-      {plan ? <Ways plan={plan} grams={grams} source={source} /> : <p className="muted">Waiting for the best plan.</p>}
+      {plan ? <Ways plan={plan} grams={grams} source={source} /> : <p className="muted">This shows once there's a best plan.</p>}
       {children}
     </Section>
   )

@@ -56,6 +56,6 @@ it('says what the profit leaves out, and that buying counts no rent', () => {
 })
 
 it('waits for the numbers it needs', () => {
-  expect(text(null)).toBe('|Setup cost and ROI|Waiting for the best plan.|')
+  expect(text(null)).toBe("|Setup cost and ROI|This shows once there's a best plan.|")
   expect(text({ ...best, setup: null })).toBe('|Setup cost and ROI|Fill in what opening the shop costs first.|')
 })
