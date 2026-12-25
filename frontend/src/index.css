@@ -1109,3 +1109,22 @@ h2 .group {
     grid-column: 1 / -1;
   }
 }
+
+/* seconds in each step: the slowest of a column is dark and says so */
+.times {
+  display: table; /* narrow enough for a phone, so it doesn't scroll there */
+  table-layout: fixed;
+}
+.times td {
+  vertical-align: middle;
+}
+.times .bar {
+  height: 8px;
+  margin-top: 6px;
+}
+.times .slowest {
+  font-weight: 600;
+}
+.times .slowest .bar > div {
+  background: var(--text);
+}
