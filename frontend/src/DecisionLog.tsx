@@ -15,6 +15,9 @@ function ReviewPanel({ r }: { r: Review }) {
     : r.flipped
       ? `No. Back then, ${SIDE[r.cheaper_then]} was cheaper; with today's prices, ${SIDE[r.cheaper_now]} is.`
       : `Yes. ${SIDE[r.cheaper_now][0].toUpperCase()}${SIDE[r.cheaper_now].slice(1)} was cheaper then and still is today.`
+  // the costs too: a saved latest price can be the same while older ones the model reads are not
+  const same = r.make.expected === r.make.actual && r.buy.expected === r.buy.actual
+    && Object.keys({ ...r.prices_then, ...r.prices_now }).every((s) => r.prices_then[s]?.value === r.prices_now[s]?.value)
   return (
     <div className="stack">
       <table>
@@ -23,7 +26,7 @@ function ReviewPanel({ r }: { r: Review }) {
             <th>At {whole(r.qty_per_day)} dumplings a day</th>
             <th className="num">Expected then</th>
             <th className="num">With today&apos;s prices</th>
-            <th className="num">Change</th>
+            {!same && <th className="num">Change</th>}
           </tr>
         </thead>
         <tbody>
@@ -32,11 +35,12 @@ function ReviewPanel({ r }: { r: Review }) {
               <td className={tone}>{label}</td>
               <td className="num">{s.expected === null ? '—' : `${money(s.expected)} a dumpling`}</td>
               <td className="num">{s.actual === null ? '—' : `${money(s.actual)} a dumpling`}</td>
-              <td className="num">{s.expected === null || s.actual === null ? '—' : change(s.expected, s.actual)}</td>
+              {!same && <td className="num">{s.expected === null || s.actual === null ? '—' : change(s.expected, s.actual)}</td>}
             </tr>
           ))}
         </tbody>
       </table>
+      {same && <p>Same prices as when decided, no change.</p>}
       <p>
         <strong>Same answer as then? </strong>
         {verdict}
