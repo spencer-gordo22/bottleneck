@@ -1140,7 +1140,11 @@ h2 .group {
   }
 }
 
-/* the flow strip: making and buying side by side, both down to the steamer */
+/* the flow strip: making and buying side by side, both down to the steamer. with room it runs left to right.
+   the box around it is what gets measured, because an open side panel takes room from a wide page too */
+.flow {
+  container-type: inline-size;
+}
 .flow > div {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -1211,4 +1215,47 @@ h2 .group {
 }
 .flow .buy li::after {
   order: 2;
+}
+@container (min-width: 720px) {
+  .flow > div {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: 12px 4px;
+  }
+  .flow .both {
+    grid-area: 1 / 2 / 3;
+    justify-content: center;
+    /* where the two ways meet */
+    border-left: 1px solid var(--muted);
+    padding-left: 12px;
+  }
+  .flow ol,
+  .flow li {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .flow ol {
+    flex: none;
+  }
+  .flow li {
+    flex: 1;
+  }
+  /* the four ingredients, two by two */
+  .flow .make li:nth-child(2) {
+    flex: 1.7;
+  }
+  .flow li > div {
+    flex: 1;
+    align-self: center;
+  }
+  .flow li::after {
+    content: '→';
+    content: '→' / '';
+  }
+  .flow .buy li > div {
+    flex: none;
+  }
+  .flow .buy li::before {
+    border-width: 1px 0 0;
+  }
 }
