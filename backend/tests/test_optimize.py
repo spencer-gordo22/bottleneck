@@ -184,6 +184,36 @@ def test_machine_break_even_counts_the_operators_whole_shift():
     assert r["costs"]["machine"] == pytest.approx(r["costs"]["buy"])
 
 
+def around(x):
+    return x * (1 - 1e-6), x * (1 + 1e-6)
+
+
+@pytest.mark.parametrize("qty,shocks,changed,flips_to", [
+    (200, None, {}, "buy"),
+    (1000, None, {}, "hand"),
+    (400, {"pork": 50, "rent_energy": 40}, {"min_shift_hours": 8}, "buy"),  # at the shocked prices
+    (1000, None, {"prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5}, "hand"),
+    (1000, None, {"operator_min_shift_hours": 3}, "hand"),  # paid longer than it takes to fold
+    (200, None, {"buy_case_price_date": "2025-10"}, "hand"),  # buying's cost is blank
+])
+def test_the_machine_loses_at_its_flip_points(qty, shocks, changed, flips_to):
+    r = best(qty, shocks=shocks, **changed)
+    assert (r["best"], r["runner_up"]) == ("machine", flips_to)
+    under, over = around(r["flips"]["operator_hours"])
+    assert under > cost.machine_hours({**C, **changed}, qty)  # more than they're paid now
+    assert [best(qty, shocks=shocks, **{**changed, "operator_min_shift_hours": h})["best"] for h in (under, over)] == ["machine", flips_to]
+    slower, faster = around(r["flips"]["machine_rate_per_hr"])
+    assert faster < C["machine_rate_per_hr"]
+    assert [best(qty, shocks=shocks, **{**changed, "machine_rate_per_hr": x})["best"] for x in (slower, faster)] == [flips_to, "machine"]
+
+
+def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
+    r = best(20)
+    assert r["best"] == "buy" and (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"]) == (None, None)
+    free = best(200, wage_hr=0, machine_price=0, min_shift_hours=8, rent_energy_per_day=0)  # nothing to pay by the hour
+    assert (free["flips"]["operator_hours"], free["flips"]["machine_rate_per_hr"]) == (None, None)
+
+
 def test_full_hit_week():
     # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
     assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1

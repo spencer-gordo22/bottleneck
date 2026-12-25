@@ -45,6 +45,15 @@ def _ranked(costs):
     return sorted((m for m in METHODS if costs[m] is not None), key=costs.get)
 
 
+def _machine_flips(cfg, q, gap):
+    """The operator's paid hours a day and the machine's dumplings an hour that use up its lead of gap USD a dumpling."""
+    v = cost._values(cfg, cost.LABOR_KEYS["machine"])
+    if not v["wage_hr"]:  # unpaid hours never use it up
+        return None, None
+    hours = cost.machine_hours(v, q) + gap * q / v["wage_hr"]
+    return hours, q / (hours - v["prep_hours_per_day"] - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
+
+
 def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
     q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
@@ -63,6 +72,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     best, runner_up = _ranked(costs)[:2]
     best_today = best_at(0)
     c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
+    hours, speed = _machine_flips(cfg, q, gap) if best == "machine" else (None, None)
     return {
         "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
         "costs": costs,
@@ -79,6 +89,8 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
         "price_for_target": c / (1 - target),
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], cost.shift_volume({**cfg, "labor_mode": w}))
                            for w in cost.LABOR_MODES},
+        # where the best plan changes, the rest staying as it is; None = it doesn't
+        "flips": {"operator_hours": hours, "machine_rate_per_hr": speed},
         # the smallest rise in every price together that changes today's best plan, else the smallest drop, else None
         "headroom_pct": next((x for x in SWEEP if best_at(x) != best_today), None),
         "full_hit_week": scenario.full_hit_week(cfg, _fractions(shocks), q),

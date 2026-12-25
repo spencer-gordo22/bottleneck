@@ -43,3 +43,15 @@ def test_the_machine_wins_only_while_its_operator_has_no_minimum_shift():
     assert none["qty_per_day"] == 200
     assert none["best"] == "machine" and none["break_even_qty"]["machine"] == pytest.approx(130, abs=1)
     assert shift["best"] == "buy" and shift["break_even_qty"]["machine"] == pytest.approx(222, abs=3)
+
+
+def test_where_the_machine_stops_winning():
+    dbmod.build()
+    r = optimize.run()
+    flips = r["flips"]
+    assert (r["best"], r["runner_up"]) == ("machine", "buy")
+    # the frozen cost buys the operator 3.4155 hours a day: 1 of prep, 0.5 of setup, and folding 200 in the rest
+    assert (flips["operator_hours"], flips["machine_rate_per_hr"]) == pytest.approx((3.4155, 104.41), abs=0.005)
+    for keeps, loses in [({"operator_min_shift_hours": 3.41}, {"operator_min_shift_hours": 3.42}),
+                         ({"machine_rate_per_hr": 105}, {"machine_rate_per_hr": 104})]:
+        assert (optimize.run(config=keeps)["best"], optimize.run(config=loses)["best"]) == ("machine", "buy")

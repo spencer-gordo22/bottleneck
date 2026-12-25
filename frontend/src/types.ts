@@ -234,6 +234,13 @@ export interface OptimizeResult extends Ok {
   price_for_target: number
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
+  /** where the best plan changes, the rest staying as it is; null = it doesn't */
+  flips: {
+    /** machine best only: the operator's paid hours a day from which the runner-up wins */
+    operator_hours: number | null
+    /** machine best only: dumplings an hour below which the runner-up wins */
+    machine_rate_per_hr: number | null
+  }
   /** smallest rise in every price together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
   headroom_pct: number | null
   /** first week every cost is at the shocked price; null with no shock */

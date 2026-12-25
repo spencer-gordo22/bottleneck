@@ -28,6 +28,7 @@ export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, s
     breakdown: { buy: FROZEN, hand: HAND, machine: parts }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS },
     runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
     profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300, price_for_target: machine / (1 - target_margin),
+    flips: { operator_hours: 5.21, machine_rate_per_hr: 31.9 },
     break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
   }
 }
