@@ -105,7 +105,7 @@ def load_prices():
         prices[r["series"]][r["date"]] = r["value"]
     empty = [s for s, p in prices.items() if not p]
     if empty:
-        raise CostError(f"no prices for {', '.join(empty)} in price_series: run backend/import_prices.py and reset the db")
+        raise CostError(f"no prices for {', '.join(empty)} in price_series: run backend/import_prices.py and restart the app")
     return prices
 
 

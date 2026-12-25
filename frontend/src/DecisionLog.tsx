@@ -114,7 +114,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
 }
 
 export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
-  if (!log.length) return <p className="muted">No decisions yet. Every decision is saved here for good, with why it was made.</p>
+  if (!log.length) return <p className="muted">No decisions yet. Each one is saved here with why it was made.</p>
   return (
     <table className="log">
       <thead>
