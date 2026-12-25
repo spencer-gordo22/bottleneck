@@ -7,7 +7,7 @@ import { MakeOrBuy } from './MakeOrBuy'
 import { NO_SHOCKS } from './shocks'
 import type { Assumptions, Summary } from './types'
 
-let sent: [string, unknown][]
+let sent: ReturnType<typeof fakeShop>
 beforeEach(() => {
   sent = fakeShop()
 })
