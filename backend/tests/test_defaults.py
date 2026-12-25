@@ -30,6 +30,13 @@ def test_each_way_and_what_an_hour_of_prep_adds():
     assert r["costs"]["machine"] - none["costs"]["machine"] == pytest.approx(16.98 / 200)  # an hour's pay more
 
 
+def test_what_one_and_two_folders_cost_and_can_fold():
+    dbmod.build()
+    one, two = optimize.run()["staff"], optimize.run(config={"folders": 2})["staff"]
+    assert one == {"folders": 1, "cost": pytest.approx(0.610, abs=0.001), "most_per_day": 1225, "needed": 1}  # 7 hours of 175
+    assert two == {"folders": 2, "cost": pytest.approx(0.610 + 4 * 16.98 / 200, abs=0.001), "most_per_day": 2625, "needed": 2}
+
+
 def test_the_parts_add_up_to_each_cost():
     dbmod.build()
     for pct in (0, 50):

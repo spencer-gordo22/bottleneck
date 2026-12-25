@@ -219,6 +219,16 @@ export interface OptimizeResult extends Ok {
   shocks: ShockPct
   /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank, mixed when hand_share is 0 or 1 */
   costs: { buy: number | null; hand: number; machine: number; mixed: number | null }
+  staff: {
+    /** people folding by hand, as asked */
+    folders: number
+    /** by hand, a dumpling: the same as costs.hand */
+    cost: number
+    /** whole dumplings they can prep for and fold by hand, each working max_shift_hours */
+    most_per_day: number
+    /** the people the cost by hand counts at this volume: more than folders when it's more than they can fold */
+    needed: number
+  }
   breakdown: Breakdown
   /** the same with no shock */
   breakdown_today: Breakdown

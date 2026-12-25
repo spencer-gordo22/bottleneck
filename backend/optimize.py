@@ -99,6 +99,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     return {
         "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
         "costs": costs,
+        "staff": {**cost.staff(cost._values(cfg, cost.LABOR_KEYS["hand"]), q), "cost": costs["hand"]},
         "breakdown": parts_at(shocks),
         "breakdown_today": parts_at({}),
         "best": best,

@@ -36,6 +36,26 @@ def test_ranking_and_costs_match_the_cost_model_with_no_shock(qty, share, ways):
     assert r["gap"] == pytest.approx({"usd": want[second] - want[first], "share": 1 - want[first] / want[second]})
 
 
+def test_more_staff_folds_more_and_costs_more():
+    # 100 an hour, 8 hours a day at most and an hour of prep between them: one folds 700 a day, two 1500
+    # paid at least 4 hours each at 20 an hour, so at 200 a day one costs 80 and two 160
+    c = {"min_shift_hours": 4, "prep_hours_per_day": 1}
+    one, two = best(200, **c), best(200, **c, folders=2)
+    assert one["staff"] == {"folders": 1, "cost": one["costs"]["hand"], "most_per_day": 700, "needed": 1}
+    assert two["staff"] == {"folders": 2, "cost": two["costs"]["hand"], "most_per_day": 1500, "needed": 2}
+    assert two["costs"]["hand"] - one["costs"]["hand"] == pytest.approx((160 - 80) / 200)
+    assert {m: two["costs"][m] for m in ("buy", "machine")} == {m: one["costs"][m] for m in ("buy", "machine")}
+    assert [best(q, **c)["staff"]["needed"] for q in (700, 701, 1501)] == [1, 2, 3]  # the cost pays for more past the most
+
+
+@pytest.mark.parametrize("folders", [1, 2, 7])
+def test_the_most_a_day_is_where_the_cost_takes_one_folder_more(folders):
+    c = {"fold_rate_per_hr": 218, "prep_hours_per_day": 0.1, "folders": folders}
+    most = best(**c)["staff"]["most_per_day"]
+    assert [best(q, **c)["staff"]["needed"] for q in (most, most + 1)] == [folders, folders + 1]
+    assert best(**c, max_shift_hours=0.01)["staff"]["most_per_day"] == 0  # prep takes the whole day
+
+
 def test_money_at_the_menu_price():
     r = best(200, 2)
     c = r["costs"][r["best"]]

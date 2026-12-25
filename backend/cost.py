@@ -171,6 +171,14 @@ def _folders(v, hours):
     return max(v["folders"], math.ceil(min(hours / v["max_shift_hours"], MAX) * (1 - 1e-12)))
 
 
+def staff(v, qty):
+    """The shop's own folders: the whole dumplings a day they can prep for and fold working max_shift_hours each, and how
+    many people this volume takes."""
+    most = (v["folders"] * v["max_shift_hours"] - v["prep_hours_per_day"]) * v["fold_rate_per_hr"]
+    return {"folders": v["folders"], "most_per_day": max(0, math.floor(most * (1 + 1e-12))),  # as in _folders: a hair is rounding
+            "needed": _folders(v, v["prep_hours_per_day"] + qty / v["fold_rate_per_hr"])}
+
+
 def hand_hours(v, qty, rate=None):
     """Hours of prep and hand folding paid a day, all folders together. Both are done ahead in one block, and each folder
     is paid a shift: at least min_shift_hours, however little there is to do. Nobody works past max_shift_hours."""
