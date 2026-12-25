@@ -150,7 +150,7 @@
     "value": 18.1,
     "unit": "g/dumpling",
     "kind": "sourced",
-    "source": "same webstaurantstore listing: 7.6 lb case / 190 dumplings = 7.6 x 453.59 / 190 = 18.1 g; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 7.6 lb case / 190 dumplings = 7.6 x 453.59 / 190 = 18.1 g; note: the url says 6.6 lb, but the listing page itself says Total Case Size 7.6 lb, which is what's used; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "weight of one bought frozen dumpling; buy cost is scaled to the weight of ours (pork_g + cabbage_g + wrapper_dough_g + other_filling_g)"
   },
   "buy_case_price_date": {
