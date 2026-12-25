@@ -5,10 +5,10 @@ import { Source } from './Source'
 export type Bar = { name: string; value: number; tip: string; tone?: 'make' | 'buy'; best?: boolean; tag?: string; href?: string; /** next to the name */ note?: string }
 
 /** one bar a row, as long as its price; line = a price to mark across all of them */
-export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: string } }) {
+export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: number; label: string }; show?: (n: number) => string }) {
   const longest = Math.max(...rows.map((r) => r.value))
   return (
-    <div className={`hbars${line ? ' named' : ''}`}>
+    <div className={`hbars${rows.some((r) => r.tag) ? ' named' : ''}`}>
       {rows.map((r) => (
         <div key={r.name} className={`hbar ${r.tone ?? ''}${r.best ? ' best' : ''}`}>
           <span className="name">
@@ -20,7 +20,7 @@ export function Bars({ rows, line }: { rows: Bar[]; line?: { at: number; label: 
             <div style={{ width: `${(r.value / longest) * 100}%` }} />
             {line && <i style={{ left: `${(line.at / longest) * 100}%` }} />}
           </div>
-          <Source tip={r.tip}>{money(r.value)}</Source>
+          <Source tip={r.tip}>{show(r.value)}</Source>
         </div>
       ))}
       {line && <p className="muted key">{line.label}</p>}
