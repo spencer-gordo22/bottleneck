@@ -122,7 +122,7 @@
     "value": 30,
     "unit": "USD/day",
     "kind": "assumed",
-    "source": "my choice: kitchen rent, energy and water a day, ~1-2 hrs prep/cleanup at BLS wage plus freezer/energy",
+    "source": "my choice: kitchen rent, energy and water a day",
     "note": "kitchen rent, energy and water a day, for making"
   },
   "buy_case_price": {
