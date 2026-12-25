@@ -18,12 +18,11 @@ const make = (labor: string[], machine: Part[]): Part[] => [
   ...machine,
   delivery('make_deliveries_per_week'),
 ]
-const FOOD = ['buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g', 'wrapper_dough_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb',
-  'passthrough_pct', 'passthrough_lag_months']
+const FOOD = ['pork_g', 'cabbage_g', 'wrapper_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb', 'passthrough_pct']
 const PARTS: Record<Method, Part[]> = {
   buy: [
     ['food', 'Food inside', FOOD, 'stores'],
-    ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', ...FOOD], 'stores'],
+    ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'wrapper_dough_g', 'passthrough_lag_months', ...FOOD], 'stores'],
     delivery('buy_deliveries_per_week'),
   ],
   hand: make(['min_shift_hours', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),

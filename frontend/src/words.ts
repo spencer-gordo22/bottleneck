@@ -64,10 +64,11 @@ export const FOLD_FROM = {
   machine: ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr',
     'wage_hr', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours'],
 }
-export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'waste_pct', 'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week']
-export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
-  'wrapper_dough_g', 'other_filling_g', 'passthrough_pct', 'passthrough_lag_months',
-  'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week']
+export const MAKE_FROM = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb', 'waste_pct',
+  'rent_energy_per_day', 'delivery_miles', 'truck_mpg', 'make_deliveries_per_week', 'open_days_per_week', 'qty_per_day']
+export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g',
+  'wrapper_dough_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb', 'passthrough_pct', 'passthrough_lag_months',
+  'delivery_miles', 'truck_mpg', 'buy_deliveries_per_week', 'open_days_per_week', 'qty_per_day']
 
 /** what one of your dumplings weighs, water in the dough included */
 export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']

@@ -57,6 +57,13 @@ it('names every part, and tells its amount, its share and where it comes from on
     'pork in each dumpling: 4 g per dumpling. Your choice: made up')
 })
 
+it('says the food inside is your recipe at your prices, whatever a frozen one weighs', () => {
+  show()
+  fireEvent.click(within(row('Frozen')).getByRole('button', { name: 'Food inside' }))
+  expect(screen.getByRole('note').textContent).toMatch(/Worked out from: pork in each dumpling, /)
+  expect(screen.getByRole('note').textContent).not.toContain('frozen dumpling')
+})
+
 it('leaves frozen out when its cost is blank', () => {
   const p = plan({})
   show({}, { costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null }, breakdown_today: { ...p.breakdown_today, buy: null } })
