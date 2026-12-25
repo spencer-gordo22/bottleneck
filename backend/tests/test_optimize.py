@@ -116,8 +116,8 @@ def test_rent_can_change_the_best_plan():
 
 
 def test_headroom_is_the_first_step_where_the_best_plan_changes():
-    # the machine only just beats buying today. pork, flour and cabbage up x% cost making more than buying (passthrough
-    # 0.5), so buying wins once x eats the gap
+    # the machine only just beats buying today. every price up x% costs making more than buying (passthrough 0.5, and
+    # buying pays no rent), so buying wins once x eats the gap
     q = math.ceil(best()["break_even_qty"]["machine"]) + 5
     r = best(q)
     assert r["best"] == "machine" and r["headroom_pct"] > 0 and r["headroom_pct"] % 5 == 0
@@ -143,6 +143,20 @@ def test_headroom_moves_fuel_too():
     r = best(q, **c)
     assert r["best"] == "buy" and r["headroom_pct"] > 0
     assert best(q, shocks={"fuel": r["headroom_pct"]}, **c)["best"] == "machine"
+
+
+FOODS = {"pork": "pork_g", "flour": "wrapper_g", "cabbage": "cabbage_g", "seasoning": "other_filling_g"}
+
+
+@pytest.mark.parametrize("food", FOODS)
+def test_headroom_moves_every_food(food):
+    # nothing passed on, no rent and one food in it: only that food getting dearer can bring buying in, as dearer fuel
+    # costs it more. a paid shift keeps folding by hand out of it
+    c = {"passthrough_pct": 0, "rent_energy_per_day": 0, "min_shift_hours": 4, **{g: 0 for f, g in FOODS.items() if f != food}}
+    q = best(**c)["break_even_qty"]["machine"] + 0.5
+    r = best(q, **c)
+    assert r["best"] == "machine" and r["headroom_pct"] > 0
+    assert best(q, shocks={food: r["headroom_pct"]}, **c)["best"] == "buy"
 
 
 def test_headroom_looks_from_minus_50_to_200():
