@@ -91,6 +91,9 @@ def test_seeded_links(fake):
         ("ingredient", "cabbage", "priced_by", "price_series", "WPU01130211"),
         *[("ingredient", i, "bought_from", "supplier", "ingredients") for i in ("pork", "flour", "cabbage", "other_filling")],
         ("supplier", "frozen", "sells", "dumpling", "frozen"),
+        *[("shop", "shop", "has_station", "station", s) for s in ("fold", "steam", "serve")],
+        ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
+        ("recipe", "house", "made_at", "station", "fold"),
     ])
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
@@ -155,6 +158,18 @@ def test_object_route_has_properties_links_both_ways_and_actions(client, fake):
     owner = client.get("/api/objects/ingredient/pork?role=owner").json["actions"]
     assert [a["allowed"] for a in owner] == [True, True]
     assert [a["allowed"] for a in client.get("/api/objects/ingredient/pork").json["actions"]] == [None, None]
+
+
+def test_every_station_shows_its_links(client):
+    def linked(i, side):
+        return [(x["link_name"], x["type"], x["name"]) for x in client.get(f"/api/objects/station/{i}").json[side]]
+    shop = ("has_station", "shop", "Your shop")
+    assert linked("fold", "links_out") == [("feeds", "station", "Steam")]
+    assert linked("fold", "links_in") == [shop, ("made_at", "recipe", "House dumpling")]
+    assert linked("steam", "links_out") == [("feeds", "station", "Serve")]
+    assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold")]
+    assert linked("serve", "links_out") == []
+    assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam")]
 
 
 def test_object_route_actions_fit_the_object(client):

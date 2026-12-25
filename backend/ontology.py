@@ -118,6 +118,9 @@ def links(a):
     out += [("ingredient", i, "priced_by", "price_series", s, "{}") for i, s in priced_by.items()]
     out += [("ingredient", i, "bought_from", "supplier", "ingredients", "{}") for i in NAMES["ingredient"]]
     out += [("supplier", "frozen", "sells", "dumpling", "frozen", "{}")]
+    out += [("shop", "shop", "has_station", "station", s, "{}") for s in NAMES["station"]]
+    out += [("station", "fold", "feeds", "station", "steam", "{}"), ("station", "steam", "feeds", "station", "serve", "{}")]
+    out += [("recipe", "house", "made_at", "station", "fold", "{}")]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
     return out

@@ -421,6 +421,10 @@ export type LinkName =
   | 'can_do'
   /** action -> a type of object it can change (type 'type', id = the object type) */
   | 'can_change'
+  | 'has_station'
+  /** station -> the station its work goes to next */
+  | 'feeds'
+  | 'made_at'
   | 'installed_at'
   /** decision -> what it changed, properties.keys = the values it set */
   | 'changed'
