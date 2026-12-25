@@ -12,7 +12,7 @@ import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propVal
 
 type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
-export function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   return (
     <div className="obj-cards">
       {objects.map((o) => (
@@ -24,16 +24,26 @@ export function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; lo
   )
 }
 
-/** one kind of object, closed until you press it */
-export function Group({ list, log, onOpen }: { list: ObjectList; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
-  const [open, setOpen] = useState(false)
+/** a button for each kind of object, side by side; the ones you press show their objects below */
+export function Groups({ lists, log, onOpen }: { lists: ObjectList[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+  const [open, setOpen] = useState<ObjectList['type'][]>([])
   return (
-    <div className="stack">
-      <button className="group" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {TYPES[list.type]} ({list.objects.length})
-      </button>
-      {open && <ObjectCards objects={list.objects} log={log} onOpen={onOpen} />}
-    </div>
+    <>
+      <div className="row">
+        {lists.map(({ type, objects }) => (
+          <button key={type} className="group" aria-expanded={open.includes(type)}
+            onClick={() => setOpen(open.includes(type) ? open.filter((t) => t !== type) : [...open, type])}>
+            {TYPES[type]} ({objects.length})
+          </button>
+        ))}
+      </div>
+      {lists.filter((l) => open.includes(l.type)).map((l) => (
+        <div key={l.type}>
+          <span className="label">{TYPES[l.type]}</span>
+          <ObjectCards objects={l.objects} log={log} onOpen={onOpen} />
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -192,7 +202,7 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
       </Title>
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
-      {lists.data?.map((l) => <Group key={l.type} list={l} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />)}
+      {lists.data && <Groups lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}
       {open && (
         <Panel key={`${open.type}/${open.id}`} target={open} version={version} done={done} setDone={setDone} onOpen={onOpen}
           onClose={() => (setDone(null), onClose())} {...shared} />

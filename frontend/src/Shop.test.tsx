@@ -1,10 +1,14 @@
-// renders to plain html with react-dom/server: no browser or extra test library. made-up values only
+// @vitest-environment jsdom
+// made-up values only
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
-import { Group, ObjectCards, ObjectPanel, Shop } from './Shop'
+import { afterEach, describe, expect, it } from 'vitest'
+import { Groups, ObjectPanel, Shop } from './Shop'
 import { NO_SHOCKS } from './shocks'
-import type { Decision, ObjectDetail, Role } from './types'
+import type { Decision, ObjectDetail, ObjectList, Role } from './types'
 import { LINKS, propValue } from './words'
+
+afterEach(cleanup)
 
 const PORK: ObjectDetail = {
   ok: true,
@@ -32,16 +36,23 @@ const LOG: Decision[] = [{ id: 8, action: 'propose_change', role: 'prep_cook', a
 const panel = (d: ObjectDetail, role: Role | null) =>
   renderToStaticMarkup(<ObjectPanel d={d} log={LOG} role={role} onOpen={() => {}} onAct={() => {}} />)
 
-describe('Group', () => {
-  const stations = [{ type: 'station' as const, id: 'fold', name: 'Fold' }, { type: 'station' as const, id: 'steam', name: 'Steam' }]
-  it('starts closed: a button with the kind and how many there are', () => {
-    expect(renderToStaticMarkup(<Group list={{ ok: true, type: 'station', objects: stations }} log={LOG} onOpen={() => {}} />)).toBe(
-      '<div class="stack"><button class="group" aria-expanded="false">Stations (2)</button></div>')
-  })
-
-  it('has one card per object', () => {
-    const html = renderToStaticMarkup(<ObjectCards objects={stations} log={LOG} onOpen={() => {}} />)
-    expect([...html.matchAll(/<button class="obj-card">([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(['Fold', 'Steam'])
+describe('Groups', () => {
+  const lists: ObjectList[] = [
+    { ok: true, type: 'station', objects: [{ type: 'station', id: 'fold', name: 'Fold' }, { type: 'station', id: 'steam', name: 'Steam' }] },
+    { ok: true, type: 'shop', objects: [{ type: 'shop', id: 'shop', name: 'Your shop' }] },
+  ]
+  it('is a row of closed buttons, each opening its own objects below the row', () => {
+    const { container } = render(<Groups lists={lists} log={LOG} onOpen={() => {}} />)
+    const [stations, shop] = screen.getAllByRole('button')
+    expect(stations.parentElement).toBe(shop.parentElement)
+    expect([stations, shop].map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual([['Stations (2)', 'false'], ['Shop (1)', 'false']])
+    const cards = () => [...container.querySelectorAll('.obj-card')].map((c) => c.textContent)
+    fireEvent.click(shop)
+    fireEvent.click(stations)
+    expect(stations.getAttribute('aria-expanded')).toBe('true')
+    expect(cards()).toEqual(['Fold', 'Steam', 'Your shop']) // in the buttons' order
+    fireEvent.click(stations)
+    expect([stations.getAttribute('aria-expanded'), cards()]).toEqual(['false', ['Your shop']])
   })
 })
 
