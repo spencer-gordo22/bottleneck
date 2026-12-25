@@ -54,6 +54,7 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
 
   rerender(page('owner'))
   fireEvent.click(button())
+  expect(document.activeElement).toBe(screen.getByRole('textbox')) // the button is gone, so the focus goes on
   fireEvent.change(screen.getByRole('textbox', { name: 'Why?' }), { target: { value: 'fine' } })
   rerender(page('kitchen_manager')) // the form is not theirs to send
   expect([button().disabled, screen.queryByRole('textbox')]).toEqual([true, null])
