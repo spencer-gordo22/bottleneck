@@ -171,9 +171,9 @@ def machine_hours(v, qty):
                v["prep_hours_per_day"] + v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"])
 
 
-def shift_volume(cfg):
-    """Dumplings a day that fill the minimum shift; the labor cost bends there. None when the work before folding already
-    takes that long."""
+def labor_bends(cfg):
+    """Volumes where the labor cost bends, lowest first; between them a whole day of it is a straight line. It bends where
+    the minimum shift is full, unless the work before folding already takes that long."""
     mode = _mode(cfg)
     v = _values(cfg, LABOR_KEYS[mode])
     if mode == "machine":
@@ -181,7 +181,7 @@ def shift_volume(cfg):
     else:
         shift, rate = v["min_shift_hours"] * v["folders"], v["fold_rate_per_hr"]
     left = shift - v["prep_hours_per_day"]  # to fold in
-    return left * rate if left > 0 else None
+    return [left * rate] if left > 0 else []
 
 
 def _machine_fixed(v):

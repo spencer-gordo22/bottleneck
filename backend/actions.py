@@ -82,7 +82,7 @@ def expected(cfg, shocks=None):
     out = costs(cfg, prices)
     if out["status"] == "computed":
         out["break_even_qty"] = scenario.break_even(lambda x: cost.make_cost(cfg, x, prices)["per_dumpling"],
-                                                    lambda x: cost.buy_cost(cfg, x, prices)["per_dumpling"], cost.shift_volume(cfg))
+                                                    lambda x: cost.buy_cost(cfg, x, prices)["per_dumpling"], cost.labor_bends(cfg))
         if shocks is not None:
             gaps = cost.missing(cfg, {}, [k for k, _ in scenario.INVENTORY.values()])
             out["scenario"] = ({"status": "not_computed", "missing": gaps} if gaps

@@ -78,7 +78,7 @@ def test_shift_minimum_kicks_in_at_low_volume():
     assert day(10) == day(100) == pytest.approx(day(300)) == pytest.approx(3 * 20)  # the whole shift, however few
     assert day(400) == pytest.approx(4 * 20)  # past a full shift: the hours it takes
     assert make_cost(c, 10)["labor_hours_per_day"] == 3 and make_cost(c, 400)["labor_hours_per_day"] == 4
-    assert cost.shift_volume(c) == 300 and cost.shift_volume({**c, "folders": 2}) == 600
+    assert cost.labor_bends(c) == [300] and cost.labor_bends({**c, "folders": 2}) == [600]
     assert day(100) == pytest.approx(make_cost({**c, "fold_rate_per_hr": 200}, 100)["breakdown"]["labor"] * 100)
 
 
@@ -87,10 +87,10 @@ def test_prep_fits_in_the_hand_shift_until_it_is_full():
     labor = lambda q, **more: make_cost({**c, **more}, q)["breakdown"]["labor"] * q  # noqa: E731
     assert labor(200) == labor(200, prep_hours_per_day=0) == pytest.approx(labor(300)) == pytest.approx(4 * 20)
     assert labor(301) == pytest.approx(4.01 * 20) and labor(400) == pytest.approx(5 * 20)
-    assert cost.shift_volume(c) == 300 and cost.shift_volume({**c, "folders": 2}) == 700  # one prep, however many fold
+    assert cost.labor_bends(c) == [300] and cost.labor_bends({**c, "folders": 2}) == [700]  # one prep, however many fold
     assert labor(800, folders=2) == pytest.approx(9 * 20)
     assert labor(100, prep_hours_per_day=5) == pytest.approx(6 * 20)  # prep alone is longer than the shift
-    assert cost.shift_volume({**c, "prep_hours_per_day": 5}) is None
+    assert cost.labor_bends({**c, "prep_hours_per_day": 5}) == []
 
 
 def test_prep_is_extra_for_the_machines_operator():
@@ -99,7 +99,7 @@ def test_prep_is_extra_for_the_machines_operator():
         rise = make_cost({**c, "prep_hours_per_day": 1}, q)["per_dumpling"] - make_cost(c, q)["per_dumpling"]
         assert rise == pytest.approx(20 / q)  # paid by the minute: an hour's wage over the day
     c = {**c, "prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5, "operator_min_shift_hours": 3}
-    assert cost.shift_volume(c) == pytest.approx(1.5 * 500)
+    assert cost.labor_bends(c) == pytest.approx([1.5 * 500])
     assert make_cost(c, 100)["labor_hours_per_day"] == 3 and make_cost(c, 1000)["labor_hours_per_day"] == 3.5
 
 

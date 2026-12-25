@@ -3,6 +3,7 @@ buying gets the food's share after the passthrough lag, and never the rent.
 
 Prices start from the saved csvs (cost.load_prices) and the settings, never fred.
 """
+import itertools
 import math
 
 import cost
@@ -56,26 +57,27 @@ def weighted_price(week, lbs, lbs_per_week, old, new):
     return (old_used * old + (lbs_per_week - old_used) * new) / lbs_per_week
 
 
-def _a_b(f, q):
+def _a_b(f, q1, q2):
     # between bends every cost here is exactly a + b/qty (per-dumpling terms + daily/weekly costs spread over volume)
-    f1, f2 = f(q), f(2 * q)
-    return 2 * f2 - f1, 2 * q * (f1 - f2)
+    f1, f2, k = f(q1), f(q2), q1 / (q2 - q1)
+    return (1 + k) * f2 - k * f1, (1 + k) * q1 * (f1 - f2)
 
 
-def break_even(make, buy, bend=None):
+def break_even(make, buy, bends=()):
     """Lowest volume (dumplings/day) where make and buy cost the same; None if blank or they never cross.
 
-    bend: the volume where a minimum shift is full (cost.shift_volume). Each side of it is solved alone.
+    bends: the volumes where a cost bends, lowest first (cost.labor_bends). Each stretch between them is solved alone.
     """
     if buy(1) is None:
         return None
-    for lo, hi in [(0, bend), (bend, math.inf)] if bend else [(0, math.inf)]:
-        at = lo or (1 if hi == math.inf else hi / 2)  # at and 2 * at are both on this side of the bend
-        (am, bm), (ab, bb) = _a_b(make, at), _a_b(buy, at)
+    for lo, hi in itertools.pairwise([0, *bends, math.inf]):
+        at = lo or (1 if hi == math.inf else hi / 2)
+        two = at, min(2 * at, hi)  # both in this stretch
+        (am, bm), (ab, bb) = _a_b(make, *two), _a_b(buy, *two)
         if am == ab:
             continue
         q = (bm - bb) / (ab - am)
-        if q > 0 and lo * (1 - 1e-9) <= q <= hi * (1 + 1e-9):  # a crossing right on the bend counts
+        if q > 0 and lo * (1 - 1e-9) <= q <= hi * (1 + 1e-9):  # a crossing right on a bend counts
             return q
     return None
 
@@ -198,7 +200,7 @@ def run(shocks=None, qty_per_day=None, config=None):
     out, change_week = _stock(v, q), _change_week(v)
     stock, use = ({k: o[f] for k, o in out.items()} for f in ("lbs_on_hand", "lbs_per_week"))
     labor, learning = _learning(cfg, v, q)
-    bend = cost.shift_volume(cfg)
+    bends = cost.labor_bends(cfg)
     weeks = []
     for w in range(1, WEEKS + 1):
         # no stock of seasoning is counted, so it costs the new price from week 1
@@ -212,10 +214,10 @@ def run(shocks=None, qty_per_day=None, config=None):
         "run_out": out,
         "buy_price_change_week": change_week,
         "break_even_qty": {
-            "before": break_even(make_at, buy_at, bend),
+            "before": break_even(make_at, buy_at, bends),
             # long run: old inventory gone and the lag passed.
             # shortcut: uses today's fold rate, not the learned one; add learning here if break-even should move with it
-            "after": break_even(make_after, buy_after, bend),
+            "after": break_even(make_after, buy_after, bends),
         },
         "learning": learning,
         "notes": cost.buy_cost(cfg, q, prices)["notes"],

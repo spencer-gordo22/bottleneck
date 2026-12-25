@@ -99,8 +99,16 @@ def test_break_even_on_either_side_of_a_full_shift(hours, below):
 
 def test_break_even_right_on_the_bend_and_never():
     make = lambda q: max(60, q / 5) / q + 1  # noqa: E731  bends at 300, where it is 1.2
-    assert break_even(make, lambda q: 1.2 + 0 / q, 300) == pytest.approx(300)
-    assert break_even(make, lambda q: 1.1, 300) is None
+    assert break_even(make, lambda q: 1.2 + 0 / q, [300]) == pytest.approx(300)
+    assert break_even(make, lambda q: 1.1, [300]) is None
+
+
+def test_break_even_solves_each_stretch_between_bends():
+    # a day costs 60 up to 300, 0.2 a dumpling more up to 400, nothing more up to 420, then 0.2 a dumpling more again
+    make = lambda q: (60 + 0.2 * (max(0, min(q, 400) - 300) + max(0, q - 420))) / q  # noqa: E731
+    be = lambda price: break_even(make, lambda q: price, [300, 400, 420])  # noqa: E731
+    assert (be(0.25), be(0.195)) == pytest.approx((60 / 0.25, 80 / 0.195))
+    assert be(0.19) is None  # 80 / 420 is as low as it gets
 
 
 def test_buying_rises_by_its_share_of_the_ingredient_dollars():
