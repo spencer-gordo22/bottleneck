@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -166,3 +167,24 @@ def test_checking_a_decision_is_per_visitor(seed):
     assert act(a, "buy_machine")["decision_id"] == act(b, "switch_mode", to="make")["decision_id"] == 1
     assert [c.get("/api/decisions/1/review").json["action"] for c in (a, b)] == ["buy_machine", "switch_mode"]
     assert visitor("c" * 32).get("/api/decisions/1/review").status_code == 404
+
+
+def test_without_a_session_each_call_gets_the_original_shop(seed):
+    c = visitor(None)
+    assert act(c, "buy_machine")["status"] == "applied"
+    assert c.get("/api/decisions").json == [] == reasons(dbmod.SEED)
+    assert not list(dbmod.SEED.parent.glob("once-*"))  # deleted once answered
+
+
+def test_a_bad_session_is_a_plain_error(seed):
+    r = visitor("../../etc/passwd").get("/api/decisions")
+    assert r.status_code == 400 and r.json["ok"] is False and "X-Session" in r.json["error"]
+
+
+def test_each_copy_is_append_only(seed):
+    act(visitor(A), "buy_machine")
+    conn = dbmod.get_db(write=True, path=sandbox.path_for(A))
+    for sql in ("UPDATE decisions SET reason = 'edited'", "DELETE FROM decisions"):
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            conn.execute(sql)
+    conn.close()
