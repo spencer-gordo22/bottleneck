@@ -18,7 +18,7 @@ from db import build, get_db
 from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
-build().close()
+build()
 
 
 # every failure is json {ok: false, error}, never an html page
@@ -164,5 +164,5 @@ def reset():
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or body.get("confirm") != "reset":
         raise ApiError('send {"confirm": "reset"} to wipe the decision log and rebuild the db')
-    build().close()
+    build()
     return jsonify(ok=True)

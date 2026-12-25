@@ -31,5 +31,5 @@ def build():
     import_prices.load_prices(db, import_prices.PRICES_DIR)
     ontology.seed(db)
     db.commit()
+    db.close()
     os.replace(tmp, SEED)  # nobody sees a half-built one
-    return db

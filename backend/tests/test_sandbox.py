@@ -37,7 +37,7 @@ def test_the_seed_is_the_original_shop():
 @pytest.fixture
 def seed(tmp_path, monkeypatch):
     monkeypatch.setattr(dbmod, "SEED", tmp_path / "seed.db")
-    dbmod.build().close()
+    dbmod.build()
     monkeypatch.setattr(sandbox, "_used", {})
 
 

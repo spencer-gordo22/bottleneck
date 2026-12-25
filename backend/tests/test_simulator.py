@@ -32,7 +32,7 @@ def null_assumptions(tmp_path, monkeypatch):
     p.write_text(json.dumps(a))
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
     monkeypatch.setattr(dbmod, "SEED", tmp_path / "t.db")
-    dbmod.build().close()  # the simulator reads the objects, seeded from the all-null file
+    dbmod.build()  # the simulator reads the objects, seeded from the all-null file
 
 
 @pytest.mark.parametrize("seed", SEEDS)

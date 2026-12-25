@@ -101,7 +101,7 @@ def test_a_restart_is_the_original_shop_with_the_files_as_they_are_now(client, a
     a["wage_hr"]["value"] = 99  # and a made-up edit to the file
     cost.ASSUMPTIONS_PATH.write_text(json.dumps(a))
     assert cost._assumptions()["wage_hr"]["value"] == VALUES["wage_hr"]  # neither is read on its own
-    dbmod.build().close()
+    dbmod.build()
     assert client.get("/api/decisions").json == []
     assert [p["date"] for p in client.get("/api/prices/APU0000FD4101").json["points"]] == ["2000-01-01", "2000-04-01"]
     assert cost._assumptions()["wage_hr"]["value"] == 99

@@ -54,7 +54,7 @@ def sandbox(tmp_path, monkeypatch):
     p.write_text(json.dumps(a))
     monkeypatch.setattr(cost, "ASSUMPTIONS_PATH", p)
     monkeypatch.setattr(dbmod, "SEED", tmp_path / "t.db")
-    dbmod.build().close()  # seeds the objects from the all-null file
+    dbmod.build()  # seeds the objects from the all-null file
     set_prices()
 
 
