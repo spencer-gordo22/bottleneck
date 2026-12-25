@@ -653,76 +653,13 @@ input[type='range']::-moz-range-thumb {
   background: var(--text);
 }
 
-/* what's in each cost: the bars above again, split into parts. a part has its own shade of the row's color, at least
-   three of the nine steps from dark to light away from the parts beside it */
-.split {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 60px;
-  column-gap: 12px;
-  align-items: center;
-}
-.split.make {
-  --tone: var(--make);
-}
-.split.buy {
-  --tone: var(--buy);
-}
-.split.best .name {
-  font-weight: 600;
-}
-.split .bar {
-  display: flex;
-}
-.split .bar,
-.swatch {
-  forced-color-adjust: none; /* the shades and the hatching are the content, so high contrast keeps them */
-}
-.split .taps {
-  grid-column: 2 / -1;
-  color: var(--text);
-}
-.split .part {
-  background-color: color-mix(in oklab, var(--tone), var(--shade));
-  box-shadow: inset -1px 0 var(--card); /* the gap between two parts */
-}
-.split .moved {
-  background-image: repeating-linear-gradient(135deg, var(--card) 0 1.5px, transparent 1.5px 5px);
-}
+/* the look of a piece of a bar, beside its name */
 .swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
   margin-right: 6px;
   vertical-align: -1px;
-}
-.seasoning {
-  --shade: black 48%;
-}
-.prep {
-  --shade: black 36%;
-}
-.machine {
-  --shade: black 24%;
-}
-.flour {
-  --shade: black 12%;
-}
-.folding,
-.food {
-  --shade: black 0%;
-}
-.delivery {
-  --shade: white 13%;
-}
-.pork {
-  --shade: white 25%;
-}
-.cabbage {
-  --shade: white 38%;
-}
-.rent_energy,
-.supplier {
-  --shade: white 50%;
 }
 
 /* two-way toggle, e.g. hand / machine */
@@ -937,12 +874,6 @@ h2 .group {
   }
   .hbars.named .name {
     grid-column: 1 / -1;
-  }
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .split .taps {
-    grid-column: 1;
   }
   .bar-row {
     grid-template-columns: 80px minmax(0, 1fr);
