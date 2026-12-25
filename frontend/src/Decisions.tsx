@@ -107,7 +107,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
         <div className="stack">
           <p>
             Price change set at the top:{' '}
-            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${signed(v)}`).join(', ') : 'none yet (move a slider there first)'}
+            {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${signed(v)}`).join(', ') : 'none (a slider there adds one)'}
           </p>
           <label className="field">
             <span>What will you do?</span>
@@ -215,7 +215,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
       <h3>{pick.action === 'switch_mode' ? `Switch to ${f.to === 'make' ? 'making' : 'buying'}` : ACTIONS[pick.action]}</h3>
       <Inputs action={pick.action} f={f} set={set} shocks={shocks} assumptions={assumptions} />
       <label className="field">
-        <span>Why? (saved with the decision, up to 500 characters)</span>
+        <span>Why? (needed to save it, up to 500 characters)</span>
         <textarea rows={2} maxLength={500} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
       </label>
       {error && <Problem what="save that" error={error} />}
