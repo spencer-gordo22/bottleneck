@@ -38,7 +38,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Headline', () => {
   it('is the title, then in the summary the best plan in one line, five numbers, two to change, a bar for each way, what is in them behind a button and one small line', () => {
     expect(text()).toBe('|Dumpling shop efficiency|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
-      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
+      '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|What&#x27;s in the cost' +
@@ -96,12 +96,12 @@ describe('Headline', () => {
   it('says where every number comes from', () => {
     const tips = html()
     expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)
-    expect(tips).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu"')
     expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*menu price per dumpling: \$0\.80 a dumpling\. Your choice: a made-up menu">75%</)
-    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400 a year\. [^"]*a made-up guess[^"]*">\$54</)
+    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day\. [^"]*a made-up guess">\$54</)
+    expect(tips).toMatch(/title="\$54 on each day open\. [^"]*days open a year: 100 days a year\. Your choice: made up">\$5,400</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
     expect(tips).toMatch(/title="Machine numbers assume the vendor&#x27;s claim, not tested[^"]*">Vendor claim/)
-    expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision."')
+    expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('menu price per dumpling: $1.50 a dumpling. Set by a decision."')
   })
 
   it('starts the controls at the shop’s own numbers, and says so on hover when you change one', () => {
@@ -110,7 +110,7 @@ describe('Headline', () => {
     expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5'])
     const mine = html({ menu_price: 2 }, {}, competitors, { price: '2', qty: '' })
     expect(inputs(mine)).toEqual(['', '2'])
-    expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">$2.00<')
+    expect(mine).toContain('\nYou typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">75%<')
     expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
   })
 

@@ -102,7 +102,7 @@ describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
     await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 90% margin.') // (2 - 0.20) / 2
-    expect([tile('menu price'), tile('margin'), tile('profit / day')]).toEqual(['$2.00', '90%', '$180']) // 1.80 x 100
+    expect([tile('margin'), tile('profit / day')]).toEqual(['90%', '$180']) // 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {

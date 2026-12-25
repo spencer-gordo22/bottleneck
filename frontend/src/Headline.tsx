@@ -112,18 +112,17 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
                 {money(cost)}
               </Tile>
-              <Tile label="menu price" tip={from('menu_price_per_dumpling')}>
-                {money(p.menu_price)}
-              </Tile>
               <Tile label="margin" tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('menu_price_per_dumpling')}`}>
                 {pct(p.margin)}
               </Tile>
               <Tile
                 label="profit / day"
-                tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${dollars(p.profit_per_year)} a year. ${BEFORE}\n` +
-                  `${from('qty_per_day')}\n${from('open_days_per_year')}`}
+                tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day. ${BEFORE}\n${from('qty_per_day')}`}
               >
                 {dollars(p.profit_per_day)}
+              </Tile>
+              <Tile label="profit / year" tip={`${dollars(p.profit_per_day)} on each day open. ${BEFORE}\n${from('open_days_per_year')}`}>
+                {dollars(p.profit_per_year)}
               </Tile>
               {median !== null && (
                 <Tile
@@ -134,6 +133,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                   {change(median, p.menu_price)}
                 </Tile>
               )}
+              {/* payback goes here, the sixth */}
             </div>
           )}
           <div className="controls">
