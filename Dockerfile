@@ -19,4 +19,5 @@ COPY data/assumptions.json data/competitors.json data/
 COPY data/prices data/prices
 WORKDIR /app/backend
 EXPOSE 8080
-CMD ["flask", "--app", "app", "run", "--host", "0.0.0.0", "--port", "8080"]
+# --no-debug: a stray FLASK_DEBUG can't open the debugger, which runs any code
+CMD ["flask", "--app", "app", "--no-debug", "run", "--host", "0.0.0.0", "--port", "8080"]
