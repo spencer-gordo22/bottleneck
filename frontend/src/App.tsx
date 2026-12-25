@@ -1,5 +1,5 @@
 // One page: the best plan, then the ontology, fixed costs, price shocks, california prices, bottlenecks and decisions.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
@@ -69,7 +69,11 @@ export default function App() {
   )
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
   const saved = page.data && shopState(page.data[2]).menu_price_per_dumpling
-  useEffect(() => setTyped(({ price: _, ...rest }) => rest), [saved]) // a price you save replaces the one you were trying
+  const [seen, setSeen] = useState(saved)
+  if (saved !== seen) {
+    setSeen(saved)
+    setTyped({ ...typed, price: undefined }) // a price you save replaces the one you were trying
+  }
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, shop, version]))
