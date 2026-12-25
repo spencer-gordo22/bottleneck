@@ -13,8 +13,6 @@ const usd = (digits: number) => (n: number) => known(n, `${minus(n, at(n, digits
 export const money = usd(2)
 /** a part of a cost, to a tenth of a cent */
 export const money3 = usd(3)
-/** a price that has to reach something, rounded up to the next cent; the sliver off keeps 0.4000000000000001 at $0.40 */
-export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
 
 /** a profit, in whole dollars */
 export const dollars = usd(0)

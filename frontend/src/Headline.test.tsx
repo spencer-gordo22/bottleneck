@@ -26,7 +26,7 @@ const competitors: Competitors = {
 const a = (value: number, unit: string, source: string) => ({ value, unit, kind: 'assumed' as const, source, note: '' })
 const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
-  target_margin: a(0.7, 'fraction', 'a made-up target'), open_days_per_year: a(100, 'days/year', 'made up'),
+  open_days_per_year: a(100, 'days/year', 'made up'),
   wage_hr: a(2, 'USD/hr', 'a made-up wage'), prep_hours_per_day: a(0.45, 'hours/day', 'a made-up hour'),
   machine_rate_per_hr: { ...a(600, 'dumplings/hr', 'a made-up listing'), kind: 'sourced' },
 }
@@ -36,10 +36,10 @@ const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = com
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the title, then in the summary the best plan in one line, five numbers, three to change, a bar for each way, what is in them behind a button and one small line', () => {
+  it('is the title, then in the summary the best plan in one line, five numbers, two to change, a bar for each way, what is in them behind a button and one small line', () => {
     expect(text()).toBe('|Dumpling shop efficiency|Summary|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
-      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
-      '|dumplings / day|menu price, $|profit margin, %' +
+      '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$54|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
+      '|dumplings / day|menu price, $' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +
       '|What&#x27;s in the cost' +
       '|Vendor claim: 4,800/hr|')
@@ -87,35 +87,17 @@ describe('Headline', () => {
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|profit / day|')
   })
 
-  it('says the price that reaches the target, and turns amber when the margin shown is under it', () => {
-    expect(html()).not.toContain('warn')
-    const near = { margin: 0.697, price_for_target: 1.1107 }
-    expect(html(near)).toContain('warn')
-    expect(text(near)).toContain('|69.7%|margin|$1.12 for 70%|') // 70% would need no higher price
-    expect(text({ margin: 0.6999 })).toContain('|70%|margin|') // no decimal left to show
-    expect(html({ margin: 0.6999 })).not.toContain('warn')
-    const low = { margin: 0.5, price_for_target: 1.2 }
-    expect(html(low)).toMatch(/<div class="card tile warn"><p class="big"><span><button [^>]*>50%</)
-    expect(text(low)).toContain('|50%|margin|$1.20 for 70%|')
-    expect(text({ target_margin: 0.695 })).toContain(' for 69.5%|') // the target as you typed it
-  })
-
   it('says the same margin in the best plan line and on the tile', () => {
-    const line = (p: Partial<OptimizeResult>) => text(p).match(/a dumpling, (\S+) margin\./)![1]
-    for (const target_margin of [0, 0.3, 0.5, 0.7]) {
-      for (const off of [0, -0.0001, 0.0001, -0.003, 0.003, -0.04, 0.04, 0.25, -0.9]) { // equal, just under, just over, far, a loss
-        const p = { target_margin, margin: target_margin + off }
-        expect(text(p)).toContain(`|${line(p)}|margin|`)
-      }
+    for (const [margin, shown] of [[0.697, '70%'], [0.5, '50%'], [-0.2, '−20%']] as const) {
+      expect(text({ margin })).toMatch(new RegExp(`a dumpling, ${shown} margin\\..*\\|${shown}\\|margin\\|`))
     }
-    expect([0.697, 0.6999, 0.7, 0.703, 0.5, -0.2].map((margin) => line({ margin }))).toEqual(['69.7%', '70%', '70%', '70%', '50%', '−20%'])
   })
 
   it('says where every number comes from', () => {
     const tips = html()
     expect(tips).toMatch(/title="Worked out from: pork in each dumpling, [^"]*price of a folding machine[^"]*">\$0\.20</)
     expect(tips).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu"')
-    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*margin you aim for: 70%\. Your choice: a made-up target">75%</)
+    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*menu price per dumpling: \$0\.80 a dumpling\. Your choice: a made-up menu">75%</)
     expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day, \$5,400 a year\. [^"]*a made-up guess[^"]*">\$54</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
     expect(tips).toMatch(/title="Machine numbers assume the vendor&#x27;s claim, not tested[^"]*">Vendor claim/)
@@ -124,10 +106,10 @@ describe('Headline', () => {
 
   it('starts the controls at the shop’s own numbers, and says so on hover when you change one', () => {
     const inputs = (h: string) => [...h.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])
-    expect(inputs(html())).toEqual(['90', '0.8', '70'])
-    expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5', '70'])
+    expect(inputs(html())).toEqual(['90', '0.8'])
+    expect(inputs(html({}, { menu_price_per_dumpling: 1.5 }))).toEqual(['90', '1.5'])
     const mine = html({ menu_price: 2 }, {}, competitors, { price: '2', qty: '' })
-    expect(inputs(mine)).toEqual(['', '2', '70'])
+    expect(inputs(mine)).toEqual(['', '2'])
     expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">$2.00<')
     expect(mine).toContain('\ndumplings a day: 90 dumplings a day.') // cleared: the shop's
   })

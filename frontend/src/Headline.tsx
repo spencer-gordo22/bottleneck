@@ -1,6 +1,6 @@
 // Top of the page: the headline, then the best plan and what it earns.
 import { Fragment, useState, type ReactNode } from 'react'
-import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
+import { change, dollars, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { CostParts } from './CostParts'
 import { Section } from './Section'
@@ -12,16 +12,13 @@ import { BUY_FROM, FINISHED, FOLD_FROM, INSTEAD, LABELS, MAKE_FROM, origin, PLAN
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
-function Tile({ label, tip, tone = '', small, children }: {
-  label: string; tip: string; tone?: string; small?: string; children: ReactNode
-}) {
+function Tile({ label, tip, tone = '', children }: { label: string; tip: string; tone?: string; children: ReactNode }) {
   return (
     <div className={`card tile ${tone}`}>
       <p className="big">
         <Source tip={tip}>{children}</Source>
       </p>
       <span className="label">{label}</span>
-      {small && <p>{small}</p>}
     </div>
   )
 }
@@ -70,7 +67,6 @@ function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from: (key:
 const CONTROLS = [
   ['qty', 'dumplings / day', 'qty_per_day', 1],
   ['price', 'menu price, $', 'menu_price_per_dumpling', 0.01],
-  ['margin', 'profit margin, %', 'target_margin', 1],
 ] as const
 
 /** children (the button that applies the plan) go under the costs */
@@ -97,9 +93,6 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   }
   const p = plan.data
   const cost = p?.costs[p.best] ?? null
-  // compared to one decimal, so 69.7% is short of 70% and says so
-  const short = p !== null && Math.round(p.margin * 1000) < Math.round(p.target_margin * 1000)
-  const margin = p && (short && pct(p.margin) === pct(p.target_margin) ? pct1(p.margin) : pct(p.margin))
   const median = competitors.median_per_piece
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
@@ -110,7 +103,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           {!p && plan.loading && <Loading what="the best plan" />}
           {p && cost !== null && (
             <p className="big" aria-live="polite">
-              {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${margin} margin.`}
+              {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
             </p>
           )}
           {p && <Flips p={p} wage={value('wage_hr') ?? 0} from={from} />}
@@ -122,13 +115,8 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               <Tile label="menu price" tip={from('menu_price_per_dumpling')}>
                 {money(p.menu_price)}
               </Tile>
-              <Tile
-                label="margin"
-                tone={short ? 'warn' : ''}
-                tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-                small={`${moneyUp(p.price_for_target)} for ${pctShort(p.target_margin)}`}
-              >
-                {margin}
+              <Tile label="margin" tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('menu_price_per_dumpling')}`}>
+                {pct(p.margin)}
               </Tile>
               <Tile
                 label="profit / day"
@@ -150,7 +138,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           )}
           <div className="controls">
             {CONTROLS.map(([k, label, key, step]) => {
-              const shops = value(key) === null ? '' : String(k === 'margin' ? Math.round(value(key)! * 1000) / 10 : value(key))
+              const shops = value(key) === null ? '' : String(value(key))
               return (
                 <label key={k} className="field">
                   <span className="label">{label}</span>
