@@ -929,10 +929,10 @@ h2 .group {
     align-items: flex-start;
     margin-top: 8px;
   }
-  /* the chart shrinks to fit, so its words are drawn bigger to stay readable */
+  /* the chart still shrinks a little to fit */
   .chart .axis,
   .chart .marker-label {
-    font-size: 20px;
+    font-size: 14px;
   }
 }
 

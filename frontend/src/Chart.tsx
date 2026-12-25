@@ -1,11 +1,17 @@
 // A plain inline-svg line chart: make in orange, buy in blue, optional labelled vertical markers.
+import { useSyncExternalStore } from 'react'
 import { linePath, ticks, type Point } from './scale'
 
 export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
 /** a vertical line at x; with y, a dot on it too. labels take turns on three rows so close ones don't overlap */
 export type Marker = { x: number; y?: number; label: string }
 
-const W = 720
+/** px wide as drawn; narrower on a phone, or its words shrink with it */
+const width = () => (innerWidth < 640 ? 400 : 720)
+const onResize = (changed: () => void) => {
+  addEventListener('resize', changed)
+  return () => removeEventListener('resize', changed)
+}
 const H = 300
 const PAD = { left: 64, right: 20, top: 64, bottom: 44 }
 
@@ -18,6 +24,7 @@ export function Chart(props: {
   yFormat: (y: number) => string
 }) {
   const { series, markers = [], xFormat, yFormat } = props
+  const W = useSyncExternalStore(onResize, width, () => 720)
   const xs = series.flatMap((s) => s.points.map((p) => p.x))
   const ys = series.flatMap((s) => s.points.flatMap((p) => (p.y === null ? [] : [p.y])))
   if (!xs.length || !ys.length) return <p className="muted">Nothing to draw yet.</p>
