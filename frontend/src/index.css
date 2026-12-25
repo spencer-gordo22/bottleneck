@@ -808,6 +808,13 @@ h2 .group {
 
 .panel-top {
   justify-content: flex-end;
+  /* a long panel can always be closed. over its 24px of padding too */
+  position: sticky;
+  top: -24px;
+  z-index: 1;
+  margin: -24px -24px 0;
+  padding: 24px 24px 8px;
+  background: var(--card);
 }
 
 .props {
