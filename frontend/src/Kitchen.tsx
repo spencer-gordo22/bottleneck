@@ -126,7 +126,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             {d?.practice && (
               <Source
                 label="What practice changes"
-                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed, since the shift is paid either way.\n${sources(from(d, 'fold'))}`}
+                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed: the shift is paid either way, until there's more work than fits in it.\n${sources(from(d, 'fold'))}`}
               >
                 ?
               </Source>
