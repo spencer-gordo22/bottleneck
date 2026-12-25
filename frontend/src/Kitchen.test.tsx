@@ -99,10 +99,10 @@ it('shows the averages, with the lowest and highest day small next to them', asy
       stations: { ...r.stations, steam }, orders_ordered: { avg: 165.7, min: 145, max: 185 }, orders_unserved: { avg: 8.2, min: 3, max: 14 } }
   })
   await screen.findByText('Average of 2 simulated days.')
-  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% 71–86%, running 96% busiest', 'Serving20%'])
+  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% 71–86%, running 96% of the day busiest', 'Serving20%'])
   expect(screen.getByRole('img', { name: 'Steaming: 79% of what it can handle' })).toBeTruthy()
   expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders unserved, 3–14 over 2 days')
-  expect(opened('8 of 166 orders')).toMatch(/always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
+  expect(opened('8 of 166 orders')).toMatch(/over 2 simulated days\. .* just before closing .* always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
 })
 
 it('calls two steps the busiest when they show the same percent', async () => {

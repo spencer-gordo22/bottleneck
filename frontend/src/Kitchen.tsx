@@ -154,7 +154,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
                       {pct(st.utilization.avg)}
                     </Source>
                     <Small>{spread(st.utilization, pct)}</Small>
-                    {Math.abs(st.busy.avg - st.utilization.avg) > 0.05 && <span className="muted">, running {pct(st.busy.avg)}</span>}
+                    {Math.abs(st.busy.avg - st.utilization.avg) > 0.05 && <span className="muted">, running {pct(st.busy.avg)} of the day</span>}
                     {slowest && (
                       <>
                         {' '}
@@ -168,7 +168,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`Served or not by closing time, on average over ${d.days} made-up days. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
+              tip={`Served or not by closing time, on average over ${d.days} simulated days. An order that comes in just before closing can't be done in time and counts as unserved. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
             >
               {`${missed ? `${count(d.orders_unserved)} of` : 'All'} ${whole(d.orders_ordered.avg)} orders`}
             </Source>{' '}
