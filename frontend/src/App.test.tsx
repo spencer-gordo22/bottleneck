@@ -142,6 +142,19 @@ it('collapses all and expands all from one button, which says what it will do', 
   expect([open(), all().textContent]).toEqual([SECTIONS, 'Collapse all'])
 })
 
+it.each([
+  ['Ontology', SECTIONS[1]], ['Fixed costs', SECTIONS[2]], ['Price shocks', SECTIONS[3]],
+  ['CA prices', SECTIONS[4]], ['Bottlenecks', SECTIONS[5]], ['Decisions', SECTIONS[6]],
+])('%s in the sidebar opens its section when closed, then goes to it', (link, name) => {
+  const went: unknown[] = []
+  Element.prototype.scrollIntoView = function () { went.push([this === title(name).closest('section'), open()]) } // jsdom has none
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+  fireEvent.click(screen.getByRole('button', { name: link }))
+  expect(went).toEqual([[true, [name]]]) // open by the time it scrolls, and only that one
+  fireEvent.click(screen.getByRole('button', { name: link }))
+  expect(open()).toEqual([name]) // stays open
+})
+
 describe('summary', () => {
   it('closes down to the title and the best plan, and opens again as you left it', () => {
     const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })

@@ -1,5 +1,6 @@
 // One page: the best plan, then the ontology, fixed costs, price shocks, california prices, bottlenecks and decisions.
 import { useRef, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
@@ -74,6 +75,10 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const allClosed = closed.length === EVERY.length
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
+  const goTo = (id: string) => {
+    flushSync(() => setClosed(closed.filter((c) => c !== id))) // open before the scroll starts, or the page can be too short to get there
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   return (
     <div className="app">
@@ -100,7 +105,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (
-            <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>
+            <button key={id} onClick={() => goTo(id)}>
               {name}
             </button>
           ))}
