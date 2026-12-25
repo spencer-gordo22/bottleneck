@@ -100,6 +100,8 @@ def seed(db):
         if r:
             props.append(("price_series", s, "latest_price", json.dumps(r[1]), unit,
                           f"saved fred csv data/prices/{s}.csv, {r[0]}", "sourced"))
+    props += [("supplier", i, "active", json.dumps(i == "frozen"), "yes/no", "how the shop starts, before any decision", "my choice")
+              for i in NAMES["supplier"]]
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
               for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
     db.executemany(UPSERT, props)
@@ -160,7 +162,7 @@ def record(db, decision_id, action, inputs, changes, before):
             for t, i in targets:
                 db.execute("""INSERT INTO object_properties (object_type, object_id, key, value, unit, source, kind)
                               VALUES (?, ?, 'active', ?, 'yes/no', ?, 'decided') ON CONFLICT DO UPDATE
-                              SET value = excluded.value, source = excluded.source""",
+                              SET value = excluded.value, source = excluded.source, kind = excluded.kind""",
                            (t, i, json.dumps(v == ("buy" if i == "frozen" else "make")), src))
         elif k == "labor_mode" and v == "machine":
             db.execute("INSERT INTO objects (type, id, name) VALUES (?, ?, 'Dumpling machine')", MACHINE)

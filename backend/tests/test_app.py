@@ -33,11 +33,11 @@ def post(client, path, **body):
 
 
 def test_action_route_logs_and_returns_expected(client):
-    r = post(client, "/api/actions/switch_mode", role="owner", reason="try buying", inputs={"to": "buy"})
+    r = post(client, "/api/actions/switch_mode", role="owner", reason="try making", inputs={"to": "make"})
     assert r.status_code == 200 and r.json["ok"] and r.json["status"] == "applied"
-    assert r.json["changes"] == {"mode": "buy"} and r.json["expected"]["status"] == "computed"
+    assert r.json["changes"] == {"mode": "make"} and r.json["expected"]["status"] == "computed"
     (d,) = client.get("/api/decisions").json
-    assert d["action"] == "switch_mode" and d["inputs_json"] == {"to": "buy"} and d["config_json"]["mode"] == "buy"
+    assert d["action"] == "switch_mode" and d["inputs_json"] == {"to": "make"} and d["config_json"]["mode"] == "make"
     assert "pork_g" in client.get("/api/assumptions").json
 
 
@@ -53,7 +53,7 @@ def test_proposal_routes(client):
     p = post(client, "/api/actions/propose_change", role="prep_cook", reason="buy a machine",
              inputs={"action": "buy_machine"}).json["decision_id"]
     q = post(client, "/api/actions/propose_change", role="kitchen_manager", reason="switch",
-             inputs={"action": "switch_mode", "inputs": {"to": "buy"}}).json["decision_id"]
+             inputs={"action": "switch_mode", "inputs": {"to": "make"}}).json["decision_id"]
     assert {d["id"]: d["proposal_status"] for d in client.get("/api/decisions").json} == {q: "proposed", p: "proposed"}
     err(post(client, f"/api/proposals/{p}/approve", role="kitchen_manager", reason="ok"), 403)
     assert post(client, f"/api/proposals/{p}/approve", role="owner", reason="ok").json["status"] == "applied"

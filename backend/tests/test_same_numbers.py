@@ -4,7 +4,8 @@ Save it again only when the numbers change on purpose; last: hand labor paid in 
 machine's operator and upkeep, then the summary comparing buying with the cheaper way to fold,
 then actions returning what they changed, then the simulator saying how much fold times vary,
 then the supplier passing on ingredient dollars instead of a % of the case,
-then a target margin in the shop's config."""
+then a target margin in the shop's config,
+then a new shop starting out buying (mode only, no number moved)."""
 import json
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ def outputs(assume):
         "sweep": post("/api/cost/sweep", quantities=[50, 100, 1000, 5000]),
     }
     for action, inputs in [("change_recipe", {"pork_g": 12}), ("order_supplies", {"ingredient": "pork", "lbs": 5}),
-                           ("buy_machine", {}), ("switch_mode", {"to": "buy"}),
+                           ("buy_machine", {}), ("switch_mode", {"to": "make"}),
                            ("respond_to_shock", {"shocks": {"pork": 0.1}, "response": "raise_menu_price",
                                                  "menu_price_per_dumpling": 2})]:
         out[action] = post(f"/api/actions/{action}", role="owner", reason="same numbers", inputs=inputs)

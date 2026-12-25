@@ -30,7 +30,7 @@ VALUES = {**CFG, "qty_per_day": 300, "min_pork_share": 0.5,
           "inventory_pork_lbs": 20, "inventory_flour_lbs": 20, "inventory_cabbage_lbs": 20}
 VALID = {
     "buy_machine": {},
-    "switch_mode": {"to": "buy"},
+    "switch_mode": {"to": "make"},  # a new shop buys
     "respond_to_shock": {"shocks": {"pork": 0.2}, "response": "absorb"},
     "change_recipe": {"pork_g": 12},  # 12 / 22 = 0.545 >= 0.5
     "order_supplies": {"ingredient": "pork", "lbs": 5},
@@ -147,10 +147,10 @@ def test_state_is_replayed_from_the_log():
     act("order_supplies", "kitchen_manager", "restock", {"ingredient": "pork", "lbs": 5})
     act("order_supplies", "owner", "restock", {"ingredient": "pork", "lbs": 2.5})
     act("buy_machine", "owner", "folding is slow")
-    act("switch_mode", "owner", "try buying", {"to": "buy"})
-    assert current_state() == {"inventory_pork_lbs": 27.5, "labor_mode": "machine", "mode": "buy"}
+    act("switch_mode", "owner", "try making", {"to": "make"})
+    assert current_state() == {"inventory_pork_lbs": 27.5, "labor_mode": "machine", "mode": "make"}
     for action, inputs, match in [("buy_machine", {}, "already has a machine"),
-                                  ("switch_mode", {"to": "buy"}, "already in buy"),
+                                  ("switch_mode", {"to": "make"}, "already in make"),
                                   ("switch_mode", {"to": "both"}, "make or buy"),
                                   ("order_supplies", {"ingredient": "beef", "lbs": 1}, "ingredient"),
                                   ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs")]:
@@ -177,8 +177,8 @@ def test_shock_responses():
     with pytest.raises(ActionError, match="below min_pork_share"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "change_recipe", "pork_g": 1})
     act("respond_to_shock", "owner", "less pork", {"shocks": shocks, "response": "change_recipe", "pork_g": 11})
-    act("respond_to_shock", "owner", "buy instead", {"shocks": shocks, "response": "switch_mode", "to": "buy"})
-    assert current_state() == {"menu_price_per_dumpling": 1.5, "pork_g": 11, "mode": "buy"}
+    act("respond_to_shock", "owner", "make instead", {"shocks": shocks, "response": "switch_mode", "to": "make"})
+    assert current_state() == {"menu_price_per_dumpling": 1.5, "pork_g": 11, "mode": "make"}
     with pytest.raises(ActionError, match="response"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "panic"})
     with pytest.raises(ApiError, match="unknown shock"):  # the scenario's own 400
@@ -228,7 +228,7 @@ def test_log_is_append_only():
     first = rows()
     with pytest.raises(ActionError):
         act("buy_machine", "owner", "again")  # a failed action appends nothing
-    act("switch_mode", "owner", "r", {"to": "buy"})
+    act("switch_mode", "owner", "r", {"to": "make"})
     assert rows()[:1] == first and len(rows()) == 2  # earlier rows unchanged
     conn = dbmod.get_db(write=True)
     for sql in ("UPDATE decisions SET reason = 'edited'", "DELETE FROM decisions"):
@@ -316,11 +316,12 @@ def test_buy_machine_makes_a_machine_at_the_fold_station():
 
 
 def test_switch_mode_marks_the_active_supplier():
-    d1 = act("switch_mode", "owner", "buy", {"to": "buy"})["decision_id"]
-    assert prop("supplier", "frozen", "active")[0] == "true" and prop("supplier", "ingredients", "active")[0] == "false"
-    d2 = act("switch_mode", "owner", "make", {"to": "make"})["decision_id"]
-    assert prop("supplier", "frozen", "active") == ("false", f"decision #{d2}", "decided")
-    assert prop("supplier", "ingredients", "active")[0] == "true"
+    start = "how the shop starts, before any decision"
+    assert prop("supplier", "frozen", "active") == ("true", start, "my choice")  # a new shop buys
+    assert prop("supplier", "ingredients", "active") == ("false", start, "my choice")
+    d1 = act("switch_mode", "owner", "make", {"to": "make"})["decision_id"]
+    assert prop("supplier", "frozen", "active") == ("false", f"decision #{d1}", "decided")
+    assert prop("supplier", "ingredients", "active") == ("true", f"decision #{d1}", "decided")
     assert changed(d1) == {("supplier", "frozen"): ["mode"], ("supplier", "ingredients"): ["mode"]}
 
 
@@ -343,13 +344,13 @@ def test_an_action_returns_each_object_it_changed_old_and_new():
     act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 5})
     r = act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 5})  # old is what the last decision left
     assert got(r) == [("ingredient", "pork", [("inventory_pork_lbs", 25, 30)])] and r["changed"][0]["name"] == "Pork"
-    assert got(act("switch_mode", "owner", "r", {"to": "buy"})) == [
-        ("supplier", "frozen", [("mode", None, "buy")]), ("supplier", "ingredients", [("mode", None, "buy")])]
+    assert got(act("switch_mode", "owner", "r", {"to": "make"})) == [
+        ("supplier", "frozen", [("mode", "buy", "make")]), ("supplier", "ingredients", [("mode", "buy", "make")])]
     p = act("propose_change", "prep_cook", "r", {"action": "buy_machine"})
     assert p["changed"] == []
     assert got(approve(p["decision_id"], "owner", "r")) == [
         ("machine", "fold_machine", [("labor_mode", None, "machine")]), ("station", "fold", [("labor_mode", None, "machine")])]
-    p = act("propose_change", "prep_cook", "r", {"action": "switch_mode", "inputs": {"to": "make"}})
+    p = act("propose_change", "prep_cook", "r", {"action": "switch_mode", "inputs": {"to": "buy"}})
     assert reject(p["decision_id"], "owner", "r")["changed"] == []
 
 
@@ -370,7 +371,7 @@ def test_a_failed_action_writes_no_objects():
 def test_objects_hold_what_the_log_replays_to():
     for action, inputs in VALID.items():
         act(action, "owner", "every action", inputs)
-    act("switch_mode", "owner", "back", {"to": "make"})
+    act("switch_mode", "owner", "back", {"to": "buy"})
     act("respond_to_shock", "owner", "less pork", {"shocks": {"pork": 0.1}, "response": "change_recipe", "cabbage_g": 9})
     replayed = current_state()
     now = objects(ontology.config)
@@ -424,7 +425,7 @@ def test_a_failed_object_write_undoes_the_log_row(monkeypatch):
         raise RuntimeError("boom")
     monkeypatch.setattr(ontology, "record", boom)
     with pytest.raises(RuntimeError):
-        act("switch_mode", "owner", "r", {"to": "buy"})
+        act("switch_mode", "owner", "r", {"to": "make"})
     assert rows() == []
 
 
@@ -441,9 +442,9 @@ def test_amounts_must_be_real_numbers(grams):
 
 
 def test_actions_change_exactly_the_object_types_they_link_to():
-    runs = [*VALID.items(), ("switch_mode", {"to": "make"})] + [
+    runs = [*VALID.items(), ("switch_mode", {"to": "buy"})] + [
         ("respond_to_shock", {"shocks": {"pork": 0.1}, "response": r, **extra}) for r, extra in [
-            ("raise_menu_price", {"menu_price_per_dumpling": 3}), ("change_recipe", {"cabbage_g": 9}), ("switch_mode", {"to": "buy"})]]
+            ("raise_menu_price", {"menu_price_per_dumpling": 3}), ("change_recipe", {"cabbage_g": 9}), ("switch_mode", {"to": "make"})]]
     did = {a: set() for a in actions.HANDLERS}
     for action, inputs in runs:
         did[action] |= {t for t, _ in changed(act(action, "owner", "r", inputs)["decision_id"])}

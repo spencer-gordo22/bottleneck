@@ -94,10 +94,10 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     action("respond_to_shock", shocks=shock, response="absorb")
     action("respond_to_shock", shocks=shock, response="raise_menu_price", menu_price_per_dumpling=2)
     action("respond_to_shock", shocks=shock, response="change_recipe", pork_g=11)
-    action("respond_to_shock", shocks=shock, response="switch_mode", to="buy")
-    action("switch_mode", to="make")
+    action("respond_to_shock", shocks=shock, response="switch_mode", to="make")
+    action("switch_mode", to="buy")
     p1 = action("propose_change", role="prep_cook", action="buy_machine")["decision_id"]
-    p2 = action("propose_change", role="prep_cook", action="switch_mode", inputs={"to": "buy"})["decision_id"]
+    p2 = action("propose_change", role="prep_cook", action="switch_mode", inputs={"to": "make"})["decision_id"]
     call("T.ActionResult", "post", f"/api/proposals/{p1}/approve", {"role": "owner", "reason": "contract"})
     call("T.RejectResult", "post", f"/api/proposals/{p2}/reject", {"role": "owner", "reason": "contract"})
     call("T.Review", "get", "/api/decisions/1/review")
@@ -111,7 +111,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     assume(no_learning)
     call("T.ScenarioResult", "post", "/api/scenario", {"shocks": {}, "qty_per_day": 1000})
     assume({})  # every value null: the not_computed shapes
-    action("switch_mode", to="buy")
+    action("switch_mode", to="make")
     call("T.Summary", "get", "/api/summary")
     call("T.Competitors", "get", "/api/competitors")
     call("T.Decision[]", "get", "/api/decisions")

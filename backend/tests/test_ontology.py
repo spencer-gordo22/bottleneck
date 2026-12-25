@@ -56,7 +56,7 @@ def test_seed_makes_the_objects(fake):
 
 def test_seed_copies_every_value_with_its_source(fake):
     got = {r[0]: list(r[1:]) for r in rows("SELECT key, value, unit, source, kind "
-                                           "FROM object_properties WHERE object_type NOT IN ('price_series', 'action')")}
+                                           "FROM object_properties WHERE object_type NOT IN ('price_series', 'action') AND key <> 'active'")}
     assert set(got) == set(ontology.HOME)
     for k in ontology.HOME:
         assert got[k] == [json.dumps(fake[k]["value"]), fake[k]["unit"], fake[k]["source"], "assumed"]

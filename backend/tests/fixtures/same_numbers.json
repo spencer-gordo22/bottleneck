@@ -125,7 +125,7 @@
     "menu_price_per_dumpling": 2,
     "min_pork_share": 0.5,
     "min_shift_hours": 2,
-    "mode": "buy",
+    "mode": "make",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -320,7 +320,7 @@
   {
    "action": "switch_mode",
    "changes_json": {
-    "mode": "buy"
+    "mode": "make"
    },
    "config_json": {
     "buy_case_count": 100,
@@ -352,7 +352,7 @@
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
     "min_shift_hours": 2,
-    "mode": "buy",
+    "mode": "make",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -392,7 +392,7 @@
    },
    "id": 4,
    "inputs_json": {
-    "to": "buy"
+    "to": "make"
    },
    "prices_json": {
     "APU0000701111": {
@@ -452,6 +452,7 @@
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
     "min_shift_hours": 2,
+    "mode": "buy",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -548,6 +549,7 @@
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
     "min_shift_hours": 2,
+    "mode": "buy",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -647,6 +649,7 @@
     "menu_price_per_dumpling": 1,
     "min_pork_share": 0.5,
     "min_shift_hours": 2,
+    "mode": "buy",
     "open_days_per_week": 5,
     "open_days_per_year": 300,
     "orders_per_hour": [
@@ -1354,8 +1357,8 @@
     "values": [
      {
       "key": "mode",
-      "new": "buy",
-      "old": null
+      "new": "make",
+      "old": "buy"
      }
     ]
    },
@@ -1366,14 +1369,14 @@
     "values": [
      {
       "key": "mode",
-      "new": "buy",
-      "old": null
+      "new": "make",
+      "old": "buy"
      }
     ]
    }
   ],
   "changes": {
-   "mode": "buy"
+   "mode": "make"
   },
   "decision_id": 4,
   "expected": {
