@@ -120,3 +120,18 @@ def test_a_python_that_gives_up_on_deep_json_is_no_crash(monkeypatch):
         raise RecursionError
     monkeypatch.setattr(app.request_class, "get_json", give_up)
     assert "valid json" in refused("/api/simulate", [[]])
+
+
+def test_sql_in_a_reason_is_only_text():
+    c, reason = app.test_client(), "'); DROP TABLE decisions;--"
+
+    def post(path, **inputs):
+        r = c.post(f"/api/{path}", json={"role": "owner", "reason": reason, **inputs})
+        assert r.status_code == 200, r.json
+        return r.json["decision_id"]
+    post("actions/order_supplies", inputs=VALID["order_supplies"])
+    for answer in ("approve", "reject"):
+        post(f"proposals/{post('actions/propose_change', inputs=VALID['propose_change'])}/{answer}")
+    assert [d["reason"] for d in c.get("/api/decisions").json] == [reason] * 5
+    assert c.get("/api/objects/ingredient/pork").json["history"][0]["reason"] == reason
+    assert c.get("/api/decisions/5/review").status_code == 200
