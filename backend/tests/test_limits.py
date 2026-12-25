@@ -75,7 +75,7 @@ def test_one_address_has_only_so_many_requests_in_at_a_time(monkeypatch):
 
 def test_moving_sliders_nonstop_stays_under_the_limits():
     changes = int(60 / 0.35)  # useSettled in frontend/src/useLoad.ts
-    for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1), ("post_simulate", 1, 1)):
+    for route, each, load in (("post_optimize", 5, 15), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1), ("post_simulate", 1, 1)):
         assert changes * each + load <= limits.POSTS[route]
         assert sandbox.NEW_A_MINUTE * load <= limits.POSTS[route]  # everyone in an office opens the page in the same minute
 
