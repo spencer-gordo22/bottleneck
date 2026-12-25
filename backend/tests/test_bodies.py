@@ -107,3 +107,16 @@ def test_an_odd_id_can_not_be_posted_to_either():
         err(c.post(f"/api/{path}", json=answer), 405)  # not 404: the page's own files are looked up at any address, by GET
     assert "not found" in err(c.post(f"/api/proposals/{'9' * 18}/approve", json=answer), 404)
     assert "role must be 1 to 64" in err(c.get("/api/objects/ingredient/pork?role=" + "a" * 65), 400)
+
+
+@pytest.mark.parametrize("sent", ["[" * 30_000, "[" * 15_000 + "]" * 15_000, '{"config": ' * 2500 + "1" + "}" * 2500, "9" * 5000,
+                                  '{"seed": ' + "9" * 5000 + "}"])
+def test_a_body_nested_too_deep_or_with_an_endless_number_is_refused(sent):
+    err(app.test_client().post("/api/simulate", data=sent, content_type="application/json"), 400)
+
+
+def test_a_python_that_gives_up_on_deep_json_is_no_crash(monkeypatch):
+    def give_up(*args, **kwargs):
+        raise RecursionError
+    monkeypatch.setattr(app.request_class, "get_json", give_up)
+    assert "valid json" in refused("/api/simulate", [[]])

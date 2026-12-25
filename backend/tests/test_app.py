@@ -132,6 +132,8 @@ def test_reset_needs_confirm_and_wipes(client, monkeypatch):
     post(client, "/api/actions/buy_machine", role="owner", reason="r")
     assert "confirm" in err(post(client, "/api/reset"), 400)
     assert "confirm" in err(client.post("/api/reset", data="not json", content_type="text/plain"), 400)
+    for bad in (["reset"], {"confirm": ["reset"]}, {"confirm": "reset", "all": True}):
+        assert "confirm" in err(client.post("/api/reset", json=bad), 400)
     assert len(client.get("/api/decisions").json) == 1
     assert client.post("/api/reset", json={"confirm": "reset"}).json == {"ok": True}
     assert client.get("/api/decisions").json == []

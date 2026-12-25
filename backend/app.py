@@ -104,9 +104,17 @@ def index():
     return app.send_static_file("index.html")
 
 
+def _json():
+    """The json body, None if there is none or it's broken."""
+    try:
+        return request.get_json(silent=True)
+    except RecursionError:  # thousands of [ in a row: older pythons, like the Dockerfile's, give up this way
+        return None
+
+
 def _call(fn, fields, **path):
     """Validate the json body at the boundary, then call fn with path values and the body's fields."""
-    body = request.get_json(silent=True)
+    body = _json()
     if body is None and request.get_data().strip() not in (b"", b"null"):  # a typo must not run on the shop's own values
         raise ApiError("request body must be valid json, sent as application/json")
     body = {} if body is None else body
@@ -223,8 +231,7 @@ def reset():
     token = os.environ.get("RESET_TOKEN", "")
     if not token or not hmac.compare_digest(request.headers.get("Reset-Token", "").encode(), token.encode()):
         raise ApiError("reset needs the right Reset-Token header" if token else "reset is off: RESET_TOKEN is not set", 403)
-    body = request.get_json(silent=True)
-    if not isinstance(body, dict) or body.get("confirm") != "reset":
+    if _json() != {"confirm": "reset"}:
         raise ApiError('send {"confirm": "reset"} to rebuild the shop new visitors start from')
     build()
     return jsonify(ok=True)
