@@ -112,7 +112,7 @@ describe('chart helpers', () => {
 describe('notes', () => {
   it('turns cost model notes into plain words', () => {
     expect(note('no ingredient move has passed through yet (2030-01 is not after 2030-03)')).toBe(
-      "The supplier's case price hasn't followed store prices yet: your case price is from March 2030, and the store prices it follows only go up to January 2030.",
+      "The supplier's case price hasn't followed store prices yet: your case price is from March 2030, and with the lag it follows store prices only up to January 2030.",
     )
     expect(note('2030-02: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)')).toBe(
       'There are no store prices for pork, flour in February 2030, so that month is skipped, not guessed.',

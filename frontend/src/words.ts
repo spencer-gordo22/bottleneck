@@ -210,7 +210,7 @@ export const month = (ym: string) =>
 export function note(n: string): string {
   const ids = (s: string) => s.split(', ').map((id) => SERIES[id] ?? id).join(', ')
   let m = n.match(/^no ingredient move has passed through yet \((\d{4}-\d{2}) is not after (\d{4}-\d{2})\)$/)
-  if (m) return `The supplier's case price hasn't followed store prices yet: your case price is from ${month(m[2])}, and the store prices it follows only go up to ${month(m[1])}.`
+  if (m) return `The supplier's case price hasn't followed store prices yet: your case price is from ${month(m[2])}, and with the lag it follows store prices only up to ${month(m[1])}.`
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), skipped \(not filled\)$/)
   if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so that month is skipped, not guessed.`
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
