@@ -29,6 +29,11 @@ it('says what the menu price earns a day 10% either side, with the shocks and vo
   expect(bodies).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
 })
 
+it('says the break-evens leave the price shocks out', async () => {
+  show(1)
+  await screen.findByText('Break-evens at today\'s prices, without the shocks set below.')
+})
+
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {
   show(null)
   const table = await screen.findByRole('table')
