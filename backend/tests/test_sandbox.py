@@ -112,3 +112,14 @@ def test_your_own_idle_copy_starts_over_too(seed, clock):
     decide(sandbox.path_for(A), "old")
     clock[0] = 60 * 60 + 1
     assert reasons(sandbox.path_for(A)) == []
+
+
+def test_the_copy_used_longest_ago_makes_room(seed, clock, monkeypatch):
+    assert sandbox.MOST == 500
+    monkeypatch.setattr(sandbox, "MOST", 3)
+    paths = {}
+    for i, name in enumerate("abcad"):  # a is used again before d arrives, so b has waited longest
+        clock[0] = i
+        paths[name] = sandbox.path_for(name * 32)
+    assert {name for name, p in paths.items() if p.exists()} == {"a", "c", "d"}
+    assert len(list(dbmod.SEED.parent.glob("*.db"))) == 3 + 1  # and the seed

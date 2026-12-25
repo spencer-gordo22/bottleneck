@@ -12,6 +12,7 @@ from errors import ApiError
 
 ID = re.compile(r"[0-9a-f]{32,64}")  # lowercase only: on some disks "A.db" and "a.db" are the same file
 IDLE_SECONDS = 60 * 60  # a copy nobody used for this long is deleted
+MOST = 500  # copies at once; past that the one used longest ago makes room
 clock = time.monotonic
 _used = {}  # each copy -> when it was last used, longest ago first
 _lock = threading.Lock()  # a page's first requests arrive together; one of them makes the copy
@@ -31,6 +32,8 @@ def path_for(session):
     with _lock:
         now = clock()
         while _used and now - next(iter(_used.values())) > IDLE_SECONDS:
+            _drop_oldest()
+        if path not in _used and len(_used) >= MOST:
             _drop_oldest()
         if not path.exists():
             shutil.copyfile(dbmod.SEED, path)
