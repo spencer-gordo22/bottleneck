@@ -3,6 +3,7 @@
 The files sit next to the seed in the app's temp folder, so they are gone when the app stops.
 """
 import re
+import secrets
 import shutil
 import threading
 import time
@@ -39,4 +40,11 @@ def path_for(session):
             shutil.copyfile(dbmod.SEED, path)
         _used.pop(path, None)
         _used[path] = now  # back in at the end
+    return path
+
+
+def throwaway():
+    """A copy for one request without a session id, e.g. from curl. The caller deletes it."""
+    path = dbmod.SEED.with_name(f"once-{secrets.token_hex(16)}.db")
+    shutil.copyfile(dbmod.SEED, path)
     return path

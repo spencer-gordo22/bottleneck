@@ -123,3 +123,9 @@ def test_the_copy_used_longest_ago_makes_room(seed, clock, monkeypatch):
         paths[name] = sandbox.path_for(name * 32)
     assert {name for name, p in paths.items() if p.exists()} == {"a", "c", "d"}
     assert len(list(dbmod.SEED.parent.glob("*.db"))) == 3 + 1  # and the seed
+
+
+def test_a_throwaway_is_a_new_original_shop_each_time(seed):
+    one, two = sandbox.throwaway(), sandbox.throwaway()
+    decide(one, "gone after this")
+    assert one != two and reasons(two) == [] and not sandbox._used  # never takes a visitor's place
