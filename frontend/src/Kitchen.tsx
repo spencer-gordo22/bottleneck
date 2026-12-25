@@ -96,7 +96,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             <label htmlFor="busy">Demand:</label> <strong>{scale}×</strong> normal
             {normal !== null && (
               <>
-                {', '}
+                {', about '}
                 <Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>{each > 0 && ` (${whole(normal * scale * each)} dumplings)`}
               </>
             )}
@@ -167,7 +167,8 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
                   <span>
                     <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day; a half-full steamer counts as half used.` : ''}${st.utilization.min < st.utilization.max ? ` The small numbers are the lowest and highest of the ${d.days} days.` : ''}\n${behind(s)}`}>
                       {pct(st.utilization.avg)}
-                    </Source>
+                    </Source>{' '}
+                    used
                     <Small>{spread(st.utilization, pct)}</Small>
                     {Math.abs(st.busy.avg - st.utilization.avg) > 0.05 && <span className="muted">, running {pct(st.busy.avg)} of the day</span>}
                     {slowest && (
@@ -190,7 +191,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             {missed ? 'unserved' : 'served'}
             {misses && <small className="muted">, {misses} over {d.days} days</small>}
           </p>
-          <small className="muted">Average of {d.days} simulated days.</small>
+          <small className="muted">Average of {d.days} simulated days.{normal !== null && each > 0 && ` Normal is ${whole(normal * each)} dumplings a day, whatever you type at the top.`}</small>
         </>
       )}
     </Section>

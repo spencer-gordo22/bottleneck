@@ -18,6 +18,7 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
   const html = renderToStaticMarkup(<Kitchen config={{}} qty={90} source={String} assumptions={orders} laborMode="hand" />)
   expect(html).toContain('<strong>5×</strong> normal')
   expect(html).toContain('25 orders') // 5 orders on a normal day
+  expect(html).toContain('</strong> normal, about ')
   expect(html).not.toMatch(/<\/h2><p>/)
 })
 
@@ -43,7 +44,7 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   await screen.findByText('Folded stock')
   expect(asked().fold_ahead).toBe(true)
   expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
-  expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20%'])
+  expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20% used'])
   expect(screen.getAllByRole('img')).toHaveLength(2)
   expect(opened('7.1 h')).toBe('Hours of folding alone, for one person at the speed the cost uses. Nothing here checks that they fit in a morning, only in a folder\'s day.\ndumplings one person folds an hour')
   expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).\ndumplings in an order')
@@ -139,7 +140,7 @@ it('shows the averages, with the lowest and highest day small next to them', asy
       stations: { ...r.stations, steam }, orders_ordered: { avg: 165.7, min: 145, max: 185 }, orders_unserved: { avg: 8.2, min: 3, max: 14 } }
   })
   await screen.findByText('Average of 2 simulated days.')
-  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% 71–86%, running 96% of the day busiest', 'Serving20%'])
+  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% used 71–86%, running 96% of the day busiest', 'Serving20% used'])
   expect(screen.getByRole('img', { name: 'Steaming: 79% of what it can handle' })).toBeTruthy()
   expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders unserved, 3–14 over 2 days')
   expect(opened('8 of 166 orders')).toMatch(/over 2 simulated days\. .* just before closing .* always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
