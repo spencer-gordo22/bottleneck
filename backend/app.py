@@ -163,7 +163,7 @@ def post_cost_sweep():
 
 @app.post("/api/simulate")
 def post_simulate():
-    return _call(simulator.run, "config", "mode", "seed")
+    return _call(simulator.run, "config", "mode", "seed", "fold_ahead")
 
 
 @app.post("/api/scenario")

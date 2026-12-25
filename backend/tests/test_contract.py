@@ -78,6 +78,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     call("T.OptimizeResult", "post", "/api/optimize", {"qty_per_day": 20, "shocks": {"pork": 50, "fuel": -20}})
     for mode in ("hand", "machine"):
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "seed": 1})
+        call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "fold_ahead": False})
     call("T.SimulationResult", "post", "/api/simulate", {"config": {"dumplings_folded": 0}})
     call("T.Summary", "get", "/api/summary")
     call("T.ObjectTypes", "get", "/api/objects")

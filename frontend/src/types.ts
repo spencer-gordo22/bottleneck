@@ -264,7 +264,14 @@ export interface SimulationResult extends Ok {
   /** how much fold times vary (std / mean), for this folder or the machine */
   fold_cv: number
   service_minutes: number
-  stations: Record<Station, StationStats>
+  /** folded before opening, or as orders come in */
+  fold_ahead: boolean
+  /** the stations in the order the shop's feeds links put them */
+  order: Station[]
+  /** what is folded when the doors open and the hours that took; null when folding to order */
+  folded_stock: { at_open: number; hours: number } | null
+  /** fold is null when it is done before opening */
+  stations: { fold: StationStats | null; steam: StationStats; serve: StationStats }
   /** the station using the largest share of its capacity */
   bottleneck: Station
   orders_ordered: number
@@ -511,6 +518,8 @@ export interface SimulateRequest {
   mode?: 'hand' | 'machine'
   /** default 0; same seed, same day */
   seed?: number
+  /** default true: the day's dumplings are folded before opening. false = as orders come in */
+  fold_ahead?: boolean
 }
 
 export interface ScenarioRequest {

@@ -1,6 +1,7 @@
 import json
 import statistics
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,7 @@ DAY = {
     "serve_minutes_per_order": 1, "serve_cv": 0.3,
 }
 SEEDS = range(5)
+to_order = partial(run, fold_ahead=False)
 
 
 @pytest.fixture(autouse=True)
@@ -37,8 +39,8 @@ def null_assumptions(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_doubling_the_steamer_moves_the_bottleneck(seed):
-    before = run(DAY, "hand", seed)
-    after = run({**DAY, "steamer_capacity": 50}, "hand", seed)
+    before = to_order(DAY, "hand", seed)
+    after = to_order({**DAY, "steamer_capacity": 50}, "hand", seed)
     assert before["bottleneck"] == "steam" and after["bottleneck"] == "fold"
     assert after["dumplings_served"] > before["dumplings_served"]
     assert after["stations"]["steam"]["max_queue"] < before["stations"]["steam"]["max_queue"]
@@ -47,15 +49,15 @@ def test_doubling_the_steamer_moves_the_bottleneck(seed):
 @pytest.mark.parametrize("seed", SEEDS)
 def test_machine_mode_raises_fold_throughput(seed):
     slow = {**DAY, "fold_rate_per_hr": 150, "steamer_capacity": 50}  # hand folding is the constraint
-    hand, machine = run(slow, "hand", seed), run(slow, "machine", seed)
+    hand, machine = to_order(slow, "hand", seed), to_order(slow, "machine", seed)
     assert hand["bottleneck"] == "fold"
     assert machine["stations"]["fold"]["processed"] > hand["stations"]["fold"]["processed"]
     assert machine["stations"]["fold"]["avg_wait_minutes"] < hand["stations"]["fold"]["avg_wait_minutes"]
 
 
 def test_same_seed_same_result():
-    assert run(DAY, "hand", 7) == run(DAY, "hand", 7)
-    assert run(DAY, "hand", 7) != run(DAY, "hand", 8)
+    assert to_order(DAY, "hand", 7) == to_order(DAY, "hand", 7)
+    assert to_order(DAY, "hand", 7) != to_order(DAY, "hand", 8)
 
 
 PRACTICE = {"fold_cv_new": 0.6, "learning_rate": 0.2, "first_batch": 100}  # made-up
@@ -68,9 +70,9 @@ def test_a_new_folder_varies_more_and_the_seed_still_fixes_the_day(monkeypatch):
 
     def spread(**folder):
         drawn.clear()
-        a = run({**day, **folder}, "hand", 7)
+        a = to_order({**day, **folder}, "hand", 7)
         times = list(drawn)
-        assert a == run({**day, **folder}, "hand", 7)  # same seed, same day
+        assert a == to_order({**day, **folder}, "hand", 7)  # same seed, same day
         assert statistics.stdev(times) / statistics.mean(times) == pytest.approx(a["fold_cv"], rel=0.2)
         assert statistics.mean(times) == pytest.approx(60 / DAY["fold_rate_per_hr"], rel=0.1)  # steadier, not faster
         return a["fold_cv"]
@@ -80,15 +82,15 @@ def test_a_new_folder_varies_more_and_the_seed_still_fixes_the_day(monkeypatch):
 
 def test_folder_experience_is_checked_and_only_matters_by_hand():
     with pytest.raises(SimulatorError, match="fold_cv_new, learning_rate, first_batch"):
-        run({**DAY, "dumplings_folded": 0}, "hand")
+        to_order({**DAY, "dumplings_folded": 0}, "hand")
     for bad in ({"dumplings_folded": -1}, {"dumplings_folded": "x"}, {"dumplings_folded": 0, "first_batch": "x"}):
         with pytest.raises(SimulatorError, match=list(bad)[-1]):
-            run({**DAY, **PRACTICE, **bad}, "hand")
-    assert run({**DAY, "dumplings_folded": 0}, "machine", 1) == run(DAY, "machine", 1)
+            to_order({**DAY, **PRACTICE, **bad}, "hand")
+    assert to_order({**DAY, "dumplings_folded": 0}, "machine", 1) == to_order(DAY, "machine", 1)
 
 
 def test_output_shape_and_counts():
-    r = run(DAY, "hand", 0)
+    r = to_order(DAY, "hand", 0)
     assert set(r["stations"]) == {"fold", "steam", "serve"}
     for s in r["stations"].values():
         assert 0 <= s["utilization"] <= s["busy"] <= 1 and s["max_queue"] >= 0 and s["avg_wait_minutes"] >= 0
@@ -98,24 +100,26 @@ def test_output_shape_and_counts():
 
 
 def test_flow_never_creates_dumplings():
-    r = run({**DAY, "fold_cv_hand": 0, "serve_cv": 0}, "hand", 0)
+    r = to_order({**DAY, "fold_cv_hand": 0, "serve_cv": 0}, "hand", 0)
     assert r["stations"]["steam"]["processed"] <= r["stations"]["fold"]["processed"] <= r["dumplings_ordered"]
 
 
 def test_missing_and_bad_values():
     with pytest.raises(SimulatorError) as e:
-        run({}, "hand")
+        to_order({}, "hand")
     assert all(k in str(e.value) for k in required_keys("hand"))
-    assert "machine_rate_per_hr" in str(pytest.raises(SimulatorError, run, {}, "machine").value)
+    assert "machine_rate_per_hr" in str(pytest.raises(SimulatorError, to_order, {}, "machine").value)
     for bad, match in [({"orders_per_hour": []}, "orders_per_hour"), ({"orders_per_hour": [1, -1]}, "orders_per_hour"),
                        ({"steamer_capacity": 2.5}, "steamer_capacity"), ({"steam_minutes": 0}, "steam_minutes"),
                        ({"fold_cv_hand": -1}, "fold_cv_hand")]:
         with pytest.raises(SimulatorError, match=match):
-            run({**DAY, **bad}, "hand")
+            to_order({**DAY, **bad}, "hand")
     with pytest.raises(SimulatorError, match="mode"):
-        run(DAY, "robot")
+        to_order(DAY, "robot")
     with pytest.raises(SimulatorError, match="seed"):
-        run(DAY, "hand", "x")
+        to_order(DAY, "hand", "x")
+    with pytest.raises(SimulatorError, match="fold_ahead"):
+        run(DAY, fold_ahead="no")
 
 
 def test_simulate_route():
@@ -144,7 +148,7 @@ def at_half_past(monkeypatch):
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_a_day_worked_out_by_hand(seed, at_half_past):
-    r = run(CALM, "hand", seed)
+    r = to_order(CALM, "hand", seed)
     # one order, in minutes past the hour. each is out before the next one comes in, so all three go the same way:
     #   30      6 dumplings ordered
     #   31-36   one folded each minute              fold busy 6 x 1 = 6
@@ -184,7 +188,7 @@ def rewire(*feeds):
 ])
 def test_the_feeds_links_set_the_way_work_goes(line, waits, at_half_past):
     rewire(*zip(line, line[1:]))
-    r = run(CALM)
+    r = to_order(CALM)
     assert (r["orders_served"], r["dumplings_served"]) == (3, 3 * 6)
     assert {s: x["avg_wait_minutes"] for s, x in r["stations"].items()} == pytest.approx(waits)
     assert {s: x["processed"] for s, x in r["stations"].items()} == {"fold": 18, "steam": 18, "serve": 3}
@@ -203,4 +207,31 @@ def test_a_broken_chain_of_stations_is_an_error():
     conn.close()
     rewire(("fold", "steam"))
     with pytest.raises(SimulatorError, match="needs the stations fold, steam, serve, the shop has fold, steam"):
-        run(DAY)
+        to_order(DAY)
+
+
+# made-up quiet day of 1-2 orders an hour x 10 dumplings: at 10x, hand folding's 100/hr falls behind and steaming's 300/hr doesn't
+TEN_TIMES = {**DAY, "orders_per_hour": [n * 10 for n in (1, 2, 1)], "fold_rate_per_hr": 100, "steamer_capacity": 50}
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_at_ten_times_the_orders_folding_holds_up_the_day_only_when_done_to_order(seed):
+    for mode, rate in (("hand", 100), ("machine", 900)):
+        ahead, order = run(TEN_TIMES, mode, seed), to_order(TEN_TIMES, mode, seed)
+        assert ahead["stations"]["fold"] is None and ahead["bottleneck"] != "fold"
+        assert ahead["orders_ordered"] == order["orders_ordered"]  # the same day
+        assert ahead["orders_served"] >= order["orders_served"]
+        stock = ahead["orders_ordered"] * 10  # all of it folded before opening
+        assert ahead["folded_stock"] == {"at_open": stock, "hours": pytest.approx(stock / rate)}
+        assert order["folded_stock"] is None
+    assert to_order(TEN_TIMES, "hand", seed)["bottleneck"] == "fold"
+
+
+def test_a_day_folded_ahead_worked_out_by_hand(at_half_past):
+    r = run(CALM)  # the default
+    # 30 all 6 ordered fill the steamer straight from the stock, 40 steamed, 42 served
+    assert r["fold_ahead"] and r["folded_stock"] == {"at_open": 18, "hours": pytest.approx(18 / 60)}
+    assert r["order"] == ["fold", "steam", "serve"]
+    assert {s: x and (x["busy"] * 180, x["avg_wait_minutes"]) for s, x in r["stations"].items()} == {
+        "fold": None, "steam": (pytest.approx(30), 0), "serve": (pytest.approx(6), 0)}
+    assert r["orders_served"] == 3 and r["bottleneck"] == "steam"

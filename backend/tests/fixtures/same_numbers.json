@@ -1236,42 +1236,45 @@
   ]
  },
  "simulate_hand": {
-  "bottleneck": "fold",
+  "bottleneck": "steam",
   "dumplings_ordered": 340,
-  "dumplings_served": 270,
+  "dumplings_served": 330,
   "fold_cv": 0.1,
   "mode": "hand",
   "ok": true,
   "orders_ordered": 34,
-  "orders_served": 27,
+  "orders_served": 33,
   "seed": 3,
   "service_minutes": 180,
   "stations": {
-   "fold": {
-    "avg_wait_minutes": 23.76330338149625,
-    "busy": 0.9847445839356757,
-    "max_queue": 98,
-    "processed": 297,
-    "queue_unit": "dumplings",
-    "utilization": 0.9847445839356757
-   },
+   "fold": null,
    "serve": {
-    "avg_wait_minutes": 0.4033982607837347,
-    "busy": 0.14624743007745042,
-    "max_queue": 1,
-    "processed": 27,
+    "avg_wait_minutes": 0.9964126924752825,
+    "busy": 0.1794746475985446,
+    "max_queue": 4,
+    "processed": 33,
     "queue_unit": "orders",
-    "utilization": 0.14624743007745042
+    "utilization": 0.1794746475985446
    },
    "steam": {
-    "avg_wait_minutes": 5.005313524508549,
-    "busy": 0.9599423322746762,
-    "max_queue": 18,
-    "processed": 293,
+    "avg_wait_minutes": 4.917265445917771,
+    "busy": 0.7615592538381023,
+    "max_queue": 50,
+    "processed": 340,
     "queue_unit": "dumplings",
-    "utilization": 0.3119359485289454
+    "utilization": 0.3745340729898427
    }
-  }
+  },
+  "fold_ahead": true,
+  "folded_stock": {
+   "at_open": 340,
+   "hours": 3.4
+  },
+  "order": [
+   "fold",
+   "steam",
+   "serve"
+  ]
  },
  "simulate_machine": {
   "bottleneck": "steam",
@@ -1285,31 +1288,34 @@
   "seed": 1,
   "service_minutes": 180,
   "stations": {
-   "fold": {
-    "avg_wait_minutes": 0.3641282466460626,
-    "busy": 0.14317144574887936,
-    "max_queue": 27,
-    "processed": 430,
-    "queue_unit": "dumplings",
-    "utilization": 0.14317144574887936
-   },
+   "fold": null,
    "serve": {
-    "avg_wait_minutes": 1.2843106174105552,
-    "busy": 0.2232772845811843,
+    "avg_wait_minutes": 1.3151352595660644,
+    "busy": 0.22873695358625676,
     "max_queue": 4,
     "processed": 41,
     "queue_unit": "orders",
-    "utilization": 0.2232772845811843
+    "utilization": 0.22873695358625676
    },
    "steam": {
-    "avg_wait_minutes": 6.543875558246178,
-    "busy": 0.8425265802160602,
+    "avg_wait_minutes": 6.885543332622414,
+    "busy": 0.842832125416876,
     "max_queue": 90,
     "processed": 430,
     "queue_unit": "dumplings",
-    "utilization": 0.46850531604321205
+    "utilization": 0.46856642508337515
    }
-  }
+  },
+  "fold_ahead": true,
+  "folded_stock": {
+   "at_open": 430,
+   "hours": 0.43
+  },
+  "order": [
+   "fold",
+   "steam",
+   "serve"
+  ]
  },
  "summary": {
   "break_even_qty": 71.09035679852886,

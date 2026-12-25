@@ -50,7 +50,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
     points: quantities.map((qty) => ({ qty, make_per_dumpling: 20 / qty, buy_per_dumpling: 0.5, cheaper: 'make' })) }),
   '/api/scenario': () => ({ ok: true, notes: [], weeks: [1, 2].map((week) => ({ week, make_per_dumpling: 0.2, buy_per_dumpling: 0.5 })),
     run_out: { pork: run_out, flour: run_out, cabbage: run_out }, buy_price_change_week: 2, break_even_qty: { before: 40, after: 40 } }),
-  '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
+  '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, fold_ahead: false, order: ['fold', 'steam', 'serve'], folded_stock: null, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
 }
 
 /** the session ids the server has a copy for; clear it and the server has restarted */

@@ -20,7 +20,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     () =>
       base === null
         ? Promise.reject(new Error('fill in orders_per_hour first'))
-        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent), ...(isNew && { dumplings_folded: 0 }) }, mode }),
+        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent), ...(isNew && { dumplings_folded: 0 }) }, mode, fold_ahead: false }),
     JSON.stringify([sent, mode, isNew, base, config]),
   )
   const d = day.data
@@ -70,7 +70,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             <button aria-pressed={isNew} onClick={() => setIsNew(true)}>
               New
             </button>
-            {d?.mode === 'hand' && (
+            {d?.mode === 'hand' && d.stations.fold && (
               <Source label="What practice changes" tip={`Practice makes folding steadier; both fold at the same average speed here. Time per dumpling varies by about ${pct(d.fold_cv)} for ${isNew ? 'a new' : 'an experienced'} folder, and dumplings waited ${whole(d.stations.fold.avg_wait_minutes * 60)} seconds on average to be folded.`}>
                 ?
               </Source>
@@ -85,6 +85,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           <div className="stack">
             {(Object.keys(STATIONS) as Station[]).map((s) => {
               const st = d.stations[s]
+              if (!st) return null
               const slowest = s === d.bottleneck
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
@@ -110,7 +111,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck].max_queue)} ${d.stations[d.bottleneck].queue_unit} waited at once.`}
+              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day. At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(d.stations[d.bottleneck]!.max_queue)} ${d.stations[d.bottleneck]!.queue_unit} waited at once.`}
             >
               {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
             </Source>{' '}
