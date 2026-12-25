@@ -1,6 +1,6 @@
 // The best plan and what it earns, under the inputs.
 import { Fragment, type ReactNode } from 'react'
-import { change, dollars, money, pct, whole } from './format'
+import { change, dollars, money, months, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
@@ -119,7 +119,15 @@ export function Summary({ plan, assumptions, config, from, competitors, children
                   {change(median, p.menu_price)}
                 </Tile>
               )}
-              {/* payback goes here, the sixth */}
+              {p.setup && (
+                <Tile
+                  label="payback"
+                  tip={p.setup.payback_months === null ? 'Nothing is left to pay back what opening the shop costs.'
+                    : `${dollars(p.setup.total)} to open the shop / ${dollars(p.profit_per_year / 12)} profit a month. ${BEFORE}`}
+                >
+                  {months(p.setup.payback_months)}
+                </Tile>
+              )}
             </div>
           )}
           {children}

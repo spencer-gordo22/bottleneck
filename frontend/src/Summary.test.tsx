@@ -42,6 +42,12 @@ describe('Summary', () => {
       '|$0.20|cost / dumpling|75%|margin|$54|profit / day|$5,400|profit / year|−$0.10|vs CA median|') // 0.80 - 0.90
   })
 
+  it('says when opening the shop is paid back, or that it never is', () => {
+    const setup = { items: {}, total: 9000, roi: 0.6, payback_months: 20, machine: { vs: 'buy' as const, saves_per_day: 1, payback_days: 1 } }
+    expect(html({ setup })).toMatch(/title="\$9,000 to open the shop \/ \$450 profit a month\. Before serving[^"]*">20 months<.*payback/) // 5400 / 12
+    expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback|')
+  })
+
   describe('the line on what flips the best plan', () => {
     const flips = { operator_hours: 2.41, machine_rate_per_hr: 1104.9, under_qty: { qty: 40.6, to: 'buy' as const } }
     const line = (p: Partial<OptimizeResult>) => text(p).match(/Best plan: [^|]*\|(Flips.*?\.)\|\$/)?.[1].replace(/\|/g, '').replace(/\u00a0/g, ' ')
