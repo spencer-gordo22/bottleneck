@@ -1,5 +1,5 @@
 // Top of the page: what it's for, the best plan, and what it earns.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { change, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Source } from './Source'
@@ -34,6 +34,7 @@ const CONTROLS = [
 export function Headline({ plan, typed, onType, assumptions, config, competitors }: {
   plan: Load<OptimizeResult>; typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; competitors: Competitors
 }) {
+  const [open, setOpen] = useState(true)
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
   const from = (k: string) => {
     const box = CONTROLS.find(([, , key]) => key === k)
@@ -62,77 +63,84 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
       {plan.error && <Problem what="work out the best plan" error={plan.error} />}
       {!p && plan.loading && <Loading what="the best plan" />}
       {p && cost !== null && (
-        <>
-          <p className="big" aria-live="polite">
-            {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
-          </p>
-          <div className="tiles">
-            <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
-              {money(cost)}
-            </Tile>
-            <Tile label="menu price" tip={from('menu_price_per_dumpling')}>
-              {money(p.menu_price)}
-            </Tile>
-            <Tile
-              label="margin"
-              tone={short ? 'warn' : ''}
-              tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-              small={`${money(p.price_for_target)} for ${pct(p.target_margin)}`}
-            >
-              {pct(p.margin)}
-            </Tile>
-            <Tile
-              label="profit / day"
-              tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${money(p.profit_per_year)} a year. ${BEFORE}\n` +
-                `${from('qty_per_day')}\n${from('open_days_per_year')}`}
-            >
-              {money(p.profit_per_day)}
-            </Tile>
-            {median !== null && (
-              <Tile
-                label="vs CA median"
-                tip={`The middle price for one jiaozi is ${money(median)}.\n` +
-                  jiaozi.map((c) => `${c.name}: ${money(c.per_piece)}, read ${c.read}. ${c.url}`).join('\n')}
-              >
-                {change(median, p.menu_price)}
+        <p className="big" aria-live="polite">
+          {`Best plan: ${PLAN[p.best]}. ${money(cost)} a dumpling, ${pct(p.margin)} margin.`}
+        </p>
+      )}
+      <button className="group" aria-expanded={open} aria-controls={open ? 'summary' : undefined} onClick={() => setOpen(!open)}>
+        {open ? 'Hide summary' : 'Show summary'}
+      </button>
+      {open && (
+        <div id="summary" className="card stack">
+          {p && cost !== null && (
+            <div className="tiles">
+              <Tile label="cost / dumpling" tone={p.best === 'buy' ? 'buy' : 'make'} tip={costTips[p.best]}>
+                {money(cost)}
               </Tile>
-            )}
+              <Tile label="menu price" tip={from('menu_price_per_dumpling')}>
+                {money(p.menu_price)}
+              </Tile>
+              <Tile
+                label="margin"
+                tone={short ? 'warn' : ''}
+                tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
+                small={`${money(p.price_for_target)} for ${pct(p.target_margin)}`}
+              >
+                {pct(p.margin)}
+              </Tile>
+              <Tile
+                label="profit / day"
+                tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day, ${money(p.profit_per_year)} a year. ${BEFORE}\n` +
+                  `${from('qty_per_day')}\n${from('open_days_per_year')}`}
+              >
+                {money(p.profit_per_day)}
+              </Tile>
+              {median !== null && (
+                <Tile
+                  label="vs CA median"
+                  tip={`The middle price for one jiaozi is ${money(median)}.\n` +
+                    jiaozi.map((c) => `${c.name}: ${money(c.per_piece)}, read ${c.read}. ${c.url}`).join('\n')}
+                >
+                  {change(median, p.menu_price)}
+                </Tile>
+              )}
+            </div>
+          )}
+          <div className="controls">
+            {CONTROLS.map(([k, label, key, step]) => {
+              const shops = value(key) === null ? '' : String(k === 'margin' ? Math.round(value(key)! * 1000) / 10 : value(key))
+              return (
+                <label key={k} className="field">
+                  <span className="label">{label}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={step}
+                    value={typed[k] ?? shops}
+                    placeholder={shops}
+                    onChange={(e) => onType({ ...typed, [k]: e.target.value })}
+                  />
+                </label>
+              )
+            })}
           </div>
-        </>
+          {p && (
+            <Bars
+              rows={([['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
+                const each = p.costs[m]
+                // the tick says which one is best without its color
+                return each === null ? [] : [{ name: m === p.best ? `✓ ${name}` : name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
+              })}
+            />
+          )}
+          <p className="muted">
+            {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}
+            <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${from('machine_rate_per_hr')}`}>
+              Vendor claim: 4,800/hr
+            </Source>
+          </p>
+        </div>
       )}
-      <div className="controls">
-        {CONTROLS.map(([k, label, key, step]) => {
-          const shops = value(key) === null ? '' : String(k === 'margin' ? Math.round(value(key)! * 1000) / 10 : value(key))
-          return (
-            <label key={k} className="field">
-              <span className="label">{label}</span>
-              <input
-                type="number"
-                min={0}
-                step={step}
-                value={typed[k] ?? shops}
-                placeholder={shops}
-                onChange={(e) => onType({ ...typed, [k]: e.target.value })}
-              />
-            </label>
-          )
-        })}
-      </div>
-      {p && (
-        <Bars
-          rows={([['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
-            const each = p.costs[m]
-            // the tick says which one is best without its color
-            return each === null ? [] : [{ name: m === p.best ? `✓ ${name}` : name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
-          })}
-        />
-      )}
-      <p className="muted">
-        {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}
-        <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${from('machine_rate_per_hr')}`}>
-          Vendor claim: 4,800/hr
-        </Source>
-      </p>
     </section>
   )
 }

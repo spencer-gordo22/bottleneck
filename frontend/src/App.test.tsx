@@ -48,6 +48,24 @@ describe('menu price', () => {
   })
 })
 
+describe('summary', () => {
+  it('closes down to the title and the best plan, and opens again as you left it', () => {
+    const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })
+    const open = screen.getByRole('button', { name: 'Hide summary', expanded: true })
+    fireEvent.change(box()!, { target: { value: '2' } })
+
+    fireEvent.click(open)
+    expect(open.closest('section')!.textContent).toBe(
+      'Optimizing a dumpling shopMake or buy, and at what price.Best plan: make with a machine. $0.20 a dumpling, 80% margin.Show summary')
+    expect(box()).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show summary', expanded: false }))
+    expect(tile('cost / dumpling')).toBe('$0.20')
+    expect(box()).toHaveProperty('value', '2')
+    screen.getByText('Vendor claim: 4,800/hr')
+  })
+})
+
 describe('start over', () => {
   it('asks for everything again as a new visitor, with nothing left moved, typed or open', async () => {
     const role = screen.getByRole('combobox', { name: 'Who are you?' })
