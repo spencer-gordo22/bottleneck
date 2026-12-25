@@ -9,7 +9,7 @@ import { Loading, Problem } from './ui'
 import { planRequest } from './plan'
 import { volumes } from './scale'
 import type { ShockPercents } from './shocks'
-import { useLoad } from './useLoad'
+import { useLoad, useSettled } from './useLoad'
 import { FINISHED, payback } from './words'
 import { breakEven as inWords, lowest, movers, pricesAround } from './whatMoves'
 
@@ -40,7 +40,8 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
       at: await Promise.all(m.settings.map(async ([, change]) =>
         lowest((await optimize({ config: { ...config, ...change } })).break_even_qty, change.labor_mode === 'machine'))),
     }))),
-    JSON.stringify([config, inputs.map((m) => m.settings)]),
+    // ten requests, so it waits longer: a minute of typing at the top stays under the server's limit
+    useSettled(JSON.stringify([config, inputs.map((m) => m.settings)]), 1500),
   )
   const prices = price === null || qty === null ? [] : pricesAround(price)
   const earn = useLoad(

@@ -145,9 +145,11 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const [summary, assumptions, log, competitors] = page.data
             const config = shopState(log)
             const tried = usable(asked)
+            const { qty_per_day, menu_price_per_dumpling, ...settings } = tried
+            const trying = { ...config, ...settings } // what the sections below work out costs and days with
             const from = (key: string) => origin(key, assumptions, config, key in tried)
-            const qty = tried.qty_per_day ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
-            const price = tried.menu_price_per_dumpling ?? competitors.menu_price
+            const qty = qty_per_day ?? ((config.qty_per_day ?? assumptions.qty_per_day?.value ?? null) as number | null)
+            const price = menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
                 <InputsPanel typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from} />
@@ -169,10 +171,10 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-                <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
-                <WhatIf plan={plan.data} shocks={shocked} config={config} qty={qty} assumptions={assumptions} />
+                <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
+                <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
-                <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
+                <Kitchen config={trying} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
                   onOpen={show}
                   role={role}

@@ -115,6 +115,18 @@ describe('menu price', () => {
   })
 })
 
+it('works out every section with the staff you type, and never calls that a decision', async () => {
+  const last = (path: string) => (sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config
+  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load
+  fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, people' }), { target: { value: '3' } })
+  await waitFor(() => {
+    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3 })
+  })
+  expect((await screen.findByTitle(/^Hours of folding alone, for 3 people together/)).title).toMatch(/\nYou typed this\. The shop's own fewest people folding by hand at once: 1\. Your choice: made up$/)
+  expect(document.body.innerHTML).not.toContain('Set by a decision')
+})
+
 const SECTIONS = ['Summary', 'The ontology: objects, links, actions', 'Fixed costs vs volume (Potter ch. 4)',
   'Price shocks and buffers (Potter ch. 1)', 'California prices', 'Bottlenecks and variability (Potter ch. 6)', 'Actions and the decision log']
 const title = (name: string) => screen.getByRole('button', { name })

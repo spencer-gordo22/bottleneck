@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
 import { Kitchen } from './Kitchen'
 import type { Assumptions, Config, SimulateRequest, SimulationResult } from './types'
+import { origin } from './words'
 
 afterEach(() => {
   cleanup()
@@ -14,7 +15,7 @@ afterEach(() => {
 
 it('opens on a day 5 times as busy as normal, with the slider right under the title', () => {
   const orders = { orders_per_hour: { value: [2, 3], unit: 'orders/hour, list', kind: 'assumed' as const, source: 'made up', note: '' } }
-  const html = renderToStaticMarkup(<Kitchen config={{}} assumptions={orders} laborMode="hand" />)
+  const html = renderToStaticMarkup(<Kitchen config={{}} source={String} assumptions={orders} laborMode="hand" />)
   expect(html).toContain('<strong>5×</strong> normal')
   expect(html).toContain('25 orders') // 5 orders on a normal day
   expect(html).not.toMatch(/<\/h2><p>/)
@@ -23,7 +24,8 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
 /** the section in a browser, with days of your own; returns the last thing asked of the server */
 function start(answer: (req: SimulateRequest) => SimulationResult = days, config: Config = {}) {
   const sent = fakeShop({ '/api/simulate': answer })
-  render(<Kitchen config={config} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode="hand" />)
+  const assumptions = ASSUMPTIONS as unknown as Assumptions
+  render(<Kitchen config={config} source={(k) => origin(k, assumptions, config, false)} assumptions={assumptions} laborMode="hand" />)
   return () => sent.at(-1)![1] as SimulateRequest
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -161,7 +163,7 @@ it('says "<1" when only some days missed an order, and "All" when none did', asy
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {
   fakeShop()
-  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} />
+  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} source={String} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} />
   const pressed = () => screen.getAllByRole('button', { pressed: true })[0].textContent
   const { rerender } = render(kitchen('hand'))
   expect(pressed()).toBe('Hand')

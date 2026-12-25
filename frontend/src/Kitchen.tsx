@@ -7,7 +7,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
-import { origin, sourceOf, STATIONS } from './words'
+import { sourceOf, STATIONS } from './words'
 
 const hours1 = (h: number) => `${h.toFixed(h < 0.1 ? 2 : 1)} h`
 /** the lowest to the highest day, "71–86%"; empty when both show the same */
@@ -56,7 +56,7 @@ const FoldedAhead = ({ mode, at_open, hours, staff, prep, longest, speed, size, 
   </>
 }
 
-export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
+export function Kitchen({ config, source, assumptions, laborMode }: { config: Config; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
@@ -74,7 +74,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     JSON.stringify([sent, mode, ahead, practiced && practice, base, config]),
   )
   const d = day.data
-  const sources = (keys: string[]) => keys.map((k) => origin(k, assumptions, config, false)).join('\n')
+  const sources = (keys: string[]) => keys.map(source).join('\n')
   const hoursOf = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
   const staff = d?.mode === 'hand' ? hoursOf('folders') : 1 // it's one machine
   const behind = (step: Station) => sources([...from(d!, step), ...(step === 'fold' && staff > 1 ? ['folders'] : [])])

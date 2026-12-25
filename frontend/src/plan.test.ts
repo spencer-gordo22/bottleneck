@@ -4,15 +4,16 @@ import { planRequest, stepsTo, usable } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }
-  expect(planRequest({})).toEqual({ shocks })
-  expect(planRequest({ qty_per_day: '50', menu_price_per_dumpling: '1.5' })).toEqual({ qty_per_day: 50, menu_price: 1.5, shocks })
+  expect(planRequest({})).toEqual({ shocks, config: {} })
+  expect(planRequest({ qty_per_day: '50', menu_price_per_dumpling: '1.5' })).toEqual({ qty_per_day: 50, menu_price: 1.5, shocks, config: {} })
+  expect(planRequest({ folders: '2.4' }).config).toEqual({ folders: 2 }) // the shop's settings go under their own names
   expect(['0.4', '50.6'].map((qty_per_day) => planRequest({ qty_per_day }).qty_per_day)).toEqual([1, 51]) // whole dumplings
-  expect(planRequest({ qty_per_day: '', menu_price_per_dumpling: ' ' })).toEqual({ shocks }) // cleared, on the way to typing something else
-  expect(planRequest({ qty_per_day: '0', menu_price_per_dumpling: '-5' })).toEqual({ qty_per_day: 0, menu_price: -5, shocks }) // the server says what is wrong
+  expect(planRequest({ qty_per_day: '', menu_price_per_dumpling: ' ' })).toEqual({ shocks, config: {} }) // cleared, on the way to typing something else
+  expect(planRequest({ qty_per_day: '0', menu_price_per_dumpling: '-5' })).toEqual({ qty_per_day: 0, menu_price: -5, shocks, config: {} }) // the server says what is wrong
 })
 
 it('sends the sliders along, in whole percents', () => {
-  expect(planRequest({}, { pork: 20, flour: 0, cabbage: -5, seasoning: 10, gas: 50, rent_energy: 15 })).toEqual({ shocks: { pork: 20, flour: 0, cabbage: -5, seasoning: 10, fuel: 50, rent_energy: 15 } })
+  expect(planRequest({}, { pork: 20, flour: 0, cabbage: -5, seasoning: 10, gas: 50, rent_energy: 15 })).toEqual({ shocks: { pork: 20, flour: 0, cabbage: -5, seasoning: 10, fuel: 50, rent_energy: 15 }, config: {} })
 })
 
 it('reads each box on its own, so a bad one doesn’t undo the others', () => {

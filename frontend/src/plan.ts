@@ -3,19 +3,19 @@ import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
 /** as typed, by the setting's name. not there yet or cleared = the shop's own number */
-export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string }
+export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string; folders?: string }
 
-/** what's in each box that isn't empty. dumplings are whole, and at least one */
+/** what's in each box that isn't empty. dumplings and people are whole, and at least one */
 const numbers = (typed: Typed): { [k in keyof Typed]?: number } =>
   Object.fromEntries(Object.entries(typed).filter(([, s]) => s?.trim()).map(([k, s]) => {
     const n = Number(s)
-    return [k, k === 'qty_per_day' && n > 0 ? Math.max(1, Math.round(n)) : n]
+    return [k, (k === 'qty_per_day' || k === 'folders') && n > 0 ? Math.max(1, Math.round(n)) : n]
   }))
 
 export function planRequest(typed: Typed, { gas, ...food }: ShockPercents = NO_SHOCKS): OptimizeRequest {
   // one that can't be used goes as typed: the server says what's wrong
-  const { qty_per_day, menu_price_per_dumpling: menu_price } = numbers(typed)
-  return { qty_per_day, menu_price, shocks: { ...food, fuel: gas } }
+  const { qty_per_day, menu_price_per_dumpling: menu_price, ...config } = numbers(typed)
+  return { qty_per_day, menu_price, shocks: { ...food, fuel: gas }, config }
 }
 
 /** the same for the sections further down: one that can't be used is left out, so the shop's number goes in */

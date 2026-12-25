@@ -10,6 +10,7 @@ import { INGREDIENTS, LABELS } from './words'
 const BOXES = [
   ['qty_per_day', 'dumplings / day', 1],
   ['menu_price_per_dumpling', 'menu price, $', 0.01],
+  ['folders', 'staff, people', 1],
 ] as const
 /** where the price at 0% comes from: a setting, or a series of store prices */
 const PRICES: Record<ShockInput, string> = {
@@ -44,7 +45,7 @@ export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, conf
               <span className="label">
                 <Source tip={from(k)}>{label}</Source>
               </span>
-              <input type="number" min={0} step={step} aria-label={label} value={typed[k] ?? shops} placeholder={shops}
+              <input type="number" min={step} step={step} aria-label={label} value={typed[k] ?? shops} placeholder={shops}
                 onChange={(e) => onType({ ...typed, [k]: e.target.value })} />
             </div>
           )
