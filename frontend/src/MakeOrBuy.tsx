@@ -29,8 +29,8 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'sum
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const shift = value('min_shift_hours')
   const staffed = useLoad(
-    () => optimize({ qty_per_day: qty ?? undefined, config: { ...config, operator_min_shift_hours: shift } }),
-    JSON.stringify([config, qty, shift]),
+    () => optimize({ ...planRequest({}, shocks), qty_per_day: qty ?? undefined, config: { ...config, operator_min_shift_hours: shift } }),
+    JSON.stringify([config, qty, shift, shocks]),
   )
   const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), shift, staffed.data)
   const run = useLoad(
