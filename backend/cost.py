@@ -26,14 +26,14 @@ LABOR_MODES = ("hand", "machine")
 
 RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
-LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "prep_hours_per_day", "folders"],
+LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day", "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
                           "machine_setup_clean_hours_per_day", "prep_hours_per_day", "machine_maintenance_pct_per_year",
                           "operator_min_shift_hours"]}
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
                                           "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
-POSITIVE = {"fold_rate_per_hr", "folders", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
+POSITIVE = {"fold_rate_per_hr", "folders", "max_shift_hours", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
             "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
 
 

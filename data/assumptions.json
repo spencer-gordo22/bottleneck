@@ -55,6 +55,13 @@
     "source": "my choice",
     "note": "prep and folding are done ahead in one block a day; each folder is paid at least this long"
   },
+  "max_shift_hours": {
+    "value": 8,
+    "unit": "hours/shift",
+    "kind": "assumed",
+    "source": "my choice: the longest a folder works in a day",
+    "note": "when prep and folding take longer than this, it takes one more folder"
+  },
   "prep_hours_per_day": {
     "value": 1,
     "unit": "hours/day",

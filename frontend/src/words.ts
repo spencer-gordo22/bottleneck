@@ -13,6 +13,7 @@ export const LABELS: Record<string, string> = {
   fold_rate_per_hr: 'dumplings one person folds an hour',
   wage_hr: "hourly pay for a folder or the machine's operator",
   min_shift_hours: 'shortest shift a folder is paid for',
+  max_shift_hours: 'longest a folder works in a day',
   prep_hours_per_day: 'time to make dough and filling and clean up',
   folders: 'people folding by hand at once',
   machine_price: 'price of a folding machine',
@@ -61,7 +62,7 @@ export const LABELS: Record<string, string> = {
 
 /** what the make and buy costs are worked out from (shown on hover) */
 export const FOLD_FROM = {
-  hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'folders'],
+  hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'max_shift_hours', 'folders'],
   machine: ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'machine_rate_per_hr',
     'wage_hr', 'machine_setup_clean_hours_per_day', 'operator_min_shift_hours'],
 }

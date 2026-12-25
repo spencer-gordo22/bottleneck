@@ -26,7 +26,7 @@ const PARTS: Record<Method, Part[]> = {
     ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', 'buy_case_price_date', 'buy_dumpling_g', 'wrapper_dough_g', 'passthrough_lag_months', ...FOOD], 'stores'],
     delivery('buy_deliveries_per_week'),
   ],
-  hand: make(['min_shift_hours', 'prep_hours_per_day', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
+  hand: make(['min_shift_hours', 'max_shift_hours', 'prep_hours_per_day', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
   machine: make(['machine_setup_clean_hours_per_day', 'machine_rate_per_hr', 'wage_hr', 'operator_min_shift_hours'], [
     ['machine', 'Machine', ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
   ]),

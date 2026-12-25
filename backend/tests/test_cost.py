@@ -15,7 +15,7 @@ from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, m
 CFG = {
     "pork_g": 10, "cabbage_g": 10, "wrapper_g": 10, "other_filling_g": 10,
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
-    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "prep_hours_per_day": 0, "folders": 1,  # no minimum or prep unless a test sets one
+    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "max_shift_hours": 8, "prep_hours_per_day": 0, "folders": 1,  # no minimum or prep unless a test sets one
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
     "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
     "waste_pct": 0.1, "rent_energy_per_day": 50,

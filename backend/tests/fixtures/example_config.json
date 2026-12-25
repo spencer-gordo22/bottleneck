@@ -9,6 +9,7 @@
     "fold_rate_per_hr": 100,
     "wage_hr": 10,
     "min_shift_hours": 2,
+    "max_shift_hours": 8,
     "prep_hours_per_day": 0,
     "folders": 1,
     "machine_price": 1000,
