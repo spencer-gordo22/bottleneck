@@ -4,6 +4,7 @@ The responses go into a throwaway .ts file as `const x: T.SomeType = <json>`; ts
 extra or wrongly typed field. Values come from tests/fixtures/example_config.json (fake, tests only).
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -131,3 +132,13 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     # name the checked type for each failing line (response i is on line i + 2)
     failing = [f"line {i + 2}: {t}" for i, (t, _) in enumerate(checks) if f"contract.ts({i + 2}," in errors]
     assert out.returncode == 0, errors + "\n" + "\n".join(failing)
+
+
+def test_the_page_greys_out_what_the_links_refuse():
+    table = re.search(r"const ALLOWED.*? = {(.*?)\n}", (FRONTEND / "src" / "words.ts").read_text(), re.S)[1]
+    page = {action: set(re.findall(r"\w+", roles)) for action, roles in re.findall(r"(\w+): \[(.*?)\]", table)}
+    links = {}
+    for _, role, name, _, action, _ in ontology.links(json.loads(cost.ASSUMPTIONS_PATH.read_text())):
+        if name in ("can_do", "can_approve"):
+            links.setdefault("approve" if name == "can_approve" else action, set()).add(role)
+    assert page == links
