@@ -8,12 +8,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import app  # noqa: E402,F401  starting the app builds the seed
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import import_prices  # noqa: E402
 import ontology  # noqa: E402
 import sandbox  # noqa: E402
+from app import app  # noqa: E402  starting the app builds the seed
 from errors import ApiError  # noqa: E402
 
 A, B = "a" * 32, "b" * 32
@@ -129,3 +129,40 @@ def test_a_throwaway_is_a_new_original_shop_each_time(seed):
     one, two = sandbox.throwaway(), sandbox.throwaway()
     decide(one, "gone after this")
     assert one != two and reasons(two) == [] and not sandbox._used  # never takes a visitor's place
+
+
+def visitor(session):
+    c = app.test_client()
+    del c.environ_base["HTTP_X_SESSION"]
+    if session is not None:
+        c.environ_base["HTTP_X_SESSION"] = session
+    return c
+
+
+def act(c, action, **inputs):
+    r = c.post(f"/api/actions/{action}", json={"role": "owner", "reason": "mine", "inputs": inputs})
+    assert r.status_code == 200, r.json
+    return r.json
+
+
+def seen(c):
+    """What a visitor sees: the log, the kinds of objects, the recipe and what a dumpling costs."""
+    paths = ("/api/decisions", "/api/objects", "/api/objects/recipe/house", "/api/summary")
+    return [c.get(p).json for p in paths] + [c.post("/api/cost/sweep", json={"quantities": [200]}).json]
+
+
+def test_what_one_visitor_does_nobody_else_sees(seed):
+    a, b = visitor(A), visitor(B)
+    before = seen(b)
+    assert seen(a) == before
+    act(a, "buy_machine")
+    act(a, "change_recipe", pork_g=20)
+    assert all(mine != theirs for mine, theirs in zip(seen(a), before))
+    assert seen(b) == before == seen(visitor("c" * 32))
+
+
+def test_checking_a_decision_is_per_visitor(seed):
+    a, b = visitor(A), visitor(B)
+    assert act(a, "buy_machine")["decision_id"] == act(b, "switch_mode", to="make")["decision_id"] == 1
+    assert [c.get("/api/decisions/1/review").json["action"] for c in (a, b)] == ["buy_machine", "switch_mode"]
+    assert visitor("c" * 32).get("/api/decisions/1/review").status_code == 404

@@ -3,7 +3,7 @@ import json
 import logging
 import os
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 import actions
@@ -12,13 +12,32 @@ import cost
 import import_prices
 import ontology
 import optimize
+import sandbox
 import scenario
 import simulator
-from db import build, get_db
+from db import build, current, get_db
 from errors import ApiError
 
 app = Flask(__name__, static_folder="../frontend/dist", static_url_path="/")
 build()
+
+
+# every api call reads and writes the caller's own copy of the shop. no X-Session, e.g. from curl: a copy for that one call
+@app.before_request
+def open_shop():
+    if not request.path.startswith("/api/"):
+        return
+    session = request.headers.get("X-Session")
+    if session is None:
+        g.throwaway = sandbox.throwaway()
+    current.set(g.throwaway if session is None else sandbox.path_for(session))
+
+
+@app.teardown_request
+def close_shop(_):
+    current.set(None)
+    if "throwaway" in g:
+        g.throwaway.unlink()
 
 
 # every failure is json {ok: false, error}, never an html page

@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import tempfile
+from contextvars import ContextVar
 from pathlib import Path
 
 import import_prices
@@ -9,6 +10,7 @@ import ontology
 BACKEND = Path(__file__).resolve().parent
 _tmp = tempfile.TemporaryDirectory(prefix="bottleneck-")  # removed when the app stops
 SEED = Path(_tmp.name) / "seed.db"  # the original shop, built when the app starts (app.py)
+current = ContextVar("current", default=None)  # the caller's own copy of the shop while a request runs (app.py)
 
 
 def _connect(path, write):
@@ -19,7 +21,7 @@ def _connect(path, write):
 
 
 def get_db(write=False, path=None):
-    return _connect(path or SEED, write)  # SEED is read at call time so tests can point it elsewhere
+    return _connect(path or current.get() or SEED, write)  # read at call time so tests can point SEED elsewhere
 
 
 def build():
