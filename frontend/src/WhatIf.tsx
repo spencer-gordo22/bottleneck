@@ -11,6 +11,7 @@ import { breakEvenMove, INGREDIENTS, lagFor, note, shockLines, sourceOf, stockFo
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
+const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 /** what the second and third line under the sliders mean */
 const SHOCK_TIPS = [
   'The first week every cost has moved: your ingredients once the old stock is used up, frozen once the supplier changes its price, fuel right away.',
@@ -35,6 +36,12 @@ export function WhatIf(props: {
   const d = run.data
   const moved = Object.values(sent).some((v) => v !== 0)
 
+  const each = Object.values(shocks)
+  // a range input says nothing when set where it already is: at the biggest move, All can always go back to 0
+  const furthest = each.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
+  const shared = each.every((v) => v === furthest) ? signed(furthest) : 'mixed'
+  const setAll = (all: HTMLInputElement) => onChange(Object.fromEntries(Object.keys(shocks).map((k) => [k, Number(all.value)])) as ShockPercents)
+
   const markers: Marker[] = []
   if (d) {
     const weeks = new Map<number, string[]>() // ingredients running out, by week
@@ -52,6 +59,19 @@ export function WhatIf(props: {
     <section id="what-if" className="card stack">
       <h2>Price shocks and buffers (Potter ch. 1)</h2>
       <div className="sliders">
+        <div>
+          <span>
+            All <strong>{shared}</strong>
+          </span>
+          <input
+            {...SLIDER}
+            value={furthest}
+            aria-label="All price change"
+            aria-valuetext={shared}
+            onChange={(e) => setAll(e.currentTarget)}
+            onPointerUp={(e) => setAll(e.currentTarget)} // pushed to where the handle already is, change never fires
+          />
+        </div>
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
           <div key={k}>
             <span>
@@ -61,10 +81,7 @@ export function WhatIf(props: {
               <strong>{signed(shocks[k])}</strong>
             </span>
             <input
-              type="range"
-              min={-30}
-              max={50}
-              step={5}
+              {...SLIDER}
               value={shocks[k]}
               aria-label={`${INGREDIENTS[k]} price change`}
               aria-valuetext={signed(shocks[k])}

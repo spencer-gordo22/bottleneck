@@ -510,8 +510,18 @@ input[type='range']::-moz-range-thumb {
 }
 .sliders {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
   gap: 20px;
+}
+/* All, over the six it moves */
+.sliders > :first-child {
+  grid-column: 1 / -1;
+}
+/* room for +50% from the start, so a long name doesn't wrap halfway through a move */
+.sliders strong {
+  display: inline-block;
+  min-width: 44px;
 }
 .sliders > div,
 .field {

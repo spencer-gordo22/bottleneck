@@ -26,12 +26,45 @@ afterEach(() => {
 })
 
 describe('price shock sliders', () => {
+  const move = (name: string, to: number) => fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: String(to) } })
+  /** what the sliders say, All first */
+  const says = () => [...document.querySelectorAll('.sliders strong')].map((s) => s.textContent)
+
   it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the best plan line and the tiles', async (name, key) => {
     fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
     const cost = 0.2 + ADDS[key]
     await screen.findByText(`Best plan: make with a machine. ${money(cost)} a dumpling, ${pct(1 - cost)} margin.`)
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
     expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)])
+  })
+
+  it('All sets the other six, which still move one by one after', async () => {
+    const shocks = { pork: 50, flour: 50, cabbage: 50, seasoning: 50, fuel: 50, rent_energy: 50 }
+    expect(says()).toEqual(Array(7).fill('0%'))
+    move('All', 50)
+    expect(says()).toEqual(Array(7).fill('+50%'))
+    await waitFor(() => expect(asked().at(-1)?.shocks).toEqual(shocks))
+
+    move('Flour', 20)
+    expect(says()).toEqual(['mixed', '+50%', '+20%', '+50%', '+50%', '+50%', '+50%'])
+    expect(screen.getByRole('slider', { name: 'All price change' }).getAttribute('aria-valuetext')).toBe('mixed')
+    await waitFor(() => expect(asked().at(-1)?.shocks).toEqual({ ...shocks, flour: 20 }))
+
+    move('All', 10)
+    expect(says()).toEqual(Array(7).fill('+10%'))
+  })
+
+  it.each([50, -15])('All goes straight back to 0 when only one had moved, to %i', (to) => {
+    move('Cabbage', to)
+    expect(says()[0]).toBe('mixed')
+    move('All', 0) // no event fires if its handle is at 0 already
+    expect(says()).toEqual(Array(7).fill('0%'))
+  })
+
+  it('All pushed to where its handle already is still sets the other six', () => {
+    move('Pork', 50)
+    fireEvent.pointerUp(screen.getByRole('slider', { name: 'All price change' }))
+    expect(says()).toEqual(Array(7).fill('+50%'))
   })
 })
 
