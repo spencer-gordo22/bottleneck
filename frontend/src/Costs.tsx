@@ -55,7 +55,7 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
       const by = value / before - 1 // said too, as a small move can look the same to a tenth of a cent
       const was = moved ? ` It was ${money3(before)} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
       const parts = p.parts.filter((k) => k in now)
-      const split = parts.length > 1 ? `: ${parts.map((k) => `${k} ${money3(now[k])}`).join(', ')}` : ''
+      const split = parts.length > 1 ? `: ${parts.map((k) => `${k === 'folding' && m !== 'hand' ? 'folding, machine setup and cleaning' : k} ${money3(now[k])}`).join(', ')}` : ''
       const [shown, rest] = FROM[p.key](m)
       const tip = `${money3(value)} a dumpling, ${pctShort(value / total)} of the ${name.toLowerCase()} cost${split}.${note(p.key, m)}${was}\n` +
         `${workedOut([...shown, ...rest], STORES.includes(p.key))}\n${shown.map(source).join('\n')}`
