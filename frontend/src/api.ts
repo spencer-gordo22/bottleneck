@@ -15,7 +15,6 @@ import type {
   OptimizeResult,
   ProposalRequest,
   RejectResult,
-  Review,
   Role,
   ScenarioRequest,
   ScenarioResult,
@@ -74,8 +73,6 @@ export const getDecisions = () => request<Decision[]>('/api/decisions')
 /** what other california dumpling places charge a piece */
 export const getCompetitors = () => request<Competitors>('/api/competitors')
 export const getAssumptions = () => request<Assumptions>('/api/assumptions')
-/** saved expected vs today's prices, same config */
-export const reviewDecision = (id: number) => request<Review>(`/api/decisions/${id}/review`)
 
 // the shop as objects (read only)
 export const getObjectTypes = () => request<ObjectTypes>('/api/objects')

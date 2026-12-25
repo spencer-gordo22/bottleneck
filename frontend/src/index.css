@@ -957,7 +957,7 @@ h2 .group {
     display: block;
     overflow-x: auto;
   }
-  /* each decision is a card: number and date, who, what, why, then its button. a check opens under its own card */
+  /* each decision is a card: number and date, who, what, why, then the owner's buttons */
   .log > thead {
     display: none;
   }
@@ -970,12 +970,8 @@ h2 .group {
     border: 1px solid var(--line);
     padding: 12px;
   }
-  .log > tbody > tr:not(.review) + tr:not(.review),
-  .log > tbody > .review + tr {
+  .log > tbody > tr + tr {
     margin-top: 12px;
-  }
-  .log > tbody > .review {
-    border-top: 0;
   }
   .log > tbody > tr > td {
     border: 0;
@@ -984,13 +980,6 @@ h2 .group {
   }
   .log > tbody > tr > td:nth-child(3) {
     font-weight: 600;
-  }
-  .log table {
-    font-size: 14px;
-  }
-  .log table :is(th, td) {
-    padding-right: 6px;
-    letter-spacing: 0;
   }
   .log .num > .stack {
     align-items: flex-start;

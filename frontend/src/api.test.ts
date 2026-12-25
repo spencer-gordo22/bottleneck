@@ -20,10 +20,10 @@ describe('request handling', () => {
   })
 
   it('throws the server error message and status', async () => {
-    fakeFetch(404, { ok: false, error: 'decision 999 not found' })
-    const e = await api.reviewDecision(999).catch((x: unknown) => x)
+    fakeFetch(404, { ok: false, error: "no decision '999'" })
+    const e = await api.getObject('decision', '999').catch((x: unknown) => x)
     expect(e).toBeInstanceOf(ApiError)
-    expect(e).toMatchObject({ message: 'decision 999 not found', status: 404 })
+    expect(e).toMatchObject({ message: "no decision '999'", status: 404 })
   })
 
   it('throws on ok:false even with a 200', async () => {
@@ -79,8 +79,8 @@ describe('your copy of the shop', () => {
 
   it('keeps it when only something in it isn’t there', async () => {
     const before = sessionId()
-    fakeFetch(404, { ok: false, error: 'decision 999 not found' })
-    await api.reviewDecision(999).catch(() => {})
+    fakeFetch(404, { ok: false, error: "no decision '999'" })
+    await api.getObject('decision', '999').catch(() => {})
     expect(sessionId()).toBe(before)
   })
 })
@@ -93,7 +93,6 @@ describe('routes', () => {
     ['optimize', () => api.optimize({ qty_per_day: 5 }), '/api/optimize', { qty_per_day: 5 }],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
-    ['reviewDecision', () => api.reviewDecision(4), '/api/decisions/4/review', undefined],
     ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
     ['getObjects', () => api.getObjects('ingredient'), '/api/objects/ingredient', undefined],
     ['getObject', () => api.getObject('ingredient', 'pork', 'owner'), '/api/objects/ingredient/pork?role=owner', undefined],

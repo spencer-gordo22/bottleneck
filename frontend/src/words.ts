@@ -1,6 +1,6 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
 import { money, pct, whole } from './format'
-import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
+import type { ActionName, Assumption, Assumptions, ChangedObject, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, SweepResult } from './types'
 import { signed } from './shocks'
 
 /** every key in data/assumptions.json, in words a restaurant owner uses */
@@ -139,12 +139,6 @@ export function origin(key: string, assumptions: Assumptions, config: Config, ty
   const shops = config[key] === undefined || !a ? sourceOf(key, a)
     : `${LABELS[key]}: ${showValue({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
   return typed ? `You typed this. The shop's own ${shops}` : shops
-}
-
-export const SIDE: Record<Choice | 'tie', string> = {
-  make: 'making your own',
-  buy: 'buying from the supplier',
-  tie: 'making and buying cost the same',
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
