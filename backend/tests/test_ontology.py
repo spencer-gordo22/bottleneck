@@ -212,6 +212,25 @@ def test_every_station_shows_its_links(client):
     assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam")]
 
 
+def test_every_station_shows_the_order_from_the_links_and_opens_without_one(client):
+    get = lambda path: client.get(f"/api/objects/{path}").json  # noqa: E731
+    fold, steam, serve = ({"type": "station", "id": i, "name": n} for i, n in (("fold", "Fold"), ("steam", "Steam"), ("serve", "Serve")))
+    assert [get(f"station/{i}")["order"] for i in ("fold", "steam", "serve")] == [[fold, steam, serve]] * 3
+    assert "order" not in get("ingredient/pork")
+
+    def feeds(*links):
+        conn = dbmod.get_db(write=True)
+        with conn:
+            conn.execute("DELETE FROM links WHERE link_name = 'feeds'")
+            conn.executemany(ontology.INSERT_LINK, [("station", a, "feeds", "station", b, "{}") for a, b in links])
+        conn.close()
+    feeds(("serve", "steam"), ("steam", "fold"))
+    assert get("station/fold")["order"] == [serve, steam, fold]
+    feeds(("fold", "steam"))
+    broken = get("station/fold")
+    assert broken["ok"] and broken["name"] == "Fold" and "order" not in broken
+
+
 def test_every_station_shows_its_own_numbers_with_a_source(client):
     for i, keys in {"fold": ["fold_rate_per_hr", "machine_rate_per_hr", "min_shift_hours", "prep_hours_per_day"],
                     "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"], "serve": ["serve_minutes_per_order"]}.items():

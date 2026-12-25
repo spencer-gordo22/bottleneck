@@ -1,6 +1,6 @@
 // The ontology: everything in the shop as cards by kind. A card opens a side panel with its numbers and where each
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
 import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
@@ -85,6 +85,16 @@ export function ObjectPanel({ d, log, role, onOpen, onAct, children }: {
         <span className="label">{TYPES[d.type]}</span>
         <h2>{nameOf(d, log)}</h2>
       </div>
+      {d.order && (
+        <div className="row" role="group" aria-label="The order work moves through the stations">
+          {d.order.map((s, i) => (
+            <Fragment key={s.id}>
+              {i > 0 && <span aria-hidden="true">→</span>}
+              {s.id === d.id ? <strong aria-current="true">{s.name}</strong> : <button className="chip" onClick={() => onOpen(s)}>{s.name}</button>}
+            </Fragment>
+          ))}
+        </div>
+      )}
       {decision && (
         <p>
           {what(decision)}

@@ -297,6 +297,13 @@ def one(t, i, role=None):
             """SELECT d.id, d.action, d.role, d.at, d.reason, d.status, l.link_name, l.properties FROM links l
                JOIN decisions d ON d.id = CAST(l.from_id AS INTEGER)
                WHERE l.from_type = 'decision' AND l.to_type = ? AND l.to_id = ? ORDER BY d.id DESC""", (t, i))]
-        return {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts,
-                "history": history}
+        got = {**dict(o), "properties": props, "links_out": links(out), "links_in": links(into), "actions": acts,
+               "history": history}
+        if t == "station":
+            names = dict(db.execute("SELECT id, name FROM objects WHERE type = 'station'").fetchall())
+            try:
+                got["order"] = [{"type": t, "id": s, "name": names[s]} for s in station_order(db)]
+            except ApiError:
+                pass  # the links don't make one chain: the rest of the panel still opens
+        return got
     return _read(go)

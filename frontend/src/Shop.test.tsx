@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // made-up values only
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Groups, ObjectPanel, Shop } from './Shop'
@@ -93,6 +93,22 @@ describe('ObjectPanel', () => {
     expect(html).toMatch(/<button [^>]*title="from a source: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<button class="chip">can <strong>Suggest change</strong></button>')
+  })
+
+  it('shows the way work moves through the stations in one line, the open one marked and the others opening theirs', () => {
+    const [fold, steam, serve] = ['Fold', 'Steam', 'Serve'].map((name) => ({ type: 'station' as const, id: name.toLowerCase(), name }))
+    const onOpen = vi.fn()
+    const station = (order?: ObjectDetail['order']) => <ObjectPanel d={{ ...PORK, ...steam, order }} log={LOG} role="owner" onOpen={onOpen} onAct={() => {}} />
+    const { rerender } = render(station([serve, steam, fold])) // the server's order, whatever it is
+    const line = screen.getByRole('group', { name: 'The order work moves through the stations' })
+    expect(line.textContent).toBe('Serve→Steam→Fold')
+    expect(line.querySelector('[aria-current=true]')!.textContent).toBe('Steam')
+    const others = within(line).getAllByRole('button')
+    expect(others.map((b) => b.textContent)).toEqual(['Serve', 'Fold'])
+    fireEvent.click(others[1])
+    expect(onOpen).toHaveBeenCalledWith(fold)
+    rerender(station())
+    expect(screen.queryByRole('group')).toBeNull()
   })
 
   it('lists the decisions that changed it', () => {

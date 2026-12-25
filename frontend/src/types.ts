@@ -513,6 +513,8 @@ export interface ObjectDetail extends Ok, ObjectRef {
   actions: ObjectAction[]
   /** decisions that changed or responded to this object, newest first */
   history: ObjectHistory[]
+  /** stations only: all of them in the order work moves through, left out when the feeds links don't make one chain */
+  order?: ObjectRef[]
 }
 
 export interface ObjectHistory {
