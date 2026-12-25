@@ -148,14 +148,15 @@ export const SIDE: Record<Choice | 'tie', string> = {
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
 
-/** copy of the can_do links (backend/ontology.py ACTIONS), only to grey out buttons; the server still checks every request */
-export const ALLOWED: Record<ActionName, Role[]> = {
+/** copy of the can_do links (backend/ontology.py ACTIONS) and can_approve (approve), only to grey out buttons; the server still checks every request */
+export const ALLOWED: Record<ActionName | 'approve', Role[]> = {
   buy_machine: ['owner'],
   switch_mode: ['owner'],
   respond_to_shock: ['owner'],
   change_recipe: ['owner', 'kitchen_manager'],
   order_supplies: ['owner', 'kitchen_manager'],
   propose_change: ['owner', 'kitchen_manager', 'prep_cook'],
+  approve: ['owner'],
 }
 
 export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
@@ -169,7 +170,7 @@ export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
 }
 
 /** why a button is greyed out, or null if this role may press it */
-export function blockedReason(action: ActionName, role: Role | null): string | null {
+export function blockedReason(action: keyof typeof ALLOWED, role: Role | null): string | null {
   if (role === null) return 'Pick your role under “Who are you?” first.'
   if (ALLOWED[action].includes(role)) return null
   const who = ALLOWED[action].map((r) => ROLES[r].toLowerCase())
@@ -332,6 +333,7 @@ export const LINKS: Record<LinkName, [string, string]> = {
   bought_from: ['bought from', 'sells'],
   sells: ['sells', 'sold by'],
   can_do: ['can', 'done by'],
+  can_approve: ['can approve', 'approved by'],
   can_change: ['can change', 'can be changed by'],
   has_station: ['has', 'in'],
   feeds: ['feeds', 'fed by'],

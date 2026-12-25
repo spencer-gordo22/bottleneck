@@ -80,6 +80,7 @@ describe('roles', () => {
     expect(blockedReason('buy_machine', 'prep_cook')).toBe('Only the owner can do this.')
     expect(blockedReason('order_supplies', 'prep_cook')).toBe('Only the owner or kitchen manager can do this.')
     expect(blockedReason('propose_change', 'prep_cook')).toBeNull()
+    expect((['owner', 'kitchen_manager', 'prep_cook'] as const).map((r) => blockedReason('approve', r))).toEqual([null, 'Only the owner can do this.', 'Only the owner can do this.'])
     expect(blockedReason('buy_machine', null)).toMatch(/Pick your role/)
   })
 })

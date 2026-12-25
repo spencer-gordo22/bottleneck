@@ -446,6 +446,8 @@ export type LinkName =
   | 'bought_from'
   | 'sells'
   | 'can_do'
+  /** role -> propose_change: who answers suggestions, yes or no */
+  | 'can_approve'
   /** action -> a type of object it can change (type 'type', id = the object type) */
   | 'can_change'
   | 'has_station'

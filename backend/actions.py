@@ -220,7 +220,7 @@ def proposal_status(db, proposal_id):
 
 
 def _open_proposal(db, proposal_id, role, reason):
-    _check_role(role, {"owner"})
+    _check_role(role, ontology.allowed(db, "propose_change", "can_approve"))
     _require(reason, "reason")
     p = db.execute("SELECT * FROM decisions WHERE id = ? AND action = 'propose_change'", (proposal_id,)).fetchone()
     if p is None:

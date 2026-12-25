@@ -441,15 +441,37 @@ def test_actions_change_exactly_the_object_types_they_link_to():
     assert did == linked
 
 
+def link(sql):
+    conn = dbmod.get_db(write=True)
+    with conn:
+        conn.execute(sql)
+    conn.close()
+
+
+@pytest.mark.parametrize("answer", [approve, reject])
+def test_only_the_owner_answers_a_proposal_and_that_comes_from_the_links(answer):
+    ask = lambda **i: act("propose_change", "prep_cook", "r", i)["decision_id"]  # noqa: E731
+    recipe, machine = ask(action="change_recipe", inputs={"pork_g": 11}), ask(action="buy_machine")
+
+    def refused(role, says):
+        with pytest.raises(ActionError, match=says) as e:
+            answer(machine, role, "r")
+        assert e.value.status == 403 and len(rows()) == 2 and current_state() == {}
+    refused("kitchen_manager", "may not do this; needs owner")
+    refused("prep_cook", "may not do this; needs owner")
+
+    link("DELETE FROM links WHERE link_name = 'can_approve'")  # no link, no permission
+    refused("owner", "may not do this")
+    link("INSERT INTO links VALUES ('role', 'kitchen_manager', 'can_approve', 'action', 'propose_change', '{}')")
+    refused("owner", "needs kitchen_manager")
+    if answer is approve:
+        refused("kitchen_manager", "needs owner")  # approving a machine is buying one, which this role can't do
+    assert answer(recipe, "kitchen_manager", "r")["status"] == ("applied" if answer is approve else "rejected")
+
+
 def test_permissions_match_what_they_were_and_come_from_the_links():
     assert set(ALLOWED) == set(actions.HANDLERS)
     assert objects(lambda db: {a: ontology.allowed(db, a) for a in ALLOWED}) == ALLOWED
-
-    def link(sql):
-        conn = dbmod.get_db(write=True)
-        with conn:
-            conn.execute(sql)
-        conn.close()
     link("DELETE FROM links WHERE link_name = 'can_do' AND to_id = 'order_supplies' AND from_id = 'kitchen_manager'")
     with pytest.raises(ActionError, match="may not do this") as e:
         act("order_supplies", "kitchen_manager", "r", VALID["order_supplies"])

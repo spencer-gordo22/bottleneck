@@ -95,6 +95,7 @@ def test_seeded_links(fake):
         *[("shop", "shop", "has_station", "station", s) for s in ("fold", "steam", "serve")],
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"),
+        ("role", "owner", "can_approve", "action", "propose_change"),
     ])
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}

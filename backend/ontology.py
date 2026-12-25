@@ -9,7 +9,7 @@ import import_prices
 from errors import ApiError
 
 # what each action is, for its object: name, who can do it, the object types it can change, and properties in plain
-# words. this only seeds: the permission check reads the can_do links (allowed)
+# words. this only seeds: the permission checks read the can_do and can_approve links (allowed)
 ACTIONS = {
     "buy_machine": {
         "name": "Buy a folding machine", "roles": ["owner"],
@@ -107,7 +107,7 @@ def seed(db):
               for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
     db.executemany(UPSERT, props)
     # only the seed writes these, so one taken out of the code is gone from an old db too
-    db.execute("DELETE FROM links WHERE link_name IN ('can_do', 'can_change')")
+    db.execute("DELETE FROM links WHERE link_name IN ('can_do', 'can_approve', 'can_change')")
     db.executemany(LINK, links(a))
 
 
@@ -123,6 +123,7 @@ def links(a):
     out += [("station", "fold", "feeds", "station", "steam", "{}"), ("station", "steam", "feeds", "station", "serve", "{}")]
     out += [("recipe", "house", "made_at", "station", "fold", "{}")]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
+    out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
     return out
 
@@ -255,10 +256,10 @@ def of_type(t):
     return {"type": t, "objects": got}
 
 
-def allowed(db, action):
-    """The roles with a can_do link to this action. No link, no permission."""
-    return {r for (r,) in db.execute("SELECT from_id FROM links WHERE from_type = 'role' AND link_name = 'can_do' "
-                                     "AND to_type = 'action' AND to_id = ?", (action,))}
+def allowed(db, action, link="can_do"):
+    """The roles with this link to this action. No link, no permission."""
+    return {r for (r,) in db.execute("SELECT from_id FROM links WHERE from_type = 'role' AND link_name = ? "
+                                     "AND to_type = 'action' AND to_id = ?", (link, action))}
 
 
 def _actions(db, t, i, role):

@@ -5,7 +5,7 @@ import { change, money, whole } from './format'
 import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
 import { Source } from './Source'
 import { Problem } from './ui'
-import { problem, ROLES, SIDE, STATUS, what } from './words'
+import { blockedReason, problem, ROLES, SIDE, STATUS, what } from './words'
 
 const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
@@ -53,7 +53,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const owner = role === 'owner'
+  const why = blockedReason('approve', role)
   const pick = (c: 'approve' | 'reject') => {
     setChoice(c)
     getDecisions().catch(() => {}) // finds out now if your copy is gone, like ActionForm
@@ -61,16 +61,16 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      onDone(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: 'owner', reason }))
+      onDone(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason }))
     } catch (err) {
       setError(problem(err))
     }
   }
-  if (choice === null)
+  if (choice === null || why !== null)
     return (
-      <span className="row" style={{ flexWrap: 'nowrap' }} title={owner ? undefined : 'Only the owner can answer suggestions.'}>
-        <button disabled={!owner} onClick={() => pick('approve')}>Approve</button>
-        <button disabled={!owner} onClick={() => pick('reject')}>Turn down</button>
+      <span className="row" style={{ flexWrap: 'nowrap' }} title={why ?? undefined}>
+        <button disabled={why !== null} onClick={() => pick('approve')}>Approve</button>
+        <button disabled={why !== null} onClick={() => pick('reject')}>Turn down</button>
       </span>
     )
   return (
