@@ -36,6 +36,8 @@ describe('price shock sliders', () => {
     await screen.findByText(`Best plan: make with a machine. ${money(cost)} a dumpling, ${pct(1 - cost)} margin.`)
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
     expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)])
+    const weeks = () => sent.filter(([path]) => path === '/api/scenario').map(([, body]) => body as { shocks: Record<string, number> })
+    expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [key === 'fuel' ? 'gas' : key]: 0.5 })
   })
 
   it('All sets the other six, which still move one by one after', async () => {

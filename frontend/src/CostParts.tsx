@@ -44,7 +44,8 @@ export function CostParts({ plan, source, open, onOpen }: {
     const parts = PARTS[m].map(([key, label, from, stores]) => {
       // the same sum added up in another order is a hair off, not moved
       const moved = Math.abs(now[key] - today[key]) > 1e-9
-      const was = moved ? ` It was ${money3(today[key])} before the price shocks.` : ''
+      const by = now[key] / today[key] - 1 // said too, as a small move can look the same to a tenth of a cent
+      const was = moved ? ` It was ${money3(today[key])} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
       const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
       return { key, label, moved, tip, value: now[key], today: today[key], look: `part ${key}${moved ? ' moved' : ''}` }
     })

@@ -84,7 +84,16 @@ describe('price shocks', () => {
     expect(drawn('Machine').map(([, hatched]) => hatched)).toEqual([true, false, false, false, false, false, false, true])
     expect([...moved('Hand'), ...moved('Frozen')]).toEqual([]) // these don't move in the made-up shop
     fireEvent.click(within(row('Machine')).getByRole('button', { name: 'Pork, moved' }))
-    expect(screen.getByRole('note').textContent).toMatch(/^\$0\.070 a dumpling, 28% of the machine cost\. It was \$0\.030 before the price shocks\.\n/)
+    expect(screen.getByRole('note').textContent).toMatch(/^\$0\.070 a dumpling, 28% of the machine cost\. It was \$0\.030 before the price shocks \(\+133\.3%\)\.\n/)
+    const swatch = (part: string) => within(row('Machine')).getByRole('button', { name: part }).querySelector('.swatch')!.className
+    expect([swatch('Pork, moved'), swatch('Labor')]).toEqual(['swatch part pork moved', 'swatch part labor']) // as in the bar
+  })
+
+  it('says how much a part moved, even when that is too small to see in the amount', () => {
+    const p = plan({})
+    show({}, { breakdown: { ...p.breakdown, hand: { ...p.breakdown.hand, labor: p.breakdown.hand.labor * 0.999 } } })
+    fireEvent.click(within(row('Hand')).getByRole('button', { name: 'Labor, moved' }))
+    expect(screen.getByRole('note').textContent).toContain('before the price shocks (−0.1%).')
   })
 
   it('takes a hair of rounding for no move', () => {
