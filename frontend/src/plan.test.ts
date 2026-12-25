@@ -6,7 +6,7 @@ it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }
   expect(planRequest({})).toEqual({ shocks, config: {} })
   expect(planRequest({ qty_per_day: '50', menu_price_per_dumpling: '1.5' })).toEqual({ qty_per_day: 50, menu_price: 1.5, shocks, config: {} })
-  expect(planRequest({ folders: '2.4' }).config).toEqual({ folders: 2 }) // the shop's settings go under their own names
+  expect(planRequest({ folders: '2.4', open_days_per_year: '300' }).config).toEqual({ folders: 2, open_days_per_year: 300 }) // the shop's settings go under their own names
   expect(['0.4', '50.6'].map((qty_per_day) => planRequest({ qty_per_day }).qty_per_day)).toEqual([1, 51]) // whole dumplings
   expect(planRequest({ qty_per_day: '', menu_price_per_dumpling: ' ' })).toEqual({ shocks, config: {} }) // cleared, on the way to typing something else
   expect(planRequest({ qty_per_day: '0', menu_price_per_dumpling: '-5' })).toEqual({ qty_per_day: 0, menu_price: -5, shocks, config: {} }) // the server says what is wrong

@@ -11,23 +11,23 @@ import { origin } from './words'
 const a = (value: number, unit: string, source: string) => ({ value, unit, kind: 'assumed' as const, source, note: '' })
 const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
-  folders: a(1, 'count', 'a made-up crew'),
+  folders: a(1, 'count', 'a made-up crew'), open_days_per_year: a(100, 'days/year', 'a made-up calendar'),
 }
 const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null = null) => renderToStaticMarkup(
   <InputsPanel plan={p} typed={typed} onType={() => {}} shocks={NO_SHOCKS} onShocks={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
 
 it('starts each box at the shop’s own number, and says where it comes from, also after you type', () => {
   const boxes = (h: string) => [...h.matchAll(/<input type="number"[^>]* value="([^"]*)"/g)].map((m) => m[1])
-  expect(boxes(html())).toEqual(['90', '0.8', '1'])
+  expect(boxes(html())).toEqual(['90', '0.8', '1', '100'])
   expect(html()).toContain('title="menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">menu price, $<')
   const saved = { menu_price_per_dumpling: 1.5 }
-  expect(boxes(html({}, saved))).toEqual(['90', '1.5', '1'])
+  expect(boxes(html({}, saved))).toEqual(['90', '1.5', '1', '100'])
   expect(html({}, saved)).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision.">menu price, $<')
   const mine = html({ menu_price_per_dumpling: '2', qty_per_day: '' })
-  expect(boxes(mine)).toEqual(['', '2', '1'])
+  expect(boxes(mine)).toEqual(['', '2', '1', '100'])
   expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. Your choice: a made-up menu">menu price, $<')
   expect(mine).toContain('title="dumplings a day: 90 dumplings a day.') // cleared: the shop's
-  expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.8', '1']) // still there to fix
+  expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.8', '1', '100']) // still there to fix
 })
 
 it('says what the staff costs by hand and how many they can fold, and how many people more than that takes', () => {

@@ -3,7 +3,7 @@ import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
 /** as typed, by the setting's name. not there yet or cleared = the shop's own number */
-export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string; folders?: string }
+export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string; folders?: string; open_days_per_year?: string }
 
 /** what's in each box that isn't empty. dumplings and people are whole, and at least one */
 const numbers = (typed: Typed): { [k in keyof Typed]?: number } =>
