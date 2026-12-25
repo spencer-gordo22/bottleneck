@@ -133,7 +133,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             {d.order.map((s) => {
               const st = d.stations[s]
               if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} />
-              const slowest = s === d.bottleneck
+              const slowest = busiest && pct(st.utilization.avg) === pct(busiest.utilization.avg) // a tie as shown is a tie
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
                   <strong>{STATIONS[s]}</strong>

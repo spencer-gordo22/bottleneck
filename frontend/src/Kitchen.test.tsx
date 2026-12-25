@@ -104,6 +104,12 @@ it('shows the averages, with the lowest and highest day small next to them', asy
   expect(opened('8 of 166 orders')).toMatch(/always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
 })
 
+it('calls two steps the busiest when they show the same percent', async () => {
+  start((req) => ({ ...days(req), stations: { ...days(req).stations, serve: { ...days(req).stations.serve, utilization: same(0.396) } } }))
+  await screen.findByText('Folded stock')
+  expect(rows().slice(2)).toEqual([expect.stringMatching(/^Steaming40%.*busiest$/), expect.stringMatching(/^Serving40%.*busiest$/)])
+})
+
 it('says "<1" when only some days missed an order, and "All" when none did', async () => {
   start((req) => ({ ...days(req), orders_unserved: { avg: 0.6, min: 0, max: 2 } }))
   await screen.findByText('<1 of 9 orders')
