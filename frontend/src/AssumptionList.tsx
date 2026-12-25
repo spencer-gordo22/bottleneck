@@ -1,8 +1,31 @@
 // Every number the page uses, with its source, behind a button under the inputs.
 import { useState } from 'react'
+import { getPrices } from './api'
 import { Source } from './Source'
 import type { Assumptions, Config } from './types'
-import { LABELS, showValue } from './words'
+import { Loading, Problem } from './ui'
+import { useLoad } from './useLoad'
+import { LABELS, month, showValue } from './words'
+
+const STORE = [['pork price', 'APU0000FD4101'], ['flour price', 'APU0000701111'], ['gas price', 'GASREGW']] as const
+
+/** the latest saved store prices, asked for only once this is on the page */
+function StorePrices() {
+  const { data, error } = useLoad(() => Promise.all(STORE.map(([, id]) => getPrices(id))), '')
+  if (error) return <li><Problem what="load the store prices" error={error} /></li>
+  if (!data) return <li><Loading what="the store prices" /></li>
+  return data.map(({ series, unit, points }, i) => {
+    const last = points.at(-1)
+    return last && (
+      <li key={series}>
+        <span>
+          {STORE[i][0]}, {month(last.date.slice(0, 7))}: <Source tip={`The latest saved store price. Source: https://fred.stlouisfed.org/series/${series}`}>{showValue({ value: last.value, unit })}</Source>
+        </span>
+        <span className="tag kind-sourced">sourced</span>
+      </li>
+    )
+  })
+}
 
 /** now = the settings a decision or a box at the top changed, by name */
 export function AssumptionList({ assumptions, now, from }: { assumptions: Assumptions; now: Config; from: (key: string) => string }) {
@@ -26,6 +49,7 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
               </li>
             )
           })}
+          <StorePrices />
         </ul>
       )}
     </>
