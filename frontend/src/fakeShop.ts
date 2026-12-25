@@ -52,7 +52,7 @@ export function fakeShop(yours: typeof ANSWERS = {}): [string, unknown, string |
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : {}
     sent.push([path, body, new Headers(init?.headers).get('X-Session')])
-    return Response.json((yours[path] ?? ANSWERS[path])(body as never))
+    return Response.json(await (yours[path] ?? ANSWERS[path])(body as never))
   })
   return sent
 }

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // made-up values only
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState, type ComponentProps } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ApplyPlan } from './ApplyPlan'
+import { ApplyPlan, type Run } from './ApplyPlan'
 import { fakeShop, plan } from './fakeShop'
 import { startOver } from './session'
 import type { Role, Summary } from './types'
@@ -15,8 +16,13 @@ afterEach(() => {
 const FROZEN = { mode: 'buy', labor_mode: 'hand' } as const
 const MACHINE = { mode: 'make', labor_mode: 'machine' } as const
 const onChanged = vi.fn()
+/** keeps the run, like the page does */
+function Kept(props: Omit<ComponentProps<typeof ApplyPlan>, 'run' | 'onRun'>) {
+  const [run, setRun] = useState<Run>({ busy: false, done: [], error: null })
+  return <ApplyPlan {...props} run={run} onRun={setRun} />
+}
 const button = (role: Role | null, summary: Pick<Summary, 'mode' | 'labor_mode'>, best = plan({}).best) =>
-  <ApplyPlan plan={{ ...plan({}), best }} summary={summary} role={role} assumptions={{}} onChanged={onChanged} onOpen={() => {}} />
+  <Kept plan={{ ...plan({}), best }} summary={summary} role={role} assumptions={{}} onChanged={onChanged} onOpen={() => {}} />
 const shown = () => screen.getByRole<HTMLButtonElement>('button', { name: /best plan|Applying/ })
 
 it('buys the machine, then switches to making, each saved with why, and shows what changed', async () => {

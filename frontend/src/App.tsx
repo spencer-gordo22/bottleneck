@@ -3,7 +3,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
-import { ApplyPlan } from './ApplyPlan'
+import { ApplyPlan, type Run } from './ApplyPlan'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
 import { Headline } from './Headline'
@@ -79,6 +79,7 @@ function Page({ role, setRole, restarted, onStartOver }: {
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
+  const [run, setRun] = useState<Run>({ busy: false, done: [], error: null }) // here, so closing the summary halfway doesn't lose it
   const doc = PAGES[useSyncExternalStore(onHash, getHash, getHash)]
   if (doc !== undefined) return <DocPage text={doc} />
 
@@ -141,7 +142,7 @@ function Page({ role, setRole, restarted, onStartOver }: {
               <>
                 <Headline plan={plan} typed={typed} onType={setTyped} assumptions={assumptions} config={config} competitors={competitors}>
                   {plan.data && (
-                    <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} onChanged={changed} onOpen={show}
+                    <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
                   )}
                 </Headline>

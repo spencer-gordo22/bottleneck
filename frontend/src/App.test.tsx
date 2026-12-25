@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ADDS, fakeShop } from './fakeShop'
+import { ADDS, fakeShop, plan } from './fakeShop'
 import { dollars, money, pct } from './format'
 
 let sent: ReturnType<typeof fakeShop>
@@ -129,6 +129,60 @@ it('waits for the plan you typed before it can be applied', async () => {
   fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '50' } })
   expect(apply.disabled).toBe(true)
   await waitFor(() => expect(apply.disabled).toBe(false))
+})
+
+describe('applying the best plan', () => {
+  const calls = (path: string) => sent.filter(([p]) => p === path).length
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const result = (decision_id: number) => ({ ok: true, decision_id, status: 'applied', changes: {}, changed: [], expected: { status: 'not_computed', missing: [] } })
+  let finish: () => void
+
+  beforeEach(async () => { // pressed, and the machine is still being bought until finish()
+    cleanup()
+    const held = new Promise<void>((r) => (finish = r))
+    sent = fakeShop({
+      '/api/summary': () => ({ ok: true, mode: calls('/api/actions/switch_mode') ? 'make' : 'buy', labor_mode: calls('/api/actions/buy_machine') ? 'machine' : 'hand',
+        break_even_qty: 40, hand: { break_even_qty: 120 } }),
+      '/api/optimize': (req: Parameters<typeof plan>[0]) => (req.qty_per_day === -1 ? { ok: false, error: 'a made-up refusal' } : plan(req)),
+      '/api/actions/buy_machine': () => (calls('/api/actions/buy_machine') > 1 ? { ok: false, error: 'already has a machine' } : held.then(() => result(1))),
+      '/api/actions/switch_mode': () => result(2),
+    })
+    render(<App />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+    await waitFor(() => expect(button('Apply best plan').disabled).toBe(false))
+    fireEvent.click(button('Apply best plan'))
+  })
+
+  const finishesOnce = async () => {
+    expect(button('Applying…').disabled).toBe(true)
+    finish()
+    await screen.findByRole('button', { name: 'On best plan' })
+    expect([calls('/api/actions/buy_machine'), calls('/api/actions/switch_mode')]).toEqual([1, 1])
+    expect(screen.queryByRole('alert')).toBeNull()
+  }
+
+  it('carries on when the summary is closed and opened again', async () => {
+    fireEvent.click(button('Hide summary'))
+    fireEvent.click(button('Show summary'))
+    await finishesOnce()
+  })
+
+  it('carries on when the plan fails to load and comes back', async () => {
+    const qty = screen.getByRole('spinbutton', { name: 'dumplings / day' })
+    fireEvent.change(qty, { target: { value: '-1' } })
+    await screen.findByText(/a made-up refusal/)
+    fireEvent.change(qty, { target: { value: '' } })
+    await screen.findByText(/^Best plan/)
+    await finishesOnce()
+  })
+
+  it('shows what changed when it finished with the summary closed', async () => {
+    fireEvent.click(button('Hide summary'))
+    finish()
+    await waitFor(() => expect(calls('/api/summary')).toBe(2)) // it reloads once it's done
+    fireEvent.click(button('Show summary'))
+    expect(await screen.findAllByText('Done. Nothing in the shop changed.')).toHaveLength(2)
+  })
 })
 
 it('says so when the server has cleared your copy, until you start over', async () => {
