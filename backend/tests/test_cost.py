@@ -290,6 +290,7 @@ def test_every_key_is_in_assumptions_json():
 @pytest.mark.parametrize("fn,bad", [
     (make_cost, {"wage_hr": -1}), (make_cost, {"truck_mpg": 0}), (make_cost, {"pork_g": "10"}),
     (make_cost, {"labor_mode": "robot"}), (buy_cost, {"buy_case_price_date": "2025-13"}),
+    (buy_cost, {"buy_case_price_date": "1999-12"}), (buy_cost, {"buy_case_price_date": "٢٠٢٥-٠١"}),
     (buy_cost, {"buy_case_price_date": 202508}), (buy_cost, {"passthrough_lag_months": 1.5}),
 ])
 def test_bad_values_are_rejected(fn, bad):

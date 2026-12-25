@@ -82,8 +82,9 @@ def _values(cfg, keys):
     for k in keys:
         v = cfg[k] if cfg.get(k) is not None else assumptions[k]["value"]
         if k == "buy_case_price_date":
-            if not isinstance(v, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v):
-                raise CostError(f"buy_case_price_date must be a month like 2026-01, got {v!r}")
+            # not before 2000: the passthrough walks every month since, and notes each one without prices
+            if not isinstance(v, str) or not re.fullmatch(r"20[0-9]{2}-(0[1-9]|1[0-2])", v):
+                raise CostError(f"buy_case_price_date must be a month like 2026-01, from 2000 on, got {v!r}")
         elif k == "passthrough_lag_months":
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
