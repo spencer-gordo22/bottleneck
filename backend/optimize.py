@@ -46,8 +46,8 @@ def _ranked(costs):
 
 def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
-    q = _number("qty_per_day", qty_per_day, lambda x: x > 0, "> 0")
-    price = _number("menu_price", menu_price, lambda x: x > 0, "> 0")
+    q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
+    price = _number("menu_price", menu_price, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
     target = _number("target_margin", target_margin, lambda x: 0 <= x < 0.95, "from 0 to under 0.95 (95%)")
     shocks = _shocks(shocks)
     days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]

@@ -87,7 +87,7 @@ def _values(cfg, keys):
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MAX or (k in POSITIVE and v == 0):
-            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, got {v!r}")
+            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, up to {MAX:,.0f}, got {v!r}")
         out[k] = v
     return out
 
@@ -209,7 +209,7 @@ def _delivery(v, gas, per_week, qty):
 
 def _qty(q):
     if isinstance(q, bool) or not isinstance(q, (int, float)) or not 0 < q <= MAX:
-        raise CostError(f"qty_per_day must be a number > 0, got {q!r}")
+        raise CostError(f"qty_per_day must be a number > 0, up to {MAX:,.0f}, got {q!r}")
     return q
 
 
@@ -309,8 +309,8 @@ def sweep(config=None, quantities=()):
     takes the cheaper of hand and machine at each volume."""
     if not quantities or not isinstance(quantities, (list, tuple)):
         raise CostError("quantities is required: pass the dumplings-per-day volumes to sweep")
-    if not all(isinstance(q, int) and not isinstance(q, bool) and q >= 1 for q in quantities):
-        raise CostError(f"quantities must be whole numbers >= 1, got {quantities!r}")
+    if not all(isinstance(q, int) and not isinstance(q, bool) and 1 <= q <= MAX for q in quantities):
+        raise CostError(f"quantities must be whole numbers >= 1, up to {MAX:,.0f}")
     cfg = _filled(config)
     ways = LABOR_MODES if cfg.get("labor_mode") == "cheaper" else (_mode(cfg),)
     _require_all(cfg, list(dict.fromkeys([k for w in ways for k in make_keys(w)] + BUY_KEYS)))  # one error naming both sides' gaps
