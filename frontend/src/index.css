@@ -196,12 +196,6 @@ p {
   .who select {
     flex: 1;
   }
-  /* an iphone zooms the page in on a smaller one */
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
   .who small {
     flex-basis: 100%;
   }
@@ -321,6 +315,14 @@ textarea {
   padding: 7px 10px;
   width: 100%;
   min-height: 40px;
+}
+@media (max-width: 860px) {
+  /* an iphone zooms the page in on a smaller one */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 input::placeholder,
