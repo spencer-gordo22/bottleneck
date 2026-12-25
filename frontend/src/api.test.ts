@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from './api'
 import { ApiError } from './api'
+import { sessionId } from './session'
 
 function fakeFetch(status: number, body: unknown, statusText = '') {
   const fn = vi.fn(async () =>
@@ -44,6 +45,10 @@ describe('request handling', () => {
   })
 })
 
+it('has a session id the server takes: 32 random characters, 0-9 and a-f', () => {
+  expect(sessionId()).toMatch(/^[0-9a-f]{32}$/)
+})
+
 describe('routes', () => {
   const who = { role: 'owner' as const, reason: 'r' }
   const cases: [string, () => Promise<unknown>, string, unknown][] = [
@@ -71,11 +76,12 @@ describe('routes', () => {
     await call()
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined]
     expect(url).toBe(path)
+    expect(init?.headers).toMatchObject({ 'X-Session': sessionId() }) // every call is about your own shop
     if (body === undefined) {
       expect(init?.method ?? 'GET').toBe('GET')
     } else {
       expect(init?.method).toBe('POST')
-      expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+      expect(init?.headers).toMatchObject({ 'Content-Type': 'application/json' })
       expect(JSON.parse(init?.body as string)).toEqual(body)
     }
   })
@@ -83,7 +89,7 @@ describe('routes', () => {
   it('leaves the role off when none is given', async () => {
     const fetchMock = fakeFetch(200, { ok: true })
     await api.getObject('price_series', 'GASREGW')
-    expect(fetchMock.mock.calls[0]).toEqual(['/api/objects/price_series/GASREGW', undefined])
+    expect((fetchMock.mock.calls[0] as unknown[])[0]).toBe('/api/objects/price_series/GASREGW')
   })
 
   it('has a test case for every exported route function', () => {

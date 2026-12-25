@@ -1,4 +1,5 @@
 // One typed function per backend route. Each returns the data or throws ApiError with the server's message.
+import { sessionId } from './session'
 import type {
   ActionName,
   ActionRequest,
@@ -39,7 +40,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, init)
+    res = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Session': sessionId() } })
   } catch (e) {
     throw new ApiError(`could not reach the server: ${e instanceof Error ? e.message : String(e)}`, 0)
   }
