@@ -28,7 +28,7 @@ def address():
     except ValueError:
         return request.remote_addr
     ip = getattr(ip, "ipv4_mapped", None) or ip
-    return str(ip if ip.version == 4 else ipaddress.ip_network((ip, 64), strict=False))  # one home has a whole /64
+    return str(ip if ip.version == 4 else ipaddress.ip_network((ip, 48), strict=False))  # one owner can have a whole /48
 
 
 def turn(who):

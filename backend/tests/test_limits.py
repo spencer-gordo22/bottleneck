@@ -66,7 +66,7 @@ def test_moving_sliders_nonstop_stays_under_the_limits():
 
 @pytest.mark.parametrize("sent, who", [
     ("203.0.113.7", "203.0.113.7"), ("::ffff:203.0.113.7", "203.0.113.7"),
-    ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"), ("2001:db8:1:2::9", "2001:db8:1:2::/64"),
+    ("2001:db8:1:2:3:4:5:6", "2001:db8:1::/48"), ("2001:db8:1:9::9", "2001:db8:1::/48"), ("2001:db8:2::9", "2001:db8:2::/48"),
     ("not an address", "127.0.0.1"), ("1.2.3.4, 5.6.7.8", "127.0.0.1"), ("", "127.0.0.1"), (None, "127.0.0.1")])
 def test_who_is_asking(sent, who):
     with app.test_request_context(headers={"Fly-Client-IP": sent} if sent is not None else {}, environ_base={"REMOTE_ADDR": "127.0.0.1"}):
