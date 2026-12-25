@@ -65,7 +65,7 @@ def _cheaper(make, buy):
     return "make" if make < buy else "buy" if buy < make else "tie"
 
 
-def costs(cfg, prices=None):
+def costs(cfg, prices):
     """Make and buy cost per dumpling at the shop's qty_per_day; missing values are listed, not guessed."""
     keys = cost.make_keys(cost._mode(cfg)) + cost.BUY_KEYS + ["qty_per_day"]
     gaps = cost.missing(cfg, {}, list(dict.fromkeys(keys)))
@@ -249,32 +249,6 @@ def reject(proposal_id, role, reason):
         changed = ontology.record(db, decision_id, "reject_proposal", p, {}, cfg)
         return {"decision_id": decision_id, "status": "rejected", "changed": changed}
     return _run(go)
-
-
-def review(decision_id):
-    """Saved expected vs actual (same config, today's csv prices) cost per dumpling; flags a flipped cheaper side."""
-    conn = dbmod.get_db()
-    try:
-        d = conn.execute("SELECT * FROM decisions WHERE id = ?", (decision_id,)).fetchone()
-    finally:
-        conn.close()
-    if d is None:
-        raise ActionError(f"decision {decision_id} not found", 404)
-    then = json.loads(d["expected_json"])
-    if then["status"] != "computed":
-        raise ActionError(f"decision {decision_id} has no expected result to review: missing {', '.join(then['missing'])}")
-    now = costs(json.loads(d["config_json"]))
-    if now["status"] != "computed":  # a value the model needs now was added after this decision was saved
-        raise ActionError(f"decision {decision_id} was saved before the model used {', '.join(now['missing'])}, "
-                          "so it can't be rechecked the same way")
-
-    def side(k):
-        e, a = then[k], now[k]
-        return {"expected": e, "actual": a, "difference": None if e is None or a is None else a - e}
-    return {"decision_id": decision_id, "action": d["action"], "qty_per_day": then["qty_per_day"],
-            "make": side("make_per_dumpling"), "buy": side("buy_per_dumpling"),
-            "cheaper_then": then["cheaper"], "cheaper_now": now["cheaper"], "flipped": then["cheaper"] != now["cheaper"],
-            "prices_then": json.loads(d["prices_json"]), "prices_now": _prices(), "notes": now["notes"]}
 
 
 def _break_even(cfg, ways):

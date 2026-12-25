@@ -162,11 +162,11 @@ def test_what_one_visitor_does_nobody_else_sees(seed):
     assert seen(b) == before == seen(visitor("c" * 32))
 
 
-def test_checking_a_decision_is_per_visitor(seed):
+def test_looking_at_a_decision_is_per_visitor(seed):
     a, b = visitor(A), visitor(B)
     assert act(a, "buy_machine")["decision_id"] == act(b, "switch_mode", to="make")["decision_id"] == 1
-    assert [c.get("/api/decisions/1/review").json["action"] for c in (a, b)] == ["buy_machine", "switch_mode"]
-    assert visitor("c" * 32).get("/api/decisions/1/review").status_code == 404
+    assert [c.get("/api/objects/decision/1").json["name"] for c in (a, b)] == ["#1 buy machine", "#1 switch mode"]
+    assert visitor("c" * 32).get("/api/objects/decision/1").status_code == 404
 
 
 def test_without_a_session_each_call_gets_the_original_shop(seed):

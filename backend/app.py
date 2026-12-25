@@ -179,11 +179,6 @@ def get_decisions():
     return jsonify(rows)
 
 
-@app.get("/api/decisions/<int:decision_id>/review")
-def get_review(decision_id):
-    return jsonify(ok=True, **actions.review(decision_id))
-
-
 @app.get("/api/objects")
 def get_object_types():
     return jsonify(ok=True, **ontology.types())

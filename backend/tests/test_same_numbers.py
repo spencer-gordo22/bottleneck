@@ -55,7 +55,6 @@ def outputs(assume):
         out[action] = post(f"/api/actions/{action}", role="owner", reason="same numbers", inputs=inputs)
     out["summary_after"] = c.get("/api/summary").json
     out["decisions"] = [{k: v for k, v in d.items() if k != "at"} for d in c.get("/api/decisions").json]
-    out["review"] = c.get("/api/decisions/1/review").json
     return out
 
 

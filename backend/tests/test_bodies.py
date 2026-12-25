@@ -94,7 +94,7 @@ def test_a_reason_is_at_most_500_characters():
     assert [d["reason"] for d in c.get("/api/decisions").json] == [longest]
 
 
-@pytest.mark.parametrize("path", [f"decisions/{2**63}/review", "decisions/١/review", "decisions/-1/review", "decisions/1.5/review",
+@pytest.mark.parametrize("path", ["objects/decision/١", "objects/decision/-1", "objects/decision/1.5",
                                   "objects/" + "a" * 65, "objects/ingredient/..%2f..%2fdb.py", "objects/ingredient/pork'%20OR%20'1",
                                   "objects/ingredient/%00", "prices/" + "9" * 9000])
 def test_an_odd_id_in_the_address_is_a_plain_404(path):
@@ -103,7 +103,8 @@ def test_an_odd_id_in_the_address_is_a_plain_404(path):
 
 def test_an_odd_id_can_not_be_posted_to_either():
     c, answer = app.test_client(), {"role": "owner", "reason": "r"}
-    for path in (f"proposals/{2**63}/approve", f"proposals/{2**63}/reject", "actions/buy-machine", "actions/" + "a" * 65):
+    odd = [f"proposals/{i}/{say}" for i in (2**63, "١", -1, 1.5) for say in ("approve", "reject")]
+    for path in (*odd, "actions/buy-machine", "actions/" + "a" * 65):
         err(c.post(f"/api/{path}", json=answer), 405)  # not 404: the page's own files are looked up at any address, by GET
     assert "not found" in err(c.post(f"/api/proposals/{'9' * 18}/approve", json=answer), 404)
     assert "role must be 1 to 64" in err(c.get("/api/objects/ingredient/pork?role=" + "a" * 65), 400)
@@ -134,4 +135,4 @@ def test_sql_in_a_reason_is_only_text():
         post(f"proposals/{post('actions/propose_change', inputs=VALID['propose_change'])}/{answer}")
     assert [d["reason"] for d in c.get("/api/decisions").json] == [reason] * 5
     assert c.get("/api/objects/ingredient/pork").json["history"][0]["reason"] == reason
-    assert c.get("/api/decisions/5/review").status_code == 200
+    assert c.get("/api/objects/decision/5").status_code == 200

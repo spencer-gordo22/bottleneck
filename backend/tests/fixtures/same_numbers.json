@@ -923,64 +923,6 @@
   "ok": true,
   "status": "applied"
  },
- "review": {
-  "action": "change_recipe",
-  "buy": {
-   "actual": 1.8695392922857146,
-   "difference": 0.0,
-   "expected": 1.8695392922857146
-  },
-  "cheaper_now": "make",
-  "cheaper_then": "make",
-  "decision_id": 1,
-  "flipped": false,
-  "make": {
-   "actual": 0.3778311965344567,
-   "difference": 0.0,
-   "expected": 0.3778311965344567
-  },
-  "notes": [
-   "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"
-  ],
-  "ok": true,
-  "prices_now": {
-   "APU0000701111": {
-    "date": "2025-12-01",
-    "value": 1.0
-   },
-   "APU0000FD4101": {
-    "date": "2025-12-01",
-    "value": 4.0
-   },
-   "GASREGW": {
-    "date": "2025-12-08",
-    "value": 4.0
-   },
-   "WPU01130211": {
-    "date": "2025-12-01",
-    "value": 200.0
-   }
-  },
-  "prices_then": {
-   "APU0000701111": {
-    "date": "2025-12-01",
-    "value": 1.0
-   },
-   "APU0000FD4101": {
-    "date": "2025-12-01",
-    "value": 4.0
-   },
-   "GASREGW": {
-    "date": "2025-12-08",
-    "value": 4.0
-   },
-   "WPU01130211": {
-    "date": "2025-12-01",
-    "value": 200.0
-   }
-  },
-  "qty_per_day": 1000
- },
  "scenario": {
   "break_even_qty": {
    "after": 75.07874053639037,

@@ -400,29 +400,6 @@ export interface RejectResult extends Ok {
   changed: ChangedObject[]
 }
 
-// ---------- GET /api/decisions/<id>/review ----------
-
-export interface ReviewSide {
-  expected: number | null
-  actual: number | null
-  /** actual - expected */
-  difference: number | null
-}
-
-export interface Review extends Ok {
-  decision_id: number
-  action: Decision['action']
-  qty_per_day: number
-  make: ReviewSide
-  buy: ReviewSide
-  cheaper_then: Choice | 'tie' | null
-  cheaper_now: Choice | 'tie' | null
-  flipped: boolean
-  prices_then: Record<string, PricePoint>
-  prices_now: Record<string, PricePoint>
-  notes: string[]
-}
-
 // ---------- GET /api/objects (the shop as objects, read only) ----------
 
 export type ObjectType =

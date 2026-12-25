@@ -12,9 +12,9 @@ import actions  # noqa: E402
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import ontology  # noqa: E402
-from actions import ROLES, ActionError, act, approve, reject, review, state  # noqa: E402
+from actions import ROLES, ActionError, act, approve, reject, state  # noqa: E402
 from errors import ApiError  # noqa: E402
-from test_cost import CFG, PRICES, set_prices  # noqa: E402  made-up values and prices
+from test_cost import CFG, set_prices  # noqa: E402  made-up values and prices
 
 # who may do what, written out here so a change to the seed or the links can't slip through
 ALLOWED = {
@@ -247,41 +247,6 @@ def test_log_is_append_only():
             conn.execute(sql)
     conn.close()
     assert rows()[:1] == first
-
-
-def test_review_expected_vs_actual_and_flip():
-    d = act("buy_machine", "owner", "r")["decision_id"]
-    r = review(d)
-    assert r["make"]["difference"] == pytest.approx(0) and r["buy"]["difference"] == pytest.approx(0)
-    assert (r["cheaper_then"], r["cheaper_now"], r["flipped"]) == ("make", "make", False)
-
-    # pork jumps in the latest month: make pays it now, buy's lagged passthrough has not reached it yet
-    set_prices({**PRICES, cost.PORK: {**PRICES[cost.PORK], "2025-12": 40}})
-    r = review(d)
-    machine = {**VALUES, "labor_mode": "machine"}
-    assert r["make"]["expected"] == pytest.approx(r["make"]["actual"] - 10 * 36 / cost.GRAMS_PER_LB * 1.1)
-    assert r["make"]["actual"] == pytest.approx(cost.make_cost(machine, 300)["per_dumpling"])
-    assert r["buy"]["difference"] == pytest.approx(0)
-    assert (r["cheaper_then"], r["cheaper_now"], r["flipped"]) == ("make", "buy", True)
-    assert r["prices_then"][cost.PORK]["value"] == 4 and r["prices_now"][cost.PORK]["value"] == 40
-
-
-def test_review_of_a_decision_saved_before_a_new_key(monkeypatch):
-    d = act("buy_machine", "owner", "r")["decision_id"]
-    monkeypatch.setattr(cost, "BUY_KEYS", cost.BUY_KEYS + ["added_later"])  # the model now needs a key its config lacks
-    with pytest.raises(ActionError, match="saved before the model used added_later") as e:
-        review(d)
-    assert e.value.status == 400
-
-
-def test_review_needs_an_expected_result(assume):
-    assume({})
-    d = act("buy_machine", "owner", "r")["decision_id"]
-    with pytest.raises(ActionError, match="no expected result"):
-        review(d)
-    with pytest.raises(ActionError) as e:
-        review(999)
-    assert e.value.status == 404
 
 
 def objects(fn):

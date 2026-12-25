@@ -101,7 +101,6 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     p2 = action("propose_change", role="prep_cook", action="switch_mode", inputs={"to": "make"})["decision_id"]
     call("T.ActionResult", "post", f"/api/proposals/{p1}/approve", {"role": "owner", "reason": "contract"})
     call("T.RejectResult", "post", f"/api/proposals/{p2}/reject", {"role": "owner", "reason": "contract"})
-    call("T.Review", "get", "/api/decisions/1/review")
     for path in ("ingredient/pork", "recipe/house", "supplier/frozen", "machine/fold_machine", "station/fold",
                  "price_series/APU0000FD4101", "decision/1", "shop/shop"):
         call("T.ObjectDetail", "get", f"/api/objects/{path}?role=owner")
@@ -116,7 +115,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     call("T.Summary", "get", "/api/summary")
     call("T.Competitors", "get", "/api/competitors")
     call("T.Decision[]", "get", "/api/decisions")
-    call("T.ApiErrorBody", "get", "/api/decisions/999/review", status=404)
+    call("T.ApiErrorBody", "post", "/api/proposals/999/approve", {"role": "owner", "reason": "contract"}, status=404)
     monkeypatch.setenv("RESET_TOKEN", "made-up")
     client.environ_base["HTTP_RESET_TOKEN"] = "made-up"
     call("T.Ok", "post", "/api/reset", {"confirm": "reset"})

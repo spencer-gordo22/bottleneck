@@ -66,13 +66,6 @@ def test_proposal_routes(client):
     assert statuses[p] == "approved" and statuses[q] == "rejected"
 
 
-def test_review_route(client):
-    d = post(client, "/api/actions/buy_machine", role="owner", reason="r").json["decision_id"]
-    r = client.get(f"/api/decisions/{d}/review").json
-    assert r["ok"] and r["flipped"] is False and r["make"]["difference"] == pytest.approx(0)
-    err(client.get("/api/decisions/999/review"), 404)
-
-
 def test_cost_sweep(client, assume):
     r = post(client, "/api/cost/sweep", config=CFG, quantities=[100, 200, 300, 400])
     assert r.status_code == 200 and r.json["ok"] and len(r.json["points"]) == 4
@@ -152,7 +145,7 @@ def test_reset_needs_confirm_and_wipes(client, monkeypatch):
 
 def test_flask_errors_are_json(client):
     err(client.get("/api/nope"), 404)
-    err(client.get("/api/decisions/abc/review"), 404)
+    err(client.get("/api/objects/ingredient/not-an-id"), 404)
     err(client.post("/api/decisions"), 405)
 
 
