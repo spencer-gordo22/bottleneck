@@ -10,6 +10,7 @@ import { Closed } from './closed'
 import { Decisions } from './Decisions'
 import { Costs } from './Costs'
 import { DocPage } from './Docs'
+import { Flips } from './Flips'
 import { Summary } from './Summary'
 import { History } from './History'
 import { InputsPanel } from './InputsPanel'
@@ -169,6 +170,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   )}
                 </Summary>
                 <Costs plan={plan.data} source={from}>
+                  {plan.data && <Flips p={plan.data} wage={Number(config.wage_hr ?? assumptions.wage_hr?.value ?? 0)} from={from} />}
                   <More title="Fixed costs vs volume (Potter ch. 4)">
                     <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
                   </More>
