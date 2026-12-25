@@ -14,7 +14,7 @@ const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: '
 const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 /** what the second and third line under the sliders mean */
 const SHOCK_TIPS = [
-  'The first week every cost has moved: your ingredients once the old stock is used up, frozen once the supplier changes its price, fuel right away.',
+  'The first week every cost has moved: your ingredients once the old stock is used up, frozen once the supplier changes its price, fuel and rent right away.',
   'Every price above moved together, 5% at a time from -50% to +200%, until another plan costs less than today’s best one.',
 ]
 
