@@ -175,6 +175,8 @@ def test_learning_saves_nothing_until_the_shift_is_full():
     l = run({}, 400, c)["learning"]  # 4 hours of folding in week 1, squeezed to the 3 hour minimum by week 16
     assert l["week_1"]["hand_labor_per_dumpling"] == pytest.approx(20 / 100)
     assert l["week_16"]["hand_labor_per_dumpling"] == pytest.approx(3 * 20 / 400)
+    week = run({}, 400, {**c, "min_shift_hours": 0, "prep_hours_per_day": 1})["learning"]["week_16"]  # practice doesn't shorten prep
+    assert week["hand_labor_per_dumpling"] == pytest.approx(20 / week["fold_rate_per_hr"] + 20 / 400)
 
 
 def test_null_learning_rate_means_no_learning_and_is_listed():

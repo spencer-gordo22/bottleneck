@@ -88,6 +88,7 @@ def test_prep_fits_in_the_hand_shift_until_it_is_full():
     assert labor(200) == labor(200, prep_hours_per_day=0) == pytest.approx(labor(300)) == pytest.approx(4 * 20)
     assert labor(301) == pytest.approx(4.01 * 20) and labor(400) == pytest.approx(5 * 20)
     assert cost.shift_volume(c) == 300 and cost.shift_volume({**c, "folders": 2}) == 700  # one prep, however many fold
+    assert labor(800, folders=2) == pytest.approx(9 * 20)
     assert labor(100, prep_hours_per_day=5) == pytest.approx(6 * 20)  # prep alone is longer than the shift
     assert cost.shift_volume({**c, "prep_hours_per_day": 5}) is None
 
