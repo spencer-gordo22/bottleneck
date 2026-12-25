@@ -126,7 +126,7 @@ def _change_recipe(st, cfg, inputs):
         raise ActionError("pork_g + cabbage_g is 0: no filling")
     share = new["pork_g"] / filling
     if share < new["min_pork_share"]:
-        raise ActionError(f"pork share {share:.3f} is below min_pork_share {new['min_pork_share']}")
+        raise ActionError(f"that is {share:.1%} pork, below the {new['min_pork_share']:.0%} you allow at least")
     return changes
 
 

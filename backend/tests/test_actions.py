@@ -131,10 +131,10 @@ def test_reason_required(reason):
 
 
 def test_recipe_rejected_below_min_pork_share(assume):
-    with pytest.raises(ActionError, match="below min_pork_share"):
+    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
         act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 15 = 0.333
     act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 11, "cabbage_g": 11})
-    with pytest.raises(ActionError, match="below min_pork_share"):
+    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
         act("change_recipe", "owner", "more cabbage", {"cabbage_g": 12})  # checked against the current recipe
     assume({**VALUES, "min_pork_share": None})
     with pytest.raises(ActionError, match="min_pork_share"):
@@ -173,7 +173,7 @@ def test_shock_responses():
     with pytest.raises(ActionError, match="not a raise"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "raise_menu_price",
                                                "menu_price_per_dumpling": 1.5})
-    with pytest.raises(ActionError, match="below min_pork_share"):
+    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "change_recipe", "pork_g": 1})
     act("respond_to_shock", "owner", "less pork", {"shocks": shocks, "response": "change_recipe", "pork_g": 11})
     act("respond_to_shock", "owner", "make instead", {"shocks": shocks, "response": "switch_mode", "to": "make"})
@@ -217,7 +217,7 @@ def test_proposal_approve():
 def test_proposal_reject_and_failed_approval():
     p = act("propose_change", "prep_cook", "buy a machine", {"action": "buy_machine"})
     bad = act("propose_change", "prep_cook", "way less pork", {"action": "change_recipe", "inputs": {"pork_g": 1}})
-    with pytest.raises(ActionError, match="below min_pork_share"):
+    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
         approve(bad["decision_id"], "owner", "ok")  # approval runs the action's own checks
     out = reject(p["decision_id"], "owner", "too expensive")
     assert out["status"] == "rejected" and current_state() == {}
