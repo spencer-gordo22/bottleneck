@@ -28,5 +28,5 @@ export function whyBest({ best, runner_up, costs, breakdown }: Pick<OptimizeResu
   const close = money(cost) === money(next) ? ' by less than a cent' : '' // the totals beside the bars read the same
   if (money3(top.a) === money3(top.b)) return `${name} is cheapest by less than a cent.` // no piece to point at
   const against = top.b === 0 ? 'none' : money3(top.b)
-  return `${name} is cheapest${close} because ${top.a === 0 ? `${top.none}, against ${against} a dumpling` : `${top.is} ${money3(top.a)} a dumpling, against ${against}`} ${BY[runner_up]}.`
+  return `${name} is cheapest${close} because ${top.a === 0 ? `${top.none}, against ${against} a dumpling` : `${top.is} ${money3(top.a)} a dumpling, against ${against}`} ${BY[runner_up]}, the next cheapest.`
 }
