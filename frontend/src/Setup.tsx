@@ -14,6 +14,7 @@ export function Setup({ plan, assumptions, config, from }: {
   const s = plan?.setup
   return (
     <Section id="setup" title="Setup cost and ROI">
+      {!plan && <p className="muted">Waiting for the best plan.</p>}
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
         const { items, total, roi, payback_months: payback, machine: { vs, saves_per_day: saves, payback_days: days } } = s
