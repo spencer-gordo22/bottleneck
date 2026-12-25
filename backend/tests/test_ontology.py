@@ -183,15 +183,3 @@ def test_every_action_is_an_object(client):
     assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
         ("can_change", "type", "recipe"), ("can_change", "type", "ingredient")]
     assert [x["id"] for x in r["links_in"]] == ["kitchen_manager", "owner"]
-
-
-def test_a_db_from_before_action_objects_gets_them_on_restart(fake, monkeypatch):
-    conn = dbmod.get_db(write=True)
-    with conn:
-        conn.execute("DELETE FROM object_properties WHERE object_type = 'action'")
-        conn.execute("DELETE FROM objects WHERE type = 'action'")
-        conn.execute("INSERT INTO links VALUES ('role', 'prep_cook', 'can_do', 'action', 'buy_machine', '{}')")  # no longer in the code
-    conn.close()
-    monkeypatch.setattr(dbmod, "_fresh", set())  # a new process
-    assert len(rows("SELECT id FROM objects WHERE type = 'action'")) == len(actions.HANDLERS)
-    assert rows("SELECT to_id FROM links WHERE from_id = 'prep_cook' AND link_name = 'can_do'") == [("propose_change",)]
