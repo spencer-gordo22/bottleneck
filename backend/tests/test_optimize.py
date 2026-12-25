@@ -214,6 +214,30 @@ def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     assert (free["flips"]["operator_hours"], free["flips"]["machine_rate_per_hr"]) == (None, None)
 
 
+@pytest.mark.parametrize("changed", [
+    {}, {"min_shift_hours": 3}, {"min_shift_hours": 8, "operator_min_shift_hours": 2}, {"operator_min_shift_hours": 1.5},
+    {"rent_energy_per_day": 0}, {"rent_energy_per_day": 0, "min_shift_hours": 2}, {"machine_price": 9000},
+    {"buy_case_price_date": "2025-10", "min_shift_hours": 3}, {"machine_price": 9000, "rent_energy_per_day": 0, "min_shift_hours": 1},
+])
+@pytest.mark.parametrize("qty", [0.5, 1, 30, 200, 450, 1000, 5000])
+def test_the_flip_volume_is_the_nearest_one_below(qty, changed):
+    r = best(qty, **changed)
+    flip = r["flips"]["under_qty"]
+    steps = [qty * (1 - i / 20) for i in range(1, 20)]
+    if flip is None:
+        assert {best(x, **changed)["best"] for x in steps if x >= 1} <= {r["best"]}
+    else:
+        assert 1 <= flip["qty"] <= qty and flip["to"] != r["best"]
+        under, over = around(flip["qty"])
+        assert (best(under, **changed)["best"], best(over, **changed)["best"]) == (flip["to"], r["best"])
+        assert {best(x, **changed)["best"] for x in steps if x > flip["qty"]} <= {r["best"]}
+
+
+def test_the_flip_volume_names_the_plan_that_wins_there_not_the_runner_up():
+    r = best(5000, min_shift_hours=8)
+    assert (r["best"], r["runner_up"], r["flips"]["under_qty"]["to"]) == ("machine", "hand", "buy")
+
+
 def test_full_hit_week():
     # at 100 a day pork lasts 2.5 weeks, cabbage 20; the supplier moves in week 6
     assert best(100)["full_hit_week"] is None and best(100, shocks={"fuel": 10})["full_hit_week"] == 1

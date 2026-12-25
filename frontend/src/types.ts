@@ -240,6 +240,8 @@ export interface OptimizeResult extends Ok {
     operator_hours: number | null
     /** machine best only: dumplings an hour below which the runner-up wins */
     machine_rate_per_hr: number | null
+    /** the nearest volume below this one where another plan wins, and which */
+    under_qty: { qty: number; to: Method } | null
   }
   /** smallest rise in every price together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
   headroom_pct: number | null

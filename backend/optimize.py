@@ -45,6 +45,23 @@ def _ranked(costs):
     return sorted((m for m in METHODS if costs[m] is not None), key=costs.get)
 
 
+def _under(sides, best, q, bends):
+    """The nearest volume below q where another plan starts to win, and which. None if none does, down to 1 a day."""
+    points = sorted({q, *(x for x in (1, *bends) if x and x < q)}, reverse=True)
+    others = [m for m in METHODS if m != best and sides[m](q) is not None]
+    for hi, lo in zip(points, points[1:]):
+        found = []
+        for m in others:
+            # a whole day's costs are straight lines between the bends, so where two of them cross is exact
+            at_hi, at_lo = (x * (sides[m](x) - sides[best](x)) for x in (hi, lo))
+            if at_hi >= 0 > at_lo:
+                found.append((hi - (hi - lo) * at_hi / (at_hi - at_lo), m))
+        if found:
+            qty, to = max(found)
+            return {"qty": qty, "to": to}
+    return None
+
+
 def _machine_flips(cfg, q, gap):
     """The operator's paid hours a day and the machine's dumplings an hour that use up its lead of gap USD a dumpling."""
     v = cost._values(cfg, cost.LABOR_KEYS["machine"])
@@ -71,6 +88,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     costs = {m: f(q) for m, f in sides.items()}
     best, runner_up = _ranked(costs)[:2]
     best_today = best_at(0)
+    bends = {w: cost.shift_volume({**cfg, "labor_mode": w}) for w in cost.LABOR_MODES}
     c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
     hours, speed = _machine_flips(cfg, q, gap) if best == "machine" else (None, None)
     return {
@@ -87,10 +105,9 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
         "price_for_target": c / (1 - target),
-        "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], cost.shift_volume({**cfg, "labor_mode": w}))
-                           for w in cost.LABOR_MODES},
+        "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bend) for w, bend in bends.items()},
         # where the best plan changes, the rest staying as it is; None = it doesn't
-        "flips": {"operator_hours": hours, "machine_rate_per_hr": speed},
+        "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, bends.values())},
         # the smallest rise in every price together that changes today's best plan, else the smallest drop, else None
         "headroom_pct": next((x for x in SWEEP if best_at(x) != best_today), None),
         "full_hit_week": scenario.full_hit_week(cfg, _fractions(shocks), q),

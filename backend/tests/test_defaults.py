@@ -49,9 +49,17 @@ def test_where_the_machine_stops_winning():
     dbmod.build()
     r = optimize.run()
     flips = r["flips"]
-    assert (r["best"], r["runner_up"]) == ("machine", "buy")
+    assert (r["best"], r["runner_up"], flips["under_qty"]["to"]) == ("machine", "buy", "buy")
     # the frozen cost buys the operator 3.4155 hours a day: 1 of prep, 0.5 of setup, and folding 200 in the rest
-    assert (flips["operator_hours"], flips["machine_rate_per_hr"]) == pytest.approx((3.4155, 104.41), abs=0.005)
+    assert (flips["operator_hours"], flips["machine_rate_per_hr"], flips["under_qty"]["qty"]) == pytest.approx((3.4155, 104.41, 130.29), abs=0.005)
     for keeps, loses in [({"operator_min_shift_hours": 3.41}, {"operator_min_shift_hours": 3.42}),
                          ({"machine_rate_per_hr": 105}, {"machine_rate_per_hr": 104})]:
         assert (optimize.run(config=keeps)["best"], optimize.run(config=loses)["best"]) == ("machine", "buy")
+    assert (optimize.run(qty_per_day=131)["best"], optimize.run(qty_per_day=130)["best"]) == ("machine", "buy")
+
+
+def test_at_1000_a_day_the_runner_up_is_not_who_wins_under_the_flip_volume():
+    dbmod.build()
+    r = optimize.run(qty_per_day=1000)
+    assert (r["best"], r["runner_up"]) == ("machine", "hand")
+    assert r["flips"]["under_qty"] == {"qty": pytest.approx(130.29, abs=0.005), "to": "buy"}
