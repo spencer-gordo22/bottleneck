@@ -51,6 +51,7 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   const button = () => screen.getByRole<HTMLButtonElement>('button', { name })
   const { rerender } = render(page('prep_cook'))
   expect([button().disabled, button().parentElement!.title]).toEqual([true, 'Only the owner can do this.'])
+  expect(screen.getByRole('button', { name: /Greyed out/ }).title).toBe('Only the owner can do this.') // for anyone who can't hover
 
   rerender(page('owner'))
   fireEvent.click(button())

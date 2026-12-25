@@ -68,10 +68,13 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   }
   if (choice === null || why !== null)
     return (
-      <span className="row" style={{ flexWrap: 'nowrap' }} title={why ?? undefined}>
-        <button disabled={why !== null} onClick={() => pick('approve')}>Approve</button>
-        <button disabled={why !== null} onClick={() => pick('reject')}>Turn down</button>
-      </span>
+      <>
+        <span className="row" style={{ flexWrap: 'nowrap' }} title={why ?? undefined}>
+          <button disabled={why !== null} onClick={() => pick('approve')}>Approve</button>
+          <button disabled={why !== null} onClick={() => pick('reject')}>Turn down</button>
+        </span>
+        {why !== null && <Source tip={why}>Greyed out?</Source>}
+      </>
     )
   return (
     <form className="stack" onSubmit={submit}>
