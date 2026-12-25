@@ -1077,3 +1077,10 @@ h2 .group {
     grid-template-columns: minmax(0, 1fr) 72px;
   }
 }
+
+/* historical prices, two to a row */
+.histograms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 24px 16px;
+}

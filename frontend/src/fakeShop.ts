@@ -55,7 +55,12 @@ const run_out = { lbs_on_hand: 1, lbs_per_week: 1, weeks_of_stock: 1, run_out_we
 const applied = (decision_id: number, type: string, id: string, name: string, key: string, now: string) => () => ({
   ok: true, decision_id, status: 'applied', changes: {}, changed: [{ type, id, name, values: [{ key, old: null, new: now }] }], expected: { status: 'not_computed', missing: [] },
 })
+const prices = (...values: number[]) => () => ({ points: values.map((value, i) => ({ date: `2030-0${i + 1}-01`, value })) })
 const ANSWERS: Record<string, (body: never) => unknown> = {
+  '/api/prices/APU0000FD4101': prices(100, 110, 99, 99), // +10%, -10%, 0%
+  '/api/prices/APU0000701111': prices(100, 150),
+  '/api/prices/WPU01130211': prices(100, 200, 100),
+  '/api/prices/GASREGW': prices(), // none saved
   '/api/actions/buy_machine': applied(1, 'station', 'fold', 'Fold', 'labor_mode', 'machine'),
   '/api/actions/switch_mode': applied(2, 'supplier', 'ingredients', 'Ingredient supplier', 'mode', 'make'),
   '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }),
