@@ -226,6 +226,14 @@ def test_a_known_id_whose_copy_made_room_pushes_nobody_out(seed, monkeypatch):
     assert [p.exists() for p in (a, b, c)] == [False, True, True] and list(sandbox._used) == [b, c]
 
 
+def test_a_copy_cleared_during_a_decision_does_not_come_back_empty(seed):
+    path = sandbox.path_for(A)
+    path.unlink()
+    with pytest.raises(sqlite3.OperationalError):
+        dbmod.get_db(write=True, path=path)
+    assert not path.exists()  # so the visitor is told it's gone, and gets a new one
+
+
 def test_the_known_header_changes_nothing_for_a_bad_id_or_none(seed):
     bad = "../../etc/passwd"
     r = known(bad).get("/api/decisions")

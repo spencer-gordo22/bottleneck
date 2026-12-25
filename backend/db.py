@@ -14,7 +14,7 @@ current = ContextVar("current", default=None)  # the caller's own copy of the sh
 
 
 def _connect(path, write):
-    db = sqlite3.connect(f"file:{path}" + ("" if write else "?mode=ro"), uri=True)
+    db = sqlite3.connect(f"file:{path}" + ("?mode=rw" if write else "?mode=ro"), uri=True)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db
@@ -27,7 +27,7 @@ def get_db(write=False, path=None):
 def build():
     """Build the seed: schema.sql, the saved price csvs and assumptions.json, with an empty decision log."""
     tmp = SEED.with_name("building.db")
-    tmp.unlink(missing_ok=True)
+    tmp.write_bytes(b"")  # empty, and there: _connect never makes a new file
     db = _connect(tmp, write=True)
     db.executescript((BACKEND / "schema.sql").read_text())
     import_prices.load_prices(db, import_prices.PRICES_DIR)
