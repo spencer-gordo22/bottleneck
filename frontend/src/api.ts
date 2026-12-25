@@ -29,11 +29,14 @@ import type {
 export class ApiError extends Error {
   /** http status; 0 when the server could not be reached */
   status: number
+  /** seconds until it's worth asking again, when the server said so (too many requests this minute) */
+  wait: number
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, wait = 0) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.wait = wait
   }
 }
 
@@ -55,7 +58,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const message = typeof error === 'string' ? error : `request failed: ${res.status} ${res.statusText}`
     const gone = res.status === 404 && body !== null && typeof body === 'object' && 'unknown_session' in body && body.unknown_session === true
     if (gone && current) startOver(message)
-    throw new ApiError(message, res.status)
+    throw new ApiError(message, res.status, Number(res.headers.get('Retry-After')) || 0)
   }
   if (current) known = session
   return body as T
