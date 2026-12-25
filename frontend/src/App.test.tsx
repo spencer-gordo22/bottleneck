@@ -75,7 +75,7 @@ describe('price shock sliders', () => {
 
   it('marks the supplier on the chart only when a price it passes on moves', async () => {
     openWeeks()
-    await screen.findByText('Make', { selector: '#history *' })
+    await screen.findByText('Make by hand', { selector: '#history *' })
     expect(screen.queryByText(/supplier reprices/)).toBeNull()
     move('Rent, energy, water', 50)
     move('Fuel', 50)
@@ -141,7 +141,7 @@ it('works out every section with the staff you type, and never calls that a deci
 it('asks no more for a step of the mix slider than for one of the price shocks', async () => {
   await openVolume()
   openWeeks()
-  await screen.findByText('Make', { selector: '#history *' })
+  await screen.findByText('Make by hand', { selector: '#history *' })
   const before = sent.length
   fireEvent.change(screen.getByRole('slider', { name: 'Mixed, share folded by hand' }), { target: { value: '0.3' } })
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
