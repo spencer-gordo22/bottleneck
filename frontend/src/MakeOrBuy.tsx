@@ -24,14 +24,15 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
   return a.make_per_dumpling + ((x - a.qty) / (b.qty - a.qty)) * (b.make_per_dumpling - a.make_per_dumpling)
 }
 
-/** the same sweep again, for the cheaper way of folding, with one input changed at a time */
+/** the same sweep again, for the cheaper way of folding unless a row says which, with one input changed at a time */
 function WhatMoves({ config, assumptions, qty, price, shocks }: Omit<Props, 'summary'>) {
-  const inputs = movers(FINISHED.reduce((sum, k) => sum + Number(config[k] ?? assumptions[k]?.value), 0))
+  const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
+  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), value('min_shift_hours'))
   const run = useLoad(
     () => Promise.all(inputs.map(async (m) => ({
       name: m.name,
       at: await Promise.all(m.settings.map(async ([, change]) =>
-        (await costSweep({ quantities: VOLUMES, config: { ...config, ...change, labor_mode: 'cheaper' } })).break_even_qty[0] ?? null)),
+        (await costSweep({ quantities: VOLUMES, config: { ...config, labor_mode: 'cheaper', ...change } })).break_even_qty[0] ?? null)),
     }))),
     JSON.stringify([config, inputs]),
   )

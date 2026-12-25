@@ -4,10 +4,11 @@ import { breakEven, movers, pricesAround, VOLUMES } from './whatMoves'
 
 describe('what moves this answer', () => {
   it('changes one input at a time, and turns the weight adjustment off by matching the weights', () => {
-    expect(movers(12).map((m) => m.settings.map(([, config]) => config))).toEqual([
+    expect(movers(12, 3).map((m) => m.settings.map(([, config]) => config))).toEqual([
       [{ rent_energy_per_day: 20 }, { rent_energy_per_day: 45 }],
       [{}, { buy_dumpling_g: 12 }],
       [{ passthrough_pct: 0.3 }, { passthrough_pct: 0.9 }],
+      [{ labor_mode: 'machine', operator_min_shift_hours: 0 }, { labor_mode: 'machine', operator_min_shift_hours: 3 }],
     ])
   })
 

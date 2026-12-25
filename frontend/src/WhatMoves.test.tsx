@@ -32,5 +32,14 @@ it('says what the menu price earns a day 10% either side, with the shocks and vo
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {
   show(null)
   const table = await screen.findByRole('table')
-  expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(['Rent, energy, water', 'Weight match', 'Supplier passthrough'])
+  expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift'])
+})
+
+it('gives the machine’s operator no minimum shift, then the hand folder’s', async () => {
+  show(null)
+  const row = (await screen.findByRole('button', { name: 'Operator min. shift' })).closest('tr')!
+  expect(cells(row)).toEqual(['Operator min. shift', 'none → 40', '3 hr → 40'])
+  const swept = sent.filter(([path]) => path === '/api/cost/sweep').map(([, body]) => (body as { config: object }).config)
+  expect(swept).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
+  expect(swept).toContainEqual({ labor_mode: 'cheaper', passthrough_pct: 0.3 }) // the other rows still pick the cheaper way
 })
