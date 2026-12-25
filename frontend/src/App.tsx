@@ -140,7 +140,10 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
       </aside>
 
       <main className="main">
-        <h1>Dumpling shop efficiency</h1>
+        <div>
+          <h1>Dumpling shop efficiency</h1>
+          <p className="muted">Should a dumpling shop make its own dumplings, or buy them frozen?</p>
+        </div>
         {page.error && (
           <div>
             <Problem what="load the shop" error={page.error} />
