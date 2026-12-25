@@ -1,7 +1,7 @@
 // One button that takes your shop to the best plan with the same actions as the decision buttons, each checked and logged.
 import { doAction } from './api'
 import { WhatChanged, WhyGrey } from './Decisions'
-import { money } from './format'
+import { money, whole } from './format'
 import { stepsTo } from './plan'
 import { sessionId } from './session'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Method, ObjectRef, OptimizeResult, Role, Summary } from './types'
@@ -31,7 +31,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
     try {
       for (const { action, inputs } of steps ?? []) {
         if (sessionId() !== shop) return // started over since: the new shop hasn't asked for this
-        const req = { role, reason: `applied best plan: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
+        const req = { role, reason: `applied best plan at ${whole(plan.qty_per_day)} a day${Object.values(plan.shocks).some((x) => x !== 0) ? ' with the price shocks' : ''}: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
         now.done.push(await doAction(action, req))
       }
     } catch (e) {

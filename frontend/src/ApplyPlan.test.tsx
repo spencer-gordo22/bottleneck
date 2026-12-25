@@ -32,7 +32,7 @@ it('buys the machine, then switches to making, each saved with why, and shows wh
   expect(shown().disabled).toBe(true) // no second press while it runs
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   rerender(button('owner', MACHINE))
-  const reason = 'applied best plan: make with a machine at $0.20 vs buy frozen at $0.50'
+  const reason = 'applied best plan at 100 a day: make with a machine at $0.20 vs buy frozen at $0.50'
   expect(sent.map(([path, body]) => [path, body])).toEqual([
     ['/api/actions/buy_machine', { role: 'owner', reason, inputs: {} }],
     ['/api/actions/switch_mode', { role: 'owner', reason, inputs: { to: 'make' } }],
