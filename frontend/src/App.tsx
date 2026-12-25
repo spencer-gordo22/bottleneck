@@ -112,7 +112,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
           </select>
           <button autoFocus={restarted && !sessionNotice()} onClick={() => startOver()}>Start over</button>
           <small className="muted" tabIndex={-1} ref={sessionNotice() ? focus : undefined}>
-            {sessionNotice() ?? 'Your own copy. Changes only affect you.'}
+            {sessionNotice() ?? 'Your own copy, until you reload. Changes only affect you.'}
           </small>
         </div>
         <div className="collapse">

@@ -246,7 +246,7 @@ describe('start over', () => {
     expect(after.map(([path]) => path)).toEqual(expect.arrayContaining(['/api/summary', '/api/decisions', '/api/objects', '/api/optimize']))
     expect(screen.queryByRole('form', { name: 'Buy machine' })).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
-    screen.getByText('Your own copy. Changes only affect you.')
+    screen.getByText('Your own copy, until you reload. Changes only affect you.')
   })
 })
 
@@ -374,7 +374,7 @@ it('says your copy was reset when the best plan is applied to one that is gone, 
   expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
 
   fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
-  screen.getByText('Your own copy. Changes only affect you.')
+  screen.getByText('Your own copy, until you reload. Changes only affect you.')
 })
 
 it.each(['Switch to buying', 'Approve', 'Turn down'])('says your copy was reset as the form for “%s” opens, before you fill it in', async (name) => {
