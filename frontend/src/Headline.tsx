@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
+import { CostParts } from './CostParts'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
@@ -37,6 +38,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(true)
+  const [inside, setInside] = useState(false) // here, so it's as you left it when the summary opens again
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
   const from = (k: string) => {
     const box = CONTROLS.find(([, , key]) => key === k)
@@ -136,6 +138,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
               })}
             />
           )}
+          {p && <CostParts plan={p} source={from} open={inside} onOpen={setInside} />}
           {children}
           <p className="muted">
             {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}

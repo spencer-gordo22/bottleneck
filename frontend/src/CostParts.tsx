@@ -1,0 +1,80 @@
+// What's in each cost: one bar a way, split into its parts.
+import { money3, pctShort } from './format'
+import type { Method, OptimizeResult } from './types'
+import { Source } from './Source'
+import { WAYS, workedOut } from './words'
+
+/** the settings it's worked out from, the one whose source is shown first; stores = the latest store prices too */
+type Part = [key: string, name: string, from: string[], stores?: 'stores']
+
+const delivery = (trips: string): Part => ['delivery', 'Delivery gas', ['delivery_miles', 'truck_mpg', trips, 'open_days_per_week', 'qty_per_day'], 'stores']
+const make = (labor: string[], machine: Part[]): Part[] => [
+  ['pork', 'Pork', ['pork_g', 'waste_pct'], 'stores'],
+  ['flour', 'Flour', ['wrapper_g', 'waste_pct'], 'stores'],
+  ['cabbage', 'Cabbage', ['cabbage_g', 'cabbage_usd_per_lb', 'waste_pct']],
+  ['seasoning', 'Seasoning', ['other_filling_g', 'other_filling_usd_per_lb', 'waste_pct']],
+  ['labor', 'Labor', [...labor, 'qty_per_day']],
+  ['rent_energy', 'Rent, energy, water', ['rent_energy_per_day', 'qty_per_day']],
+  ...machine,
+  delivery('make_deliveries_per_week'),
+]
+const FOOD = ['buy_dumpling_g', 'pork_g', 'cabbage_g', 'wrapper_g', 'wrapper_dough_g', 'other_filling_g', 'cabbage_usd_per_lb', 'other_filling_usd_per_lb',
+  'passthrough_pct', 'passthrough_lag_months']
+const PARTS: Record<Method, Part[]> = {
+  buy: [
+    ['food', 'Food inside', FOOD, 'stores'],
+    ['supplier', "Supplier's labor, freezer, margin", ['buy_case_price', 'buy_case_count', ...FOOD], 'stores'],
+    delivery('buy_deliveries_per_week'),
+  ],
+  hand: make(['min_shift_hours', 'wage_hr', 'fold_rate_per_hr', 'folders'], []),
+  machine: make(['machine_setup_clean_hours_per_day', 'machine_rate_per_hr', 'wage_hr', 'operator_min_shift_hours'], [
+    ['machine', 'Machine', ['machine_price', 'machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
+  ]),
+}
+
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
+
+/** source = where a setting's value comes from */
+export function CostParts({ plan, source, open, onOpen }: {
+  plan: OptimizeResult; source: (key: string) => string; open: boolean; onOpen: (open: boolean) => void
+}) {
+  const rows = WAYS.flatMap(([m, name]) => {
+    const now = plan.breakdown[m] as Record<string, number> | null
+    if (!now) return []
+    const total = sum(Object.values(now))
+    const parts = PARTS[m].map(([key, label, from, stores]) => {
+      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.\n${workedOut(from, !!stores)}\n${source(from[0])}`
+      return { key, label, tip, value: now[key], look: `part ${key}` }
+    })
+    return [{ m, name, total, parts }]
+  })
+  const longest = Math.max(...rows.map((r) => r.total))
+  return (
+    <>
+      <button className="group" aria-expanded={open} aria-controls={open ? 'cost-parts' : undefined} onClick={() => onOpen(!open)}>
+        What's in the cost
+      </button>
+      {open && (
+        <div id="cost-parts" className="stack">
+          {rows.map(({ m, name, parts }) => (
+            <div key={m} role="group" aria-label={name} className={`split ${m === 'buy' ? 'buy' : 'make'}${m === plan.best ? ' best' : ''}`}>
+              <span className="name">{m === plan.best ? `✓ ${name}` : name}</span>
+              <div className="bar" aria-hidden="true">
+                {/* the supplier's part is what's left of the case price, so it can be under zero: then it isn't drawn */}
+                {parts.map((x) => <div key={x.key} className={x.look} style={{ width: `${(Math.max(0, x.value) / longest) * 100}%` }} />)}
+              </div>
+              <div className="taps">
+                {parts.map((x) => (
+                  <Source key={x.key} tip={x.tip}>
+                    <i className={`swatch ${x.look}`} />
+                    {x.label}
+                  </Source>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
