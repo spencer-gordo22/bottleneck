@@ -336,7 +336,7 @@ def one(t, i, role=None):
             WHERE l.to_type = ? AND l.to_id = ? ORDER BY l.rowid""", (t, i))
         links = lambda rows: [{**dict(r), "properties": json.loads(r["properties"])} for r in rows]  # noqa: E731
         out, known = links(out), assumptions(db)
-        props += [{"key": k, **known[k]} for x in out for k in x["properties"].get("settings", []) if k in known]
+        props += [{"key": k, **known[k]} for x in out for k in x["properties"].get("settings", [])]
         history = [{**dict(r), "properties": json.loads(r["properties"])} for r in db.execute(
             """SELECT d.id, d.action, d.role, d.at, d.reason, d.status, l.link_name, l.properties FROM links l
                JOIN decisions d ON d.id = CAST(l.from_id AS INTEGER)
