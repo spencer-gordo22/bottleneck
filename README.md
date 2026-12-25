@@ -17,6 +17,7 @@ Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0
 
 - The shop is stored as objects (pork, the recipe, the fold station) and the links between them.
 - Actions, like changing the recipe, are checked against your role and logged with a reason. Roles are a demo picker, not a login.
+- Every visitor gets their own copy of the shop, so your changes only affect you. Reload or press Start over for a fresh one. Copies live in the server's temp folder until they go unused for an hour or the server stops.
 - The models read their numbers from those objects, so a decision changes the results.
 - The optimizer (`backend/optimize.py`, `/api/optimize`) picks the cheapest of buying, folding by hand and folding by machine, at your volume and price shocks.
 - Ingredient and gas prices come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as a guess.
@@ -38,9 +39,17 @@ Then open http://127.0.0.1:5000. To run the tests:
 (cd frontend && npm test)
 ```
 
+## Calling the API
+
+Send any 32 random hex characters as `X-Session` to keep the same copy between calls. Without it, each call gets a fresh one.
+
+```sh
+curl https://bottleneck.fly.dev/api/summary -H "X-Session: $(openssl rand -hex 16)"
+```
+
 ## Reset
 
-This wipes the decision log. It's off until you set a token:
+This rebuilds the original shop that new visitors start from, like a restart does. It's off until you set a token:
 
 ```sh
 fly secrets set RESET_TOKEN=pick-something-long
