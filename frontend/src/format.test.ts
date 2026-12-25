@@ -1,9 +1,13 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { change, money, pct, pct1, whole } from './format'
+import { change, dollars, money, pct, pct1, whole } from './format'
 
 it('writes money to the cent, rounded normally', () => {
   expect([1.234, 1.236, 1234.5, 0, -12.4, -0.001].map(money)).toEqual(['$1.23', '$1.24', '$1,234.50', '$0.00', '−$12.40', '$0.00'])
+})
+
+it('writes a profit in whole dollars', () => {
+  expect([153.36, 1234.5, -12.4, -0.4].map(dollars)).toEqual(['$153', '$1,235', '−$12', '$0'])
 })
 
 it('writes shares in whole percents', () => {
@@ -19,7 +23,7 @@ it('writes volumes in whole dumplings', () => {
 })
 
 it('says n/a for a missing or broken number', () => {
-  expect([money, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(6).fill('n/a'))
+  expect([money, dollars, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(8).fill('n/a'))
   expect([change(NaN, 1), change(1, Infinity)]).toEqual(['n/a', 'n/a'])
 })
 

@@ -8,8 +8,11 @@ const minus = (n: number, shown: string) => (n < 0 && /[1-9]/.test(shown) ? '−
 /** a missing or broken number says so */
 const known = (n: number, shown: string) => (Number.isFinite(n) ? shown : 'n/a')
 
-/** money, to the cent */
+/** a price or a cost, to the cent */
 export const money = (n: number) => known(n, `${minus(n, at(n, 2))}$${at(n, 2)}`)
+
+/** a profit, in whole dollars */
+export const dollars = (n: number) => known(n, `${minus(n, at(n, 0))}$${at(n, 0)}`)
 
 const share = (digits: number) => (fraction: number) =>
   known(fraction, `${minus(fraction, at(fraction * 100, digits))}${at(fraction * 100, digits)}%`)
