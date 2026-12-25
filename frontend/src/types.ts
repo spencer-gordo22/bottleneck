@@ -439,7 +439,7 @@ export type ObjectType =
   /** one per logged decision; id is the decision id */
   | 'decision'
 export type LinkName =
-  | 'uses'
+  | 'requires'
   | 'priced_by'
   | 'bought_from'
   | 'sells'
@@ -490,7 +490,7 @@ export interface ObjectLink {
   id: string
   /** null when the other end is not an object */
   name: string | null
-  /** uses: grams with their source */
+  /** requires: grams with their source */
   properties: Record<string, unknown>
 }
 

@@ -58,7 +58,7 @@ function Chip({ link, back, log, onOpen }: { link: ObjectLink; back: boolean; lo
   }
   const target = { type: link.type, id: link.id, name: link.name }
   const chip = <button className="chip" onClick={() => onOpen(target)}>{words}<strong>{nameOf(target, log)}</strong></button>
-  if (link.link_name !== 'uses') return chip
+  if (link.link_name !== 'requires') return chip
   return <span>{chip} <Source tip={`${kind}: ${plain(String(link.properties.source))}`}>{String(link.properties.grams)} g</Source></span>
 }
 

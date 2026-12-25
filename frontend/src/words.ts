@@ -331,9 +331,9 @@ export const TYPES: Record<ObjectType, string> = {
   decision: 'Decisions',
 }
 
-/** a link read from its own end ("uses Pork") and from the other end ("used in House dumpling") */
+/** a link read from its own end ("requires Pork") and from the other end ("required by House dumpling") */
 export const LINKS: Record<LinkName, [string, string]> = {
-  uses: ['uses', 'used in'],
+  requires: ['requires', 'required by'],
   priced_by: ['price from', 'price of'],
   bought_from: ['bought from', 'sells'],
   sells: ['sells', 'sold by'],

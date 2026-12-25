@@ -58,7 +58,7 @@ NAMES = {
     "role": {"owner": "Owner", "kitchen_manager": "Kitchen manager", "prep_cook": "Prep cook"},
     "action": {a: x["name"] for a, x in ACTIONS.items()},
 }
-# the one object each assumption describes. the recipe grams are on the recipe's uses links instead (GRAMS)
+# the one object each assumption describes. the recipe grams are on the recipe's requires links instead (GRAMS)
 HOME = {key: (t, i) for t, i, keys in [
     ("shop", "shop", ["qty_per_day", "open_days_per_week", "open_days_per_year", "rent_energy_per_day",
                       "menu_price_per_dumpling", "delivery_miles", "truck_mpg", "orders_per_hour", "dumplings_per_order",
@@ -109,7 +109,7 @@ def seed(db):
 
 
 def links(a):
-    out = [("recipe", "house", "uses", "ingredient", i, json.dumps(
+    out = [("recipe", "house", "requires", "ingredient", i, json.dumps(
         {"grams": a[k]["value"], "key": k, "unit": a[k]["unit"], "source": a[k]["source"], "kind": a[k]["kind"]}))
         for k, i in GRAMS.items()]
     priced_by = {"pork": cost.PORK, "flour": cost.FLOUR, "cabbage": cost.CABBAGE}
@@ -152,7 +152,7 @@ def record(db, decision_id, action, inputs, changes, before):
     for k, v in changes.items():
         if k in GRAMS:
             db.execute("""UPDATE links SET properties = json_set(properties, '$.grams', json(?), '$.source', ?, '$.kind', 'decided')
-                          WHERE from_type = 'recipe' AND from_id = 'house' AND link_name = 'uses' AND to_id = ?""",
+                          WHERE from_type = 'recipe' AND from_id = 'house' AND link_name = 'requires' AND to_id = ?""",
                        (json.dumps(v), src, GRAMS[k]))  # as json text: some sqlite versions round a bound float
             targets = [("recipe", "house"), ("ingredient", GRAMS[k])]
         elif k in HOME:
@@ -184,12 +184,12 @@ def record(db, decision_id, action, inputs, changes, before):
 
 
 def assumptions(db):
-    """Every model input as {value, unit, source, kind}, read from the objects; the recipe grams from the uses links."""
+    """Every model input as {value, unit, source, kind}, read from the objects; the recipe grams from the requires links."""
     out = {k: {"value": json.loads(v), "unit": u, "source": src, "kind": kind}
            for k, v, u, src, kind, t, i in db.execute(
                "SELECT key, value, unit, source, kind, object_type, object_id FROM object_properties")
            if HOME.get(k) == (t, i)}
-    for (p,) in db.execute("SELECT properties FROM links WHERE from_type = 'recipe' AND link_name = 'uses'"):
+    for (p,) in db.execute("SELECT properties FROM links WHERE from_type = 'recipe' AND link_name = 'requires'"):
         p = json.loads(p)
         out[p["key"]] = {"value": p["grams"], "unit": p["unit"], "source": p["source"], "kind": p["kind"]}
     return out

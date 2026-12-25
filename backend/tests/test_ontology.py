@@ -76,19 +76,19 @@ def test_reseed_copies_the_file_in_again(fake):
     conn = dbmod.get_db(write=True)
     with conn:
         conn.execute("UPDATE object_properties SET value = '98' WHERE key = 'wage_hr'")
-        conn.execute("UPDATE links SET properties = json_set(properties, '$.grams', 6) WHERE to_id = 'flour' AND link_name = 'uses'")
+        conn.execute("UPDATE links SET properties = json_set(properties, '$.grams', 6) WHERE to_id = 'flour' AND link_name = 'requires'")
         links = conn.execute("SELECT COUNT(*) FROM links").fetchone()[0]
         ontology.seed(conn)
     conn.close()
     assert dict(rows("SELECT key, value FROM object_properties"))["wage_hr"] == json.dumps(fake["wage_hr"]["value"])
-    grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
+    grams = {i: json.loads(p)["grams"] for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
     assert grams["flour"] == fake["wrapper_g"]["value"]
     assert len(rows("SELECT * FROM objects")) == sum(map(len, ontology.NAMES.values()))  # no duplicates
     assert len(rows("SELECT * FROM links")) == links
 
 
 def test_seeded_links(fake):
-    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'uses')")
+    got = rows("SELECT from_type, from_id, link_name, to_type, to_id FROM links WHERE link_name NOT IN ('can_do', 'can_change', 'requires')")
     assert sorted(got) == sorted([
         ("ingredient", "pork", "priced_by", "price_series", "APU0000FD4101"),
         ("ingredient", "flour", "priced_by", "price_series", "APU0000701111"),
@@ -100,7 +100,7 @@ def test_seeded_links(fake):
         ("recipe", "house", "made_at", "station", "fold"),
         ("role", "owner", "can_approve", "action", "propose_change"),
     ])
-    links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'uses'")}
+    links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
     for k, i in GRAMS.items():
         assert links[i] == {"grams": fake[k]["value"], "key": k, "unit": fake[k]["unit"], "source": fake[k]["source"],
@@ -181,9 +181,9 @@ def test_object_route_has_properties_links_both_ways_and_actions(client, fake):
     assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
         ("priced_by", "price_series", "APU0000FD4101"), ("bought_from", "supplier", "ingredients")]
     assert r["links_out"][0]["name"] == "Pork price"
-    (uses,) = r["links_in"]
-    assert (uses["link_name"], uses["type"], uses["id"]) == ("uses", "recipe", "house")
-    assert uses["properties"]["grams"] == fake["pork_g"]["value"]
+    (requires,) = r["links_in"]
+    assert (requires["link_name"], requires["type"], requires["id"]) == ("requires", "recipe", "house")
+    assert requires["properties"]["grams"] == fake["pork_g"]["value"]
     assert r["actions"] == [{"action": "order_supplies", "roles": ["kitchen_manager", "owner"], "allowed": False},
                             {"action": "change_recipe", "roles": ["kitchen_manager", "owner"], "allowed": False}]
     owner = client.get("/api/objects/ingredient/pork?role=owner").json["actions"]

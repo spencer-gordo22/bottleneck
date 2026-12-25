@@ -268,9 +268,9 @@ def prop(t, i, k):
                                                "WHERE object_type = ? AND object_id = ? AND key = ?", (t, i, k)).fetchone()))
 
 
-def test_change_recipe_writes_the_grams_on_the_uses_link():
+def test_change_recipe_writes_the_grams_on_the_requires_link():
     d = act("change_recipe", "kitchen_manager", "more pork", {"pork_g": 12})["decision_id"]
-    link = objects(lambda db: json.loads(db.execute("SELECT properties FROM links WHERE link_name = 'uses' "
+    link = objects(lambda db: json.loads(db.execute("SELECT properties FROM links WHERE link_name = 'requires' "
                                                     "AND to_id = 'pork'").fetchone()[0]))
     assert (link["grams"], link["source"], link["kind"]) == (12, f"decision #{d}", "decided")
     assert changed(d) == {("recipe", "house"): ["pork_g"], ("ingredient", "pork"): ["pork_g"]}
@@ -378,7 +378,7 @@ def test_recipe_amounts_left_as_they_were_keep_their_source():
     assert r["changes"] == {"pork_g": 12}
     assert changed(r["decision_id"]) == {("recipe", "house"): ["pork_g"], ("ingredient", "pork"): ["pork_g"]}
     kinds = objects(lambda db: {i: json.loads(p)["kind"] for i, p in db.execute(
-        "SELECT to_id, properties FROM links WHERE link_name = 'uses'")})
+        "SELECT to_id, properties FROM links WHERE link_name = 'requires'")})
     assert [i for i, k in kinds.items() if k == "decided"] == ["pork"]
     with pytest.raises(ActionError, match="already has those amounts"):
         act("change_recipe", "owner", "no change", {"pork_g": 12})

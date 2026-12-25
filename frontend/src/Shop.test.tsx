@@ -20,7 +20,7 @@ const PORK: ObjectDetail = {
     { key: 'cabbage_usd_per_lb', value: 2, unit: 'USD/lb', source: 'a made-up price list', kind: 'sourced' },
   ],
   links_out: [{ link_name: 'priced_by', type: 'price_series', id: 'APU0000FD4101', name: 'Pork price', properties: {} }],
-  links_in: [{ link_name: 'uses', type: 'recipe', id: 'house', name: 'House dumpling', properties: { grams: 7, kind: 'sourced', source: 'a made-up recipe' } }],
+  links_in: [{ link_name: 'requires', type: 'recipe', id: 'house', name: 'House dumpling', properties: { grams: 7, kind: 'sourced', source: 'a made-up recipe' } }],
   actions: [
     { action: 'order_supplies', roles: ['kitchen_manager', 'owner'], allowed: false },
     { action: 'change_recipe', roles: ['kitchen_manager', 'owner'], allowed: false },
@@ -89,7 +89,7 @@ describe('ObjectPanel', () => {
   it('shows links both ways as chips; objects can be opened, actions cannot', () => {
     const html = panel(PORK, 'owner')
     expect(html).toContain('<button class="chip">price from <strong>Pork price</strong></button>')
-    expect(html).toContain('<button class="chip">used in <strong>House dumpling</strong></button>')
+    expect(html).toContain('<button class="chip">required by <strong>House dumpling</strong></button>')
     expect(html).toMatch(/<button [^>]*title="from a source: a made-up recipe">7 g</)
     const role = panel({ ...PORK, type: 'role', links_out: [{ link_name: 'can_do', type: 'action', id: 'propose_change', name: 'Suggest a change to the owner', properties: {} }], links_in: [] }, 'owner')
     expect(role).toContain('<button class="chip">can <strong>Suggest change</strong></button>')
@@ -164,7 +164,7 @@ describe('ObjectPanel', () => {
 describe('shop words', () => {
   it('reads each link from both ends', () => {
     expect(LINKS).toEqual({
-      uses: ['uses', 'used in'], priced_by: ['price from', 'price of'], bought_from: ['bought from', 'sells'], sells: ['sells', 'sold by'],
+      requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], bought_from: ['bought from', 'sells'], sells: ['sells', 'sold by'],
       can_do: ['can', 'done by'], can_approve: ['can approve', 'approved by'], can_change: ['can change', 'can be changed by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
       made_at: ['made at', 'makes'], installed_at: ['works at', 'has'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],
