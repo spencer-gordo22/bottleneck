@@ -53,8 +53,18 @@ export default function App() {
     if (!document.activeElement?.closest('.panel')) opener.current = document.activeElement
     setOpen(o)
   }
+  const first = useRef<string>(undefined) // when your copy's first decision was saved
+  const [expired, setExpired] = useState(false)
   const page = useLoad(
-    () => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]),
+    async () => {
+      const data = await Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()])
+      const at = data[2].at(-1)?.at
+      if (sessionId() === shop) {
+        setExpired(first.current !== undefined && at !== first.current) // the server cleared your copy and made a new one
+        first.current = at
+      }
+      return data
+    },
     `${shop} ${version}`,
   )
   const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
@@ -64,6 +74,8 @@ export default function App() {
   const shocked = useSettled(shocks) // one set of sliders for the 16-week chart and the best plan
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, shop, version]))
   const again = () => {
+    first.current = undefined
+    setExpired(false)
     setShop(startOver())
     setShocks(NO_SHOCKS)
     setTyped({})
@@ -88,7 +100,9 @@ export default function App() {
             ))}
           </select>
           <button onClick={again}>Start over</button>
-          <small className="muted">Your own copy. Changes only affect you.</small>
+          <small className="muted" role="status">
+            {expired ? 'Your copy sat unused and was cleared. This is a fresh shop.' : 'Your own copy. Changes only affect you.'}
+          </small>
         </div>
         <nav aria-label="Sections">
           {SECTIONS.map(([id, name]) => (

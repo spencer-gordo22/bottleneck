@@ -115,3 +115,14 @@ it('shows a menu price you save over the one you were trying, and keeps the othe
   await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.4'))
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
 })
+
+it('says so when the server has cleared your copy, until you start over', async () => {
+  await decide([saved('2030-01-02 10:00:00')])
+  screen.getByText('Your own copy. Changes only affect you.')
+  await decide([saved('2030-01-02 12:00:00')]) // the log starts again: the one before is gone
+  await screen.findByText('Your copy sat unused and was cleared. This is a fresh shop.')
+  log = []
+  fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+  await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
+  screen.getByText('Your own copy. Changes only affect you.')
+})
