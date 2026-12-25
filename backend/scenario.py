@@ -1,6 +1,7 @@
-"""16-week permanent price shock. Make drains old inventory first; buy gets the shock after the passthrough lag.
+"""16-week permanent price shock. Making drains its old pork, flour and cabbage first and pays the rest from week 1;
+buying gets the food's share after the passthrough lag, and never the rent.
 
-Prices start from the saved csvs (cost.load_prices), never fred.
+Prices start from the saved csvs (cost.load_prices) and the settings, never fred.
 """
 import math
 

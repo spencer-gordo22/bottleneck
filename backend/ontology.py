@@ -23,7 +23,7 @@ ACTIONS = {
     "respond_to_shock": {
         "name": "Respond to the price change", "roles": ["owner"],
         "can_change": ["shop", "supplier", "recipe", "ingredient"],
-        "description": "records what you do when store prices move, with the next 16 weeks worked out",
+        "description": "records what you do when prices move, with the next 16 weeks worked out",
         "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
         "changes": "the menu price, the recipe or the supplier in use, depending on what you'll do",
         "rules": "a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},

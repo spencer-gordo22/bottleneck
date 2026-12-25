@@ -12,7 +12,7 @@ const text = (p: OptimizeResult | null) => html(p)
   .replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 it('says under the sliders what the shock does to the best plan', () => {
-  expect(text(plan)).toContain('|Pork |+20%|Flour |0%|Cabbage |0%|Seasoning |0%|Fuel |0%|Rent, energy, water| |0%|Switch to: buy frozen.|Full hit in 6 weeks.|Switch point: +35% on everything.|')
+  expect(text(plan)).toContain('|Pork |+20%|Flour |0%|Cabbage |0%|Seasoning |0%|Fuel |0%|Rent, energy, water| |0%|Switch to: buy frozen.|Full hit in 6 weeks.|Switch point: +35% on all six prices.|')
 })
 
 it('says on the rent slider that buying has none', () => {

@@ -204,7 +204,7 @@ export function shockLines(p: OptimizeResult): string[] {
   return [
     p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
     p.full_hit_week === 1 ? 'Full hit right away.' : `Full hit in ${p.full_hit_week} weeks.`,
-    p.headroom_pct === null ? 'No switch up to +200%.' : `Switch point: ${signed(p.headroom_pct)} on everything.`,
+    p.headroom_pct === null ? 'No switch up to +200%.' : `Switch point: ${signed(p.headroom_pct)} on all six prices.`,
   ]
 }
 
