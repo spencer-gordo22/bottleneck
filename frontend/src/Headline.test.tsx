@@ -28,8 +28,8 @@ const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = com
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 describe('Headline', () => {
-  it('is the question, the best plan in one line, five numbers, three to change, a bar for each way and one small line', () => {
-    expect(text()).toBe('|Should you make your own dumplings or buy them frozen?|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
+  it('is the title, the best plan in one line, five numbers, three to change, a bar for each way and one small line', () => {
+    expect(text()).toBe('|Optimizing a dumpling shop|Make or buy, and at what price.|Best plan: make with a machine. $0.20 a dumpling, 75% margin.' +
       '|$0.20|cost / dumpling|$0.80|menu price|75%|margin|$0.67 for 70%|$54.00|profit / day|−$0.10|vs CA median' + // 0.80 - 0.90
       '|dumplings / day|menu price, $|target margin, %' +
       '|Frozen|$0.42|Hand|$0.50|✓ Machine|$0.20' +

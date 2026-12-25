@@ -1,4 +1,4 @@
-// Top of the page: the question, the best plan, and what it earns.
+// Top of the page: what it's for, the best plan, and what it earns.
 import type { ReactNode } from 'react'
 import { change, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
@@ -57,7 +57,8 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
   const jiaozi = competitors.competitors.filter((c) => c.dumpling === 'jiaozi')
   return (
     <section className="stack">
-      <h1>Should you make your own dumplings or buy them frozen?</h1>
+      <h1>Optimizing a dumpling shop</h1>
+      <p className="muted">Make or buy, and at what price.</p>
       {plan.error && <Problem what="work out the best plan" error={plan.error} />}
       {!p && plan.loading && <Loading what="the best plan" />}
       {p && cost !== null && (
