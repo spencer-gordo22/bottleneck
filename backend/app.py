@@ -88,7 +88,8 @@ def api_error(e):
 @app.errorhandler(HTTPException)
 def http_error(e):
     r = e.get_response()  # keeps headers like Retry-After
-    r.data = json.dumps({"ok": False, "error": e.description})
+    error = f"a request can be {app.config['MAX_CONTENT_LENGTH'] // 1024} KB at most" if e.code == 413 else e.description
+    r.data = json.dumps({"ok": False, "error": error})
     r.content_type = "application/json"
     return r
 

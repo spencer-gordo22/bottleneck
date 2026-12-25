@@ -173,7 +173,7 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
 
 
 def test_a_huge_request_is_turned_away(client):
-    err(post(client, "/api/actions/propose_change", role="owner", reason="x" * 100_000, inputs={"action": "buy_machine"}), 413)
+    assert err(post(client, "/api/actions/propose_change", role="owner", reason="x" * 100_000, inputs={"action": "buy_machine"}), 413) == "a request can be 32 KB at most"
     assert client.get("/api/decisions").json == []
 
 
