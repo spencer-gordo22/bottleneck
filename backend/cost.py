@@ -20,6 +20,7 @@ class CostError(ApiError):
 
 GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model value
 MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
+MOST = {"open_days_per_year": 366}
 PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
 BASKET = (PORK, FLOUR, CABBAGE)
 LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by hand_share
@@ -95,8 +96,8 @@ def _values(cfg, keys):
         elif k == "hand_share":
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
                 raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")
-        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MAX or (k in POSITIVE and v == 0):
-            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, up to {MAX:,.0f}, got {v!r}")
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MOST.get(k, MAX) or (k in POSITIVE and v == 0):
+            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, up to {MOST.get(k, MAX):,.0f}, got {v!r}")
         out[k] = v
     return out
 

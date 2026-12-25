@@ -352,7 +352,7 @@ def test_reads_no_db(monkeypatch):
     ({"config": {**SHOP, "hand_share": 1.5}}, "hand_share must be a number from 0 to 1"), ({"config": {**SHOP, "hand_share": -0.1}}, "hand_share must"),
     ({"qty_per_day": 0}, "qty_per_day must be"), ({"qty_per_day": "200"}, "qty_per_day must be"), ({"qty_per_day": True}, "qty_per_day"),
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
-    ({"target_margin": 0.5}, "unknown"),
+    ({"target_margin": 0.5}, "unknown"), ({"config": {**SHOP, "open_days_per_year": 367}}, "open_days_per_year must be a number > 0, up to 366, got 367"),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
     ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "shock pork"),
     ({"config": {**SHOP, "wage_hr": math.nan}}, "wage_hr must be"), ({"config": {**SHOP, "inventory_pork_lbs": math.inf}}, "inventory_pork_lbs"),
