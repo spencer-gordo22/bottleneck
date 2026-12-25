@@ -1,6 +1,6 @@
 // The decision log, newest first: check any decision against today's prices; the owner answers suggestions.
 import { useState, type FormEvent } from 'react'
-import { approveProposal, rejectProposal, reviewDecision } from './api'
+import { approveProposal, getDecisions, rejectProposal, reviewDecision } from './api'
 import { change, money, whole } from './format'
 import type { ActionResult, Decision, RejectResult, Review, Role } from './types'
 import { Source } from './Source'
@@ -50,6 +50,10 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const owner = role === 'owner'
+  const pick = (c: 'approve' | 'reject') => {
+    setChoice(c)
+    getDecisions().catch(() => {}) // finds out now if your copy is gone, like ActionForm
+  }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     try {
@@ -61,8 +65,8 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   if (choice === null)
     return (
       <span className="row" style={{ flexWrap: 'nowrap' }} title={owner ? undefined : 'Only the owner can answer suggestions.'}>
-        <button disabled={!owner} onClick={() => setChoice('approve')}>Approve</button>
-        <button disabled={!owner} onClick={() => setChoice('reject')}>Turn down</button>
+        <button disabled={!owner} onClick={() => pick('approve')}>Approve</button>
+        <button disabled={!owner} onClick={() => pick('reject')}>Turn down</button>
       </span>
     )
   return (

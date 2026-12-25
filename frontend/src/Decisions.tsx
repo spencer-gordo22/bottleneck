@@ -1,6 +1,6 @@
 // Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
-import { useState, type FormEvent } from 'react'
-import { doAction } from './api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { doAction, getDecisions } from './api'
 import { DecisionLog } from './DecisionLog'
 import { money, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
@@ -183,6 +183,8 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (k: string, v: string) => setF((old) => ({ ...old, [k]: v }))
+  // any call finds out if the server still has your copy: ask before the form is filled in. saving reports other problems
+  useEffect(() => void getDecisions().catch(() => {}), [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()

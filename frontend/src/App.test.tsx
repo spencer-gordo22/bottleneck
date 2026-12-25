@@ -210,6 +210,26 @@ it('says your copy was reset when the best plan is applied to one that is gone, 
   screen.getByText('Your own copy. Changes only affect you.')
 })
 
+it.each(['Switch to buying', 'Approve', 'Turn down'])('says your copy was reset as the form for “%s” opens, before you fill it in', async (name) => {
+  cleanup()
+  log = [{ ...saved('2030-01-02 10:00:00'), action: 'propose_change', status: 'proposed', proposal_status: 'proposed', inputs_json: { action: 'buy_machine', inputs: {} } }]
+  render(<App />)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  await screen.findByRole('button', { name: 'Menu price, profit' }) // the last thing to load, so only the form asks after it
+  const before = sessionId()
+  const asks = sent.length
+
+  copies.clear() // the server restarts
+  log = []
+  fireEvent.click(screen.getByRole('button', { name }))
+  await screen.findByText('Your copy was reset when the server restarted.')
+  expect(sent[asks]).toEqual(['/api/decisions', {}, before])
+  await screen.findByText(/^Best plan: make with a machine/)
+  screen.getByText('No decisions yet. Each one is saved here with why it was made.')
+  expect(sent.at(-1)![2]).not.toBe(before)
+  expect(sent.filter(([path]) => /actions|proposals/.test(path))).toEqual([])
+})
+
 it('can try again when the shop doesn’t load, without starting over', async () => {
   cleanup()
   let down = true
