@@ -262,7 +262,7 @@
     "value": 0.4,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "my choice: taste limit, start at 0.50",
+    "source": "my choice: taste limit",
     "note": "minimum pork_g / (pork_g + cabbage_g) by weight; change_recipe rejects a recipe below it"
   },
   "learning_rate": {
