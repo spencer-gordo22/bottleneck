@@ -17,7 +17,7 @@ export function Market({ data, price, from }: {
   rows.sort((a, b) => a.value - b.value)
   return (
     <Section id="market" title="California prices">
-      <Bars rows={rows} line={median === null ? undefined : { at: median, label: `jiaozi median ${money(median)} (${shops} ${shops === 1 ? 'shop' : 'shops'})${price === null ? '' : `, you ${change(median, price)}`}` }} />
+      <Bars rows={rows} line={median === null ? undefined : { at: median, label: `jiaozi median ${money(median)} (${shops} ${shops === 1 ? 'shop' : 'shops'})${price === null ? '' : `, you ${change(median, price).replace('−', '−\u2060')}`}` /* the joiner keeps the minus with its number on a phone */ }} />
     </Section>
   )
 }

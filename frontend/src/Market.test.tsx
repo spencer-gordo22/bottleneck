@@ -35,7 +35,7 @@ it('says when a place may be closed, by its name and in its source', () => {
 })
 
 it('says in one line where you are against the median jiaozi, and draws it', () => {
-  expect(html(1.2)).toContain('>jiaozi median $1.50 (2 shops), you −$0.30</p>')
+  expect(html(1.2)).toContain('>jiaozi median $1.50 (2 shops), you −\u2060$0.30</p>')
   expect(html(1.75)).toContain(', you +$0.25</p>')
   expect(html(1.501)).toContain(', you $0.00</p>')
   expect(html(null)).toContain('>jiaozi median $1.50 (2 shops)</p>')
