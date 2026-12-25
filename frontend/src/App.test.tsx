@@ -141,3 +141,15 @@ it('says so when the server has cleared your copy, until you start over', async 
   await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
   screen.getByText('Your own copy. Changes only affect you.')
 })
+
+it('can try again when the shop doesn’t load, without starting over', async () => {
+  cleanup()
+  let down = true
+  sent = fakeShop({ '/api/summary': () => (down ? { ok: false, error: 'a made-up outage' } : { ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
+  render(<App />)
+  await screen.findByText(/a made-up outage/)
+  down = false
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await screen.findByRole('button', { name: 'On best plan' })
+  expect(new Set(sent.map(([, , session]) => session)).size).toBe(1) // still the same copy
+})

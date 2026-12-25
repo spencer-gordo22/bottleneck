@@ -124,7 +124,12 @@ function Page({ role, setRole, restarted, onStartOver }: {
       </aside>
 
       <main className="main">
-        {page.error && <Problem what="load the shop" error={page.error} />}
+        {page.error && (
+          <div>
+            <Problem what="load the shop" error={page.error} />
+            <button onClick={changed}>Try again</button>
+          </div>
+        )}
         {!page.data && page.loading && <Loading what="your shop" />}
         {page.data &&
           (() => {
