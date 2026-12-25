@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Groups, ObjectPanel, Shop } from './Shop'
 import { NO_SHOCKS } from './shocks'
 import type { Decision, ObjectDetail, ObjectList, Role } from './types'
-import { LINKS, propValue } from './words'
+import { GROUPS, LINKS, propValue, TYPES } from './words'
 
 afterEach(cleanup)
 
@@ -41,18 +41,23 @@ describe('Groups', () => {
     { ok: true, type: 'station', objects: [{ type: 'station', id: 'fold', name: 'Fold' }, { type: 'station', id: 'steam', name: 'Steam' }] },
     { ok: true, type: 'shop', objects: [{ type: 'shop', id: 'shop', name: 'Your shop' }] },
   ]
-  it('is a row of closed buttons, each opening its own objects below the row', () => {
+  it('is a row of closed groups, each opening its kinds and their objects below the row', () => {
     const { container } = render(<Groups lists={lists} log={LOG} onOpen={() => {}} />)
-    const [stations, shop] = screen.getAllByRole('button')
-    expect(stations.parentElement).toBe(shop.parentElement)
-    expect([stations, shop].map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual([['Stations (2)', 'false'], ['Shop (1)', 'false']])
-    const cards = () => [...container.querySelectorAll('.obj-card')].map((c) => c.textContent)
-    fireEvent.click(shop)
-    fireEvent.click(stations)
-    expect(stations.getAttribute('aria-expanded')).toBe('true')
-    expect(cards()).toEqual(['Fold', 'Steam', 'Your shop']) // in the buttons' order
-    fireEvent.click(stations)
-    expect([stations.getAttribute('aria-expanded'), cards()]).toEqual(['false', ['Your shop']])
+    const [core, production, materials, commercial] = screen.getAllByRole('button')
+    expect(core.parentElement).toBe(commercial.parentElement)
+    expect([core, production, materials, commercial].map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual(
+      [['Core (1)', 'false'], ['Production (2)', 'false'], ['Materials (0)', 'false'], ['Commercial (0)', 'false']])
+    const shown = () => [...container.querySelectorAll('h3, .label, .obj-card')].map((c) => c.textContent)
+    fireEvent.click(production)
+    fireEvent.click(core)
+    expect(production.getAttribute('aria-expanded')).toBe('true')
+    expect(shown()).toEqual(['Core', 'Shop (1)', 'Your shop', 'Production', 'Stations (2)', 'Fold', 'Steam']) // in the buttons' order
+    fireEvent.click(production)
+    expect([production.getAttribute('aria-expanded'), shown()]).toEqual(['false', ['Core', 'Shop (1)', 'Your shop']])
+  })
+
+  it('has a place for every kind of object', () => {
+    expect(GROUPS.flatMap(([, types]) => types).sort()).toEqual(Object.keys(TYPES).sort())
   })
 })
 

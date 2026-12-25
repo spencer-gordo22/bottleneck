@@ -1,4 +1,4 @@
-// The ontology: everything in the shop as cards by kind. A card opens a side panel with its numbers and where each
+// The ontology: everything in the shop as cards, by group and kind. A card opens a side panel with its numbers and where each
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
@@ -9,7 +9,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { ACTIONS, blockedReason, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
+import { ACTIONS, blockedReason, GROUPS, KINDS, LINKS, nameOf, plain, propLabel, propValue, ROLES, STATUS, TYPES, what } from './words'
 
 type Shared = { role: Role | null; shocks: ShockPercents; config: Config; assumptions: Assumptions; log: Decision[]; onChanged: () => void }
 
@@ -25,23 +25,29 @@ function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Deci
   )
 }
 
-/** a button for each kind of object, side by side; the ones you press show their objects below */
+/** a button for each group, side by side; the ones you press show their kinds of object below */
 export function Groups({ lists, log, onOpen }: { lists: ObjectList[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
-  const [open, setOpen] = useState<ObjectList['type'][]>([])
+  const [open, setOpen] = useState<string[]>([])
+  const groups = GROUPS.map(([name, types]) => ({ name, kinds: types.flatMap((t) => lists.filter((l) => l.type === t)) }))
   return (
     <>
       <div className="row">
-        {lists.map(({ type, objects }) => (
-          <button key={type} className="group" aria-expanded={open.includes(type)}
-            onClick={() => setOpen(open.includes(type) ? open.filter((t) => t !== type) : [...open, type])}>
-            {TYPES[type]} ({objects.length})
+        {groups.map(({ name, kinds }) => (
+          <button key={name} className="group" aria-expanded={open.includes(name)}
+            onClick={() => setOpen(open.includes(name) ? open.filter((n) => n !== name) : [...open, name])}>
+            {name} ({kinds.flatMap((l) => l.objects).length})
           </button>
         ))}
       </div>
-      {lists.filter((l) => open.includes(l.type)).map((l) => (
-        <div key={l.type}>
-          <span className="label">{TYPES[l.type]}</span>
-          <ObjectCards objects={l.objects} log={log} onOpen={onOpen} />
+      {groups.filter(({ name }) => open.includes(name)).map(({ name, kinds }) => (
+        <div key={name} className="stack">
+          <h3>{name}</h3>
+          {kinds.map((l) => (
+            <div key={l.type}>
+              <span className="label">{TYPES[l.type]} ({l.objects.length})</span>
+              <ObjectCards objects={l.objects} log={log} onOpen={onOpen} />
+            </div>
+          ))}
         </div>
       ))}
     </>

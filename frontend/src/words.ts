@@ -333,6 +333,14 @@ export const TYPES: Record<ObjectType, string> = {
   decision: 'Decisions',
 }
 
+/** the ontology's four groups, and the kinds of object in each */
+export const GROUPS: [string, ObjectType[]][] = [
+  ['Core', ['shop', 'role', 'decision']],
+  ['Production', ['station', 'recipe', 'step', 'action', 'machine']],
+  ['Materials', ['ingredient', 'supplier', 'material']],
+  ['Commercial', ['dumpling', 'price_series']],
+]
+
 /** a link read from its own end ("requires Pork") and from the other end ("required by House dumpling") */
 export const LINKS: Record<LinkName, [string, string]> = {
   requires: ['requires', 'required by'],
