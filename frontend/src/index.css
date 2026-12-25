@@ -562,6 +562,10 @@ input[type='range']::-moz-range-thumb {
   gap: 12px;
   align-items: center;
 }
+.bar-row > .no-bar {
+  grid-column: 2 / -1;
+  padding: 0;
+}
 .bar {
   height: 14px;
   background: var(--bg);

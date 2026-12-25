@@ -2,16 +2,38 @@
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
-import type { Assumptions, Config } from './types'
+import type { Assumptions, Config, SimulationResult } from './types'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { sourceOf, STATIONS } from './words'
 
+/** folding done before opening: no bar, only the hours it took and the dumplings it left for the next step */
+const FoldedAhead = ({ mode, at_open, hours }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']>) => (
+  <>
+    <div className="bar-row">
+      <strong>{STATIONS.fold}</strong>
+      <span className="no-bar">
+        done before open:{' '}
+        <Source tip={`Hours of folding alone, for ${mode === 'hand' ? 'one person' : 'the machine'}. Nothing here checks that they fit in a morning.`}>
+          {hours < 0.05 ? '<0.1' : hours.toFixed(1)} h
+        </Source>
+      </span>
+    </div>
+    <div className="bar-row">
+      <strong>Folded stock</strong>
+      <span className="no-bar">
+        <Source tip="Folded in the morning prep block (cost model); a buffer between stations (Potter).">{whole(at_open)} dumplings</Source> at open
+      </span>
+    </div>
+  </>
+)
+
 export function Kitchen({ config, assumptions, laborMode }: { config: Config; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
+  const [ahead, setAhead] = useState(true) // before opening, as in the cost model
   const [isNew, setIsNew] = useState(false) // a new folder is less steady
   const sent = useSettled(scale)
 
@@ -20,8 +42,8 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
     () =>
       base === null
         ? Promise.reject(new Error('fill in orders_per_hour first'))
-        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent), ...(isNew && { dumplings_folded: 0 }) }, mode, fold_ahead: false }),
-    JSON.stringify([sent, mode, isNew, base, config]),
+        : simulate({ config: { ...config, orders_per_hour: base.map((n) => n * sent), ...(isNew && { dumplings_folded: 0 }) }, mode, fold_ahead: ahead }),
+    JSON.stringify([sent, mode, ahead, isNew, base, config]),
   )
   const d = day.data
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
@@ -31,7 +53,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
   return (
     <section id="kitchen" className="card stack">
       <h2>Bottlenecks and variability (Potter ch. 6)</h2>
-      <div className="row" style={{ alignItems: 'flex-end', gap: 32 }}>
+      <div className="row" style={{ alignItems: 'flex-end', gap: '12px 32px' }}>
         {/* the orders open their source, so they can't sit inside the label */}
         <div className="field" style={{ flex: '1 1 230px' }}>
           <span>
@@ -63,7 +85,15 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
             Machine
           </button>
         </div>
-        {mode === 'hand' && (
+        <div className="row toggle" role="group" aria-label="When dumplings get folded">
+          <button aria-pressed={ahead} onClick={() => setAhead(true)}>
+            Fold ahead
+          </button>
+          <button aria-pressed={!ahead} onClick={() => setAhead(false)}>
+            Fold to order
+          </button>
+        </div>
+        {mode === 'hand' && !ahead && (
           <div className="row toggle" role="group" aria-label="How practiced the folder is">
             <button aria-pressed={!isNew} onClick={() => setIsNew(false)}>
               Experienced
@@ -86,7 +116,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           <div className="stack">
             {d.order.map((s) => {
               const st = d.stations[s]
-              if (!st) return null
+              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} />
               const slowest = s === d.bottleneck
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
@@ -112,7 +142,7 @@ export function Kitchen({ config, assumptions, laborMode }: { config: Config; as
           </div>
           <p>
             <Source
-              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day.${busiest ? ` At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(busiest.max_queue)} ${busiest.queue_unit} waited at once.` : ''}`}
+              tip={`Served or not by closing time, on one example day: orders come in at random times through each hour, and the same settings always give the same day.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for the day.' : ''}${busiest ? ` At the busiest step, ${STATIONS[d.bottleneck].toLowerCase()}, up to ${whole(busiest.max_queue)} ${busiest.queue_unit} waited at once.` : ''}`}
             >
               {missed === 0 ? `All ${whole(d.orders_ordered)} orders` : `${whole(missed)} of ${whole(d.orders_ordered)} orders`}
             </Source>{' '}

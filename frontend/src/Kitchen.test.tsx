@@ -20,23 +20,63 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
   expect(html).not.toMatch(/<\/h2><p>/)
 })
 
-/** the section in a browser, with a day of your own */
+/** the section in a browser, with a day of your own; returns the last thing asked of the server */
 function start(answer: (req: SimulateRequest) => SimulationResult = day) {
-  fakeShop({ '/api/simulate': answer })
+  const sent = fakeShop({ '/api/simulate': answer })
   render(<Kitchen config={{}} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode="hand" />)
+  return () => sent.at(-1)![1] as SimulateRequest
+}
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+/** what a number says when opened */
+const opened = (name: string) => {
+  press(name)
+  const { textContent } = screen.getByRole('note')
+  press(name)
+  return textContent
 }
 const rows = () => [...document.querySelectorAll('.bar-row')].map((r) => r.textContent)
 
-it('offers a new or an experienced folder, by hand only', () => {
-  const by = (mode: 'hand' | 'machine') => renderToStaticMarkup(<Kitchen config={{}} assumptions={{}} laborMode={mode} />)
-  expect(by('hand')).toMatch(/aria-pressed="true">Experienced<.*aria-pressed="false">New</)
-  expect(by('machine')).not.toContain('>New<')
+it('folds ahead at first: the hours it took and the stock it left, with no bar for folding', async () => {
+  const asked = start()
+  await screen.findByText('Folded stock')
+  expect(asked().fold_ahead).toBe(true)
+  expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
+  expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20%'])
+  expect(screen.getAllByRole('img')).toHaveLength(2)
+  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person. Nothing here checks that they fit in a morning.')
+  expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).')
+  expect(opened('All 9 orders')).toContain('folds exactly enough for the day')
+})
+
+it('folds to order when asked: folding gets its bar and there is no stock', async () => {
+  const asked = start()
+  press('Fold to order')
+  await screen.findByRole('img', { name: /^Folding: 20%/ })
+  expect(asked().fold_ahead).toBe(false)
+  expect(screen.queryByText('Folded stock')).toBeNull()
+  expect(opened('All 9 orders')).not.toContain('exactly enough')
+})
+
+it('never says folding took no time', async () => {
+  start((req) => ({ ...day(req), folded_stock: { at_open: 3, hours: 0.01 } }))
+  await screen.findByRole('button', { name: '<0.1 h' })
 })
 
 it('draws the stations in the order the shop has them', async () => {
   start((req) => ({ ...day(req), order: ['serve', 'fold', 'steam'] }))
-  await screen.findByText('Folding')
-  expect(rows().map((r) => r!.match(/^[A-Z][a-z]+ing/)![0])).toEqual(['Serving', 'Folding', 'Steaming'])
+  await screen.findByText('Folded stock')
+  expect(rows().map((r) => r!.match(/^(Folded stock|[A-Z][a-z]+ing)/)![0])).toEqual(['Serving', 'Folding', 'Folded stock', 'Steaming'])
+})
+
+it('offers a new or an experienced folder only by hand and to order, where it changes something', async () => {
+  start()
+  const offered = () => screen.queryByRole('button', { name: 'New' }) !== null
+  expect(offered()).toBe(false)
+  press('Fold to order')
+  expect(offered()).toBe(true)
+  press('Machine')
+  expect(offered()).toBe(false)
+  await screen.findByText(/orders/)
 })
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {
