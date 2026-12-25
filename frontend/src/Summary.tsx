@@ -6,7 +6,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import type { Load } from './useLoad'
-import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, PLAN, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, PLAN, weights, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -28,15 +28,13 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   children?: ReactNode
 }) {
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
-  const parts = FINISHED.map(value)
-  const ours = parts.every((g) => g !== null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null
-  const theirs = value('buy_dumpling_g')
+  const grams = weights(config, assumptions)
   const costTips: Record<Method, string> = {
     machine: workedOut([...MAKE_FROM, ...FOLD_FROM.machine]),
     mixed: `${workedOut([...MAKE_FROM, ...FOLD_FROM.mixed])} The folders and the machine's operator are both paid.\n${from('hand_share')}`,
     hand: `${workedOut([...MAKE_FROM, ...FOLD_FROM.hand])} A folder is paid for a whole shift, however few there are to fold.\n${from('min_shift_hours')}`,
-    buy: workedOut(BUY_FROM) + (ours === null || theirs === null ? '' :
-      ` A frozen dumpling weighs ${theirs} g and yours weighs ${Math.round(ours * 10) / 10} g (${FINISHED.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}),` +
+    buy: workedOut(BUY_FROM) + (grams === null ? '' :
+      ` A frozen dumpling weighs ${grams.theirs} g and yours weighs ${Math.round(grams.ours * 10) / 10} g (${FINISHED.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}),` +
       ` so this is for enough frozen dumplings to match one of yours by weight.\n${from('buy_dumpling_g')}`),
   }
   const p = plan.data

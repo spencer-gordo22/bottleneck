@@ -20,7 +20,7 @@ const tap = (name: string, piece: RegExp) => {
   fireEvent.click(button)
   return says
 }
-const show = (other: Partial<OptimizeResult> = {}) => render(<Costs plan={{ ...plan({}), ...other }} source={(key) => `[${key}]`} />)
+const show = (other: Partial<OptimizeResult> = {}, grams = { ours: 30, theirs: 15 }) => render(<Costs plan={{ ...plan({}), ...other }} grams={grams} source={(key) => `[${key}]`} />)
 
 it('draws a bar for each way on one scale, with its total, and ticks the best one', () => {
   show()
@@ -48,6 +48,14 @@ it('tells on a tap what a piece is made of, its share, and where it comes from',
   expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and margin: .*by weight\.\n.*\n\[buy_case_price\]\n\[buy_dumpling_g\]$/s)
   expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.450, prep \$0\.010\. A folder is paid for a whole shift, .*\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]$/s)
   expect(tap('Machine', /^Labor/)).not.toContain('whole shift')
+})
+
+it('says frozen is for as much weight as one of yours, and what one alone costs', () => {
+  show()
+  expect(document.body.textContent).toContain('Frozen is the price of 2.0 frozen dumplings, as heavy as one of yours. One alone is $0.26.') // 0.49 / 2 + 0.01 of delivery
+  cleanup()
+  show({}, { ours: 15, theirs: 15 })
+  expect(document.body.textContent).not.toContain('One alone')
 })
 
 it('says the machine is as fast as its seller claims', () => {

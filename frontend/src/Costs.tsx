@@ -5,7 +5,7 @@ import { PIECES, whyBest, worth } from './pieces'
 import { Section } from './Section'
 import { Source } from './Source'
 import type { Method, OptimizeResult } from './types'
-import { WAYS, workedOut } from './words'
+import { WAYS, workedOut, type weights } from './words'
 
 /** [the settings whose source is shown, the rest it's worked out from] */
 type From = [string[], string[]]
@@ -33,16 +33,18 @@ const note = (key: string, m: Method) =>
       : key === 'labor' && m !== 'machine' ? ' A folder is paid for a whole shift, however little there is to prep and fold.' : ''
 
 /** children go under the bars. without a plan there's nothing to draw yet, or the summary says what's wrong */
-export function Costs({ plan, source, children }: { plan: OptimizeResult | null; /** where a setting's value comes from */ source: (key: string) => string; children?: ReactNode }) {
+export function Costs({ plan, grams, source, children }: {
+  plan: OptimizeResult | null; grams: ReturnType<typeof weights>; /** where a setting's value comes from */ source: (key: string) => string; children?: ReactNode
+}) {
   return (
     <Section id="costs" title="Cost per dumpling">
-      {plan && <Ways plan={plan} source={source} />}
+      {plan && <Ways plan={plan} grams={grams} source={source} />}
       {children}
     </Section>
   )
 }
 
-function Ways({ plan, source }: { plan: OptimizeResult; source: (key: string) => string }) {
+function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType<typeof weights>; source: (key: string) => string }) {
   const rows = WAYS.flatMap(([m, name]) => {
     const [now, today] = [plan.breakdown[m], plan.breakdown_today[m]] as (Record<string, number> | null | undefined)[]
     if (!now || !today) return [] // no price for it
@@ -62,6 +64,9 @@ function Ways({ plan, source }: { plan: OptimizeResult; source: (key: string) =>
     return [{ m, name, total, pieces }]
   })
   const longest = Math.max(...rows.map((r) => r.total))
+  const frozen = rows.find((r) => r.m === 'buy')
+  const each = grams ? grams.ours / grams.theirs : 1 // frozen dumplings to one of yours; the delivery isn't by weight
+  const trip = plan.breakdown.buy?.delivery ?? 0
   return (
     <>
       {rows.map(({ m, name, total, pieces }) => (
@@ -83,6 +88,13 @@ function Ways({ plan, source }: { plan: OptimizeResult; source: (key: string) =>
         </div>
       ))}
       <p>{whyBest(plan)}</p>
+      {frozen && each.toFixed(1) !== '1.0' && (
+        <p className="muted">
+          Frozen is the price of{' '}
+          <Source tip={`Yours weighs ${Math.round(grams!.ours * 10) / 10} g, a frozen one ${grams!.theirs} g. A smaller dumpling is less food, so the cost is for the same weight.\n${source('buy_dumpling_g')}`}>{each.toFixed(1)} frozen dumplings</Source>
+          , as heavy as one of yours. One alone is {money((frozen.total - trip) / each + trip)}.
+        </p>
+      )}
       {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price shocks.</p>}
       <p className="muted">
         <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${source('machine_rate_per_hr')}`}>

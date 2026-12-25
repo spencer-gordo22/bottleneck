@@ -85,6 +85,13 @@ export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_case_price_dat
 /** what one of your dumplings weighs, water in the dough included */
 export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']
 
+/** grams in one of your dumplings and in a frozen one; null when one of them isn't filled in */
+export function weights(config: Config, assumptions: Assumptions): { ours: number; theirs: number } | null {
+  const grams = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
+  const [theirs, ...parts] = ['buy_dumpling_g', ...FINISHED].map(grams)
+  return !theirs || parts.includes(null) ? null : { theirs, ours: (parts as number[]).reduce((a, b) => a + b, 0) }
+}
+
 export const workedOut = (keys: string[], stores = true) =>
   `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}${stores ? ', and the latest store prices' : ''}.`
 

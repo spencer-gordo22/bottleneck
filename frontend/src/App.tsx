@@ -27,7 +27,7 @@ import type { Config, Decision, ObjectRef, Role } from './types'
 import { Loading, More, Problem } from './ui'
 import { useLoad, useSettled } from './useLoad'
 import { WhatIf } from './WhatIf'
-import { origin, ROLES } from './words'
+import { origin, ROLES, weights } from './words'
 
 const SECTIONS = [
   ['costs', 'Costs'],
@@ -169,7 +169,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />
                   )}
                 </Summary>
-                <Costs plan={plan.data} source={from}>
+                <Costs plan={plan.data} grams={weights(config, assumptions)} source={from}>
                   {plan.data && <Flips p={plan.data} wage={Number(config.wage_hr ?? assumptions.wage_hr?.value ?? 0)} from={from} />}
                   <More title="Fixed costs vs volume (Potter ch. 4)">
                     <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} assumptions={assumptions} />
