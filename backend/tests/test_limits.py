@@ -62,6 +62,7 @@ def test_moving_sliders_nonstop_stays_under_the_limits():
     changes = int(60 / 0.35)  # useSettled in frontend/src/useLoad.ts
     for route, each, load in (("post_optimize", 4, 14), ("post_cost_sweep", 2, 2), ("post_scenario", 1, 1), ("post_simulate", 1, 1)):
         assert changes * each + load <= limits.POSTS[route]
+        assert sandbox.NEW_A_MINUTE * load <= limits.POSTS[route]  # everyone in an office opens the page in the same minute
 
 
 @pytest.mark.parametrize("sent, who", [
@@ -77,19 +78,18 @@ def visit(n, ip="203.0.113.7"):
     return app.test_client().get("/api/decisions", headers={"X-Session": f"{n:032x}", "Fly-Client-IP": ip})
 
 
-def test_one_address_makes_8_new_copies_a_minute(clock, monkeypatch):
+def test_one_address_makes_30_new_copies_a_minute(clock, monkeypatch):
     monkeypatch.setattr(sandbox, "_used", {})
-    monkeypatch.setattr(sandbox, "MOST", 8)
-    assert {visit(n).status_code for n in range(8)} == {200}
-    r = visit(8)
+    monkeypatch.setattr(sandbox, "MOST", 30)
+    assert {visit(n).status_code for n in range(30)} == {200}
+    r = visit(30)
     assert err(r, 429) == "Too many new copies of the shop from your network this minute. Wait 60 s and try again."
-    assert r.headers["Retry-After"] == "60" and len(sandbox._used) == 8  # nobody made room for it
-    assert {visit(n).status_code for n in range(8)} == {200}  # the ones there still work
-    assert visit(9, "203.0.113.8").status_code == 200  # someone else
+    assert r.headers["Retry-After"] == "60" and len(sandbox._used) == 30  # nobody made room for it
+    assert {visit(n).status_code for n in range(30)} == {200}  # the ones there still work
+    assert visit(31, "203.0.113.8").status_code == 200  # someone else
     clock[0] += 60
-    assert visit(8).status_code == 200
+    assert visit(30).status_code == 200
 
 
-def test_copies_left_idle_by_one_address_never_fill_every_place():
-    minutes = sandbox.IDLE_SECONDS // 60 + 1  # clock minutes an idle copy can live through
-    assert sandbox.NEW_A_MINUTE * minutes < sandbox.MOST
+def test_one_address_takes_over_a_quarter_of_an_hour_to_fill_every_place():
+    assert sandbox.MOST == 500 and sandbox.MOST / sandbox.NEW_A_MINUTE > 15

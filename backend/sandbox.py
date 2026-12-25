@@ -16,7 +16,7 @@ from errors import ApiError
 ID = re.compile(r"[0-9a-f]{32,64}")  # lowercase only: on some disks "A.db" and "a.db" are the same file
 IDLE_SECONDS = 60 * 60  # a copy nobody used for this long is deleted
 MOST = 500  # copies at once; past that the one used longest ago makes room
-NEW_A_MINUTE = 8  # from one address. one left idle lives through 61 clock minutes: 488 copies, fewer than MOST
+NEW_A_MINUTE = 30  # from one address: a team on one office wifi. one that never stops fills all of MOST in about 17 minutes
 clock = time.monotonic
 _used = {}  # each copy -> when it was last used, longest ago first
 _dropped = deque(maxlen=5000)  # copies deleted below; one too old to be in here is put down to a restart
