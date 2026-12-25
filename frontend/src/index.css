@@ -210,13 +210,13 @@ p {
   .main {
     padding: 24px 20px;
   }
-}
-
-/* phones: the answer comes first, the rest of the sidebar goes under it */
-@media (max-width: 639px) {
+  /* the answer comes first, the rest of the sidebar goes under it */
   .sidebar > :not(.who) {
     order: 1;
   }
+}
+
+@media (max-width: 639px) {
   h1 {
     font-size: 28px;
   }
