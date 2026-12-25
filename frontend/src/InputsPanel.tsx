@@ -60,6 +60,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
             {whole(plan.staff.most_per_day)}
           </Source>{' '}
           a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
+          {plan.costs.mixed != null && ` Mixed: ${money(plan.costs.mixed)} each.`}
         </p>
       )}
       <div className="field">

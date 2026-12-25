@@ -36,6 +36,9 @@ it('says what the staff costs by hand and how many they can fold, and how many p
   expect(line(2, 2)).toBe('By hand: $0.61 each, up to 1,225 a day.')
   expect(line(1, 2)).toBe('By hand: $0.61 each, up to 1,225 a day. 1,500 a day needs 2.')
   expect(html()).not.toContain('By hand')
+  const p = plan({})
+  expect(html({}, {}, p)).not.toContain('Mixed:')
+  expect(html({}, {}, { ...p, costs: { ...p.costs, mixed: 0.67 } })).toContain('Mixed: $0.67 each.')
 })
 
 it('says on each slider where the price at 0% comes from, and that buying has no rent', () => {
