@@ -35,7 +35,6 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/actions/switch_mode': applied(2, 'supplier', 'ingredients', 'Ingredient supplier', 'mode', 'make'),
   '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }),
   '/api/assumptions': () => ASSUMPTIONS,
-  '/api/decisions': () => [],
   '/api/competitors': () => ({ ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }),
   '/api/objects': () => ({ ok: true, types: [] }),
   '/api/optimize': plan,
@@ -46,13 +45,13 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/simulate': () => ({ ok: true, mode: 'machine', fold_cv: 0.1, stations: { fold: station, steam: station, serve: station }, bottleneck: 'steam', orders_ordered: 9, orders_served: 9 }),
 }
 
-/** answers every route the page asks for; returns what was sent, as [path, body, session id] */
-export function fakeShop(): [string, unknown, string | null][] {
+/** answers every route the page asks for, with this decision log; returns what was sent, as [path, body, session id] */
+export function fakeShop(log: () => object[] = () => []): [string, unknown, string | null][] {
   const sent: [string, unknown, string | null][] = []
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : {}
     sent.push([path, body, new Headers(init?.headers).get('X-Session')])
-    return Response.json(ANSWERS[path](body as never))
+    return Response.json(path === '/api/decisions' ? log() : ANSWERS[path](body as never))
   })
   return sent
 }

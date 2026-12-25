@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // the whole page against a made-up server: what you move or type reaches the best plan and its tiles
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADDS, fakeShop } from './fakeShop'
@@ -11,8 +11,10 @@ const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, bo
 /** the number on a tile, by its label */
 const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.label')?.textContent === label)?.querySelector('button')?.textContent
 
+let log: object[]
 beforeEach(async () => {
-  sent = fakeShop()
+  log = []
+  sent = fakeShop(() => log)
   render(<App />)
   await screen.findByText('Best plan: make with a machine. $0.20 a dumpling, 80% margin.')
 })
@@ -92,4 +94,24 @@ describe('start over', () => {
 it('says in the summary that the shop is already on the best plan', () => {
   const button = screen.getByRole<HTMLButtonElement>('button', { name: 'On best plan' })
   expect([button.disabled, button.closest('#summary') !== null]).toEqual([true, true])
+})
+
+/** saves a decision as the owner; the server's log then reads like this */
+async function decide(next: object[]) {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to buying' }))
+  fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'a made-up reason' } })
+  log = next
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  await screen.findByText('Done. What changed:')
+}
+const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'order_supplies', role: 'owner', at, reason: 'made up', status: 'applied', proposal_id: null,
+  inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })
+
+it('shows a menu price you save over the one you were trying, and keeps the other numbers you typed', async () => {
+  fireEvent.change(screen.getByRole('spinbutton', { name: /menu price/ }), { target: { value: '1.2' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '300' } })
+  await decide([saved('2030-01-02 10:00:00', { menu_price_per_dumpling: 1.4 })])
+  await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.4'))
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
 })
