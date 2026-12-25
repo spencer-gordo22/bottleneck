@@ -3,7 +3,7 @@
 export type Role = 'owner' | 'kitchen_manager' | 'prep_cook'
 export type Choice = 'make' | 'buy'
 export type Ingredient = 'pork' | 'flour' | 'cabbage'
-export type ShockInput = Ingredient | 'gas'
+export type ShockInput = Ingredient | 'seasoning' | 'gas'
 /** fractions: 0.2 = +20%; unshocked inputs stay flat */
 export type Shocks = Partial<Record<ShockInput, number>>
 export type PriceSeriesId = 'APU0000FD4101' | 'APU0000701111' | 'APU0000703112' | 'WPU01130211' | 'GASREGW'
@@ -173,7 +173,7 @@ export type ScenarioResult = Ok & Scenario
 /** buy frozen, make by hand, make with a machine */
 export type Method = 'buy' | 'hand' | 'machine'
 /** in %: 20 = +20%, from -90 to 300 */
-export type ShockPct = Record<Ingredient | 'fuel', number>
+export type ShockPct = Record<Ingredient | 'seasoning' | 'fuel', number>
 
 /** anything left out is the shop's own value */
 export interface OptimizeRequest {
@@ -209,7 +209,7 @@ export interface OptimizeResult extends Ok {
   price_for_target: number
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
-  /** smallest rise in all four prices together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
+  /** smallest rise in every price together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
   headroom_pct: number | null
   /** first week every cost is at the shocked price; null with no shock */
   full_hit_week: number | null

@@ -132,7 +132,7 @@ ACTIONS_FOR = {
     "price_series": ["respond_to_shock"],
 }
 STOCKED = ("pork", "flour", "cabbage")  # ingredients with an on-hand amount to order more of
-# the price series each scenario shock moves
+# the price series each scenario shock moves; seasoning has none
 SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "GASREGW"}
 
 
@@ -175,7 +175,7 @@ def record(db, decision_id, action, inputs, changes, before):
     links = [("decision", d, "changed", t, i, json.dumps({"keys": ks})) for (t, i), ks in touched.items()]
     if action == "respond_to_shock":
         links += [("decision", d, "responds_to", "price_series", SHOCK_SERIES[s], json.dumps({"shock": x}))
-                  for s, x in (inputs.get("shocks") or {}).items() if x]
+                  for s, x in (inputs.get("shocks") or {}).items() if x and s in SHOCK_SERIES]
     db.executemany(INSERT_LINK, links)
     return [{"type": t, "id": i, "name": db.execute("SELECT name FROM objects WHERE type = ? AND id = ?", (t, i)).fetchone()[0],
              "values": [{"key": k, "old": before.get(k), "new": changes[k]} for k in ks]} for (t, i), ks in touched.items()]

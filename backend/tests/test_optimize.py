@@ -50,10 +50,10 @@ def test_price_for_target_hits_the_target():
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
-    pct = {"pork": 50, "flour": 20, "cabbage": -10, "fuel": 100}
+    pct = {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100}
     r = best(shocks=pct)
     stock = {"inventory_cabbage_lbs": 0}  # C holds 20 weeks of cabbage, past the scenario's 16
-    s = {"pork": 0.5, "flour": 0.2, "cabbage": -0.1, "gas": 1}
+    s = {"pork": 0.5, "flour": 0.2, "cabbage": -0.1, "seasoning": 0.4, "gas": 1}
     for w in ("hand", "machine"):
         run = scenario.run(s, 200, {**C, **stock, "labor_mode": w})
         assert r["costs"][w] == pytest.approx(run["weeks"][15]["make_per_dumpling"])
@@ -120,6 +120,7 @@ def test_full_hit_week():
     assert best(100, shocks={"pork": 10})["full_hit_week"] == 6
     assert best(100, shocks={"pork": 10}, passthrough_lag_months=0)["full_hit_week"] == 4
     assert best(100, shocks={"cabbage": 10})["full_hit_week"] == 21
+    assert best(100, shocks={"seasoning": 10})["full_hit_week"] == 6  # not stocked, but the supplier still waits
     assert best(100, shocks={"pork": 10}, pork_g=0, passthrough_lag_months=0)["full_hit_week"] == 1  # none in the recipe
 
 

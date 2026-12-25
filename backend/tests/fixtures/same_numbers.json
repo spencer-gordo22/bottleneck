@@ -200,7 +200,8 @@
       "cabbage": 0,
       "flour": 0,
       "gas": 0,
-      "pork": 0.1
+      "pork": 0.1,
+      "seasoning": 0
      },
      "weeks": [
       {
@@ -819,7 +820,8 @@
      "cabbage": 0,
      "flour": 0,
      "gas": 0,
-     "pork": 0.1
+     "pork": 0.1,
+     "seasoning": 0
     },
     "weeks": [
      {
@@ -1013,7 +1015,8 @@
    "cabbage": 0,
    "flour": 0,
    "gas": 0.1,
-   "pork": 0.2
+   "pork": 0.2,
+   "seasoning": 0
   },
   "weeks": [
    {
@@ -1137,7 +1140,8 @@
    "cabbage": 0.3,
    "flour": 0,
    "gas": 0,
-   "pork": 0
+   "pork": 0,
+   "seasoning": 0
   },
   "weeks": [
    {

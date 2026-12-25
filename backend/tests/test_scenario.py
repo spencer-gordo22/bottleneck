@@ -64,6 +64,16 @@ def test_gas_shock_moves_both_sides_in_week_1():
     assert w1["buy_per_dumpling"] == pytest.approx(b["per_dumpling"] + b["breakdown"]["delivery"] * 0.5)
 
 
+def test_seasoning_moves_making_in_week_1_and_buying_by_the_suppliers_share():
+    base, up = run({}, 100, C), run({"seasoning": 0.5}, 100, C)
+    rise = CFG["other_filling_g"] * CFG["other_filling_usd_per_lb"] / G * 0.5
+    assert rise > 0
+    make, buy = ([a[f"{side}_per_dumpling"] - b[f"{side}_per_dumpling"] for a, b in zip(up["weeks"], base["weeks"])] for side in ("make", "buy"))
+    assert make == pytest.approx([rise * (1 + CFG["waste_pct"])] * 16)  # no stock of it is counted
+    change = up["buy_price_change_week"]
+    assert buy == pytest.approx([0] * (change - 1) + [rise * CFG["passthrough_pct"]] * (17 - change))
+
+
 def test_break_even_before_is_where_the_costs_meet():
     q = run({}, 100, C)["break_even_qty"]["before"]
     assert make_cost(CFG, q)["per_dumpling"] == pytest.approx(buy_cost(CFG, q)["per_dumpling"])

@@ -325,7 +325,7 @@ def test_switch_mode_marks_the_active_supplier():
 
 
 def test_respond_to_shock_links_the_shocked_series():
-    d = act("respond_to_shock", "owner", "pork up", {"shocks": {"pork": 0.2, "gas": 0.1, "flour": 0},
+    d = act("respond_to_shock", "owner", "pork up", {"shocks": {"pork": 0.2, "gas": 0.1, "flour": 0, "seasoning": 0.3},
                                                       "response": "raise_menu_price", "menu_price_per_dumpling": 2})["decision_id"]
     got = objects(lambda db: dict(db.execute("SELECT to_id, properties FROM links WHERE from_id = ? "
                                              "AND link_name = 'responds_to'", (str(d),)).fetchall()))

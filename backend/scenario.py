@@ -9,7 +9,7 @@ from cost import CostError
 
 WEEKS = 16
 WEEKS_PER_MONTH = 365.25 / 12 / 7  # calendar average, converts passthrough_lag_months to weeks
-SHOCKABLE = ("pork", "flour", "cabbage", "gas")
+SHOCKABLE = ("pork", "flour", "cabbage", "seasoning", "gas")
 INVENTORY = {"pork": ("inventory_pork_lbs", "pork_g"),
              "flour": ("inventory_flour_lbs", "wrapper_g"),
              "cabbage": ("inventory_cabbage_lbs", "cabbage_g")}
@@ -29,7 +29,8 @@ def _shocks(shocks):
 
 
 def _ingredients(v, p):
-    return cost._ingredients({**v, "cabbage_usd_per_lb": p["cabbage"]}, p["pork"], p["flour"], 1)
+    v = {**v, "cabbage_usd_per_lb": p["cabbage"], "other_filling_usd_per_lb": p["seasoning"]}
+    return cost._ingredients(v, p["pork"], p["flour"], 1)
 
 
 def _week_of(weeks):
@@ -112,7 +113,7 @@ def _shocked(cfg, v, s, prices):
     """Store prices before and after the shocks, and make and buy cost per dumpling at any volume: today's unless given
     another ingredient cost, gas multiplier, hand labor, or USD to add to buying."""
     old = {"pork": cost._latest(prices, cost.PORK)[1], "flour": cost._latest(prices, cost.FLOUR)[1],
-           "cabbage": v["cabbage_usd_per_lb"]}
+           "cabbage": v["cabbage_usd_per_lb"], "seasoning": v["other_filling_usd_per_lb"]}
     new = {k: p * (1 + s[k]) for k, p in old.items()}
     gas = 1 + s["gas"]  # gas is not stocked: both deliveries move in week 1
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
@@ -156,11 +157,11 @@ def _change_week(v):
 def full_hit_week(cfg, shocks, q):
     """First week every cost is at the shocked price: old stock gone and the supplier's price moved. None with no shock."""
     v, s = _inputs(cfg), _shocks(shocks)
-    moved = [k for k in INVENTORY if s[k]]
-    if not moved:
+    basket = [k for k in (*INVENTORY, "seasoning") if s[k]]
+    if not basket:
         return 1 if s["gas"] else None  # gas is not stocked
-    left = [_stock(v, q)[k]["weeks_of_stock"] or 0 for k in moved]  # the week stock runs out is still part old price
-    return max(_change_week(v), *(_week_of(w) + 1 for w in left))
+    left = [_stock(v, q)[k]["weeks_of_stock"] or 0 for k in basket if k in INVENTORY]  # the week stock runs out is still part old price
+    return max([_change_week(v), *(_week_of(w) + 1 for w in left)])
 
 
 def run(shocks=None, qty_per_day=None, config=None):
@@ -176,7 +177,8 @@ def run(shocks=None, qty_per_day=None, config=None):
     bend = cost.shift_volume(cfg)
     weeks = []
     for w in range(1, WEEKS + 1):
-        p = {k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}
+        # no stock of seasoning is counted, so it costs the new price from week 1
+        p = {**new, **{k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}}
         weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas, labor(w)),
                       "buy_per_dumpling": buy_at(q, extra if w >= change_week else 0, gas)})
     return {

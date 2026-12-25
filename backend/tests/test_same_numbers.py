@@ -7,7 +7,8 @@ then the supplier passing on ingredient dollars instead of a % of the case,
 then a target margin in the shop's config,
 then a new shop starting out buying (mode only, no number moved),
 then the operator's minimum shift in the shop's config,
-then the summary saying whether the shop makes or buys."""
+then the summary saying whether the shop makes or buys,
+then seasoning as a price that can move (its 0 only, no number moved)."""
 import json
 import sys
 from pathlib import Path

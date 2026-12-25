@@ -170,7 +170,7 @@ export function blockedReason(action: ActionName, role: Role | null): string | n
 }
 
 export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }
-export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', gas: 'Fuel' } as const
+export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel' } as const
 
 /** a message for anything thrown by api.ts */
 export function problem(e: unknown): string {

@@ -7,7 +7,8 @@ import scenario
 from cost import CostError
 
 METHODS = ("buy", "hand", "machine")
-SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "fuel": "gas"}  # names here -> names in scenario.py
+SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "seasoning": "seasoning",
+          "fuel": "gas"}  # names here -> names in scenario.py
 SHOCK_PCT = (-90, 300)
 SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
 
@@ -52,7 +53,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     shocks = _shocks(shocks)
     days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]
 
-    def best_at(pct):  # all four prices moved together
+    def best_at(pct):  # every price moved together
         return _ranked({m: f(q) for m, f in _long_run(cfg, prices, dict.fromkeys(SHOCKS, pct)).items()})[0]
     sides = _long_run(cfg, prices, shocks)
     costs = {m: f(q) for m, f in sides.items()}
@@ -73,7 +74,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
         "price_for_target": c / (1 - target),
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], cost.shift_volume({**cfg, "labor_mode": w}))
                            for w in cost.LABOR_MODES},
-        # the smallest rise in all four prices together that changes today's best plan, else the smallest drop, else None
+        # the smallest rise in every price together that changes today's best plan, else the smallest drop, else None
         "headroom_pct": next((x for x in SWEEP if best_at(x) != best_today), None),
         "full_hit_week": scenario.full_hit_week(cfg, _fractions(shocks), q),
     }
