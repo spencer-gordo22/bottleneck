@@ -167,21 +167,37 @@ p {
   .app {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* its parts join the page's one column, so the role picker can stay at the top all the way down */
   .sidebar {
-    border-right: 0;
+    display: contents;
+  }
+  .sidebar > * {
+    padding: 12px 20px;
+  }
+  .who {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
+  }
+  /* the picker says "Pick your role" itself */
+  .who .label {
+    display: none;
+  }
+  /* what you jump or tab to stops under the picker, not behind it */
+  html {
+    scroll-padding-top: 80px;
   }
   .main {
     padding: 24px 20px;
   }
 }
 
-/* phones: the answer comes first, the sidebar goes under it */
+/* phones: the answer comes first, the rest of the sidebar goes under it */
 @media (max-width: 639px) {
-  .sidebar {
+  .sidebar > :not(.who) {
     order: 1;
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
   }
   h1 {
     font-size: 28px;

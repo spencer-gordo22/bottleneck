@@ -63,7 +63,7 @@ export default function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <div>
+        <div className="who">
           <span className="label">Who are you?</span>
           <select aria-label="Who are you?" value={role ?? ''} onChange={(e) => setRole(e.target.value as Role)}>
             <option value="" disabled>
