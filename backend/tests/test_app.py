@@ -159,6 +159,11 @@ def test_root_serves_the_frontend(client, tmp_path, monkeypatch):
     err(client.get("/"), 404)  # not built yet: json, not an html error page
 
 
+def test_a_huge_request_is_turned_away(client):
+    err(post(client, "/api/actions/propose_change", role="owner", reason="x" * 100_000, inputs={"action": "buy_machine"}), 413)
+    assert client.get("/api/decisions").json == []
+
+
 def test_summary(client, assume):
     s = client.get("/api/summary").json
     assert s["ok"] and s["mode"] == "buy" and s["labor_mode"] == "hand"
