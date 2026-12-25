@@ -229,16 +229,6 @@ def test_sweep_finds_break_even():
     assert r["notes"] == [OCT_GAP]
 
 
-def test_sweep_can_take_the_cheaper_way_to_fold_at_each_volume():
-    c = {**MACHINE, "rent_energy_per_day": 0}
-    by = {w: sweep({**c, "labor_mode": w}, [50, 100, 150, 200, 400]) for w in ("hand", "machine", "cheaper")}
-    hand, machine, best = ([p["make_per_dumpling"] for p in by[w]["points"]] for w in by)
-    assert best == [min(h, m) for h, m in zip(hand, machine)]
-    assert best[0] == hand[0] and best[-1] == machine[-1]  # the machine pays for itself at 193.75
-    with pytest.raises(CostError, match="machine_price"):
-        sweep({**c, "machine_price": None, "labor_mode": "cheaper"}, [100])
-
-
 def test_sweep_reads_the_objects_once_however_many_volumes(monkeypatch):
     reads, real = [], cost._assumptions
     monkeypatch.setattr(cost, "_assumptions", lambda: reads.append(1) or real())

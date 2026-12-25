@@ -24,8 +24,8 @@ export interface ApiErrorBody {
 
 /** Any assumption key from assumptions.json can be overridden here; unset keys keep the shop's own value. */
 export type Config = {
-  /** fold by hand (default) or by machine; the cost sweep also takes 'cheaper', the cheaper of the two at each volume */
-  labor_mode?: 'hand' | 'machine' | 'cheaper'
+  /** fold by hand (default) or by machine */
+  labor_mode?: 'hand' | 'machine'
 } & { [assumptionKey: string]: number | number[] | string | null | undefined }
 
 // ---------- GET /api/assumptions ----------

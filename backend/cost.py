@@ -307,19 +307,17 @@ def crossings(points):
 
 
 def sweep(config=None, quantities=()):
-    """Make and buy cost per dumpling at each volume (dumplings per day), and where they cross. labor_mode "cheaper"
-    takes the cheaper of hand and machine at each volume."""
+    """Make and buy cost per dumpling at each volume (dumplings per day), and where they cross."""
     if not quantities or not isinstance(quantities, (list, tuple)):
         raise CostError("quantities is required: pass the dumplings-per-day volumes to sweep")
     if not all(isinstance(q, int) and not isinstance(q, bool) and 1 <= q <= MAX for q in quantities):
         raise CostError(f"quantities must be whole numbers >= 1, up to {MAX:,.0f}")
     cfg = _filled(config)
-    ways = LABOR_MODES if cfg.get("labor_mode") == "cheaper" else (_mode(cfg),)
-    _require_all(cfg, list(dict.fromkeys([k for w in ways for k in make_keys(w)] + BUY_KEYS)))  # one error naming both sides' gaps
+    _require_all(cfg, list(dict.fromkeys(make_keys(_mode(cfg)) + BUY_KEYS)))  # one error naming both sides' gaps
     prices = load_prices()
     points, notes = [], []
     for q in sorted(set(quantities)):
-        mp = min(make_cost({**cfg, "labor_mode": w}, q, prices)["per_dumpling"] for w in ways)
+        mp = make_cost(cfg, q, prices)["per_dumpling"]
         b = buy_cost(cfg, q, prices)
         notes = b["notes"]  # passthrough does not depend on volume
         bp = b["per_dumpling"]
