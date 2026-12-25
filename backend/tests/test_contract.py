@@ -111,6 +111,8 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     no_learning = {**EXAMPLE["values"], "learning_rate": None}
     assume(no_learning)
     call("T.ScenarioResult", "post", "/api/scenario", {"shocks": {}, "qty_per_day": 1000})
+    assume({**EXAMPLE["values"], "setup_buildout": None})
+    call("T.OptimizeResult", "post", "/api/optimize", {})
     assume({})  # every value null: the not_computed shapes
     action("switch_mode", to="make")
     call("T.Summary", "get", "/api/summary")

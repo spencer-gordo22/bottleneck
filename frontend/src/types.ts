@@ -240,6 +240,19 @@ export interface OptimizeResult extends Ok {
   keep_per_dumpling: number
   profit_per_day: number
   profit_per_year: number
+  /** what it costs to open the shop, paid once; null when one of those settings is blank */
+  setup: {
+    /** USD by setting: the setup_ ones, and machine_price when the best plan uses the machine */
+    items: Record<string, number>
+    total: number
+    /** profit_per_year / total: 0.3 = 30% a year. null when opening costs nothing */
+    roi: number | null
+    /** null when it earns nothing */
+    payback_months: number | null
+    /** its price on its own, against the cheapest way without it. saves_per_day is under 0 when the machine costs more,
+     *  and then payback_days is null */
+    machine: { vs: 'buy' | 'hand'; saves_per_day: number; payback_days: number | null }
+  } | null
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
   /** where the best plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the

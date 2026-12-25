@@ -75,6 +75,24 @@ def _machine_flips(cfg, q, gap):
     return hours, q / (hours - v["prep_hours_per_day"] - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
 
 
+def _setup(cfg, costs, best, q, per_year):
+    """What it costs to open the shop and how soon a year's profit pays that back, and the machine's price on its own
+    against the cheapest way without it. None when a setup cost is blank."""
+    if cost.missing(cfg, {}, cost.SETUP_KEYS):
+        return None
+    items = cost._values(cfg, cost.SETUP_KEYS + ["machine_price"])
+    machine = items["machine_price"]
+    if best not in ("machine", "mixed"):
+        del items["machine_price"]
+    total = sum(items.values())
+    vs = min((m for m in ("buy", "hand") if costs[m] is not None), key=costs.get)
+    # the machine's cost has a day's share of its price in it already, so it really pays back a little sooner than this
+    saves = (costs[vs] - costs["machine"]) * q
+    return {"items": items, "total": total, "roi": per_year / total if total else None,
+            "payback_months": total / (per_year / 12) if per_year > 0 else None,
+            "machine": {"vs": vs, "saves_per_day": saves, "payback_days": machine / saves if saves > 0 else None}}
+
+
 def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
     q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
@@ -109,6 +127,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
         "keep_per_dumpling": keep,
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
+        "setup": _setup(cfg, costs, best, q, keep * q * days),
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},

@@ -35,6 +35,7 @@ LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["mach
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
                                           "buy_case_price_date",
                                           "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
+SETUP_KEYS = ["setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]  # paid once, in no cost here
 POSITIVE = {"fold_rate_per_hr", "folders", "max_shift_hours", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
             "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
 

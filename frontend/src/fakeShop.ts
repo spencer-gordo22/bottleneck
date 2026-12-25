@@ -27,11 +27,14 @@ export function plan({ qty_per_day = 100, menu_price = 1, shocks = {} }: Optimiz
   const parts = { ...PARTS }
   for (const k of Object.keys(ADDS) as (keyof ShockPct)[]) parts[k === 'fuel' ? 'delivery' : k] += (ADDS[k] * all[k]) / 50
   const keep = menu_price - machine
+  const saves = (0.5 - machine) * qty_per_day
   return {
     ok: true, qty_per_day, menu_price, shocks: all, costs: { buy: 0.5, hand: 0.6, machine, mixed: null }, staff: { folders: 1, cost: 0.6, most_per_day: 240, needed: 1 }, best: 'machine', best_today: 'machine',
     breakdown: { buy: FROZEN, hand: HAND, machine: parts, mixed: null }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS, mixed: null },
     runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
     profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300,
+    setup: { items: { setup_buildout: 1000, machine_price: 200 }, total: 1200, roi: (keep * qty_per_day * 300) / 1200, payback_months: 1200 / (keep * qty_per_day * 25),
+      machine: { vs: 'buy', saves_per_day: saves, payback_days: 200 / saves } },
     flips: { operator_hours: 5.21, machine_rate_per_hr: 31.9, under_qty: { qty: 40, to: 'buy' } },
     break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
   }

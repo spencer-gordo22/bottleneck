@@ -11,7 +11,7 @@ import cost  # noqa: E402
 import optimize as opt  # noqa: E402
 import scenario  # noqa: E402
 from app import app  # noqa: E402
-from cost import GRAMS_PER_LB as G, buy_cost, make_cost  # noqa: E402
+from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost  # noqa: E402
 from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
 from test_scenario import C  # noqa: E402  made-up values
 
@@ -63,6 +63,56 @@ def test_money_at_the_menu_price():
     assert r["profit_per_day"] == pytest.approx((2 - c) * 200)
     assert r["profit_per_year"] == pytest.approx((2 - c) * 200 * C["open_days_per_year"])
     assert best(200, 0.01)["profit_per_day"] < 0  # sold under cost is a loss, not an error
+
+
+# made-up: opening costs 9000. dough weighs something but costs nothing, so there's no food or gas to add up. 200 a day:
+#   frozen      0.50 each, 100 a day
+#   by hand     2 hours x 20 + 50 of rent = 90, 0.45 each
+#   by machine  0.4 hours x 20 + 10 of machine + 50 of rent = 68, 0.34 each
+OPENING = {"setup_lease_deposit": 1000, "setup_buildout": 5000, "setup_equipment": 2000, "setup_permits": 400, "setup_opening_inventory": 600}
+OPEN = {**OPENING, "pork_g": 0, "cabbage_g": 0, "wrapper_g": 0, "other_filling_g": 0, "wrapper_dough_g": 40, "delivery_miles": 0}
+
+
+def test_setup_cost_and_when_it_pays_back_worked_out_by_hand():
+    # sold at 1: 0.66 x 200 = 132 a day, 13,200 in 100 days. the machine's 1000 makes it 10,000 to open
+    assert best(price=1, **OPEN)["setup"] == {
+        "items": {**OPENING, "machine_price": 1000}, "total": 10_000, "roi": pytest.approx(1.32), "payback_months": pytest.approx(10_000 / 1100),
+        "machine": {"vs": "hand", "saves_per_day": pytest.approx(90 - 68), "payback_days": pytest.approx(1000 / 22)}}
+    # frozen at 0.40 is the next best: 80 a day
+    machine = best(price=1, **OPEN, buy_case_price=40)["setup"]["machine"]
+    assert machine == {"vs": "buy", "saves_per_day": pytest.approx(80 - 68), "payback_days": pytest.approx(1000 / 12)}
+    assert best(price=1, **OPEN, buy_case_price=40, buy_case_price_date="2025-10")["setup"]["machine"]["vs"] == "hand"  # no cost for frozen
+
+
+def test_setup_without_the_machine_and_when_nothing_pays_back():
+    # a 100,000 machine is 1000 a day: by hand wins, 0.55 x 200 x 100 = 11,000 a year on 9000
+    r = best(price=1, **OPEN, machine_price=100_000)
+    assert r["best"] == "hand" and r["setup"] == {
+        "items": OPENING, "total": 9000, "roi": pytest.approx(11 / 9), "payback_months": pytest.approx(9000 / 11_000 * 12),
+        "machine": {"vs": "hand", "saves_per_day": pytest.approx(90 - 1058), "payback_days": None}}
+    loses = best(price=0.3, **OPEN)["setup"]  # 0.04 under what it costs
+    assert loses["roi"] == pytest.approx(-0.04 * 200 * 100 / 10_000) and loses["payback_months"] is None
+    free = best(price=1, **{**OPEN, **dict.fromkeys(OPENING, 0), "machine_price": 0})["setup"]
+    assert (free["total"], free["roi"], free["payback_months"], free["machine"]["payback_days"]) == (0, None, 0, 0)
+
+
+@pytest.mark.parametrize("change", [
+    {"qty": 1000}, {"price": 2}, {"folders": 3}, {"open_days_per_year": 200}, {"shocks": {"rent_energy": 20}}, {"hand_share": 0.8},
+], ids=lambda change: next(iter(change)))
+def test_everything_you_can_try_moves_the_roi_and_the_payback(change):
+    shop = {**OPEN, "qty": 900, "price": 1, "min_shift_hours": 8, "machine_rate_per_hr": 50}  # by hand is best, by both when split like SLOW
+    was, now = best(**shop)["setup"], best(**{**shop, **change})["setup"]
+    assert was["roi"] != pytest.approx(now["roi"]) and was["payback_months"] != pytest.approx(now["payback_months"])
+
+
+def test_setup_costs_move_nothing_else():
+    r, dear = best(**OPEN), best(**{**OPEN, **dict.fromkeys(OPENING, 1e6)})
+    blank = best(**{**OPEN, "setup_permits": None})
+    assert blank.pop("setup") is None and dear.pop("setup")["total"] == 5_001_000 and r.pop("setup")
+    assert r == dear == blank
+    for bad in (-1, True, "5", math.inf):
+        with pytest.raises(CostError, match="setup_permits must be a number >= 0"):
+            best(**{**OPEN, "setup_permits": bad})
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():

@@ -37,6 +37,14 @@ def test_what_one_and_two_folders_cost_and_can_fold():
     assert two == {"folders": 2, "cost": pytest.approx(0.610 + 4 * 16.98 / 200, abs=0.001), "most_per_day": 2625, "needed": 2}
 
 
+def test_what_it_costs_to_open_and_when_that_is_back():
+    dbmod.build()
+    s = optimize.run()["setup"]
+    assert s["total"] == 6504 + 130_000 + 8556 + 2736 + 5000 + 4084  # the last one is the machine
+    assert (s["roi"], s["payback_months"]) == pytest.approx((0.316, 38), rel=0.005)
+    assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
+
+
 def test_the_parts_add_up_to_each_cost():
     dbmod.build()
     for pct in (0, 50):
