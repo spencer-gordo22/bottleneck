@@ -195,3 +195,20 @@ def test_summary_compares_buying_with_the_cheaper_way_to_fold(client, assume):
     # by machine it always beats buying, so where hand folding catches up is not a break-even
     best, hand = got(machine_price=0, rent_energy_per_day=0, min_shift_hours=4)
     assert best is None and hand > 0
+
+
+def test_every_answer_has_the_security_headers(client, tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text("<!doctype html>")
+    monkeypatch.setattr(app, "static_folder", str(tmp_path))
+    monkeypatch.setattr(cost, "sweep", None)  # crashes when called
+    other = {"Origin": "https://example.com", "Access-Control-Request-Method": "POST"}
+    answers = [client.get("/"), client.get("/index.html"), client.get("/api/summary", headers=other), client.get("/nope"),
+               client.get("/api/decisions", headers={"X-Session": "bad"}), post(client, "/api/cost/sweep"),
+               client.options("/api/scenario", headers=other)]
+    assert [r.status_code for r in answers] == [200, 200, 200, 404, 400, 500, 200]
+    for r in answers:
+        csp = r.headers["Content-Security-Policy"]
+        assert "default-src 'self';" in csp and "frame-ancestors 'none'" in csp and "unsafe" not in csp and "*" not in csp
+        assert r.headers["X-Content-Type-Options"] == "nosniff" and r.headers["X-Frame-Options"] == "DENY"
+        assert r.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+        assert not [h for h in r.headers.keys() if h.startswith("Access-Control")]  # other sites can't read answers

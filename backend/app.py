@@ -50,6 +50,22 @@ def close_shop(_):
         g.throwaway.unlink()
 
 
+# the only other site the page needs is google fonts. no other site gets to show this one in a frame
+HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+                               "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",  # for browsers that don't know frame-ancestors
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
+
+
+@app.after_request
+def add_headers(r):
+    r.headers.update(HEADERS)
+    return r
+
+
 # every failure is json {ok: false, error}, never an html page
 @app.errorhandler(ApiError)
 def api_error(e):
