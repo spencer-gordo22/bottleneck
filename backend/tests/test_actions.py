@@ -460,3 +460,10 @@ def test_permissions_match_what_they_were_and_come_from_the_links():
             act(action, "owner", "r", VALID[action])
     link("INSERT INTO links VALUES ('role', 'prep_cook', 'can_do', 'action', 'buy_machine', '{}')")
     assert act("buy_machine", "prep_cook", "r")["status"] == "applied"  # the link is what decides
+
+
+def test_an_order_too_big_for_the_models_is_refused(assume):
+    assume({"inventory_pork_lbs": 5})
+    for lbs in (cost.MAX * 1000, cost.MAX):  # too big on its own, and with the 5 on hand
+        with pytest.raises(ActionError, match="up to 1,000,000,000"):
+            act("order_supplies", "owner", "too much", {"ingredient": "pork", "lbs": lbs})
