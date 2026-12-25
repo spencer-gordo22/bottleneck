@@ -644,6 +644,9 @@ input[type='range']::-moz-range-thumb {
   background-color: color-mix(in oklab, var(--tone), var(--shade));
   box-shadow: inset -1px 0 var(--card); /* the gap between two parts */
 }
+.split .moved {
+  background-image: repeating-linear-gradient(135deg, var(--card) 0 1.5px, transparent 1.5px 5px);
+}
 .swatch {
   display: inline-block;
   width: 12px;

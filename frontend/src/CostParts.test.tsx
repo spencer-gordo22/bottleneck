@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // made-up values only: a machine-made dumpling costs 0.20 today, one by hand 0.60, a frozen one 0.50
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { ASSUMPTIONS, plan } from './fakeShop'
 import { Headline } from './Headline'
 import type { Assumptions, Competitors, OptimizeResult } from './types'
@@ -10,12 +10,14 @@ afterEach(cleanup)
 
 const toggle = () => screen.getByRole('button', { name: "What's in the cost" })
 const row = (name: string) => screen.getByRole('group', { name })
-/** a row's parts as drawn: their widths in % */
-const drawn = (name: string) => [...row(name).querySelectorAll<HTMLElement>('.bar > div')].map((d) => parseFloat(d.style.width))
+/** a row's parts as drawn: [width in %, hatched or not] */
+const drawn = (name: string) => [...row(name).querySelectorAll<HTMLElement>('.bar > div')].map((d) => [parseFloat(d.style.width), d.classList.contains('moved')] as const)
+const moved = (name: string) => within(row(name)).queryAllByRole('button', { name: /, moved$/ }).map((b) => b.textContent)
+const line = () => screen.queryByText(/of the machine cost moved/)?.textContent
 
-function show(other: Partial<OptimizeResult> = {}) {
+function show(shocks: Partial<OptimizeResult['shocks']> = {}, other: Partial<OptimizeResult> = {}) {
   const competitors: Competitors = { ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }
-  render(<Headline plan={{ data: { ...plan({}), ...other }, error: null, loading: false }} typed={{}} onType={() => {}}
+  render(<Headline plan={{ data: { ...plan({ shocks }), ...other }, error: null, loading: false }} typed={{}} onType={() => {}}
     assumptions={ASSUMPTIONS as unknown as Assumptions} config={{}} competitors={competitors} />)
   fireEvent.click(toggle())
 }
@@ -37,7 +39,7 @@ it('is closed until you open it, and stays as you left it when the summary close
 it('draws a row for each way, in parts that add up to its cost on one scale', () => {
   show()
   expect(screen.getAllByRole('group').map((g) => g.querySelector('.name')!.textContent)).toEqual(['Frozen', 'Hand', '✓ Machine'])
-  const long = (name: string) => drawn(name).reduce((sum, width) => sum + width, 0)
+  const long = (name: string) => drawn(name).reduce((sum, [width]) => sum + width, 0)
   expect(long('Frozen')).toBeCloseTo((0.5 / 0.6) * 100)
   expect(long('Hand')).toBeCloseTo(100)
   expect(long('Machine')).toBeCloseTo((0.2 / 0.6) * 100)
@@ -57,13 +59,48 @@ it('names every part, and tells its amount, its share and where it comes from on
 
 it('leaves frozen out when its cost is blank', () => {
   const p = plan({})
-  show({ costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null } })
+  show({}, { costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null }, breakdown_today: { ...p.breakdown_today, buy: null } })
   expect(screen.getAllByRole('group')).toHaveLength(2)
 })
 
 it('draws nothing for a supplier part under zero, and still says what it is', () => {
-  show({ breakdown: { ...plan({}).breakdown, buy: { food: 0.3, supplier: -0.1, delivery: 0.01 } } })
-  expect(drawn('Frozen')).toEqual([50, 0, expect.closeTo((0.01 / 0.6) * 100)])
+  show({}, { breakdown: { ...plan({}).breakdown, buy: { food: 0.3, supplier: -0.1, delivery: 0.01 } } })
+  expect(drawn('Frozen').map(([width]) => width)).toEqual([50, 0, expect.closeTo((0.01 / 0.6) * 100)])
   fireEvent.click(within(row('Frozen')).getByRole('button', { name: /^Supplier/ }))
   expect(screen.getByRole('note').textContent).toMatch(/^−\$0\.100 a dumpling/)
+})
+
+describe('price shocks', () => {
+  it('hatches only the parts they moved, and says what those were before', () => {
+    show({ pork: 50, fuel: 50 })
+    expect(moved('Machine')).toEqual(['Pork', 'Delivery gas'])
+    expect(drawn('Machine').map(([, hatched]) => hatched)).toEqual([true, false, false, false, false, false, false, true])
+    expect([...moved('Hand'), ...moved('Frozen')]).toEqual([]) // these don't move in the made-up shop
+    fireEvent.click(within(row('Machine')).getByRole('button', { name: 'Pork, moved' }))
+    expect(screen.getByRole('note').textContent).toMatch(/^\$0\.070 a dumpling, 28% of the machine cost\. It was \$0\.030 before the price shocks\.\n/)
+  })
+
+  it('takes a hair of rounding for no move', () => {
+    const p = plan({})
+    show({}, { breakdown: { ...p.breakdown, hand: { ...p.breakdown.hand, labor: p.breakdown.hand.labor + 1e-16 } } })
+    expect(moved('Hand')).toEqual([])
+  })
+
+  it('says how much of the machine cost moved and what that did to the total', () => {
+    show({ pork: 50 }) // 0.03 of 0.20 moved, and it is 0.04 more
+    expect(line()).toBe('15% of the machine cost moved, so the total moved 20%.')
+    cleanup()
+    show({ pork: -10, cabbage: -5 }) // 0.04 of 0.20 moved, and it is 0.010 less
+    expect(line()).toBe('20% of the machine cost moved, so the total moved −5%.')
+    cleanup()
+    show({ flour: 5, seasoning: 5, cabbage: 5, rent_energy: 1 }) // 0.10 of 0.20, and 0.0112 more
+    expect(line()).toBe('50% of the machine cost moved, so the total moved 5.6%.')
+  })
+
+  it('hatches nothing and says nothing without one', () => {
+    show()
+    expect(['Frozen', 'Hand', 'Machine'].flatMap(moved)).toEqual([])
+    expect(document.querySelector('.moved')).toBeNull()
+    expect(line()).toBeUndefined()
+  })
 })

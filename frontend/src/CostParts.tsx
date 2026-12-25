@@ -1,4 +1,4 @@
-// What's in each cost: one bar a way, split into its parts.
+// What's in each cost: one bar a way, split into its parts. Parts the price shocks moved are hatched.
 import { money3, pctShort } from './format'
 import type { Method, OptimizeResult } from './types'
 import { Source } from './Source'
@@ -39,16 +39,21 @@ export function CostParts({ plan, source, open, onOpen }: {
   plan: OptimizeResult; source: (key: string) => string; open: boolean; onOpen: (open: boolean) => void
 }) {
   const rows = WAYS.flatMap(([m, name]) => {
-    const now = plan.breakdown[m] as Record<string, number> | null
-    if (!now) return []
+    const [now, today] = [plan.breakdown[m], plan.breakdown_today[m]] as (Record<string, number> | null)[]
+    if (!now || !today) return []
     const total = sum(Object.values(now))
     const parts = PARTS[m].map(([key, label, from, stores]) => {
-      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.\n${workedOut(from, !!stores)}\n${source(from[0])}`
-      return { key, label, tip, value: now[key], look: `part ${key}` }
+      // the same sum added up in another order is a hair off, not moved
+      const moved = Math.abs(now[key] - today[key]) > 1e-9
+      const was = moved ? ` It was ${money3(today[key])} before the price shocks.` : ''
+      const tip = `${money3(now[key])} a dumpling, ${pctShort(now[key] / total)} of the ${name.toLowerCase()} cost.${was}\n${workedOut(from, !!stores)}\n${source(from[0])}`
+      return { key, label, moved, tip, value: now[key], today: today[key], look: `part ${key}${moved ? ' moved' : ''}` }
     })
     return [{ m, name, total, parts }]
   })
   const longest = Math.max(...rows.map((r) => r.total))
+  const machine = rows.find((r) => r.m === 'machine')!
+  const before = sum(machine.parts.map((x) => x.today))
   return (
     <>
       <button className="group" aria-expanded={open} aria-controls={open ? 'cost-parts' : undefined} onClick={() => onOpen(!open)}>
@@ -65,7 +70,7 @@ export function CostParts({ plan, source, open, onOpen }: {
               </div>
               <div className="taps">
                 {parts.map((x) => (
-                  <Source key={x.key} tip={x.tip}>
+                  <Source key={x.key} tip={x.tip} label={x.moved ? `${x.label}, moved` : undefined}>
                     <i className={`swatch ${x.look}`} />
                     {x.label}
                   </Source>
@@ -73,6 +78,11 @@ export function CostParts({ plan, source, open, onOpen }: {
               </div>
             </div>
           ))}
+          {Object.values(plan.shocks).some((x) => x !== 0) && (
+            <p className="muted">
+              {`${pctShort(sum(machine.parts.filter((x) => x.moved).map((x) => x.today)) / before)} of the machine cost moved, so the total moved ${pctShort(machine.total / before - 1)}.`}
+            </p>
+          )}
         </div>
       )}
     </>
