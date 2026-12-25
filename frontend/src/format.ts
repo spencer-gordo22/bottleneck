@@ -8,13 +8,16 @@ const minus = (n: number, shown: string) => (n < 0 && /[1-9]/.test(shown) ? '−
 /** a missing or broken number says so */
 const known = (n: number, shown: string) => (Number.isFinite(n) ? shown : 'n/a')
 
+const usd = (digits: number) => (n: number) => known(n, `${minus(n, at(n, digits))}$${at(n, digits)}`)
 /** a price or a cost, to the cent */
-export const money = (n: number) => known(n, `${minus(n, at(n, 2))}$${at(n, 2)}`)
+export const money = usd(2)
+/** a part of a cost, to a tenth of a cent */
+export const money3 = usd(3)
 /** a price that has to reach something, rounded up to the next cent; the sliver off keeps 0.4000000000000001 at $0.40 */
 export const moneyUp = (n: number) => money(Math.ceil(n * 100 - 1e-6) / 100)
 
 /** a profit, in whole dollars */
-export const dollars = (n: number) => known(n, `${minus(n, at(n, 0))}$${at(n, 0)}`)
+export const dollars = usd(0)
 
 const share = (digits: number) => (fraction: number) =>
   known(fraction, `${minus(fraction, at(fraction * 100, digits))}${at(fraction * 100, digits)}%`)
@@ -22,6 +25,8 @@ const share = (digits: number) => (fraction: number) =>
 export const pct = share(0)
 /** the same to one decimal, for when whole percents hide a difference */
 export const pct1 = share(1)
+/** one decimal only where there is one: 69.5%, 70% */
+export const pctShort = (fraction: number) => pct1(fraction).replace('.0%', '%')
 
 /** a count, e.g. dumplings a day, in whole ones */
 export const whole = (n: number) => known(n, minus(n, at(n, 0)) + at(n, 0))

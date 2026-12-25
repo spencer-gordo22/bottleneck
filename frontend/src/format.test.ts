@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { change, dollars, money, moneyUp, pct, pct1, whole } from './format'
+import { change, dollars, money, money3, moneyUp, pct, pct1, pctShort, whole } from './format'
 
 it('writes money to the cent, rounded normally', () => {
   expect([1.234, 1.236, 1234.5, 0, -12.4, -0.001].map(money)).toEqual(['$1.23', '$1.24', '$1,234.50', '$0.00', '−$12.40', '$0.00'])
@@ -37,12 +37,20 @@ it('writes shares to one decimal when asked', () => {
   expect([0.697, 0.6996, -0.052, -0.0001].map(pct1)).toEqual(['69.7%', '70.0%', '−5.2%', '0.0%'])
 })
 
+it('leaves off a decimal that says nothing', () => {
+  expect([0.695, 0.7, 0.0004, -0.152, -0.3].map(pctShort)).toEqual(['69.5%', '70%', '0%', '−15.2%', '−30%'])
+})
+
+it('writes a part of a cost to a tenth of a cent', () => {
+  expect([0.0045, 0.1, 1.23456, -0.02].map(money3)).toEqual(['$0.005', '$0.100', '$1.235', '−$0.020'])
+})
+
 it('writes volumes in whole dumplings', () => {
   expect([93.4, 93.6, 1234.2, -0.4].map(whole)).toEqual(['93', '94', '1,234', '0'])
 })
 
 it('says n/a for a missing or broken number', () => {
-  expect([money, moneyUp, dollars, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(10).fill('n/a'))
+  expect([money, money3, moneyUp, dollars, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(12).fill('n/a'))
   expect([change(NaN, 1), change(1, Infinity)]).toEqual(['n/a', 'n/a'])
 })
 

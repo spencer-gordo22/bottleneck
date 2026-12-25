@@ -72,8 +72,8 @@ export const BUY_FROM = ['buy_case_price', 'buy_case_count', 'buy_dumpling_g', '
 /** what one of your dumplings weighs, water in the dough included */
 export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']
 
-export const workedOut = (keys: string[]) =>
-  `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}, and the latest store prices.`
+export const workedOut = (keys: string[], stores = true) =>
+  `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}${stores ? ', and the latest store prices' : ''}.`
 
 /** swap setting names inside a server message for plain words; web addresses stay as they are */
 export const plain = (message: string) =>
@@ -106,6 +106,8 @@ const MONEY_UNITS: Record<string, string> = {
 }
 
 export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine' }
+/** the names beside the bars, in the order they're drawn */
+export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const
 
 /** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {

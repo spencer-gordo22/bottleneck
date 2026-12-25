@@ -1,12 +1,12 @@
 // Top of the page: what it's for, the best plan, and what it earns.
 import { useState, type ReactNode } from 'react'
-import { change, dollars, money, moneyUp, pct, pct1, whole } from './format'
+import { change, dollars, money, moneyUp, pct, pct1, pctShort, whole } from './format'
 import type { Assumptions, Competitors, Config, Method, OptimizeResult } from './types'
 import { Source } from './Source'
 import { Bars, Loading, Problem } from './ui'
 import type { Load } from './useLoad'
 import type { Typed } from './plan'
-import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, origin, PLAN, workedOut } from './words'
+import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, origin, PLAN, WAYS, workedOut } from './words'
 
 const BEFORE = 'Before serving, the dining room and your other bills.'
 
@@ -87,7 +87,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
                 label="margin"
                 tone={short ? 'warn' : ''}
                 tip={`(${money(p.menu_price)} − ${money(cost)}) / ${money(p.menu_price)}. ${BEFORE}\n${from('target_margin')}`}
-                small={`${moneyUp(p.price_for_target)} for ${pct1(p.target_margin).replace('.0%', '%')}`}
+                small={`${moneyUp(p.price_for_target)} for ${pctShort(p.target_margin)}`}
               >
                 {margin}
               </Tile>
@@ -129,7 +129,7 @@ export function Headline({ plan, typed, onType, assumptions, config, competitors
           </div>
           {p && (
             <Bars
-              rows={([['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine']] as const).flatMap(([m, name]) => {
+              rows={WAYS.flatMap(([m, name]) => {
                 const each = p.costs[m]
                 // the tick says which one is best without its color
                 return each === null ? [] : [{ name: m === p.best ? `✓ ${name}` : name, value: each, tip: costTips[m], tone: m === 'buy' ? 'buy' as const : 'make' as const, best: m === p.best }]
