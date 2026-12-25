@@ -1047,9 +1047,19 @@ h2 .group {
   grid-column: 2 / -1;
 }
 .cost .piece {
-  forced-color-adjust: none; /* the shades are the content, so high contrast keeps them */
+  forced-color-adjust: none; /* the shades and the stripes are the content, so high contrast keeps them */
   background-color: color-mix(in oklab, var(--tone), var(--shade));
   color: var(--ink, var(--card));
+}
+.cost .moved {
+  background-image: repeating-linear-gradient(135deg, var(--card) 0 1.5px, transparent 1.5px 5px);
+}
+.cost .moved > span {
+  background: inherit; /* no stripes behind the amount */
+  background-image: none;
+  align-self: center;
+  padding: 0 4px;
+  line-height: 18px;
 }
 .cost .bar > .piece {
   display: flex;

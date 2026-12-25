@@ -1,4 +1,4 @@
-// What one dumpling costs each way: a bar a way, cut into what you pay for, and why the best one is the cheapest.
+// What one dumpling costs each way: a bar a way, cut into what you pay for, and why the best one is the cheapest. Pieces the price shocks moved are striped.
 import { money, money3, pctShort } from './format'
 import { PIECES, whyBest, worth } from './pieces'
 import { Section } from './Section'
@@ -34,17 +34,20 @@ const note = (key: string, m: Method) =>
 /** source = where a setting's value comes from */
 export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: string) => string }) {
   const rows = WAYS.flatMap(([m, name]) => {
-    const now = plan.breakdown[m] as Record<string, number> | null | undefined
-    if (!now) return [] // no price for it
+    const [now, today] = [plan.breakdown[m], plan.breakdown_today[m]] as (Record<string, number> | null | undefined)[]
+    if (!now || !today) return [] // no price for it
     const total = worth(now, Object.keys(now))
     const pieces = PIECES.filter((p) => p.parts.some((k) => k in now)).map((p) => {
-      const value = worth(now, p.parts)
+      const [value, before] = [worth(now, p.parts), worth(today, p.parts)]
+      const moved = Math.abs(value - before) > 1e-9 // the same sum added up in another order is a hair off, not moved
+      const by = value / before - 1 // said too, as a small move can look the same to a tenth of a cent
+      const was = moved ? ` It was ${money3(before)} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
       const parts = p.parts.filter((k) => k in now)
       const split = parts.length > 1 ? `: ${parts.map((k) => `${k} ${money3(now[k])}`).join(', ')}` : ''
       const [shown, rest] = FROM[p.key](m)
-      const tip = `${money3(value)} a dumpling, ${pctShort(value / total)} of the ${name.toLowerCase()} cost${split}.${note(p.key, m)}\n` +
+      const tip = `${money3(value)} a dumpling, ${pctShort(value / total)} of the ${name.toLowerCase()} cost${split}.${note(p.key, m)}${was}\n` +
         `${workedOut([...shown, ...rest], STORES.includes(p.key))}\n${shown.map(source).join('\n')}`
-      return { ...p, value, tip, look: `piece ${p.key}` }
+      return { ...p, value, tip, moved, look: `piece ${p.key}${moved ? ' moved' : ''}` }
     })
     return [{ m, name, total, pieces }]
   })
@@ -61,7 +64,7 @@ export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: st
           </div>
           <div className="taps">
             {pieces.map((x) => (
-              <Source key={x.key} tip={x.tip}>
+              <Source key={x.key} tip={x.tip} label={x.moved ? `${x.name} ${money3(x.value)}, moved` : undefined}>
                 <i className={`swatch ${x.look}`} />
                 {x.name} {money3(x.value)}
               </Source>
@@ -70,6 +73,7 @@ export function Costs({ plan, source }: { plan: OptimizeResult; source: (key: st
         </div>
       ))}
       <p>{whyBest(plan)}</p>
+      {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price shocks.</p>}
     </Section>
   )
 }

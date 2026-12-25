@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // made-up values only: a machine-made dumpling costs 0.20 today, one by hand 0.60, a frozen one 0.50
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Costs } from './Costs'
 import { plan } from './fakeShop'
 import type { OptimizeResult } from './types'
@@ -63,7 +63,7 @@ it('shows hand and machine mixed only when it has a cost, with where both kinds 
   expect(screen.queryByRole('group', { name: 'Mixed' })).toBeNull()
   cleanup()
   const mixed = { ...p.breakdown.machine, folding: 0.2 }
-  show({ costs: { ...p.costs, mixed: 0.37 }, breakdown: { ...p.breakdown, mixed } })
+  show({ costs: { ...p.costs, mixed: 0.37 }, breakdown: { ...p.breakdown, mixed }, breakdown_today: { ...p.breakdown_today, mixed } })
   expect(row('Mixed').querySelector('.total')!.textContent).toBe('$0.37')
   expect(tap('Mixed', /^Labor/)).toMatch(/\n\[hand_share\]\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]\n\[machine_setup_clean_hours_per_day\]$/)
 })
@@ -72,4 +72,34 @@ it('draws nothing for a supplier under zero, and still says what it is', () => {
   show({ breakdown: { ...plan({}).breakdown, buy: { food: 0.3, supplier: -0.1, delivery: 0.01 } } })
   expect(drawn('Frozen')).toEqual([50, expect.closeTo((0.01 / 0.6) * 100)])
   expect(listed('Frozen')[1]).toBe('Supplier −$0.100')
+})
+
+describe('price shocks', () => {
+  const moved = (name: string) => within(row(name)).queryAllByRole('button', { name: /, moved$/ }).map((b) => b.textContent)
+  const striped = (name: string) => [...row(name).querySelectorAll('.bar > div')].map((d) => d.classList.contains('moved'))
+  const key = () => screen.queryByText('Striped: moved by the price shocks.')
+
+  it('stripes only the pieces they moved, and says what those were before', () => {
+    show(plan({ shocks: { pork: 50, fuel: 50 } }))
+    expect(moved('Machine')).toEqual(['Ingredients $0.120', 'Delivery gas $0.020'])
+    expect(striped('Machine')).toEqual([true, false, false, false, true])
+    expect([...moved('Hand'), ...moved('Frozen')]).toEqual([]) // these don't move in the made-up shop
+    expect(tap('Machine', /^Ingredients/)).toContain(' It was $0.080 before the price shocks (+50%).\n')
+    expect(within(row('Machine')).getByRole('button', { name: 'Ingredients $0.120, moved' }).querySelector('.swatch')!.className).toBe('swatch piece ingredients moved') // as in the bar
+    expect(key()).not.toBeNull()
+  })
+
+  it('says how much a piece moved, even when that is too small to see in the amount', () => {
+    const p = plan({})
+    show({ breakdown: { ...p.breakdown, hand: { ...p.breakdown.hand, folding: p.breakdown.hand.folding - 0.00046 } } })
+    expect(moved('Hand')).toEqual(['Labor $0.460'])
+    expect(tap('Hand', /^Labor/)).toContain('before the price shocks (−0.1%).')
+  })
+
+  it('stripes nothing without one, a hair of rounding aside', () => {
+    const p = plan({})
+    show({ breakdown: { ...p.breakdown, hand: { ...p.breakdown.hand, folding: p.breakdown.hand.folding + 1e-16 } } })
+    expect(['Frozen', 'Hand', 'Machine'].flatMap(moved)).toEqual([])
+    expect([document.querySelector('.moved'), key()]).toEqual([null, null])
+  })
 })
