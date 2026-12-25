@@ -2,6 +2,7 @@
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getObject, getObjects, getObjectTypes } from './api'
+import { Flow } from './Flow'
 import { ActionForm, WhatChanged, WhyGrey, type Pick } from './Decisions'
 import type { ShockPercents } from './shocks'
 import type { ActionResult, Assumptions, Config, Decision, Ingredient, ObjectDetail, ObjectLink, ObjectList, ObjectRef, Role } from './types'
@@ -219,13 +220,15 @@ export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
     String(version),
   )
   const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
+  const fresh = (o: ObjectRef) => (setDone(null), onOpen(o))
   return (
     <>
       <Section id="shop" title="The ontology: objects, links, actions"
         about="Every number belongs to an object. Open one to see its links, where each number comes from, and the decisions that changed it.">
       {lists.error && <Problem what="load your shop" error={lists.error} />}
       {!lists.data && lists.loading && <Loading what="your shop" />}
-      {lists.data && <Groups lists={lists.data} log={shared.log} onOpen={(o) => (setDone(null), onOpen(o))} />}
+      {lists.data && <Flow lists={lists.data} onOpen={fresh} />}
+      {lists.data && <Groups lists={lists.data} log={shared.log} onOpen={fresh} />}
       </Section>
       {/* outside the section: chips all over the page open it, also while the ontology is closed */}
       {open && (
