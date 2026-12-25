@@ -13,12 +13,19 @@ export const ASSUMPTIONS = {
 /** what +50% on one price adds to a machine-made dumpling, so each slider gives its own answer */
 export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, seasoning: 0.05, fuel: 0.01, rent_energy: 0.06 }
 
+const PARTS = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.04, rent_energy: 0.05, delivery: 0.01, machine: 0.02 }
+const HAND = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.46, rent_energy: 0.05, delivery: 0.01 }
+const FROZEN = { food: 0.1, supplier: 0.39, delivery: 0.01 }
+
 export function plan({ qty_per_day = 100, menu_price = 1, target_margin = 0.5, shocks = {} }: OptimizeRequest): OptimizeResult {
   const all = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, ...shocks }
   const machine = 0.2 + Object.entries(ADDS).reduce((sum, [k, add]) => sum + (add * all[k as keyof ShockPct]) / 50, 0)
+  const parts = { ...PARTS }
+  for (const k of Object.keys(ADDS) as (keyof ShockPct)[]) parts[k === 'fuel' ? 'delivery' : k] += (ADDS[k] * all[k]) / 50
   const keep = menu_price - machine
   return {
     ok: true, qty_per_day, menu_price, target_margin, shocks: all, costs: { buy: 0.5, hand: 0.6, machine }, best: 'machine', best_today: 'machine',
+    breakdown: { buy: FROZEN, hand: HAND, machine: parts }, breakdown_today: { buy: FROZEN, hand: HAND, machine: PARTS },
     runner_up: 'buy', gap: { usd: 0.5 - machine, share: (0.5 - machine) / 0.5 }, margin: keep / menu_price, keep_per_dumpling: keep,
     profit_per_day: keep * qty_per_day, profit_per_year: keep * qty_per_day * 300, price_for_target: machine / (1 - target_margin),
     break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,

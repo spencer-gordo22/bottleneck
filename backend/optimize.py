@@ -34,9 +34,9 @@ def _fractions(shocks):
     return {SHOCKS[k]: x / 100 for k, x in shocks.items()}
 
 
-def _long_run(cfg, prices, shocks):
-    """{method: its cost per dumpling at any volume} under the shocks, in %."""
-    ways = {w: scenario.long_run({**cfg, "labor_mode": w}, _fractions(shocks), prices) for w in cost.LABOR_MODES}
+def _long_run(cfg, prices, shocks, of=scenario.long_run):
+    """{method: its cost per dumpling at any volume, or the parts of it} under the shocks, in %."""
+    ways = {w: of({**cfg, "labor_mode": w}, _fractions(shocks), prices) for w in cost.LABOR_MODES}
     return {"buy": ways["hand"][1], **{w: make for w, (make, _) in ways.items()}}
 
 
@@ -55,6 +55,9 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
 
     def best_at(pct):  # every price moved together
         return _ranked({m: f(q) for m, f in _long_run(cfg, prices, dict.fromkeys(SHOCKS, pct)).items()})[0]
+
+    def parts_at(shocks):
+        return {m: f(q) for m, f in _long_run(cfg, prices, shocks, scenario.long_run_parts).items()}
     sides = _long_run(cfg, prices, shocks)
     costs = {m: f(q) for m, f in sides.items()}
     best, runner_up = _ranked(costs)[:2]
@@ -63,6 +66,8 @@ def optimize(cfg, prices, qty_per_day, menu_price, target_margin, shocks):
     return {
         "qty_per_day": q, "menu_price": price, "target_margin": target, "shocks": shocks,
         "costs": costs,
+        "breakdown": parts_at(shocks),
+        "breakdown_today": parts_at({}),
         "best": best,
         "best_today": best_today,  # with no shock
         "runner_up": runner_up,

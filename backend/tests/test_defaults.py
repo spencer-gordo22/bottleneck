@@ -20,6 +20,13 @@ def test_what_price_shocks_do_to_each_plan():
     assert every["break_even_qty"]["machine"] == pytest.approx(132, abs=1)
 
 
+def test_the_parts_add_up_to_each_cost():
+    dbmod.build()
+    for pct in (0, 50):
+        r = optimize.run(shocks=dict.fromkeys(optimize.SHOCKS, pct))
+        assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
+
+
 def test_the_machine_wins_only_while_its_operator_has_no_minimum_shift():
     dbmod.build()
     none, shift = (optimize.run(config={"operator_min_shift_hours": h}) for h in (0, 4))

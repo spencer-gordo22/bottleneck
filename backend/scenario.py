@@ -141,6 +141,30 @@ def long_run(cfg, shocks, prices):
     return _shocked(cfg, _inputs(cfg), _shocks(shocks), prices)[-2:]
 
 
+def long_run_parts(cfg, shocks, prices):
+    """long_run's costs taken apart: (make, buy), each {part: USD per dumpling} at any volume. The parts add up to the
+    cost, and buy gives None when that's blank."""
+    v = _inputs(cfg)
+    old, new, gas, rent, extra, *_ = _shocked(cfg, v, _shocks(shocks), prices)
+    alone = {k: _ingredients(v, {**dict.fromkeys(new, 0), k: p}) * (1 + v["waste_pct"]) for k, p in new.items()}
+    basket = _ingredients(v, old)
+
+    def make_at(qty):
+        b = cost.make_cost(cfg, qty, prices)["breakdown"]
+        machine = {"machine": cost._machine_fixed(v) / qty} if cost._mode(cfg) == "machine" else {}
+        return {**alone, "labor": b["labor"] - sum(machine.values()), "rent_energy": b["rent_energy"] * rent,
+                "delivery": b["delivery"] * gas, **machine}
+
+    def buy_at(qty):
+        b = cost.buy_cost(cfg, qty, prices)["breakdown"]
+        if b["passthrough"] is None:
+            return None
+        # no waste in the food: the supplier's passthrough is figured on the bare basket
+        return {"food": basket + extra, "supplier": b["case"] + b["passthrough"] - basket, "delivery": b["delivery"] * gas}
+
+    return make_at, buy_at
+
+
 def _stock(v, q):
     """What is on hand of each ingredient, how much a week uses, and when it runs out."""
     out = {}

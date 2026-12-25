@@ -187,6 +187,28 @@ export interface OptimizeRequest {
   config?: Config
 }
 
+/** what making one dumpling costs, part by part, in USD. the food includes what's wasted */
+export interface MakeParts {
+  pork: number
+  flour: number
+  cabbage: number
+  seasoning: number
+  /** by hand the folder's shift; by machine its operator, setup and cleaning */
+  labor: number
+  rent_energy: number
+  /** gas for the ingredient runs */
+  delivery: number
+}
+/** the parts of each way's cost; they add up to costs */
+export interface Breakdown {
+  /** food: our recipe's ingredients, matched by weight, as the supplier passes them on. supplier: the rest of the case
+   * price: their labor, freezer and margin. null when buying's cost is blank */
+  buy: { food: number; supplier: number; delivery: number } | null
+  hand: MakeParts
+  /** machine: its price over its life, plus upkeep */
+  machine: MakeParts & { machine: number }
+}
+
 export interface OptimizeResult extends Ok {
   qty_per_day: number
   menu_price: number
@@ -194,6 +216,9 @@ export interface OptimizeResult extends Ok {
   shocks: ShockPct
   /** per dumpling once the shocks have fully hit; buy is null when the passthrough is blank */
   costs: { buy: number | null; hand: number; machine: number }
+  breakdown: Breakdown
+  /** the same with no shock */
+  breakdown_today: Breakdown
   best: Method
   /** the best plan with no shock */
   best_today: Method

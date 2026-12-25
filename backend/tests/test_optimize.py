@@ -11,7 +11,7 @@ import cost  # noqa: E402
 import optimize as opt  # noqa: E402
 import scenario  # noqa: E402
 from app import app  # noqa: E402
-from cost import CostError, buy_cost, make_cost  # noqa: E402
+from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost  # noqa: E402
 from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
 from test_scenario import C  # noqa: E402  made-up values
 
@@ -59,6 +59,44 @@ def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
         assert r["costs"][w] == pytest.approx(run["weeks"][15]["make_per_dumpling"])
         assert r["costs"]["buy"] == pytest.approx(run["weeks"][15]["buy_per_dumpling"])
         assert r["break_even_qty"][w] == pytest.approx(run["break_even_qty"]["after"])
+
+
+# made-up: the minimum shift is full at 300 a day by hand and at 200 by machine
+SHIFTS = {"min_shift_hours": 3, "operator_min_shift_hours": 0.5, "machine_setup_clean_hours_per_day": 0.1,
+          "machine_maintenance_pct_per_year": 0.1}
+
+
+@pytest.mark.parametrize("qty", [50, 250, 5000])
+@pytest.mark.parametrize("shocks", [None, dict.fromkeys(opt.SHOCKS, 50),
+                                    {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100, "rent_energy": 30}])
+def test_the_parts_add_up_to_each_cost(qty, shocks):
+    r, today = best(qty, shocks=shocks, **SHIFTS), best(qty, **SHIFTS)
+    assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
+    assert r["breakdown_today"] == today["breakdown_today"] == today["breakdown"]
+
+
+def test_the_parts_match_a_hand_calculation():
+    # 10 g of each: pork 4, the rest 1 a pound, 10% waste. pork +50% is 6, and the supplier passes on half the rise
+    food = {"pork": 60 / G * 1.1, "flour": 10 / G * 1.1, "cabbage": 10 / G * 1.1, "seasoning": 10 / G * 1.1}
+    r = best(100, shocks={"pork": 50}, machine_setup_clean_hours_per_day=1, machine_maintenance_pct_per_year=0.1)
+    gas = 4 * 10 / 20 / 500  # one run a week, over 500 dumplings
+    assert r["breakdown"]["hand"] == pytest.approx({**food, "labor": 20 / 100, "rent_energy": 50 / 100, "delivery": gas})
+    assert r["breakdown"]["machine"] == pytest.approx({
+        **food, "labor": 20 * (1 + 100 / 500) / 100, "rent_energy": 50 / 100, "delivery": gas,
+        "machine": (1000 / 100 + 1000 * 0.1 / 100) / 100})
+    case = 50 / 100 + 0.5 * 15 / G  # pork went up 1 and cabbage 0.5 a pound since the case was priced
+    assert r["breakdown"]["buy"] == pytest.approx({"food": (70 + 0.5 * 20) / G, "supplier": case - 70 / G, "delivery": 2 * gas})
+
+
+@pytest.mark.parametrize("shock,make,buy", [
+    ("pork", "pork", {"food"}), ("flour", "flour", {"food"}), ("cabbage", "cabbage", {"food"}), ("seasoning", "seasoning", {"food"}),
+    ("fuel", "delivery", {"delivery"}), ("rent_energy", "rent_energy", set()),
+])
+def test_each_shock_moves_only_its_own_parts(shock, make, buy):
+    r = best(shocks={shock: 50}, **SHIFTS)
+    up, now = r["breakdown"], r["breakdown_today"]
+    assert {m: {k for k in up[m] if up[m][k] != now[m][k]} for m in up} == {"buy": buy, "hand": {make}, "machine": {make}}
+    assert up["hand"][make] == up["machine"][make] == pytest.approx(1.5 * now["hand"][make])
 
 
 @pytest.mark.parametrize("qty", [50, 200, 3000])
@@ -145,6 +183,7 @@ def test_blank_buying_cost_leaves_buying_out():
     r = best(buy_case_price_date="2025-10")
     assert r["costs"]["buy"] is None and r["best"] in ("hand", "machine") and "buy" not in (r["best"], r["runner_up"])
     assert r["break_even_qty"] == {"hand": None, "machine": None}
+    assert r["breakdown"]["buy"] is None and r["breakdown_today"]["buy"] is None
 
 
 def test_reads_no_db(monkeypatch):

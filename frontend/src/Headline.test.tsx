@@ -3,11 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Headline } from './Headline'
 import type { Typed } from './plan'
-import type { Assumptions, Competitor, Competitors, Config, OptimizeResult } from './types'
+import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeResult } from './types'
 
+const breakdown: Breakdown = {
+  buy: { food: 0.1, supplier: 0.31, delivery: 0.01 },
+  hand: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.36, rent_energy: 0.05, delivery: 0.01 },
+  machine: { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, labor: 0.04, rent_energy: 0.05, delivery: 0.01, machine: 0.02 },
+}
 const plan: OptimizeResult = {
   ok: true, qty_per_day: 90, menu_price: 0.8, target_margin: 0.7, shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 },
-  costs: { buy: 0.42, hand: 0.5, machine: 0.2 }, best: 'machine', best_today: 'machine', runner_up: 'buy',
+  costs: { buy: 0.42, hand: 0.5, machine: 0.2 }, breakdown, breakdown_today: breakdown, best: 'machine', best_today: 'machine', runner_up: 'buy',
   gap: { usd: 0.22, share: 0.52 }, margin: 0.75, keep_per_dumpling: 0.6, profit_per_day: 54, profit_per_year: 5400,
   price_for_target: 0.2 / 0.3, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
 }
