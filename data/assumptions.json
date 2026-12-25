@@ -406,15 +406,15 @@
     "value": 130000,
     "unit": "USD",
     "kind": "sourced",
-    "source": "median construction cost of a takeout shop of 1,200 sq ft, restaurantowner.com startup cost survey, 2018 dollars, read 2026-12-25; https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf",
-    "note": "one-time. national, 2018 dollars; probably low for california today"
+    "source": "median construction cost for catering, take out and delivery, restaurantowner.com startup cost survey, read 2026-12-25; https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf",
+    "note": "one-time. national, and the file is from november 2018, so probably low for california today. the same group's median size is 1,200 sq ft"
   },
   "setup_equipment": {
     "value": 8556,
     "unit": "USD",
     "kind": "sourced",
     "source": "webstaurantstore regular prices, read 2026-12-25: 3-tier 24 inch steamer with ring and cover $381.95, https://www.webstaurantstore.com/town-36524-24-stainless-steel-steamer/88536524.html; stock pot range $409.99, https://www.webstaurantstore.com/54155/stock-pot-ranges.html; 4 ft steam hood $2,929, https://www.webstaurantstore.com/57489/restaurant-hood-systems.html; 2 worktables $468.98, https://www.webstaurantstore.com/13729/stainless-steel-work-tables-with-undershelf.html; fridge $1,329 and freezer $1,419, https://www.webstaurantstore.com/13421/reach-in-refrigerators-and-freezers.html; 20 qt mixer $999, https://www.webstaurantstore.com/14255/commercial-mixers.html; 3-compartment sink $619, https://www.webstaurantstore.com/14927/3-compartment-sinks.html",
-    "note": "one-time, without the folding machine. the list is my choice, the prices are sourced; before tax, shipping and installation. the survey's median takeout shop spent $70,000"
+    "note": "one-time, without the folding machine. the list is my choice, the prices are sourced; before tax, shipping and installation. the survey's median for catering, take out and delivery is $70,000"
   },
   "setup_permits": {
     "value": 2736,
