@@ -48,7 +48,7 @@ export function StepTimes({ config, assumptions, qty, source }: {
       </table>
       {prep !== null && (
         <p className="muted">
-          Prep time in the cost: <Source tip={`Dough, filling and cleanup together, shared by the day's dumplings. The cost pays the same hours however many you make.\n${source('prep_hours_per_day')}\n${source('qty_per_day')}`}>{show(prep)}</Source> a dumpling.
+          Prep time in the cost: <Source tip={`Dough, filling and cleanup together, shared by the day's dumplings. The cost pays the same hours however many you make.\n${source('prep_hours_per_day')}\n${source('qty_per_day')}`}>{show(prep)}</Source> a dumpling, for dough, filling and cleanup. Rolling wrappers isn&apos;t in it.
         </p>
       )}
     </Section>

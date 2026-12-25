@@ -19,7 +19,7 @@ it('says the seconds of every step by hand and by machine, and which timed one i
   expect(['Mix dough', 'Mix filling', 'Roll wrappers', 'Fold', 'Set up and clean machine', 'Steam', 'Serve'].map(row)).toEqual([
     ['5 s', '5 s'], ['8 s', '8 s'], ['not modeled', 'not modeled'], ['27.7 sslowest timed', '2 s'], ['none', '9 s'], ['15 s', '15 sslowest timed'], ['7.5 s', '7.5 s']])
   expect([...document.querySelectorAll<HTMLElement>('.slowest .bar > div')].map((d) => d.style.width)).toEqual(['100%', expect.stringMatching(/^54\.1/)]) // both columns on one scale
-  screen.getByText((_, el) => el?.textContent === 'Prep time in the cost: 72 s a dumpling.')
+  screen.getByText((_, el) => el?.textContent === "Prep time in the cost: 72 s a dumpling, for dough, filling and cleanup. Rolling wrappers isn't in it.")
 })
 
 it('tells on a tap what a time is made of and where it comes from', () => {
