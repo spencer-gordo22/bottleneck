@@ -82,9 +82,7 @@ def break_even(make, buy, bend=None):
 
 def _learning(cfg, v, q):
     """Hand labor per dumpling by week (week -> USD or None for today's), and the week 1 vs week 16 summary.
-
-    The count starts at first_batch in week 1 and each week uses the rate at its start. Machine rate does not learn.
-    """
+    Machine rate does not learn."""
     if cost._mode(cfg) == "machine":
         return (lambda w: None), {"status": "not_applicable", "note": "machine rate does not learn"}
     gaps = cost.missing(cfg, cost._assumptions(), cost.LEARNING_KEYS)
@@ -93,8 +91,7 @@ def _learning(cfg, v, q):
     def rate(w):
         if gaps:
             return v["fold_rate_per_hr"]  # null learning values: no learning, never guessed
-        folded = lv["first_batch"] + q * v["open_days_per_week"] * (w - 1)
-        return cost.learned_fold_rate(v["fold_rate_per_hr"], folded, lv["first_batch"], lv["learning_rate"])
+        return cost.fold_rate_in_week({**v, **lv}, q, w)
 
     def labor(w):  # faster folding saves nothing while the minimum shift isn't full
         return v["wage_hr"] * cost.hand_hours(v, q, rate(w)) / q

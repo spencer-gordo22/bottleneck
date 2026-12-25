@@ -153,6 +153,12 @@ def learned_fold_cv(new_cv, practiced_cv, cumulative, first_batch, learning_rate
     return practiced_cv + (new_cv - practiced_cv) * gap
 
 
+def fold_rate_in_week(v, qty, week):
+    """Hand fold rate at the start of a week folding qty a day. Week 1 starts the count at first_batch."""
+    folded = v["first_batch"] + qty * v["open_days_per_week"] * (week - 1)
+    return learned_fold_rate(v["fold_rate_per_hr"], folded, v["first_batch"], v["learning_rate"])
+
+
 def hand_hours(v, qty, rate=None):
     """Hours of prep and hand folding paid a day, all folders together. Both are done ahead in one block, and each folder
     is paid a shift: at least min_shift_hours, however little there is to do."""
