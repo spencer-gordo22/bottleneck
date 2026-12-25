@@ -188,3 +188,13 @@ def test_each_copy_is_append_only(seed):
         with pytest.raises(sqlite3.DatabaseError, match="append-only"):
             conn.execute(sql)
     conn.close()
+
+
+def test_reset_rebuilds_the_seed_and_leaves_visitors_alone(seed, monkeypatch):
+    a = visitor(A)
+    act(a, "buy_machine")
+    decide(dbmod.SEED, "should not be here")
+    monkeypatch.setenv("RESET_TOKEN", "made-up")
+    assert a.post("/api/reset", json={"confirm": "reset"}, headers={"Reset-Token": "made-up"}).json == {"ok": True}
+    assert visitor(B).get("/api/decisions").json == []
+    assert [d["action"] for d in a.get("/api/decisions").json] == ["buy_machine"]

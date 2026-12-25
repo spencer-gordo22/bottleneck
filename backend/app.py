@@ -182,6 +182,6 @@ def reset():
         raise ApiError("reset needs the right Reset-Token header" if token else "reset is off: RESET_TOKEN is not set", 403)
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or body.get("confirm") != "reset":
-        raise ApiError('send {"confirm": "reset"} to wipe the decision log and rebuild the db')
+        raise ApiError('send {"confirm": "reset"} to rebuild the shop new visitors start from')
     build()
     return jsonify(ok=True)
