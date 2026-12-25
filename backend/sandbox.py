@@ -41,7 +41,7 @@ def path_for(session, known=False):
         while _used and now - next(iter(_used.values())) > IDLE_SECONDS:
             _drop_oldest()
         if known and not path.exists():
-            raise ApiError("Your copy sat unused and was reset." if path in _dropped else
+            raise ApiError("Your copy was reset to free up space." if path in _dropped else
                            "Your copy was reset when the server restarted.", 404, unknown_session=True)
         if path not in _used and len(_used) >= MOST:
             _drop_oldest()

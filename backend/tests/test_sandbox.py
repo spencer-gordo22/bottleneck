@@ -193,7 +193,7 @@ def assert_told(r, error):
 
 
 RESTARTED = "Your copy was reset when the server restarted."
-UNUSED = "Your copy sat unused and was reset."
+CLEARED = "Your copy was reset to free up space."
 
 
 def test_a_known_id_is_told_its_copy_went_with_a_restart(seed):  # the seed fixture is a server that just started
@@ -214,14 +214,14 @@ def test_a_known_id_with_its_copy_works_as_normal(seed):
 def test_a_known_id_is_told_its_copy_sat_unused(seed, clock):
     act(visitor(A), "buy_machine")
     clock[0] = 60 * 60 + 1
-    assert_told(known(A).get("/api/decisions"), UNUSED)  # deleted by this very call
-    assert_told(known(A).get("/api/decisions"), UNUSED)
+    assert_told(known(A).get("/api/decisions"), CLEARED)  # deleted by this very call
+    assert_told(known(A).get("/api/decisions"), CLEARED)
 
 
 def test_a_known_id_whose_copy_made_room_pushes_nobody_out(seed, monkeypatch):
     monkeypatch.setattr(sandbox, "MOST", 2)
     a, b, c = (sandbox.path_for(name * 32) for name in "abc")
-    assert_told(known(A).get("/api/decisions"), UNUSED)
+    assert_told(known(A).get("/api/decisions"), CLEARED)
     assert_told(known("d" * 32).get("/api/decisions"), RESTARTED)
     assert [p.exists() for p in (a, b, c)] == [False, True, True] and list(sandbox._used) == [b, c]
 
