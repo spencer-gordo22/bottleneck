@@ -136,7 +136,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
           {p && <CostParts plan={p} source={from} open={inside} onOpen={setInside} />}
           {children}
           <p className="muted">
-            {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set below. '}
+            {p && Object.values(p.shocks).some((x) => x !== 0) && 'With the price shocks set above. '}
             <Source tip={`Machine numbers assume the vendor's claim, not tested, on a machine made for dumplings smaller than ours.\n${from('machine_rate_per_hr')}`}>
               Vendor claim: 4,800/hr
             </Source>

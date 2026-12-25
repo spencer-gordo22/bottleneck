@@ -1,17 +1,35 @@
 // Everything you can change to try something out, in one card under the headline.
+import { useRef, type SyntheticEvent } from 'react'
 import type { Typed } from './plan'
+import { signed, type ShockPercents } from './shocks'
 import { Source } from './Source'
-import type { Assumptions, Config } from './types'
+import type { Assumptions, Config, ShockInput } from './types'
+import { INGREDIENTS, sourceOf } from './words'
 
 /** [the setting, its label with its unit, step] */
 const BOXES = [
   ['qty_per_day', 'dumplings / day', 1],
   ['menu_price_per_dumpling', 'menu price, $', 0.01],
 ] as const
+const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 
-export function InputsPanel({ typed, onType, assumptions, config, from }: {
-  typed: Typed; onType: (t: Typed) => void; assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
+export function InputsPanel({ typed, onType, shocks, onShocks, assumptions, config, from }: {
+  typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
+  assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
 }) {
+  const each = Object.values(shocks)
+  // a range input says nothing when set where it already is: at the biggest move, All can always go back to 0
+  const furthest = each.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
+  const shared = each.every((v) => v === furthest) ? signed(furthest) : 'mixed'
+  const setAll = (all: HTMLInputElement) => onShocks(Object.fromEntries(Object.keys(shocks).map((k) => [k, Number(all.value)])) as ShockPercents)
+  // pushed to where its handle already is, All gets no change event, so letting go sets the six. only after a press that
+  // began on it: not a right click, a text selection that ends there, or tabbing in
+  const pressed = useRef(false)
+  const letGo = (e: SyntheticEvent<HTMLInputElement>) => {
+    if (pressed.current) setAll(e.currentTarget)
+    pressed.current = false
+  }
+
   return (
     <section className="card stack" aria-label="Inputs">
       <div className="controls">
@@ -27,6 +45,42 @@ export function InputsPanel({ typed, onType, assumptions, config, from }: {
             </div>
           )
         })}
+      </div>
+      <div className="sliders">
+        <div>
+          <span>
+            All prices <strong>{shared}</strong>
+          </span>
+          <input
+            {...SLIDER}
+            value={furthest}
+            aria-label="All price change"
+            aria-valuetext={shared}
+            onChange={(e) => setAll(e.currentTarget)}
+            onPointerDown={(e) => (pressed.current = e.button === 0)}
+            onKeyDown={(e) => (pressed.current = /^(Arrow|Page|Home|End)/.test(e.key))}
+            onPointerCancel={() => (pressed.current = false)}
+            onPointerUp={letGo}
+            onKeyUp={letGo}
+          />
+        </div>
+        {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
+          <div key={k}>
+            <span>
+              {k === 'rent_energy' ? (
+                <Source tip={`Only making needs the extra kitchen.\n${sourceOf('rent_energy_per_day', assumptions.rent_energy_per_day)}`}>{INGREDIENTS[k]}</Source>
+              ) : INGREDIENTS[k]}{' '}
+              <strong>{signed(shocks[k])}</strong>
+            </span>
+            <input
+              {...SLIDER}
+              value={shocks[k]}
+              aria-label={`${INGREDIENTS[k]} price change`}
+              aria-valuetext={signed(shocks[k])}
+              onChange={(e) => onShocks({ ...shocks, [k]: Number(e.target.value) })}
+            />
+          </div>
+        ))}
       </div>
     </section>
   )

@@ -31,7 +31,7 @@ it('says what the menu price earns a day 10% either side, with the shocks and vo
 
 it('says the break-evens leave the price shocks out', async () => {
   show(1)
-  await screen.findByText('Break-evens at today\'s prices, without the shocks set below.')
+  await screen.findByText('Break-evens at today\'s prices, without the shocks set above.')
 })
 
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {

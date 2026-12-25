@@ -111,7 +111,7 @@ export function MakeOrBuy({ config, qty, price, shocks, summary, assumptions }: 
       {!d && sweep.loading && <Loading what="the costs" />}
       {d && machine && (
         <>
-          {Object.values(shocks).some((x) => x !== 0) && <p className="muted">Break-evens at today&apos;s prices, without the shocks set below.</p>}
+          {Object.values(shocks).some((x) => x !== 0) && <p className="muted">Break-evens at today&apos;s prices, without the shocks set above.</p>}
           <Chart
             title="Cost per dumpling for making and buying, by dumplings sold a day"
             series={[

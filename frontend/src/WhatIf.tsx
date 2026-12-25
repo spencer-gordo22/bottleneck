@@ -1,20 +1,18 @@
-// Price shocks: move prices and see 16 weeks of make vs buy, when stock runs out and when the supplier follows.
-import { useRef, type SyntheticEvent } from 'react'
+// Price shocks: what the prices you moved do to the best plan, and 16 weeks of make vs buy: when stock runs out and when the supplier follows.
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'
-import type { Assumptions, Config, Ingredient, OptimizeResult, ShockInput } from './types'
+import type { Assumptions, Config, Ingredient, OptimizeResult } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
-import { signed, toFractions, type ShockPercents } from './shocks'
+import { toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
 import { breakEvenMove, INGREDIENTS, lagFor, note, shockLines, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
-const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
-/** what the second and third line under the sliders mean */
+/** what the second and third line at the top mean */
 const SHOCK_TIPS = [
   'The first week every cost has moved: pork, flour and cabbage once the old stock is used up, frozen once the supplier changes its price, seasoning, fuel and rent right away.',
   'Every price above moved together, 5% at a time from -50% to +200%, until another plan costs less than today’s best one.',
@@ -22,34 +20,19 @@ const SHOCK_TIPS = [
 
 export function WhatIf(props: {
   plan: OptimizeResult | null
-  shocks: ShockPercents
   /** the shocks once the sliders stop moving */
-  sent: ShockPercents
-  onChange: (s: ShockPercents) => void
+  shocks: ShockPercents
   config: Config
   qty: number | null
   assumptions: Assumptions
 }) {
-  const { plan, shocks, sent, onChange, config, qty, assumptions } = props
+  const { plan, shocks, config, qty, assumptions } = props
   const run = useLoad(
-    () => (qty === null ? Promise.reject(new Error('fill in dumplings a day first')) : runScenario({ shocks: toFractions(sent), qty_per_day: qty, config })),
-    JSON.stringify([sent, qty, config]),
+    () => (qty === null ? Promise.reject(new Error('fill in dumplings a day first')) : runScenario({ shocks: toFractions(shocks), qty_per_day: qty, config })),
+    JSON.stringify([shocks, qty, config]),
   )
   const d = run.data
-  const moved = Object.values(sent).some((v) => v !== 0)
-
-  const each = Object.values(shocks)
-  // a range input says nothing when set where it already is: at the biggest move, All can always go back to 0
-  const furthest = each.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
-  const shared = each.every((v) => v === furthest) ? signed(furthest) : 'mixed'
-  const setAll = (all: HTMLInputElement) => onChange(Object.fromEntries(Object.keys(shocks).map((k) => [k, Number(all.value)])) as ShockPercents)
-  // pushed to where its handle already is, All gets no change event, so letting go sets the six. only after a press that
-  // began on it: not a right click, a text selection that ends there, or tabbing in
-  const pressed = useRef(false)
-  const letGo = (e: SyntheticEvent<HTMLInputElement>) => {
-    if (pressed.current) setAll(e.currentTarget)
-    pressed.current = false
-  }
+  const moved = Object.values(shocks).some((v) => v !== 0)
 
   const markers: Marker[] = []
   if (d) {
@@ -60,49 +43,13 @@ export function WhatIf(props: {
     }
     const labels = new Map([...weeks].map(([w, ings]) => [w, [`${ings.join(', ')} out`]]))
     // it only passes on food: with fuel or rent alone its price stays put
-    if (sent.pork || sent.flour || sent.cabbage || sent.seasoning) labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier reprices'])
+    if (shocks.pork || shocks.flour || shocks.cabbage || shocks.seasoning) labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'supplier reprices'])
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
   }
   const now = (k: string) => Number(config[k] ?? assumptions[k]?.value)
 
   return (
     <Section id="what-if" title="Price shocks and buffers (Potter ch. 1)">
-      <div className="sliders">
-        <div>
-          <span>
-            All <strong>{shared}</strong>
-          </span>
-          <input
-            {...SLIDER}
-            value={furthest}
-            aria-label="All price change"
-            aria-valuetext={shared}
-            onChange={(e) => setAll(e.currentTarget)}
-            onPointerDown={(e) => (pressed.current = e.button === 0)}
-            onKeyDown={(e) => (pressed.current = /^(Arrow|Page|Home|End)/.test(e.key))}
-            onPointerCancel={() => (pressed.current = false)}
-            onPointerUp={letGo}
-            onKeyUp={letGo}
-          />
-        </div>
-        {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
-          <div key={k}>
-            <span>
-              {k === 'rent_energy' ? (
-                <Source tip={`Only making needs the extra kitchen.\n${sourceOf('rent_energy_per_day', assumptions.rent_energy_per_day)}`}>{INGREDIENTS[k]}</Source>
-              ) : INGREDIENTS[k]}{' '}
-              <strong>{signed(shocks[k])}</strong>
-            </span>
-            <input
-              {...SLIDER}
-              value={shocks[k]}
-              aria-label={`${INGREDIENTS[k]} price change`}
-              aria-valuetext={signed(shocks[k])}
-              onChange={(e) => onChange({ ...shocks, [k]: Number(e.target.value) })}
-            />
-          </div>
-        ))}
-      </div>
       {plan && plan.full_hit_week !== null && (
         <div className="taps" aria-live="polite">
           {shockLines(plan).map((line, i) => (

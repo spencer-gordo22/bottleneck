@@ -105,7 +105,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       return (
         <div className="stack">
           <p>
-            Price change set in the price shocks section:{' '}
+            Price change set at the top:{' '}
             {moved.length ? moved.map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS].toLowerCase()} ${signed(v)}`).join(', ') : 'none yet (move a slider there first)'}
           </p>
           <label className="field">

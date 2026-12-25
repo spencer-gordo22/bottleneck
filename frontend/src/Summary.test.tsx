@@ -78,7 +78,7 @@ describe('Summary', () => {
   })
 
   it('says when the numbers are with a price shock', () => {
-    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 10, rent_energy: 0 } })).toContain('|With the price shocks set below. |Vendor claim')
+    expect(text({ shocks: { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 10, rent_energy: 0 } })).toContain('|With the price shocks set above. |Vendor claim')
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {

@@ -150,7 +150,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const price = tried.menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
-                <InputsPanel typed={typed} onType={setTyped} assumptions={assumptions} config={config} from={from} />
+                <InputsPanel typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from} />
                 <Summary plan={plan} assumptions={assumptions} config={config} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
@@ -170,7 +170,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   onChanged={changed}
                 />
                 <MakeOrBuy config={config} qty={qty} price={price} shocks={shocked} summary={summary} assumptions={assumptions} />
-                <WhatIf plan={plan.data} shocks={shocks} sent={shocked} onChange={setShocks} config={config} qty={qty} assumptions={assumptions} />
+                <WhatIf plan={plan.data} shocks={shocked} config={config} qty={qty} assumptions={assumptions} />
                 <Market data={competitors} price={price} from={from('menu_price_per_dumpling')} />
                 <Kitchen config={config} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <Decisions
