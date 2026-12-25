@@ -1,5 +1,5 @@
 // Everything you can change to try something out, in one card under the headline.
-import { useRef, type SyntheticEvent } from 'react'
+import { useRef, type ReactNode, type SyntheticEvent } from 'react'
 import { money, pct, whole } from './format'
 import type { Typed } from './plan'
 import { signed, type ShockPercents } from './shocks'
@@ -20,9 +20,9 @@ const PRICES: Record<ShockInput, string> = {
 }
 const SLIDER = { type: 'range', min: -30, max: 50, step: 5 } as const
 
-export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions, config, from }: {
+export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions, config, from, children }: {
   /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
-  assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
+  assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string; children?: ReactNode
 }) {
   const mix = Number(typed.hand_share ?? config.hand_share ?? assumptions.hand_share?.value ?? 0)
   const each = Object.values(shocks)
@@ -107,6 +107,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           </div>
         ))}
       </div>
+      {children}
     </section>
   )
 }

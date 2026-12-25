@@ -5,6 +5,7 @@ import predictions from '../../predictions.md?raw'
 import writeup from '../../WRITEUP.md?raw'
 import { getAssumptions, getCompetitors, getDecisions, getSummary, optimize } from './api'
 import { ApplyPlan, type Run } from './ApplyPlan'
+import { AssumptionList } from './AssumptionList'
 import { Closed } from './closed'
 import { Decisions } from './Decisions'
 import { DocPage } from './Docs'
@@ -152,7 +153,9 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
             const price = menu_price_per_dumpling ?? competitors.menu_price
             return (
               <Closed value={closing}>
-                <InputsPanel plan={plan.data} typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from} />
+                <InputsPanel plan={plan.data} typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from}>
+                  <AssumptionList assumptions={assumptions} now={{ ...config, ...tried }} from={from} />
+                </InputsPanel>
                 <Summary plan={plan} assumptions={assumptions} config={config} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
