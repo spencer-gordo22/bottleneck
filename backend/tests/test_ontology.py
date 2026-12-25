@@ -198,11 +198,12 @@ def test_every_station_shows_its_links(client):
         return [(x["link_name"], x["type"], x["name"]) for x in client.get(f"/api/objects/station/{i}").json[side]]
     shop = ("has_station", "shop", "Your shop")
     assert linked("fold", "links_out") == [("feeds", "station", "Steam")]
-    assert linked("fold", "links_in") == [shop, ("made_at", "recipe", "House dumpling")]
+    assert linked("fold", "links_in") == [shop, ("made_at", "recipe", "House dumpling"), *[
+        ("runs_at", "step", s) for s in ("Make dough", "Prep filling", "Fold")]]
     assert linked("steam", "links_out") == [("feeds", "station", "Serve")]
-    assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold")]
+    assert linked("steam", "links_in") == [shop, ("feeds", "station", "Fold"), ("runs_at", "step", "Steam")]
     assert linked("serve", "links_out") == []
-    assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam")]
+    assert linked("serve", "links_in") == [shop, ("feeds", "station", "Steam"), ("runs_at", "step", "Serve")]
 
 
 def test_every_station_shows_the_order_from_the_links_and_opens_without_one(client):
@@ -254,6 +255,17 @@ def test_every_step_starts_from_what_an_earlier_one_made(client):
     grams = {i for (i,) in rows("SELECT to_id FROM links WHERE link_name = 'requires'")}
     mixed = {i for (i,) in rows("SELECT to_id FROM links WHERE link_name = 'consumes' AND to_type = 'ingredient'")}
     assert mixed == grams  # what the recipe asks for is what goes in
+
+
+def test_a_step_is_timed_by_the_settings_of_its_station(client, fake):
+    def shown(i):
+        return {p["key"]: p["value"] for p in client.get(f"/api/objects/step/{i}").json["properties"]}
+    assert shown("order")["time"] == "not modeled"
+    for step, key in {"dough": "prep_hours_per_day", "filling": "prep_hours_per_day", "fold": "fold_rate_per_hr",
+                      "steam": "steam_minutes", "serve": "serve_minutes_per_order"}.items():
+        assert shown(step)[key] == fake[key]["value"]
+    for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'runs_at'"):
+        assert {ontology.HOME[k] for k in json.loads(p)["settings"] if k in ontology.HOME} == {("station", i)}
 
 
 def test_object_route_actions_fit_the_object(client):

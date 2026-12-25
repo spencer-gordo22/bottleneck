@@ -46,7 +46,8 @@ ACTIONS = {
         "description": "asks the owner to do one of the other actions", "inputs": "the action, and whatever that action needs",
         "changes": "nothing until the owner approves", "rules": "only the owner can approve it or turn it down"},
 }
-# the work, in order: what each step does, what goes in and what comes out
+# the work, in order: what each step does, what goes in, what comes out, the station it's done at and the settings that
+# time it, which that station holds. dough and filling are done at the folding station, in its prep hour
 STEPS = {
     "order": {
         "name": "Order and receive", "description": "gets the ingredients in, or the frozen dumplings when you buy",
@@ -54,20 +55,25 @@ STEPS = {
                           ("ingredient", "other_filling"), ("dumpling", "frozen")]},
     "dough": {
         "name": "Make dough", "description": "mixes flour and water into dough for the wrappers",
-        "in": [("ingredient", "flour")], "out": [("material", "dough")]},
+        "in": [("ingredient", "flour")], "out": [("material", "dough")],
+        "station": "fold", "times": ["dough_mix_minutes", "mix_batch_dumplings", "prep_hours_per_day"]},
     "filling": {
         "name": "Prep filling", "description": "mixes the pork, the cabbage and the other filling",
         "in": [("ingredient", "pork"), ("ingredient", "cabbage"), ("ingredient", "other_filling")],
-        "out": [("material", "filling")]},
+        "out": [("material", "filling")],
+        "station": "fold", "times": ["filling_mix_minutes", "mix_batch_dumplings", "prep_hours_per_day"]},
     "fold": {
         "name": "Fold", "description": "wraps the filling in the dough, by hand or by machine",
-        "in": [("material", "dough"), ("material", "filling")], "out": [("dumpling", "house")]},
+        "in": [("material", "dough"), ("material", "filling")], "out": [("dumpling", "house")],
+        "station": "fold", "times": ["fold_rate_per_hr", "machine_rate_per_hr"]},
     "steam": {
         "name": "Steam", "description": "steams your own dumplings, or the frozen ones when you buy",
-        "in": [("dumpling", "house"), ("dumpling", "frozen")], "out": [("material", "steamed")]},
+        "in": [("dumpling", "house"), ("dumpling", "frozen")], "out": [("material", "steamed")],
+        "station": "steam", "times": ["steam_minutes", "steamer_capacity"]},
     "serve": {
         "name": "Serve", "description": "plates an order and hands it over",
-        "in": [("material", "steamed")], "out": [("material", "served")]},
+        "in": [("material", "steamed")], "out": [("material", "served")],
+        "station": "serve", "times": ["serve_minutes_per_order"]},
 }
 NAMES = {
     "shop": {"shop": "Your shop"},
@@ -130,6 +136,7 @@ def seed(db):
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
               for act, x in ACTIONS.items() for k in ("description", "inputs", "changes", "rules")]
     props += [("step", s, "description", json.dumps(x["description"]), "", "built into the app", "rule") for s, x in STEPS.items()]
+    props += [("step", s, "time", '"not modeled"', "", "built into the app", "rule") for s, x in STEPS.items() if "times" not in x]
     db.executemany(UPSERT, props)
     db.executemany(LINK, links(a))
 
@@ -150,6 +157,8 @@ def links(a):
             ("dumpling", "frozen", "has_price", "supplier", "frozen", json.dumps({"settings": ["buy_case_price"]}))]
     out += [("step", s, name, t, i, "{}") for s, x in STEPS.items()
             for name, side in (("consumes", "in"), ("produces", "out")) for t, i in x[side]]
+    out += [("step", s, "runs_at", "station", x["station"], json.dumps({"settings": x["times"]}))
+            for s, x in STEPS.items() if "station" in x]
     out += [("role", r, "can_do", "action", act, "{}") for act, x in ACTIONS.items() for r in x["roles"]]
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]

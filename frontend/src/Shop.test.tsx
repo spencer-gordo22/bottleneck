@@ -176,7 +176,7 @@ describe('shop words', () => {
     expect(LINKS).toEqual({
       requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], supplies: ['supplies', 'supplied by'],
       can_do: ['can', 'done by'], can_approve: ['can approve', 'approved by'], can_change: ['can change', 'can be changed by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
-      made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], changed: ['changed', 'changed by'],
+      made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], runs_at: ['runs at', 'runs'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],
     })
   })
