@@ -37,7 +37,7 @@ def test_the_parts_add_up_to_each_cost():
         assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
 
 
-def test_the_machine_wins_only_while_its_operator_has_no_minimum_shift():
+def test_the_machine_loses_when_its_operator_is_paid_a_folders_shift():
     dbmod.build()
     none, shift = (optimize.run(config={"operator_min_shift_hours": h}) for h in (0, 4))
     assert none["qty_per_day"] == 200

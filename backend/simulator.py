@@ -2,7 +2,8 @@
 shop's feeds links put them: fold (one dumpling at a time), steam (in batches), serve (a whole order).
 
 Engine reused from commit e2c84e8. Mechanics follow Brian Potter, The Origins of
-Efficiency; chapters cited inline. Every number comes from config or data/assumptions.json, never from here.
+Efficiency; chapters cited inline. Every number about the shop comes from config or data/assumptions.json;
+only how many days to run is set here.
 """
 import heapq
 import math

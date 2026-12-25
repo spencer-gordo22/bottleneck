@@ -46,7 +46,7 @@
     "unit": "USD/hr",
     "kind": "sourced",
     "source": "BLS food preparation workers median hourly wage, may 2025; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
-    "note": "hourly wage of a folder"
+    "note": "hourly wage of a folder, or of the machine's operator"
   },
   "min_shift_hours": {
     "value": 4,
@@ -144,7 +144,7 @@
     "unit": "g/dumpling",
     "kind": "sourced",
     "source": "same webstaurantstore listing: 7.6 lb case / 190 dumplings = 7.6 x 453.59 / 190 = 18.1 g; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
-    "note": "weight of one bought frozen dumpling; buy cost is scaled to the weight of ours (pork_g + cabbage_g + wrapper_g + other_filling_g)"
+    "note": "weight of one bought frozen dumpling; buy cost is scaled to the weight of ours (pork_g + cabbage_g + wrapper_dough_g + other_filling_g)"
   },
   "buy_case_price_date": {
     "value": "2026-12",
@@ -235,7 +235,7 @@
     "unit": "fraction",
     "kind": "assumed",
     "source": "wright's law 20% per doubling from airplane production (potter ch. 7), applied to dumplings as my assumption",
-    "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% faster per doubling (an 80% curve). machine rate does not learn"
+    "note": "share of hand fold time saved each time cumulative dumplings folded doubles: 0.2 = 20% less time per doubling (an 80% curve). machine rate does not learn"
   },
   "inventory_pork_lbs": {
     "value": 26.23,

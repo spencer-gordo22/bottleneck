@@ -65,7 +65,7 @@ const post = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 // reads
-/** one call for the headline: mode, costs now, break-even, bottleneck, what is still null */
+/** what the shop does now, and where making starts to cost less */
 export const getSummary = () => request<Summary>('/api/summary')
 export const getDecisions = () => request<Decision[]>('/api/decisions')
 /** what other california dumpling places charge a piece */

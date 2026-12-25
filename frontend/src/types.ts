@@ -22,7 +22,7 @@ export interface ApiErrorBody {
 
 // ---------- config sent to sweep / scenario ----------
 
-/** Any assumption key from assumptions.json can be overridden here; unset keys fall back to the file. */
+/** Any assumption key from assumptions.json can be overridden here; unset keys keep the shop's own value. */
 export type Config = {
   /** fold by hand (default) or by machine; the cost sweep also takes 'cheaper', the cheaper of the two at each volume */
   labor_mode?: 'hand' | 'machine' | 'cheaper'

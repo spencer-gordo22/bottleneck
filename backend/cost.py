@@ -139,7 +139,7 @@ def learned_fold_rate(base_rate, cumulative, first_batch, learning_rate):
     """
     # potter, origins of efficiency, ch. 7 (learning curve): each doubling of cumulative output cuts unit time
     if isinstance(learning_rate, bool) or not isinstance(learning_rate, (int, float)) or not 0 <= learning_rate < 1:
-        raise CostError(f"learning_rate must be in [0, 1): 0.2 = 20% faster per doubling, got {learning_rate!r}")
+        raise CostError(f"learning_rate must be in [0, 1): 0.2 = 20% less time per doubling, got {learning_rate!r}")
     if isinstance(first_batch, bool) or not isinstance(first_batch, (int, float)) or first_batch <= 0:
         raise CostError(f"first_batch must be a number > 0, got {first_batch!r}")
     return base_rate * (cumulative / first_batch) ** -math.log2(1 - learning_rate)
