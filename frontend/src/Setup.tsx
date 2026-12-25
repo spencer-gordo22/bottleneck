@@ -54,7 +54,7 @@ export function Setup({ plan, assumptions, config, from }: {
                   <Source tip={`(${money3(plan.costs[vs]!)} − ${money3(plan.costs.machine)}) x ${whole(plan.qty_per_day)} dumplings a day. The machine's cost has a share of its price in it already, so it really pays back a little sooner.\n${from('machine_rate_per_hr')}`}>
                     {money(saves)} a day saved
                   </Source>{' '}
-                  vs {INSTEAD[vs]} = <strong>{whole(days)} {Math.round(days) === 1 ? 'day' : 'days'} open</strong>
+                  vs {INSTEAD[vs]} = <strong>{days < 1 ? 'under a day' : `${whole(days)} ${Math.round(days) === 1 ? 'day' : 'days'}`} open</strong>
                 </>
               )}
               .

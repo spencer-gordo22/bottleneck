@@ -33,6 +33,7 @@ it('lists the pieces, longest first, each sourced or my choice', () => {
 
 it('says how soon the machine alone pays back, or that it does not', () => {
   expect(text(best)).toContain('|Machine alone: |$400| / |$12.50 a day saved| vs frozen = |32 days open|.|')
+  expect(text({ ...best, setup: { ...setup, machine: { vs: 'buy', saves_per_day: 9000, payback_days: 0.4 } } })).toContain('= |under a day open|.|')
   const dear = { ...setup, machine: { vs: 'hand' as const, saves_per_day: -3, payback_days: null } }
   expect(text({ ...best, setup: dear })).toContain("|Machine alone: |doesn't pay back vs folding by hand|.|")
   expect(html({ ...best, setup: dear })).toContain('it costs $3.00 a day more than folding by hand.')

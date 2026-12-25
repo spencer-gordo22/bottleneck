@@ -59,7 +59,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
             {whole(plan.staff.most_per_day)}
           </Source>{' '}
-          a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${plan.staff.needed}.`}
+          a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
         </p>
       )}
       <div className="field">
