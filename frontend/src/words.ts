@@ -149,9 +149,10 @@ export function sourceOf(key: string, a: Assumption | undefined): string {
   return `${LABELS[key] ?? key}: ${showValue(a)}. ${whereFrom(a)}`
 }
 
-/** "Source: a shop", "My choice: a guess" */
+/** "Source: a shop", "My choice: a guess", "Set by decision #1" */
 export function whereFrom({ kind, source: s }: { kind: string; source: string }): string {
   const source = plain(s)
+  if (kind === 'decided') return `Set by ${source}`
   return kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
 }
 

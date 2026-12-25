@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -32,6 +32,7 @@ describe('plain words', () => {
   })
 
   it('says where a number comes from', () => {
+    expect(whereFrom({ kind: 'decided', source: 'decision #1' })).toBe('Set by decision #1')
     const a = { value: 9, unit: 'lb', kind: 'sourced' as const, source: 'https://example.test', note: '' }
     expect(sourceOf('inventory_pork_lbs', a)).toBe('pork on hand: 9 lb. Source: https://example.test')
     expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('My choice: a guess')
