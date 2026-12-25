@@ -580,7 +580,7 @@ input[type='range']::-moz-range-thumb {
 .bar-row {
   min-height: 40px;
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 340px;
+  grid-template-columns: 100px minmax(80px, 1fr) minmax(0, 340px); /* a narrow page takes from the words, not the bar */
   gap: 12px;
   align-items: center;
 }
@@ -618,7 +618,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 40px;
 }
 .hbars.named .hbar {
-  grid-template-columns: 340px minmax(0, 1fr) 60px;
+  grid-template-columns: minmax(0, 340px) minmax(120px, 1fr) 60px;
 }
 .hbar .bar {
   position: relative;
@@ -742,6 +742,8 @@ input[type='range']::-moz-range-thumb {
 /* the ontology: a button for each kind that opens its cards, and a side panel for the one you opened */
 .group {
   align-self: flex-start;
+  text-align: left;
+  white-space: normal; /* a long name wraps on a small phone */
 }
 /* drawn, not read out: aria-expanded says it */
 .group::before {
@@ -758,8 +760,6 @@ h2 .group {
   gap: 8px;
   font: inherit;
   letter-spacing: inherit;
-  text-align: left;
-  white-space: normal;
   background: none;
   border: 0;
   padding: 0;
