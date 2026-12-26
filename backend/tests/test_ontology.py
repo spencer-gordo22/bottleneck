@@ -164,9 +164,10 @@ def client(fake):
     return app.test_client()
 
 
-def test_types_route_counts_each_type(client):
+def test_types_route_counts_and_lists_each_type(client):
     r = client.get("/api/objects").json
-    assert r["ok"] and r["types"][0] == {"type": "shop", "count": 1}
+    assert r["ok"] and r["types"][0] == {"type": "shop", "count": 1, "objects": [{"type": "shop", "id": "shop", "name": ontology.NAMES["shop"]["shop"]}]}
+    assert all(t["objects"] == client.get(f"/api/objects/{t['type']}").json["objects"] for t in r["types"])
     assert {t["type"]: t["count"] for t in r["types"]} == {t: len(ids) for t, ids in ontology.NAMES.items()}
 
 

@@ -288,8 +288,11 @@ def _read(fn):
 
 
 def types():
-    return _read(lambda db: {"types": [dict(r) for r in db.execute(
-        "SELECT type, COUNT(*) AS count FROM objects GROUP BY type ORDER BY MIN(rowid)")]})
+    """Every kind of object with its objects, in the order they were made: the page asks once, not once more for each kind."""
+    kinds = {}
+    for r in _read(lambda db: [dict(r) for r in db.execute("SELECT type, id, name FROM objects ORDER BY rowid")]):
+        kinds.setdefault(r["type"], []).append(r)
+    return {"types": [{"type": t, "count": len(objects), "objects": objects} for t, objects in kinds.items()]}
 
 
 def of_type(t):

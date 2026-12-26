@@ -23,7 +23,7 @@ LONGEST_WAIT = 20  # s behind this address's other requests. without an end, the
 _turns = weakref.WeakValueDictionary()  # address -> its lock, gone when nobody holds it or waits for it
 WORKING = 2  # requests worked out at once. python does one at a time, and with 50 in hand going from one to the next costs 10 times the work
 _working = threading.Semaphore(WORKING)
-AT_ONCE = 350  # requests of one address in here at a time, waiting ones too. an office of 30 opening the page has up to 312
+AT_ONCE = 350  # requests of one address in here at a time, waiting ones too. an office of 30 opening the page has up to 240, 8 each
 _seats = weakref.WeakValueDictionary()  # address -> its free seats, like _turns
 
 

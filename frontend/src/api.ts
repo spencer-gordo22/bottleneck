@@ -8,7 +8,6 @@ import type {
   Competitors,
   Decision,
   ObjectDetail,
-  ObjectList,
   ObjectType,
   ObjectTypes,
   OptimizeManyResult,
@@ -82,7 +81,6 @@ export const getAssumptions = () => request<Assumptions>('/api/assumptions')
 
 // the shop as objects (read only)
 export const getObjectTypes = () => request<ObjectTypes>('/api/objects')
-export const getObjects = (type: ObjectType) => request<ObjectList>(`/api/objects/${type}`)
 /** with a role, each action says whether that role may take it */
 export const getObject = (type: ObjectType, id: string, role?: Role) =>
   request<ObjectDetail>(`/api/objects/${type}/${encodeURIComponent(id)}${role ? `?role=${role}` : ''}`)

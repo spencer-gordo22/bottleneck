@@ -1,7 +1,7 @@
 // The ontology: everything in the shop as cards, by group and kind. A card opens a side panel with its numbers and where each
 // comes from, what it is linked to, the decisions that changed it, and what you can do to it.
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { getObject, getObjects, getObjectTypes } from './api'
+import { getObject, getObjectTypes } from './api'
 import { when } from './DecisionLog'
 import { Flow } from './Flow'
 import { money, whole } from './format'
@@ -29,7 +29,7 @@ function ObjectCards({ objects, log, onOpen }: { objects: ObjectRef[]; log: Deci
 }
 
 /** a button for each group, side by side; the ones you press show their kinds of object below */
-export function Groups({ lists, log, onOpen }: { lists: ObjectList[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
+export function Groups({ lists, log, onOpen }: { lists: Omit<ObjectList, 'ok'>[]; log: Decision[]; onOpen: (o: ObjectRef) => void }) {
   const [open, setOpen] = useState<string[]>([])
   const groups = GROUPS.map(([name, types]) => ({ name, kinds: types.flatMap((t) => lists.filter((l) => l.type === t)) }))
   return (
@@ -227,10 +227,7 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
 export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   version: number; open: ObjectRef | null; onOpen: (o: ObjectRef) => void; onClose: () => void
 }) {
-  const lists = useLoad(
-    async () => Promise.all((await getObjectTypes()).types.map((t) => getObjects(t.type))),
-    String(version),
-  )
+  const lists = useLoad(async () => (await getObjectTypes()).types, String(version))
   const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
   const fresh = (o: ObjectRef) => (setDone(null), onOpen(o))
   return (

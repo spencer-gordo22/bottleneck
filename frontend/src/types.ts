@@ -490,7 +490,7 @@ export type LinkName =
 
 export interface ObjectTypes extends Ok {
   /** in the order they were made */
-  types: { type: ObjectType; count: number }[]
+  types: (Omit<ObjectList, 'ok'> & { count: number })[]
 }
 
 export interface ObjectRef {

@@ -96,7 +96,6 @@ describe('routes', () => {
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
     ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
     ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
-    ['getObjects', () => api.getObjects('ingredient'), '/api/objects/ingredient', undefined],
     ['getObject', () => api.getObject('ingredient', 'pork', 'owner'), '/api/objects/ingredient/pork?role=owner', undefined],
     ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep', { quantities: [10, 20] }],
     ['simulate', () => api.simulate({ mode: 'machine', seed: 2 }), '/api/simulate', { mode: 'machine', seed: 2 }],

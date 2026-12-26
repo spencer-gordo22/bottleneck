@@ -7,7 +7,7 @@ const MAKE: Stops = [['supplier', ['ingredients']], ['ingredient', ['pork', 'flo
 const BUY: Stops = [['supplier', ['frozen']]]
 const BOTH: Stops = [['step', ['steam']], ['step', ['serve']]]
 
-export function Flow({ lists, onOpen }: { lists: ObjectList[]; onOpen: (o: ObjectRef) => void }) {
+export function Flow({ lists, onOpen }: { lists: Omit<ObjectList, 'ok'>[]; onOpen: (o: ObjectRef) => void }) {
   const objects = lists.flatMap((l) => l.objects)
   const way = (name: string, title: string, stops: Stops) => (
     <div className={name}>
