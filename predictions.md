@@ -47,7 +47,7 @@ the old drone predictions are in git history (commit 3e4bfc9). i switched domain
 - prediction: folding if its done by hand. depends on how many ppl are folding vs steamer size, but a successful shop usually already has enough steamer.
 - potter: variability and bottlenecks (ch. 6)
 
-## results (checked after filling in numbers, 2026-12-24)
+## results (checked after filling in numbers, 2026-12-26)
 
 | # | prediction | result | |
 |---|---|---|---|
