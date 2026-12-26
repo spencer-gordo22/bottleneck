@@ -54,10 +54,10 @@ the old drone predictions are in git history (commit 3e4bfc9). i switched domain
 | p1 | small shop buys, busy shop makes | true by hand (214/day) and by machine (130/day) | right |
 | p2 | buying wrappers saves time and money | not tested | — |
 | p3 | break-even ~100/day | 130 with the machine, 214 by hand | too low |
-| p4 | machine only worth it at high volume | pays off from the first dumpling, it replaces a whole shift | wrong |
-| p5 | high passthrough makes making more attractive when pork spikes | pork +20% moves the break-even 130 -> 131 by machine and 214 -> 217 by hand. making gets slightly worse, because i pay 100% of the pork increase and the supplier only passes on 70% | wrong |
+| p4 | machine only worth it at high volume | pays off from the first dumpling against hand folding, it replaces a whole shift | wrong |
+| p5 | high passthrough makes making more attractive when pork spikes | pork +20% moves the break-even 130 -> 132 by machine and 214 -> 217 by hand. making gets slightly worse, because i pay 100% of the pork increase and the supplier only passes on 70% | wrong |
 | p6 | shock hits the make side ~a week later | yes, but i picked the week of inventory myself | right (by design) |
 | p7 | big gains at first then it levels off | 175 -> 252/hr by week 16, but it doesn't lower cost at 200/day since the shift is paid either way | shape right, effect wrong |
-| p8 | gas shock barely matters | fuel +50% moves the break-even about 130 by machine (no change) and 214 -> 215 by hand, barely matters | right |
+| p8 | gas shock barely matters | fuel +50% moves the break-even 130 -> 131 by machine and 214 -> 215 by hand, barely matters | right |
 | p9 | bigger steamer only helps with more folders | by hand folding is the limit, with the machine the steamer becomes it | partly |
 | p10 | folding is the bottleneck by hand | yes, when folding to order and busy (98% for a new folder at 10x) | right |
