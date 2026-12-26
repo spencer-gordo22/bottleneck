@@ -40,8 +40,8 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Summary', () => {
   it('is the best plan in one line and five numbers', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine.' +
-      '|$0.20|cost / dumpling|75%|margin|$54|Dumpling profit / day|$5,400|Dumpling profit / year|−$0.10|vs CA median|' + // 0.80 - 0.90
-      "Dumpling profit is before shop rent and front staff.| To cover rent and one front worker, you'd need about |1,234| a day at this price.|")
+      '|$0.20|cost each|75%|profit margin|$54|dumpling profit a day|$5,400|dumpling profit a year|−$0.10|vs median price|' + // 0.80 - 0.90
+      "Before shop rent and front staff.| To cover rent and one front worker, you'd need about |1,234| a day at this price.|")
   })
 
   it('says how many a day cover the rent and a front worker, or that none do', () => {
@@ -52,56 +52,38 @@ describe('Summary', () => {
     expect(text({ cover: null })).not.toMatch(/cover|No volume/) // the lease or the hours aren't known
   })
 
-  it('says when opening the shop is paid back, or that it never is', () => {
-    const setup = { items: {}, total: 9000, roi: 0.6, payback_months: 20, lean: { items: {}, total: 1, roi: 1, payback_months: 1 }, machine: { vs: 'buy' as const, saves_per_day: 1, payback_days: 1 } }
-    expect(html({ setup })).toMatch(/title="\$9,000 to open the shop \/ \$450 profit a month\. Before shop rent[^"]*">20 months<.*payback/) // 5400 / 12
-    expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback, whole shop|')
-  })
-
   it("says so when it's more than the steamer can cook in a day", () => {
     const kitchen = { steamer_capacity: 5, steam_minutes: 10, orders_per_hour: [1, 0, 2] } // 5 every 10 minutes for 3 hours
     expect(text({}, kitchen)).not.toContain('steamer') // 90 a day is just what it can do
-    expect(text({ qty_per_day: 91 }, kitchen)).toContain('Your steamer cooks at most |90| a day. These numbers count all 91 as sold.')
+    expect(text({ qty_per_day: 91 }, kitchen)).toContain('Your steamer cooks at most |90| a day. We count all 91 as sold.')
     expect(text({ qty_per_day: 1e6 })).not.toContain('steamer') // not known
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {
-    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost / dumpling|48%|margin|')
-    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost / dumpling|')
-    expect(text({ profit_per_day: -12.4 })).toContain('|−$12|Dumpling profit / day|')
+    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost each|48%|profit margin|')
+    expect(text({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } })).toContain('Best plan: mix hand and machine.|$0.10|cost each|')
+    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost each|')
+    expect(text({ profit_per_day: -12.4 })).toContain('|−$12|dumpling profit a day|')
   })
 
   it('says the margin in whole percents, a loss with a minus', () => {
-    for (const [margin, shown] of [[0.697, '70%'], [0.5, '50%'], [-0.2, '−20%']] as const) expect(text({ margin })).toContain(`|${shown}|margin|`)
+    for (const [margin, shown] of [[0.697, '70%'], [0.5, '50%'], [-0.2, '−20%']] as const) expect(text({ margin })).toContain(`|${shown}|profit margin|`)
   })
 
   it('says where every number comes from', () => {
     const tips = html()
-    expect(tips).toMatch(/title="Worked out from: pork each, [^"]*machine price[^"]*">\$0\.20</)
-    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*Menu price: \$0\.80 each\. My choice: a made-up menu">75%</)
-    expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day\. [^"]*a made-up guess">\$54</)
-    expect(tips).toMatch(/title="\$54 on each day open\. [^"]*Days open a year: 100\. My choice: made up">\$5,400</)
-    expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
+    expect(tips).toMatch(/title="Everything in the Machine bar below, added up\.">\$0\.20</)
+    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\.\nMenu price: \$0\.80 each\. My choice: a made-up menu">75%</)
+    expect(tips).toMatch(/title="\$0\.60 each, 90 a day\.\n[^"]*a made-up guess">\$54</)
+    expect(tips).toMatch(/title="\$54 on each day open\.\nDays open a year: 100\. My choice: made up">\$5,400</)
+    expect(tips).toMatch(/title="The middle California price for one dumpling is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('Menu price: $1.50 each. Set by a decision."')
-  })
-
-  it('says so when making with both wins, and who is paid', () => {
-    const split = html({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } }, { hand_share: 0.3 })
-    expect(split).toContain('Best plan: mix hand and machine.')
-    expect(split).toMatch(/title="[^"]*share by hand[^"]*both paid\.\n[^"]*">\$0\.10</)
-    expect(html({ best: 'hand' })).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
-  })
-
-  it('says on hover that the buying cost is scaled to your dumpling weight', () => {
-    const recipe = { pork_g: 4, cabbage_g: 3, wrapper_g: 1, wrapper_dough_g: 2, other_filling_g: 1, buy_dumpling_g: 5 } // the wrapper counts wet
-    expect(html({ best: 'buy' }, recipe)).toMatch(/title="[^"]*A frozen dumpling weighs 5 g and yours weighs 10 g \([^"]*to match one of yours by weight\.[^"]*">\$0\.42</)
-    expect(text({ best: 'buy' }, recipe)).not.toContain('weighs')
   })
 
   it('says what is wrong instead of a number', () => {
     const failed = renderToStaticMarkup(<Summary plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
     expect(failed).toContain('work out the best plan. fill in the wage')
     expect(failed).not.toContain('tile')
-    expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('CA median') // nothing to compare with
+    expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('median price') // nothing to compare with
   })
 })

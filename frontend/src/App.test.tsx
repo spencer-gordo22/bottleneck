@@ -13,7 +13,7 @@ const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, bo
 /** the number on a tile, by its label */
 const tile = (label: string) => [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.label')?.textContent === label)?.querySelector('button')?.textContent
 
-const costs = (cost: string) => waitFor(() => expect(tile('cost / dumpling')).toBe(cost))
+const costs = (cost: string) => waitFor(() => expect(tile('cost each')).toBe(cost))
 
 /** the chart of costs by volume and what moves it, which asks for the most */
 const openVolume = async () => {
@@ -52,7 +52,7 @@ describe('price changes', () => {
     openWeeks()
     move(INGREDIENTS[box], 50)
     const cost = 0.2 + ADDS[key]
-    await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('Dumpling profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
+    await waitFor(() => expect([tile('cost each'), tile('profit margin'), tile('dumpling profit a day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
     const weeks = () => sent.filter(([path]) => path === '/api/scenario').map(([, body]) => body as { shocks: Record<string, number> })
     expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [box]: 0.5 })
@@ -97,15 +97,15 @@ it('a finger that lands on a slider to scroll the page changes nothing', () => {
 describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
     type('Menu price, dollars', 2)
-    await waitFor(() => expect([tile('margin'), tile('Dumpling profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
+    await waitFor(() => expect([tile('profit margin'), tile('dumpling profit a day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
     type('Menu price, dollars', 2)
-    await waitFor(() => expect(tile('margin')).toBe('90%'))
+    await waitFor(() => expect(tile('profit margin')).toBe('90%'))
     type('Menu price, dollars', '')
     expect(box('Menu price, dollars').value).toBe('1.00')
-    await waitFor(() => expect(tile('margin')).toBe('80%'))
+    await waitFor(() => expect(tile('profit margin')).toBe('80%'))
     expect(asked().at(-1)).not.toHaveProperty('menu_price')
   })
 })
@@ -228,7 +228,7 @@ describe('summary', () => {
     expect(box('Menu price, dollars').value).toBe('2') // the inputs stay where they are
 
     fireEvent.click(title('Summary'))
-    expect(tile('cost / dumpling')).toBe('$0.20')
+    expect(tile('cost each')).toBe('$0.20')
     expect(box('Menu price, dollars').value).toBe('2')
     screen.getByText('Vendor claim: 4,800/hr')
   })
@@ -242,14 +242,14 @@ describe('start over', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
     type('Menu price, dollars', 2)
     type('Pork price change, percent', 50)
-    await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.24', '88%']))
+    await waitFor(() => expect([tile('cost each'), tile('profit margin')]).toEqual(['$0.24', '88%']))
     const [before] = new Set(sent.map(([, , session]) => session))
     const asks = sent.length
 
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
     screen.getByText('Loading your shop…') // the old one is gone before the new one is here
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start over' }))
-    await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.20', '80%']))
+    await waitFor(() => expect([tile('cost each'), tile('profit margin')]).toEqual(['$0.20', '80%']))
     await waitFor(() => expect(sent.slice(asks).map(([path]) => path)).toContain('/api/objects')) // the last to be asked for
     const after = sent.slice(asks)
     expect(after.find(([path]) => path === '/api/optimize')![1]).not.toHaveProperty('menu_price') // not even the first time
