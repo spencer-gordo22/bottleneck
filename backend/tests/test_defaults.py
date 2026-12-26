@@ -44,8 +44,8 @@ def test_what_it_costs_to_open_and_when_that_is_back():
     # ($1.10 - $0.4182) x 200 a day x 363 days = $49,500 a year. / 230,348, and 230,348 / 4,125 a month
     assert (s["roi"], s["payback_months"]) == pytest.approx((0.2149, 55.8), rel=0.005)
     lean = s["lean"]
-    assert lean["total"] == 3252 + 75_000 + 25_000 + 3346 + 5000 + 4084 == 115_682
-    assert (lean["roi"], lean["payback_months"]) == pytest.approx((0.4279, 28), rel=0.005)  # 49,500 / 115,682, and 115,682 / 4,125
+    assert lean["total"] == 3252 + 75_000 + 25_000 + 6741 + 5000 + 4084 == 119_077
+    assert (lean["roi"], lean["payback_months"]) == pytest.approx((0.4157, 28.9), rel=0.005)  # 49,500 / 119,077, and 119,077 / 4,125
     assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
 
 

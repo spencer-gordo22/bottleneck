@@ -459,11 +459,11 @@
     "note": "one-time, without the folding machine or furniture"
   },
   "setup_permits_lean": {
-    "value": 3346,
+    "value": 6741,
     "unit": "USD",
     "kind": "sourced",
-    "source": "los angeles county fees 2026-27: health permit $1,206 + plan check $1,530, http://www.publichealth.lacounty.gov/eh/docs/permit/public-health-financial-management-fee-schedule.pdf; business license $431, https://library.municode.com/ca/los_angeles_county/codes/code_of_ordinances?nodeId=TIT7BULI_DIV1GELIPR_CH7.14LIFE_7.14.010FESC; food manager course and exam $179, https://www.servsafe.com/access/SS/Catalog/ProductDetail/SSMCT7XONLPROC; read 2026-12-26",
-    "note": "one-time here. a place that was a restaurant already, with no building work that needs a permit. counting the plan check anyway is my choice"
+    "source": "los angeles county fees 2026-27: health permit $1,206 + plan check $1,530, http://www.publichealth.lacounty.gov/eh/docs/permit/public-health-financial-management-fee-schedule.pdf; building permit $1,822.70 + $41.35 to issue it + plan check $1,531.44 for $75,000 of work, https://dpw.lacounty.gov/bsd/lib/fp/fees/County/2026-27%20County%20Building%20Valuation%20Fee%20Table.pdf; business license $431, https://library.municode.com/ca/los_angeles_county/codes/code_of_ordinances?nodeId=TIT7BULI_DIV1GELIPR_CH7.14LIFE_7.14.010FESC; food manager course and exam $179, https://www.servsafe.com/access/SS/Catalog/ProductDetail/SSMCT7XONLPROC; read 2026-12-26",
+    "note": "one-time here. a place that was a restaurant already, its hood kept, so no hood or fire fees. counting the health plan check anyway is my choice"
   },
   "setup_opening_inventory_lean": {
     "value": 5000,

@@ -253,7 +253,7 @@ export interface OptimizeResult extends Ok {
   profit_per_year: number
   /** what it costs to open the shop, paid once; null when one of those settings is blank */
   setup: Opening & {
-    /** the same shop opened for the least: a place that was a restaurant already, used equipment */
+    /** the same shop opened for the least: a place that was a restaurant already */
     lean: Opening
     /** its price on its own, against the cheapest way without it. saves_per_day is under 0 when the machine costs more,
      *  and then payback_days is null */
