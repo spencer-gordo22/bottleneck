@@ -969,6 +969,10 @@ h2 .group {
 .log .num > .stack {
   align-items: flex-end;
 }
+/* as wide as the two buttons it replaces */
+.log form {
+  min-width: 200px;
+}
 /* a reason can be one long word */
 .log td:nth-child(4) {
   overflow-wrap: anywhere;
@@ -1002,10 +1006,20 @@ h2 .group {
     display: block;
     overflow-x: auto;
   }
-  /* each decision is a card: number and date, who, what, why, then the owner's answer */
+  /* the chart still shrinks a little to fit */
+  .chart .axis,
+  .chart .marker-label {
+    font-size: 14px;
+  }
+}
+
+/* no room for the log's five columns, on a phone or beside the sidebar: each decision is a card.
+   number and date, who, what, why, then the owner's answer */
+@media (max-width: 760px), (min-width: 861px) and (max-width: 1100px) {
   .log > thead {
     display: none;
   }
+  .log,
   .log > tbody,
   .log > tbody > tr,
   .log > tbody > tr > td {
@@ -1042,11 +1056,6 @@ h2 .group {
   }
   .log .num > .stack {
     align-items: flex-start;
-  }
-  /* the chart still shrinks a little to fit */
-  .chart .axis,
-  .chart .marker-label {
-    font-size: 14px;
   }
 }
 
