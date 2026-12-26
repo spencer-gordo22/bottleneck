@@ -154,7 +154,7 @@ def test_crash_is_json_500(client, monkeypatch):
         raise RuntimeError("secret detail")
     monkeypatch.setattr(cost, "sweep", boom)
     r = post(client, "/api/cost/sweep", config=CFG, quantities=[1])
-    assert r.status_code == 500 and r.json == {"ok": False, "error": "internal error"}
+    assert r.status_code == 500 and r.json == {"ok": False, "error": "something went wrong on the server"}
 
 
 def test_root_serves_the_frontend(client, tmp_path, monkeypatch):

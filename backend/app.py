@@ -135,7 +135,7 @@ def http_error(e):
 @app.errorhandler(Exception)
 def unexpected_error(e):
     logging.exception("unhandled error")  # details stay in the server log
-    return jsonify(ok=False, error="internal error"), 500
+    return jsonify(ok=False, error="something went wrong on the server"), 500
 
 
 @app.get("/")
