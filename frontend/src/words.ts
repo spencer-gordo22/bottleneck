@@ -151,6 +151,9 @@ export const NAMES: Record<string, string> = {
   setup_permits_lean: 'permits and licenses, lean',
   setup_opening_inventory_lean: 'first supplies, lean',
   labor_mode: 'folding method',
+  // no settings, but the server can refuse them
+  lbs: 'pounds',
+  quantities: 'dumplings a day',
 }
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -183,7 +186,7 @@ export const workedOut = (keys: string[], stores = true) =>
 
 /** swap setting names inside a server message for plain words, the ontology's unless given others; web addresses stay as they are */
 export const plain = (message: string, names = LABELS) =>
-  message.replace(/https?:\/\/\S+|\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => k.startsWith('http') ? k : names[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
+  message.replace(/https?:\/\/\S+|\b(?:[a-z]+(?:_[a-z0-9]+)+|lbs|quantities)\b/g, (k) => k.startsWith('http') ? k : names[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
 
 const UNIT_WORDS: Record<string, string> = {
   'g/dumpling': 'g per dumpling',

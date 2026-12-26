@@ -152,7 +152,7 @@ def test_state_is_replayed_from_the_log():
                                   ("switch_mode", {"to": "make"}, "already makes its own"),
                                   ("switch_mode", {"to": "both"}, "make or buy"),
                                   ("order_supplies", {"ingredient": "beef", "lbs": 1}, "ingredient"),
-                                  ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds")]:
+                                  ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs")]:
         with pytest.raises(ActionError, match=match):
             act(action, "owner", "r", inputs)
     assert json.loads(rows()[-1]["expected_json"])["make_per_dumpling"] == pytest.approx(
@@ -244,7 +244,7 @@ def test_proposal_reject_and_failed_approval():
     ("switch_mode", {"to": "buy"}, "already buys frozen"),
     ("switch_mode", {}, "to must be make or buy"),
     ("buy_machine", {}, "already has a machine"),
-    ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds must be a number above 0, up to 1,000,000,000"),
+    ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs must be a number above 0, up to 1,000,000,000"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
     ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: move a price slider first"),
     ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33% pork, and you allow 50% at least"),

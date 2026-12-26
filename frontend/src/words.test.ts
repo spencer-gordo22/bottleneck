@@ -15,7 +15,7 @@ describe('plain words', () => {
 
   it('has a short name of its own for every one of them too', () => {
     expect(keys.filter((k) => !(k in NAMES))).toEqual([])
-    expect(new Set(Object.values(NAMES)).size).toBe(Object.keys(NAMES).length)
+    expect(new Set(keys.map((k) => NAMES[k])).size).toBe(keys.length)
     expect(Object.values(NAMES).filter((name) => name.split(' ').length > 4 || name !== name.toLowerCase())).toEqual([])
   })
 
@@ -79,6 +79,7 @@ describe('plain words', () => {
     expect(problem(new ApiError('could not reach the server: x', 0))).toMatch(/Can't reach/)
     expect(problem(new ApiError('request failed: 503', 503))).toMatch(/Can't reach/)
     expect(problem(new ApiError('qty_per_day is null', 400))).toBe('Dumplings a day is null.')
+    expect(problem(new ApiError('lbs must be a number', 400))).toBe('Pounds must be a number.')
     expect(problem(new ApiError('Wait 5 s and try again.', 429))).toBe('Wait 5 s and try again.')
   })
 })

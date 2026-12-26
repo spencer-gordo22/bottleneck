@@ -37,8 +37,7 @@ def _require(reason):
 def _number(inputs, key, strict=False):
     v = inputs.get(key)
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= cost.MAX or (strict and v == 0):
-        name = "pounds" if key == "lbs" else key  # the page has words for the settings
-        raise ActionError(f"{name} must be a number {'above 0, up to' if strict else 'from 0 to'} {cost.MAX:,.0f}")
+        raise ActionError(f"{key} must be a number {'above 0, up to' if strict else 'from 0 to'} {cost.MAX:,.0f}")
     return v
 
 
