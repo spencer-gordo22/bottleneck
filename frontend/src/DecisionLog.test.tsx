@@ -34,6 +34,9 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   rerender(page('owner'))
   fireEvent.click(button())
   expect(document.activeElement).toBe(screen.getByRole('textbox')) // the button is gone, so the focus goes on
+  const before = sent.length
+  fireEvent.click(button()) // the browser asks for the reason: a grey button wouldn't say what's missing
+  expect([screen.getByRole<HTMLInputElement>('textbox').validity.valueMissing, sent.length]).toEqual([true, before])
   fireEvent.change(screen.getByRole('textbox', { name: 'Why?' }), { target: { value: 'fine' } })
   rerender(page('kitchen_manager')) // the form is not theirs to send
   expect([button().disabled, screen.queryByRole('textbox')]).toEqual([true, null])

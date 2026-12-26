@@ -69,7 +69,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       <span>Switch to</span>
       <select value={f.to} onChange={(e) => set('to', e.target.value)}>
         <option value="make">Making your own</option>
-        <option value="buy">Buying from the supplier</option>
+        <option value="buy">Buying frozen</option>
       </select>
     </label>
   )
@@ -78,7 +78,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       return (
         <p>
           A machine costs <Source tip={sourceOf('machine_price', assumptions.machine_price)}>{cash(Number(assumptions.machine_price?.value ?? 0))}</Source> and
-          folds <Source tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings an hour</Source>.
+          folds <Source tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings per hour</Source>.
         </p>
       )
     case 'switch_mode':
@@ -105,8 +105,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       return (
         <div className="stack">
           <p>
-            Price change set at the top:{' '}
-            {movedPrices(shocks) || 'none (a slider there adds one)'}
+            Price change: {movedPrices(shocks) || 'none yet. Move a price slider at the top.'}
           </p>
           <label className="field">
             <span>What will you do?</span>
@@ -118,7 +117,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
               ))}
             </select>
           </label>
-          {f.response === 'raise_menu_price' && num('New menu price', 'menu_price', f, set, '$ a dumpling', '0.01')}
+          {f.response === 'raise_menu_price' && num('New menu price', 'menu_price', f, set, '$ each', '0.01')}
           {f.response === 'change_recipe' && recipe}
           {f.response === 'switch_mode' && to}
         </div>
@@ -146,7 +145,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
 const OUTCOME = {
   applied: 'Done. What changed:',
   proposed: 'Sent to the owner. Nothing changes until they approve.',
-  rejected: 'Turned down. Nothing in the shop changed.',
+  rejected: 'Turned down. Nothing changed.',
 }
 
 /** after a decision: each object it changed, old -> new, and the decision itself. every chip opens that object */
@@ -161,7 +160,7 @@ export function WhatChanged({ r, assumptions, onOpen }: {
   }
   return (
     <div role="status" className="stack">
-      <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing in the shop changed.' : OUTCOME[r.status]}</p>
+      <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing changed.' : OUTCOME[r.status]}</p>
       <div className="row">
         {r.changed.map((o) => (
           <button key={`${o.type}/${o.id}`} className="chip" onClick={() => onOpen(o)}>
@@ -212,13 +211,15 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
       <h3>{pick.action === 'switch_mode' ? `Switch to ${f.to === 'make' ? 'making' : 'buying'}` : ACTIONS[pick.action]}</h3>
       <Inputs action={pick.action} f={f} set={set} shocks={shocks} assumptions={assumptions} />
       <label className="field">
-        <span>Why? (needed to save it, up to 500 characters)</span>
+        <span>
+          Why? <span className="muted">(500 characters at most)</span>
+        </span>
         <textarea rows={2} maxLength={500} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
       </label>
       {error && <Problem what="save that" error={error} />}
       <div className="row">
-        <button type="submit" disabled={busy || !f.reason.trim()}>
-          {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to the owner' : 'Save decision'}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to owner' : 'Save decision'}
         </button>
         <button type="button" onClick={onCancel}>
           Cancel

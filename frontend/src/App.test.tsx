@@ -379,7 +379,7 @@ describe('applying the best plan', () => {
     finish()
     await waitFor(() => expect(calls('/api/summary')).toBe(2)) // it reloads once it's done
     fireEvent.click(button('Summary'))
-    expect(await screen.findAllByText('Done. Nothing in the shop changed.')).toHaveLength(2)
+    expect(await screen.findAllByText('Done. Nothing changed.')).toHaveLength(2)
   })
 })
 
@@ -420,7 +420,7 @@ it.each(['Switch to buying', 'Approve', 'Turn down'])('says your copy was reset 
   await screen.findByText('Your copy was reset when the server restarted.')
   expect(sent[asks]).toEqual(['/api/decisions', {}, before])
   await screen.findByText(/^Best plan: make with a machine/)
-  screen.getByText('No decisions yet. Each one is saved here with why it was made.')
+  screen.getByText('No decisions yet. Each one is saved here, with its reason.')
   expect(sent.at(-1)![2]).not.toBe(before)
   expect(sent.filter(([path]) => /actions|proposals/.test(path))).toEqual([])
 })

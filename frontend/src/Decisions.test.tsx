@@ -74,7 +74,7 @@ describe('WhatChanged', () => {
   })
 
   it('says so when nothing changed, and still links the decision', () => {
-    for (const [status, words] of [['applied', 'Nothing in the shop changed'], ['proposed', 'until they approve'], ['rejected', 'Turned down']] as const) {
+    for (const [status, words] of [['applied', 'Done. Nothing changed.'], ['proposed', 'until they approve'], ['rejected', 'Turned down']] as const) {
       const r = chips({ status, changed: [] })
       expect(r.html).toContain(words)
       expect(r.chips).toEqual(['saved as Decision #7'])
@@ -86,7 +86,7 @@ describe('WhatChanged', () => {
     expect([switched('frozen', 'make'), switched('ingredients', 'make'), switched('frozen', null)]).toEqual(
       ['in use: no → yes', 'in use: yes → no', 'in use: not picked yet → yes'])
     const machine = (type: 'machine' | 'station') => oldToNew({ type, id: '', name: '', values: [{ key: 'labor_mode', old: null, new: 'machine' }] }, A)
-    expect([machine('machine'), machine('station')]).toEqual(['none → bought', 'folding: by hand → by machine'])
+    expect([machine('machine'), machine('station')]).toEqual(['none → bought', 'by hand → by machine'])
     expect(oldToNew({ ...PORK, values: [{ key: 'pork_g', old: 4, new: 5 }, { key: 'pork_g', old: null, new: 6 }] }, A)).toBe(
       'pork each: 4 g → 5 g, pork each: not filled in yet → 6 g')
   })

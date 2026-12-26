@@ -41,7 +41,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
       <input autoFocus aria-label="Why?" maxLength={500} placeholder={choice === 'approve' ? 'Why approve?' : 'Why turn it down?'} value={reason} onChange={(e) => setReason(e.target.value)} required />
       {error && <Problem what="save that" error={error} />}
       <span className="row">
-        <button type="submit" disabled={!reason.trim()}>{choice === 'approve' ? 'Approve' : 'Turn down'}</button>
+        <button type="submit">{choice === 'approve' ? 'Approve' : 'Turn down'}</button>
         <button type="button" onClick={() => setChoice(null)}>Cancel</button>
       </span>
     </form>
@@ -66,7 +66,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
 }
 
 export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
-  if (!log.length) return <p className="muted">No decisions yet. Each one is saved here with why it was made.</p>
+  if (!log.length) return <p className="muted">No decisions yet. Each one is saved here, with its reason.</p>
   return (
     <table className="log">
       <thead>

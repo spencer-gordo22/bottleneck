@@ -297,7 +297,7 @@ export const ALLOWED: Record<ActionName | 'approve', Role[]> = {
 export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
   buy_machine: 'Buy machine',
   switch_mode: 'Switch make/buy',
-  respond_to_shock: 'Respond to shock',
+  respond_to_shock: 'Respond to prices',
   change_recipe: 'Change recipe',
   order_supplies: 'Order supplies',
   propose_change: 'Suggest change',
@@ -375,12 +375,12 @@ export const stockFor = (weeks: number) =>
 export const lagFor = (months: number) => (months === 0 ? 'no delay' : `${whole(months)}-month delay`)
 
 export const RESPONSES: Record<string, string> = {
-  absorb: 'keep prices as they are',
+  absorb: 'keep the menu price',
   raise_menu_price: 'raise the menu price',
   change_recipe: 'change the recipe',
   switch_mode: 'switch between making and buying',
 }
-const RECIPE_WORDS: Record<string, string> = { pork_g: 'pork', cabbage_g: 'cabbage', wrapper_g: 'flour', other_filling_g: 'other filling' }
+const RECIPE_WORDS: Record<string, string> = { pork_g: 'pork', cabbage_g: 'cabbage', wrapper_g: 'flour', other_filling_g: 'seasoning' }
 
 /** one decision in a short plain phrase, e.g. "Order 20 lb of pork" */
 export function phrase(action: string, inputs: Record<string, unknown>): string {
@@ -407,7 +407,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
           : r === 'change_recipe' ? `change the recipe: ${recipe()}`
             : r === 'switch_mode' ? `switch to ${to}`
               : RESPONSES.absorb
-      return `Respond to ${shocks || 'no price change'}: ${what}`
+      return shocks ? `Respond to ${shocks}: ${what}` : capital(what)
     }
     case 'propose_change': {
       const p = phrase(String(inputs.action), (inputs.inputs ?? {}) as Record<string, unknown>)
@@ -425,7 +425,7 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
       const inUse = (mode: unknown) => (mode === null ? 'not picked yet' : (mode === 'buy') === (o.id === 'frozen') ? 'yes' : 'no')
       return `in use: ${inUse(old)} → ${inUse(now)}`
     }
-    if (key === 'labor_mode') return o.type === 'machine' ? 'none → bought' : `folding: by ${old ?? 'hand'} → by ${now}`
+    if (key === 'labor_mode') return o.type === 'machine' ? 'none → bought' : `by ${old ?? 'hand'} → by ${now}`
     return `${NAMES[key] ?? key}: ${oldNew(old, now, assumptions[key]?.unit ?? '')}`
   }).join(', ')
 }
