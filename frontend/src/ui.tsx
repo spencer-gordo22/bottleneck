@@ -5,8 +5,8 @@ import { Source } from './Source'
 
 export type Bar = { name: string; value: number; tip: string; best?: boolean; tag?: string; href?: string; /** next to the name */ note?: string }
 
-/** one bar a row, as long as its price; line = a price to mark across all of them */
-export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: number; label: string }; show?: (n: number) => string }) {
+/** one bar a row, as long as its price; line = a price to mark across all of them, named under the last one */
+export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: number; label: ReactNode }; show?: (n: number) => string }) {
   const longest = Math.max(...rows.map((r) => r.value))
   return (
     <div className={`hbars${rows.some((r) => r.tag) ? ' named' : ''}`}>
@@ -24,7 +24,7 @@ export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: n
           <Source tip={r.tip}>{show(r.value)}</Source>
         </div>
       ))}
-      {line && <p className="muted key">{line.label}</p>}
+      {line && <p className="key" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>{line.label}</p>}
     </div>
   )
 }

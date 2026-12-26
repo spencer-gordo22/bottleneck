@@ -16,8 +16,8 @@ const html = (price: number | null, d = data) => renderToStaticMarkup(<Market da
 it('sorts everyone by the price of one dumpling, with you standing out and each kind tagged', () => {
   const rows = [...html(1.2).matchAll(/<div class="hbar\b ?([^"]*)".*?<span class="name">(.*?)<span class="tag">([^<]+)<.*?width:([\d.]+)%.*?<button[^>]*>(\$[\d.]+)<\/button><\/span><\/div>/g)]
     .map((m) => [m[2].replace(/<[^>]+>/g, '').trim(), m[1].trim(), m[3], Number(m[4]), m[5]])
-  expect(rows).toEqual([['low', '', 'jiaozi', 25, '$1.00'], ['You', 'best', 'jiaozi', 30, '$1.20'],
-    ['mid', '', 'jiaozi', 50, '$2.00'], ['dear', '', 'soup', 100, '$4.00']])
+  expect(rows).toEqual([['low', '', 'dumpling', 25, '$1.00'], ['You', 'best', 'dumpling', 30, '$1.20'],
+    ['mid', '', 'dumpling', 50, '$2.00'], ['dear', '', 'soup', 100, '$4.00']])
   expect(html(null)).not.toContain('You')
 })
 
@@ -34,12 +34,12 @@ it('says when a place may be closed, by its name and in its source', () => {
   expect(html(1.2)).not.toContain('unclear')
 })
 
-it('says in one line where you are against the median jiaozi, and draws it', () => {
-  expect(html(1.2)).toContain('>jiaozi median $1.50 (2 shops), you −\u2060$0.30</p>')
-  expect(html(1.75)).toContain(', you +$0.25</p>')
-  expect(html(1.501)).toContain(', you $0.00</p>')
-  expect(html(null)).toContain('>jiaozi median $1.50 (2 shops)</p>')
-  expect(html(null, { ...data, of: 2 })).toContain(' (1 shop)</p>')
+it('ends with the median and how many shops it is of, and draws it', () => {
+  const words = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '')
+  expect(words(1.2)).toMatch(/\$4\.00Median: \$1\.50 \(2 shops\)$/) // after the dearest
+  expect(words(null, { ...data, of: 2 })).toMatch(/Median: \$1\.50 \(1 shop\)$/)
+  expect(html(1.2)).toContain("title=\"The middle price. Soup dumplings and your shop aren&#x27;t counted.\"")
+  expect(html(1.2)).not.toMatch(/jiaozi/)
   expect(html(1.2)).toContain('left:37.5%') // 1.50 of 4.00
-  expect(html(1.2, { ...data, median_per_piece: null })).not.toMatch(/median/)
+  expect(html(1.2, { ...data, median_per_piece: null })).not.toMatch(/median/i)
 })
