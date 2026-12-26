@@ -28,7 +28,7 @@ FOLD_KEYS = {"hand": ["fold_rate_per_hr", "fold_cv_hand", "folders"], "machine":
              "experienced": ["fold_rate_per_hr", "fold_cv_hand", "folders", *LEARNED_KEYS],
              "new": ["fold_rate_per_hr", "fold_cv_new", "folders"]}
 COMMON_KEYS = ["orders_per_hour", "dumplings_per_order", "steamer_capacity", "steam_minutes",
-               "steam_max_wait_minutes", "serve_minutes_per_order", "serve_cv"]
+               "steam_max_wait_minutes", "steamers", "serve_minutes_per_order", "serve_cv"]
 
 
 class SimulatorError(ApiError):
@@ -63,6 +63,7 @@ def _values(cfg, way):
         if not _num(v[k]) or not 1 <= v[k] <= cost.MAX or v[k] != int(v[k]):
             raise SimulatorError(f"{k} must be a whole number >= 1, up to {cost.MAX:,.0f}, got {v[k]!r}")
         v[k] = int(v[k])
+    cost._values(v, ["steamers"])  # checks it
     if max(1, sum(hours)) * v["dumplings_per_order"] > MOST:  # however few orders are expected, one can come in
         raise SimulatorError(f"orders_per_hour x dumplings_per_order can come to {MOST:,} dumplings a day at most")
     for k in (rate, "steam_minutes", "serve_minutes_per_order"):
@@ -162,9 +163,11 @@ def _day(v, seed):
     t = 0.0
     events, seq = [], 0
     queue = {s: deque() for s in STATIONS}  # (order, time it joined): one per dumpling at fold/steam, per order at serve
-    at_once = {"fold": v["folders"], "steam": 1, "serve": 1}  # one a folder; the rest take one load or order at a time
+    # potter, origins of efficiency, ch. 6 (bottleneck): one more steamer is one more batch at once, so the slowest step can move
+    at_once = {"fold": v["folders"], "steam": v["steamers"], "serve": 1}  # one a folder, one load a steamer, one order
+    full = {"fold": 1, "steam": capacity, "serve": per_order}  # dumplings in each of those
     busy = {s: 0 for s in STATIONS}  # how many of those it's on now
-    fill = {s: 0.0 for s in STATIONS}  # the same, but a half-full steamer is 0.5
+    inside = {s: 0 for s in STATIONS}  # dumplings in them: counted whole, so uneven loads leave no rounding behind
     busy_area = {s: 0.0 for s in STATIONS}
     used_area = {s: 0.0 for s in STATIONS}
     max_queue = {s: 0 for s in STATIONS}
@@ -208,15 +211,18 @@ def _day(v, seed):
         # potter, origins of efficiency, ch. 6 (queues): work waits in front of a busy station
         while queue[station] and busy[station] < at_once[station]:
             if station == "steam":
-                return try_steam()
+                if not try_steam():
+                    return
+                continue  # another free steamer may have a load waiting too
             order, since = queue[station].popleft()
             waits[station].append(t - since)
             busy[station] += 1
-            fill[station] = busy[station]
-            schedule(t + draw(station), "done", (station, [order] * (per_order if station == "serve" else 1)))
+            inside[station] += full[station]
+            schedule(t + draw(station), "done", (station, [order] * full[station]))
 
     def try_steam():
-        # potter, origins of efficiency, ch. 4, 9 (batching): one steamer, starts when it has a full batch
+        """Load a free steamer. False if it waits for more."""
+        # potter, origins of efficiency, ch. 4, 9 (batching): a steamer starts when it has a full batch
         # or the oldest waiting dumpling has waited steam_max_wait_minutes, then steams the whole load
         nonlocal pending_check
         q = queue["steam"]
@@ -224,18 +230,21 @@ def _day(v, seed):
         if len(q) >= capacity or t >= deadline - EPS:
             load = [q.popleft() for _ in range(min(capacity, len(q)))]
             waits["steam"].extend(t - since for _, since in load)
-            busy["steam"], fill["steam"] = 1, len(load) / capacity
+            busy["steam"] += 1
+            inside["steam"] += len(load)
             processed["steam"] += len(load)
             schedule(t + v["steam_minutes"], "done", ("steam", [order for order, _ in load]))
-        elif pending_check != deadline:
+            return True
+        if pending_check != deadline:
             pending_check = deadline
             schedule(deadline, "steam_check")
+        return False
 
     while events and events[0][0] <= close:
         at, _, kind, payload = heapq.heappop(events)
         for s in STATIONS:
             busy_area[s] += busy[s] * (at - t)
-            used_area[s] += fill[s] * (at - t)
+            used_area[s] += inside[s] / full[s] * (at - t)
         t = at
         if kind == "order":
             arrive([orders] * per_order, 0)
@@ -245,7 +254,7 @@ def _day(v, seed):
         else:
             station, dumplings = payload
             busy[station] -= 1
-            fill[station] = busy[station]
+            inside[station] -= len(dumplings)
             if station != "steam":  # a load counts when it goes in
                 processed[station] += 1
             arrive(dumplings, line.index(station) + 1)
@@ -254,7 +263,7 @@ def _day(v, seed):
             max_queue[s] = max(max_queue[s], len(queue[s]))
     for s in STATIONS:
         busy_area[s] += busy[s] * (close - t)
-        used_area[s] += fill[s] * (close - t)
+        used_area[s] += inside[s] / full[s] * (close - t)
 
     stations = {s: {"utilization": used_area[s] / close / at_once[s],  # capacity used; only the steamer's isn't equal to busy
                     "busy": busy_area[s] / close / at_once[s],

@@ -21,6 +21,7 @@ class CostError(ApiError):
 GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model value
 MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
 MOST = {"open_days_per_year": 366}
+MOST_STEAMERS = 3
 PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
 BASKET = (PORK, FLOUR, CABBAGE)
 LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by hand_share
@@ -97,6 +98,8 @@ def _values(cfg, keys):
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
         elif k == "folders" and (isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 10_000 or v != int(v)):
             raise CostError("staff must be a whole number from 1 to 10,000")
+        elif k == "steamers" and (isinstance(v, bool) or v not in range(1, MOST_STEAMERS + 1)):
+            raise CostError(f"steamers must be a whole number from 1 to {MOST_STEAMERS}")
         elif k == "hand_share":
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
                 raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")

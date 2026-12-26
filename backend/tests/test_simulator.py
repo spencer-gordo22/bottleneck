@@ -23,7 +23,7 @@ from test_scenario import C  # noqa: E402  made-up cost config
 DAY = {
     "orders_per_hour": [20, 20, 20], "dumplings_per_order": 10, "folders": 1,
     "fold_rate_per_hr": 300, "fold_cv_hand": 0.3, "machine_rate_per_hr": 900, "fold_cv_machine": 0.05,
-    "steamer_capacity": 25, "steam_minutes": 10, "steam_max_wait_minutes": 5,
+    "steamers": 1, "steamer_capacity": 25, "steam_minutes": 10, "steam_max_wait_minutes": 5,
     "serve_minutes_per_order": 1, "serve_cv": 0.3,
     # practice changes nothing here: an experienced folder is as fast as a new one
     "learning_rate": 0, "first_batch": 1, "qty_per_day": 1, "open_days_per_week": 1,
@@ -43,10 +43,11 @@ def null_assumptions(tmp_path, monkeypatch):
     dbmod.build()  # the simulator reads the objects, seeded from the all-null file
 
 
+@pytest.mark.parametrize("twice", [{"steamer_capacity": 50}, {"steamers": 2}])
 @pytest.mark.parametrize("seed", SEEDS)
-def test_doubling_the_steamer_moves_the_bottleneck(seed):
+def test_doubling_the_steamer_moves_the_bottleneck(seed, twice):
     before = to_order(DAY, "hand", seed)
-    after = to_order({**DAY, "steamer_capacity": 50}, "hand", seed)
+    after = to_order({**DAY, **twice}, "hand", seed)
     assert before["bottleneck"] == "steam" and after["bottleneck"] == "fold"
     assert after["orders_served"] > before["orders_served"]
     assert after["stations"]["steam"]["max_queue"] < before["stations"]["steam"]["max_queue"]
@@ -99,8 +100,9 @@ def test_practice_is_checked_and_only_matters_by_hand_and_to_order():
     assert run({**DAY, **LEARNS})["fold_rate_per_hr"] == 300  # ahead is at the cost model's rate
 
 
-def test_output_shape_and_counts():
-    r = to_order(DAY, "hand", 0)
+@pytest.mark.parametrize("steamers", [1, 2, 3])
+def test_output_shape_and_counts(steamers):
+    r = to_order({**DAY, "steamers": steamers}, "hand", 0)
     assert set(r["stations"]) == {"fold", "steam", "serve"}
     for s in r["stations"].values():
         assert 0 <= s["utilization"] <= s["busy"] <= 1 and s["max_queue"] >= 0 and s["avg_wait_minutes"] >= 0
@@ -139,6 +141,13 @@ def test_missing_and_bad_values():
 def test_numbers_no_shop_has_are_an_error(bad):
     with pytest.raises(SimulatorError, match=f"{list(bad)[0]} must be"):
         to_order({**DAY, **bad})
+
+
+@pytest.mark.parametrize("bad", [0, 4, 1.5, True, "2", math.nan])
+def test_steamers_are_a_whole_number_from_1_to_3(bad):
+    with pytest.raises(ApiError, match="^steamers must be a whole number from 1 to 3$"):
+        run({**DAY, "steamers": bad})
+    assert run({**DAY, "steamers": 3.0}) == run({**DAY, "steamers": 3})
 
 
 def test_a_day_too_big_for_the_server_is_an_error():
@@ -215,6 +224,33 @@ def test_two_folders_fold_two_at_once_worked_out_by_hand(at_half_past):
     assert ahead["stations"] == run(CALM)["stations"]
     for settings in ({"fold_ahead": False}, {}):  # it's still one machine, whoever is on shift
         assert run(two, "machine", **settings) == run(CALM, "machine", **settings)
+
+
+# all at 30 minutes past the hour from the stock, 6 to a steamer for 10 minutes, part-full after 3 minutes. in minutes an order:
+@pytest.mark.parametrize("steamers, order, on, used, waited, most", [
+    (1, 10, 20, 10 + 10 * 4 / 6, 4 * 10, 4),  # 30 a full 6, 40 the other 4
+    (2, 10, 20, 10 + 10 * 4 / 6, 4 * 3, 4),  # 30 a full 6, 33 the other 4 in the second one while the first is still on
+    (2, 15, 30, 10 + 10 + 5, 3 * 10, 3),  # 30 two full ones, 40 the last 3: past their 3 minutes, but none was free
+    (3, 15, 30, 10 + 10 + 5, 3 * 3, 3),  # 30 two full ones, 33 the last 3 in the third
+])
+def test_steamers_work_side_by_side_worked_out_by_hand(steamers, order, on, used, waited, most, at_half_past):
+    r = run({**CALM, "steam_max_wait_minutes": 3, "steamers": steamers, "dumplings_per_order": order})
+    s = r["stations"]["steam"]
+    assert r["orders_served"] == 3 and s["processed"] == 3 * order
+    # shares of what all the steamers could do in the 180 minutes, not of one
+    assert (s["busy"], s["utilization"]) == pytest.approx((3 * on / 180 / steamers, 3 * used / 180 / steamers))
+    assert s["avg_wait_minutes"] == pytest.approx(waited / order) and s["max_queue"] == most
+
+
+def test_each_load_waits_for_its_own_oldest_dumpling(at_half_past):
+    # 8 ordered at 30, folded at 31, 32 ... 38, and a steamer goes in part-full after 2.5 minutes:
+    #   33.5   31, 32 and 33 in the first one         waited 2.5 + 1.5 + 0.5 = 4.5
+    #   36.5   34, 35 and 36 in the second            4.5, counted from the 34 and not from the 31
+    #   43.5   37 and 38, when the first is out       6.5 + 5.5 = 12
+    r = to_order({**CALM, "steam_max_wait_minutes": 2.5, "steamers": 2, "dumplings_per_order": 8})
+    s = r["stations"]["steam"]
+    assert r["orders_served"] == 3 and s["avg_wait_minutes"] == pytest.approx((4.5 + 4.5 + 12) / 8)
+    assert (s["busy"] * 360, s["utilization"] * 360) == pytest.approx((3 * 30, 3 * 10 * (3 + 3 + 2) / 6))
 
 
 @pytest.mark.parametrize("seed", SEEDS)
