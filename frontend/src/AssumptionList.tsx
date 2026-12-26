@@ -36,6 +36,10 @@ export function Kind({ a, value }: { a: Assumption | undefined; value: unknown }
 export function AssumptionList({ assumptions, now, from }: { assumptions: Assumptions; now: Config; from: (key: string) => string }) {
   return (
     <More title="Assumptions">
+      <p className="muted">
+        Where the numbers come from: Wages are national, the menu price is from Denver, other shops are in San Francisco, lease and permits are LA County.
+        {' '}Each is the best source I found; it isn&apos;t one real city.
+      </p>
       <ul className="assumptions">
         {Object.entries(assumptions).map(([k, a]) => {
           const value = now[k] ?? a.value
