@@ -45,16 +45,16 @@ def test_what_it_costs_to_open_and_when_that_is_back():
     # ($1.10 - $0.4202) x 200 a day x 363 days = $49,353 a year. 297,668 / 4,113 a month
     assert s["payback_months"] == pytest.approx(72.4, rel=0.005)
     lean = s["lean"]
-    assert lean["total"] == 3252 + 75_000 + 25_000 + 6741 + 5000 + 4418 == 119_411
-    assert lean["payback_months"] == pytest.approx(29.0, rel=0.005)  # 119,411 / 4,113
+    assert lean["total"] == 3252 + 75_000 + 26_319 + 6741 + 5000 + 4418 == 120_730
+    assert lean["payback_months"] == pytest.approx(29.4, rel=0.005)  # 120,730 / 4,113
     assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
 
 
-def test_building_work_and_equipment_are_the_2018_survey_in_todays_dollars():
+def test_setup_prices_from_before_2026_are_in_todays_dollars():
     dbmod.build()
-    then, now = 252.594, 337.196  # consumer prices, november 2018 and november 2026: fred's CPIAUCSL
-    adjusted = list(cost._values({}, ["setup_buildout", "setup_equipment"]).values())
-    assert adjusted == [round(usd * now / then) for usd in (130_000, 70_000)] == [173_541, 93_445]
+    for key, usd, then in [("setup_buildout", 130_000, 252.594), ("setup_equipment", 70_000, 252.594),  # november 2018
+                           ("setup_equipment_lean", 25_000, 320.302)]:  # april 2025
+        assert cost._values({}, [key])[key] == round(usd * 337.196 / then)  # consumer prices then and in november 2026: fred's CPIAUCSL
 
 
 def test_what_the_machine_costs_once_it_is_here():
