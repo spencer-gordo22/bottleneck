@@ -487,7 +487,11 @@ describe('a connection that drops while saving', () => {
     await screen.findByText(/Couldn't load the shop/) // it looked at the shop again, which got lost too
     expect(screen.getAllByRole('alert').map((x) => x.textContent)).toContain(LOST)
     expect([why.isConnected, (why as HTMLInputElement).value, box('Menu price, dollars').value]).toEqual([true, 'a made-up reason', '3'])
-    SECTIONS.forEach(title) // every section is still there
+    SECTIONS.forEach(title) // every section is still there, with the plan and the ontology in it
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByText(/^Best plan:/)).toBeTruthy()
+    expect(screen.queryByText(/Couldn't load your shop/)).not.toBeNull()
+    expect(document.querySelectorAll('#shop-body .group').length).toBeGreaterThan(0)
     line.down = false
     fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
     await screen.findByText('Done. What changed:')

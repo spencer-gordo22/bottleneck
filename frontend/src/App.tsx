@@ -91,7 +91,8 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   }
   const asked = useSettled(typed)
   const shocked = useSettled(shocks) // one set of price changes for the 16-week chart and the best plan
-  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, version]))
+  const decisions = page.data?.[2].length ?? 0 // the plan is only asked for again once the shop did change: one that got lost would take it off the page
+  const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, decisions]))
   const [run, setRun] = useState<Run>({ busy: false, done: null, error: null }) // here, so a plan that fails to load halfway doesn't lose it
   const closing = useState<string[]>(() => (globalThis.innerWidth < 640 ? DETAILS : [])) // the closed sections
   const [closed, setClosed] = closing

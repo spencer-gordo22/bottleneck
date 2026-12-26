@@ -228,7 +228,7 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
 export function Shop({ version, open, onOpen, onClose, ...shared }: Shared & {
   version: number; open: ObjectRef | null; onOpen: (o: ObjectRef) => void; onClose: () => void
 }) {
-  const lists = useLoad(async () => (await getObjectTypes()).types, String(version))
+  const lists = useLoad(async () => (await getObjectTypes()).types, String(version), true)
   const [done, setDone] = useState<ActionResult | null>(null) // kept here so it stays while its chips open other objects
   const fresh = (o: ObjectRef) => (setDone(null), onOpen(o))
   return (
