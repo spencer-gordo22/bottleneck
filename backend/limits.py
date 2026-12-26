@@ -10,7 +10,7 @@ from flask import request
 from werkzeug.exceptions import TooManyRequests
 
 # posts a minute to one route; for optimize, best plans a minute, alone or many in one post. the page waits 0.35 s for a
-# slider to rest (useSettled), so it sees at most 171 changes a minute. each asks for 5 best plans, sweep twice at most,
+# change to settle (useSettled), so it sees at most 171 changes a minute. each asks for 5 best plans, sweep twice at most,
 # scenario or simulate once; loading the page and opening everything on it asks for 15, 2, 1 and 1 more
 POSTS = {"post_optimize": 870, "post_cost_sweep": 350, "post_scenario": 180, "post_simulate": 180}
 OTHER_POSTS = 60
