@@ -20,8 +20,8 @@ const assumptions: Assumptions = {
   operator_min_shift_hours: a(0, 'hours/shift', 'a made-up deal'), min_shift_hours: a(3, 'hours/shift', 'a made-up law'),
   fold_rate_per_hr: a(51, 'dumplings/hr', 'a made-up watch'), folder_day_swing: a(0.1, 'fraction', 'a made-up mood'),
 }
-const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null = null) => renderToStaticMarkup(
-  <InputsPanel plan={p} typed={typed} onType={() => {}} shocks={NO_SHOCKS} onShocks={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
+const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null = null, error: string | null = null) => renderToStaticMarkup(
+  <InputsPanel plan={p} error={error} typed={typed} onType={() => {}} shocks={NO_SHOCKS} onShocks={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
 
 afterEach(cleanup)
 let typed: Typed, shocks: ShockPercents
@@ -30,7 +30,7 @@ function Panel() {
   const [t, setT] = useState<Typed>({})
   const [s, setS] = useState(NO_SHOCKS)
   ;[typed, shocks] = [t, s]
-  return <InputsPanel plan={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={assumptions} config={{}} from={(k) => k} />
+  return <InputsPanel plan={null} error={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={assumptions} config={{}} from={(k) => k} />
 }
 const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
 const press = (...names: string[]) => names.reduce((before, name) => before.then(() => userEvent.click(screen.getByRole('button', { name }))), Promise.resolve())
@@ -80,6 +80,11 @@ it('steps each box by its own amount, up and down, from wherever it is', async (
   expect(typed.qty_per_day).toBe('213')
   await userEvent.type(box('Dumplings a day'), '{ArrowDown}{ArrowDown}') // the keys do the same
   expect(box('Dumplings a day').value).toBe('193')
+})
+
+it('says under the boxes why a number can’t be used', () => {
+  expect(html({}, {}, null, 'fill in the wage')).toContain("Couldn&#x27;t work out the best plan. fill in the wage")
+  expect(html()).not.toContain('role="alert"')
 })
 
 it('calls none of the shop’s own numbers wrong', () => {

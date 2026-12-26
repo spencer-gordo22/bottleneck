@@ -4,7 +4,7 @@ import { change, dollars, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, OptimizeResult } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
-import { Loading, Problem } from './ui'
+import { Loading } from './ui'
 import type { Load } from './useLoad'
 import { PLAN, WAYS } from './words'
 
@@ -38,7 +38,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   const shops = competitors.competitors.filter((c) => c.dumpling === 'jiaozi') // not the soup dumplings: the median leaves them out too
   return (
       <Section id="summary" title="Summary">
-          {plan.error && <Problem what="work out the best plan" error={plan.error} />}
+          {plan.error && <p className="muted">This shows once there's a best plan.</p>}
           {!p && plan.loading && <Loading what="the best plan" />}
           {p && cost !== null && (
             <p className="big" aria-live="polite">

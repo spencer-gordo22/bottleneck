@@ -8,6 +8,7 @@ import { MOST, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
+import { Problem } from './ui'
 import { INGREDIENTS, LABELS } from './words'
 
 /** [the setting, its label, a press of an arrow, the least the arrows go to, its unit] */
@@ -92,8 +93,8 @@ function Choices({ id, label, tip, tag, options, value, own, onChange, children 
   )
 }
 
-export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions, config, from, children }: {
-  /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
+export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assumptions, config, from, children }: {
+  /** null until it's worked out, or when it can't be */ plan: OptimizeResult | null; /** why it can't be */ error: string | null; typed: Typed; onType: (t: Typed) => void; shocks: ShockPercents; onShocks: (s: ShockPercents) => void
   assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string; children?: ReactNode
 }) {
   const shops = (k: string) => config[k] ?? assumptions[k]?.value ?? ''
@@ -140,6 +141,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
             a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
           </p>
         )}
+        {error && <div className="wide"><Problem what="work out the best plan" error={error} /></div>}
       </div>
       <div>
         <span className="label">Price changes</span>

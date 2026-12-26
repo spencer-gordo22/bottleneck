@@ -80,9 +80,9 @@ describe('Summary', () => {
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('Menu price: $1.50 each. Set by a decision."')
   })
 
-  it('says what is wrong instead of a number', () => {
+  it('waits for a plan instead of showing a number', () => {
     const failed = renderToStaticMarkup(<Summary plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
-    expect(failed).toContain('work out the best plan. fill in the wage')
+    expect(failed).toContain("This shows once there&#x27;s a best plan.") // the inputs say why
     expect(failed).not.toContain('tile')
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('median price') // nothing to compare with
   })
