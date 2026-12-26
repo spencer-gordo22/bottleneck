@@ -11,6 +11,7 @@ export function Setup({ plan, assumptions, config, from }: {
 }) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const s = plan?.setup
+  const [listing, duty, freight] = ['machine_listing_price', 'machine_duty_pct', 'machine_freight'].map(value)
   return (
     <Section id="setup" title="Setup cost and ROI">
       {!plan && <p className="muted">This shows once there's a best plan.</p>}
@@ -48,6 +49,13 @@ export function Setup({ plan, assumptions, config, from }: {
                 tip: [k, `${k}_lean`].filter((x) => x in assumptions).map((x) => `${from(x)}\nNote: ${assumptions[x].note}`).join('\n'),
               }
             })} />
+            {'machine_price' in items && Math.abs(listing * (1 + duty) + freight - value('machine_price')) < 1 && ( // a price you set yourself has no parts
+              <p className="muted">
+                Machine price: <Source tip={from('machine_listing_price')}>{dollars(listing)}</Source> in China +{' '}
+                <Source tip={from('machine_duty_pct')}>{dollars(listing * duty)}</Source> duty +{' '}
+                <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping = {dollars(value('machine_price'))}.
+              </p>
+            )}
             {!('machine_price' in items) && <p className="muted">No folding machine in it: the best plan is to {PLAN[plan.best]}.</p>}
             <p>
               Machine alone:{' '}
