@@ -100,8 +100,8 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
   const few = d && d.orders_unserved.avg < 1 // less than one order a day
   const own = String(assumptions.steamers?.value ?? '')
   /** what one more steamer costs, or that nobody filled it in */
-  const extra = (k: string, name: string, what: string) => (assumptions[k]?.value ?? null) === null ? `${name} not filled in`
-    : <><Source tip={source(k)}>{shown(assumptions[k])}</Source> {what}</>
+  const extra = (k: string, name: string, what: string, most = '') => (assumptions[k]?.value ?? null) === null ? `${name} not filled in`
+    : <>{most}<Source tip={source(k)}>{shown(assumptions[k])}</Source> {what}</>
 
   return (
     <Section id="kitchen" title="Slowest step (Potter ch. 6)"
@@ -172,7 +172,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
               onSteamers(n === own ? undefined : n)
             }} />
           <p className="muted">
-            Each extra one: {extra('steamer_price', 'price', 'to buy')}, {extra('steamer_energy_per_day', 'running cost', 'to run')}.
+            Each extra one: {extra('steamer_price', 'price', 'to buy')}, {extra('steamer_energy_per_day', 'running cost', 'to run', 'up to ')}.
           </p>
         </div>
       </div>
