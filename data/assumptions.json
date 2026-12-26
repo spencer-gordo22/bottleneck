@@ -7,11 +7,11 @@
     "note": "pork filling per dumpling"
   },
   "cabbage_g": {
-    "value": 8.5,
+    "value": 9.5,
     "unit": "g/dumpling",
-    "kind": "assumed",
-    "source": "my choice: 50/50 pork and cabbage by weight",
-    "note": "cabbage filling per dumpling"
+    "kind": "sourced",
+    "source": "ATK chinese pork dumplings: 5 cups napa cabbage / 40 dumplings, https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings x 76 g a cup, shredded raw (USDA, https://www.nutritionvalue.org/Cabbage%2C_raw%2C_chinese_%28pe-tsai%29_nutritional_value.html) = 9.5, read 2026-12-26",
+    "note": "raw cabbage bought per dumpling. the recipe's cups are 1-inch pieces and usda's are shredded, so it's close, not exact. salting and squeezing it takes some water out, not counted"
   },
   "wrapper_g": {
     "value": 8.9,
@@ -294,10 +294,10 @@
     "note": "flour (wrappers) on hand when a price shock hits; used before new stock at the shocked price"
   },
   "inventory_cabbage_lbs": {
-    "value": 26.23,
+    "value": 29.32,
     "unit": "lb",
     "kind": "assumed",
-    "source": "my choice: 1 week on hand, ordered sunday; cabbage_g x qty_per_day x 7 / 453.6 = 8.5 x 200 x 7 / 453.6",
+    "source": "my choice: 1 week on hand, ordered sunday; cabbage_g x qty_per_day x 7 / 453.6 = 9.5 x 200 x 7 / 453.6",
     "note": "cabbage on hand when a price shock hits; used before new stock at the shocked price"
   },
   "qty_per_day": {
