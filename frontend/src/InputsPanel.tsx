@@ -1,4 +1,4 @@
-// Everything you can change to try something out, in one card under the headline.
+// The numbers you can change to try something out, in one card under the headline. The steamers are in Slowest step.
 import { useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Kind } from './AssumptionList'

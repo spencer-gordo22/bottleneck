@@ -1,4 +1,4 @@
-// The numbers you can change at the top of the page, as typed, and what they ask the optimizer.
+// The numbers you can change on the page, as typed, and what they ask the optimizer.
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 

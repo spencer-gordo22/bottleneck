@@ -82,7 +82,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
     to?.focus()
   }
   const page = useLoad(() => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]), String(version))
-  const [typed, setTyped] = useState<Typed>({}) // the numbers changed at the top
+  const [typed, setTyped] = useState<Typed>({}) // the numbers changed to try something out
   const saved = page.data && shopState(page.data[2]).menu_price_per_dumpling
   const [seen, setSeen] = useState(saved)
   if (saved !== seen) {
