@@ -235,7 +235,7 @@ export interface OptimizeResult extends Ok {
   runner_up: Method
   /** what the best plan saves a dumpling over the runner-up, in USD and as a share of the runner-up's cost */
   gap: { usd: number; share: number }
-  /** a fraction of the menu price, before the dining room and other bills */
+  /** a fraction of the menu price, before shop rent and front staff */
   margin: number
   keep_per_dumpling: number
   profit_per_day: number

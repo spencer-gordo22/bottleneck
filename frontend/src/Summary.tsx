@@ -8,7 +8,7 @@ import { Loading, Problem } from './ui'
 import type { Load } from './useLoad'
 import { BUY_FROM, FINISHED, FOLD_FROM, LABELS, MAKE_FROM, PLAN, weights, workedOut } from './words'
 
-const BEFORE = 'Before serving, the dining room and your other bills.'
+const BEFORE = 'Before shop rent and front staff.'
 
 function Tile({ label, tip, tone = '', children }: { label: string; tip: string; tone?: string; children: ReactNode }) {
   return (
@@ -62,12 +62,12 @@ export function Summary({ plan, assumptions, config, from, competitors, children
                 {pct(p.margin)}
               </Tile>
               <Tile
-                label="profit / day"
+                label="Dumpling profit / day"
                 tip={`${money(p.keep_per_dumpling)} a dumpling, ${whole(p.qty_per_day)} a day. ${BEFORE}\n${from('qty_per_day')}`}
               >
                 {dollars(p.profit_per_day)}
               </Tile>
-              <Tile label="profit / year" tip={`${dollars(p.profit_per_day)} on each day open. ${BEFORE}\n${from('open_days_per_year')}`}>
+              <Tile label="Dumpling profit / year" tip={`${dollars(p.profit_per_day)} on each day open. ${BEFORE}\n${from('open_days_per_year')}`}>
                 {dollars(p.profit_per_year)}
               </Tile>
               {median !== null && (
@@ -90,7 +90,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               )}
             </div>
           )}
-          {p && cost !== null && <p className="muted">Profit is before serving staff, the dining room and {p.best === 'buy' ? 'rent' : 'most of the rent'}.</p>}
+          {p && cost !== null && <p className="muted">Dumpling profit is before shop rent and front staff.</p>}
           {p && cost !== null && p.qty_per_day > most && (
             <p>
               Your steamer cooks at most{' '}

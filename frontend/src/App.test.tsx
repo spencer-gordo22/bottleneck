@@ -44,7 +44,7 @@ describe('price shock sliders', () => {
     openWeeks()
     fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
     const cost = 0.2 + ADDS[key]
-    await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
+    await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('Dumpling profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
     const weeks = () => sent.filter(([path]) => path === '/api/scenario').map(([, body]) => body as { shocks: Record<string, number> })
     expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [key === 'fuel' ? 'gas' : key]: 0.5 })
@@ -125,7 +125,7 @@ describe('price shock sliders', () => {
 describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
-    await waitFor(() => expect([tile('margin'), tile('profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
+    await waitFor(() => expect([tile('margin'), tile('Dumpling profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
