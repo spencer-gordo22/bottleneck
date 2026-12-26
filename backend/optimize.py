@@ -119,7 +119,7 @@ def _setup(cfg, costs, best, q, per_year):
 
     def opening(items):
         total = sum(items.values())
-        return {"items": items, "total": total, "roi": per_year / total if total else None,
+        return {"items": items, "total": total,
                 "payback_months": total / (per_year / 12) if per_year > 0 else None}
     lean = cost._values(cfg, list(cost.LEAN.values()))
     vs = min((m for m in ("buy", "hand") if costs[m] is not None), key=costs.get)

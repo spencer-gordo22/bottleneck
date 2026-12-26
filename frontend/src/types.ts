@@ -215,8 +215,6 @@ export interface Opening {
   /** USD by setting: the setup_ ones, and machine_price when the best plan uses the machine */
   items: Record<string, number>
   total: number
-  /** profit_per_year / total: 0.3 = 30% a year. null when opening costs nothing */
-  roi: number | null
   /** null when it earns nothing */
   payback_months: number | null
 }

@@ -10,8 +10,8 @@ const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kin
 const assumptions = {
   setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), machine_listing_price: a(200, 'sourced'), machine_duty_pct: a(0.5, 'sourced'), machine_freight: a(100, 'sourced'), shop_lease_per_month: a(700, 'sourced'),
 } as unknown as Assumptions
-const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40,
-  lean: { items: { setup_permits: 100, setup_buildout: 3000, machine_price: 400 }, total: 3500, roi: 6 / 7, payback_months: 14 }, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
+const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, payback_months: 40,
+  lean: { items: { setup_permits: 100, setup_buildout: 3000, machine_price: 400 }, total: 3500, payback_months: 14 }, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
 const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} config={{}} from={(k) => `from ${k}`} />)
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
@@ -56,7 +56,7 @@ it('says how soon the machine pays for itself, or that it does not, and why', ()
 })
 
 it('at a loss there is no payback', () => {
-  const loss = { ...best, profit_per_year: -500, setup: { ...setup, roi: -0.05, payback_months: null, lean: { ...setup.lean, payback_months: null } } }
+  const loss = { ...best, profit_per_year: -500, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } } }
   expect(text(loss)).toMatch(/\|never\|pays back\|(?!\(lean)/)
   expect(html(loss)).toContain('title="A year loses $500, so nothing pays it back.')
   expect(text(loss)).toContain('before shop rent and front staff. Full shop lease')

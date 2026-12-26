@@ -42,11 +42,11 @@ def test_what_it_costs_to_open_and_when_that_is_back():
     dbmod.build()
     s = optimize.run()["setup"]
     assert s["total"] == 6504 + 130_000 + 70_000 + 9760 + 10_000 + 4418 == 230_682  # the last one is the machine
-    # ($1.10 - $0.4202) x 200 a day x 363 days = $49,353 a year. / 230,682, and 230,682 / 4,113 a month
-    assert (s["roi"], s["payback_months"]) == pytest.approx((0.2139, 56.1), rel=0.005)
+    # ($1.10 - $0.4202) x 200 a day x 363 days = $49,353 a year. 230,682 / 4,113 a month
+    assert s["payback_months"] == pytest.approx(56.1, rel=0.005)
     lean = s["lean"]
     assert lean["total"] == 3252 + 75_000 + 25_000 + 6741 + 5000 + 4418 == 119_411
-    assert (lean["roi"], lean["payback_months"]) == pytest.approx((0.4133, 29.0), rel=0.005)  # 49,353 / 119,411, and 119,411 / 4,113
+    assert lean["payback_months"] == pytest.approx(29.0, rel=0.005)  # 119,411 / 4,113
     assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
 
 
