@@ -1,7 +1,7 @@
 // Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
 import { useEffect, useState, type FormEvent } from 'react'
 import { doAction, getDecisions } from './api'
-import { DecisionLog } from './DecisionLog'
+import { DecisionLog, messageId, saved } from './DecisionLog'
 import { cash, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
@@ -152,14 +152,14 @@ const OUTCOME = {
 export function WhatChanged({ r, assumptions, onOpen }: {
   r: ActionResult | RejectResult; assumptions: Assumptions; onOpen: (o: ObjectRef) => void
 }) {
-  const saved = `Decision #${r.decision_id}`
+  const name = `Decision #${r.decision_id}`
   /** what changed, without the object's name again: "Pork on hand", not "Pork pork on hand" */
   const moved = (o: ActionResult['changed'][number]) => {
     const all = oldToNew(o, assumptions)
     return all.startsWith(`${o.name.toLowerCase()} `) ? all.slice(o.name.length + 1) : all
   }
   return (
-    <div role="status" className="stack">
+    <div role="status" className="stack" id={messageId(r.decision_id)} tabIndex={-1}>
       <p>{r.status === 'applied' && r.changed.length === 0 ? 'Done. Nothing changed.' : OUTCOME[r.status]}</p>
       <div className="row">
         {r.changed.map((o) => (
@@ -167,8 +167,8 @@ export function WhatChanged({ r, assumptions, onOpen }: {
             <strong>{o.name}</strong> {moved(o)}
           </button>
         ))}
-        <button className="chip" onClick={() => onOpen({ type: 'decision', id: String(r.decision_id), name: saved })}>
-          saved as <strong>{saved}</strong>
+        <button className="chip" onClick={() => onOpen({ type: 'decision', id: String(r.decision_id), name })}>
+          saved as <strong>{name}</strong>
         </button>
       </div>
     </div>
@@ -193,11 +193,12 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return // not a disabled button: that would lose the focus
     setBusy(true)
     setError(null)
     try {
       const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks, start) } as ActionRequest<ActionName>
-      onDone(await doAction(pick.action, req))
+      saved(await doAction(pick.action, req), onDone)
     } catch (err) {
       setError(problem(err))
       onRefused()
@@ -218,7 +219,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
       </label>
       {error && <Problem what="save that" error={error} />}
       <div className="row">
-        <button type="submit" disabled={busy}>
+        <button type="submit">
           {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to owner' : 'Save decision'}
         </button>
         <button type="button" onClick={onCancel}>

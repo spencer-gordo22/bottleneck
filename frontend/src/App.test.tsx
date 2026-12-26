@@ -277,7 +277,8 @@ async function decide(next: object[]) {
   fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'a made-up reason' } })
   log = next
   fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
-  await screen.findByText('Done. What changed:')
+  const said = await screen.findByText('Done. What changed:')
+  expect(document.activeElement).toBe(said.parentElement) // the form that had the focus is gone
 }
 const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'order_supplies', role: 'owner', at, reason: 'made up', status: 'applied', proposal_id: null,
   inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })

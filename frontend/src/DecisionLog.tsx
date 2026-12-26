@@ -1,5 +1,6 @@
 // The decision log, newest first; the owner answers suggestions.
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { approveProposal, getDecisions, rejectProposal } from './api'
 import type { ActionResult, Decision, RejectResult, Role } from './types'
 import { Source } from './Source'
@@ -7,6 +8,14 @@ import { Problem } from './ui'
 import { blockedReason, problem, ROLES, STATUS, what } from './words'
 
 export const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
+
+/** the message about a decision, to put the focus on */
+export const messageId = (id: number) => `saved-${id}`
+/** a form that saved something goes away: what says what changed gets its focus, or the keyboard starts over at the top of the page */
+export function saved<T extends ActionResult | RejectResult>(r: T, onDone: (r: T) => void) {
+  flushSync(() => onDone(r))
+  document.getElementById(messageId(r.decision_id))?.focus()
+}
 
 function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
@@ -21,7 +30,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      onDone(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason }))
+      saved(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason }), onDone)
     } catch (err) {
       setError(problem(err))
     }
