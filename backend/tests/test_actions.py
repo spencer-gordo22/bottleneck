@@ -152,7 +152,7 @@ def test_state_is_replayed_from_the_log():
                                   ("switch_mode", {"to": "make"}, "already in make"),
                                   ("switch_mode", {"to": "both"}, "make or buy"),
                                   ("order_supplies", {"ingredient": "beef", "lbs": 1}, "ingredient"),
-                                  ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs")]:
+                                  ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds")]:
         with pytest.raises(ActionError, match=match):
             act(action, "owner", "r", inputs)
     assert json.loads(rows()[-1]["expected_json"])["make_per_dumpling"] == pytest.approx(
@@ -243,7 +243,7 @@ def test_proposal_reject_and_failed_approval():
     ("switch_mode", {"to": "buy"}, "already in buy mode"),
     ("switch_mode", {}, "to must be make or buy"),
     ("buy_machine", {}, "already has a machine"),
-    ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs must be a number > 0"),
+    ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds must be a number above 0, up to 1,000,000,000"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
     ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: move a price slider first"),
     ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33.3% pork, below the 50%"),
@@ -488,5 +488,5 @@ def test_permissions_match_what_they_were_and_come_from_the_links():
 def test_an_order_too_big_for_the_models_is_refused(assume):
     assume({"inventory_pork_lbs": 5})
     for lbs in (cost.MAX * 1000, cost.MAX):  # too big on its own, and with the 5 on hand
-        with pytest.raises(ActionError, match="up to 1,000,000,000"):
+        with pytest.raises(ActionError, match="must be a number (above 0, up|from 0) to 1,000,000,000"):
             act("order_supplies", "owner", "too much", {"ingredient": "pork", "lbs": lbs})

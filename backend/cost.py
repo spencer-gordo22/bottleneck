@@ -96,12 +96,12 @@ def _values(cfg, keys):
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise CostError(f"passthrough_lag_months must be a whole number >= 0, got {v!r}")
         elif k == "folders" and (isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 10_000 or v != int(v)):
-            raise CostError(f"staff must be a whole number from 1 to 10,000, got {v!r}")
+            raise CostError("staff must be a whole number from 1 to 10,000")
         elif k == "hand_share":
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
                 raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MOST.get(k, MAX) or (k in POSITIVE and v == 0):
-            raise CostError(f"{k} must be a number {'> 0' if k in POSITIVE else '>= 0'}, up to {MOST.get(k, MAX):,.0f}, got {v!r}")
+            raise CostError(f"{k} must be a number {'above 0, up to' if k in POSITIVE else 'from 0 to'} {MOST.get(k, MAX):,.0f}")
         out[k] = v
     return out
 
@@ -278,7 +278,7 @@ def _delivery(v, gas, per_week, qty):
 
 def _qty(q):
     if isinstance(q, bool) or not isinstance(q, (int, float)) or not 0 < q <= MAX:
-        raise CostError(f"qty_per_day must be a number > 0, up to {MAX:,.0f}, got {q!r}")
+        raise CostError(f"qty_per_day must be a number above 0, up to {MAX:,.0f}")
     return q
 
 

@@ -15,7 +15,7 @@ SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
 
 def _number(name, x, ok, need):
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not abs(x) <= cost.MAX or not ok(x):
-        raise CostError(f"{name} must be a number {need}, got {x!r}")
+        raise CostError(f"{name} must be a number {need}")
     return x
 
 
@@ -98,8 +98,8 @@ def _setup(cfg, costs, best, q, per_year):
 
 def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     """Numbers in, numbers out: a filled config and prices, so nothing here reads the db. Shocks are in %."""
-    q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
-    price = _number("menu_price", menu_price, lambda x: x > 0, f"> 0, up to {cost.MAX:,.0f}")
+    q = _number("qty_per_day", qty_per_day, lambda x: x > 0, f"above 0, up to {cost.MAX:,.0f}")
+    price = _number("menu_price", menu_price, lambda x: x > 0, f"above 0, up to {cost.MAX:,.0f}")
     shocks = _shocks(shocks)
     days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]
 

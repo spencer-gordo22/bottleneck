@@ -115,7 +115,7 @@ def test_setup_costs_move_nothing_else():
     assert blank.pop("setup") is half.pop("setup") is None and dear.pop("setup")["total"] == 5_001_000 and r.pop("setup")
     assert r == dear == blank == half
     for bad in (-1, True, "5", math.inf):
-        with pytest.raises(CostError, match="setup_permits must be a number >= 0"):
+        with pytest.raises(CostError, match="setup_permits must be a number from 0 to 1,000,000,000"):
             best(**{**OPEN, "setup_permits": bad})
 
 
@@ -406,7 +406,7 @@ def test_reads_no_db(monkeypatch):
     ({"config": {**SHOP, "hand_share": 1.5}}, "hand_share must be a number from 0 to 1"), ({"config": {**SHOP, "hand_share": -0.1}}, "hand_share must"),
     ({"qty_per_day": 0}, "qty_per_day must be"), ({"qty_per_day": "200"}, "qty_per_day must be"), ({"qty_per_day": True}, "qty_per_day"),
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
-    ({"target_margin": 0.5}, "unknown"), ({"config": {**SHOP, "open_days_per_year": 367}}, "open_days_per_year must be a number > 0, up to 366, got 367"),
+    ({"target_margin": 0.5}, "unknown"), ({"config": {**SHOP, "open_days_per_year": 367}}, "open_days_per_year must be a number above 0, up to 366"),
     ({"config": {**SHOP, "folders": 1.5}}, "staff must be a whole number"), ({"config": {**SHOP, "folders": 1_500_000}}, "staff must be"),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
     ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "shock pork"),
@@ -446,7 +446,7 @@ def test_many_at_once_are_the_same_as_one_at_a_time():
 
 
 @pytest.mark.parametrize("bad,says", [
-    ({"config": SHOP, "qty_per_day": 0}, "qty_per_day must be a number > 0"), ({"config": {**SHOP, "folders": 1.5}}, "staff must be"),
+    ({"config": SHOP, "qty_per_day": 0}, "qty_per_day must be a number above 0"), ({"config": {**SHOP, "folders": 1.5}}, "staff must be"),
     ({"config": SHOP, "menu_price": "2"}, "menu_price must be a number up to"), ({"config": {"wage": 1}}, "unknown config wage"),
     ({"volume": 2}, "unknown field volume: use qty_per_day"), ({"prices": {}}, "unknown field prices"), ("x", "each of plans must be an object"),
     (None, "missing assumptions: qty_per_day"), ({}, "missing assumptions: qty_per_day"),  # nothing given, and the file is all null in these tests
