@@ -121,9 +121,9 @@
   "machine_life_years": {
     "value": 5,
     "unit": "years",
-    "kind": "assumed",
-    "source": "my choice",
-    "note": "years the machine is used before replacement"
+    "kind": "sourced",
+    "source": "irs, restaurant cost segregation directive: kitchen equipment is asset class 57.0, spread over 5 years, https://webarchive.library.unt.edu/eot2008/20090505231551/http://www.irs.gov/businesses/article/0,,id=151274,00.html, read 2026-12-26",
+    "note": "years the machine is used before replacement. 5 years is how long the tax rules spread its price, not a test of how long it lasts"
   },
   "machine_setup_clean_hours_per_day": {
     "value": 0.5,
