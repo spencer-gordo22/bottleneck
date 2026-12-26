@@ -17,7 +17,7 @@ const costs = (cost: string) => waitFor(() => expect(tile('cost / dumpling')).to
 /** the chart of costs by volume and what moves it, which asks for the most */
 const openVolume = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs vs volume (Potter ch. 4)' }))
-  await screen.findByRole('button', { name: 'Menu price, profit' })
+  await screen.findByRole('button', { name: 'Menu price' })
 }
 
 const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price shocks and buffers (Potter ch. 1)' }))

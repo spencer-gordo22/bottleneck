@@ -20,18 +20,18 @@ const show = (price: number | null, config = {}) => render(
   <MakeOrBuy config={config} qty={100} price={price} shocks={{ ...NO_SHOCKS, pork: 50 }} assumptions={ASSUMPTIONS as unknown as Assumptions} />)
 const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent)
 
-it('says what the menu price earns a day 10% either side, with the shocks and volume set above', async () => {
+it('says what the menu price earns a day 10% either side, with the price changes and volume set above', async () => {
   show(1)
-  const row = (await screen.findByRole('button', { name: 'Menu price, profit' })).closest('tr')!
-  expect(cells(row)).toEqual(['Menu price, profit with the shocks', '$0.90 → $66 profit', '$1.10 → $86 profit']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
+  const row = (await screen.findByRole('button', { name: 'Menu price' })).closest('tr')!
+  expect(cells(row)).toEqual(['Menu price with your price changes', '$0.90 → $66 profit', '$1.10 → $86 profit']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
   expect(plansIn(sent).filter((b) => 'menu_price' in b)).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
 })
 
-it('says the break-evens leave the price shocks out', async () => {
+it('says the break-evens leave the price changes out', async () => {
   show(1)
   const says = await screen.findByText(/^The more you sell/)
-  expect(says.closest('p')!.textContent).toBe("The more you sell, the less of the fixed costs each dumpling carries. At today's prices, without the shocks set above.")
-  expect(says.title).toMatch(/vendor's claimed speed/)
+  expect(says.closest('p')!.textContent).toBe("The more you sell, the less fixed cost each dumpling carries. This uses today's prices, not your price changes.")
+  expect(says.title).toMatch(/^Potter's fixed costs: .* The machine's speed is the vendor's claim, not tested\. It makes 35 g dumplings too, but the vendor doesn't say how fast\.$/)
 })
 
 it("draws the chart around the break-evens of what's typed, without the shocks", async () => {
@@ -47,7 +47,7 @@ it("draws the chart around the break-evens of what's typed, without the shocks",
 
 it('asks for the 14 best plans it shows in 3 requests', async () => {
   show(1)
-  await screen.findByRole('button', { name: 'Menu price, profit' })
+  await screen.findByRole('button', { name: 'Menu price' })
   expect(plansIn(sent)).toHaveLength(14)
   expect(sent.map(([path]) => path)).toEqual(['/api/optimize', '/api/cost/sweep', '/api/cost/sweep', '/api/optimize/many', '/api/optimize/many'])
 })
@@ -65,24 +65,24 @@ it('has a row for each input that moves the break-even, and no menu price row wi
   show(null)
   const table = await screen.findByRole('table')
   expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(
-    ['Extra kitchen costs', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
+    ['Kitchen costs', 'Equal weight', 'Share passed on', 'Operator pay', 'Prep time'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
 })
 
 it('works out the machine’s break-even without prep and with two hours of it', async () => {
   vi.unstubAllGlobals()
   fakeShop({ '/api/optimize': (body: OptimizeRequest) => ({ ...plan(body), break_even_qty: { hand: 1, machine: 50 + 30 * Number(body.config?.prep_hours_per_day) } }) })
   show(null)
-  expect(cells((await screen.findByRole('button', { name: 'Prep hours' })).closest('tr')!)).toEqual(['Prep hours', '0 h → 50', '2 h → 110'])
+  expect(cells((await screen.findByRole('button', { name: 'Prep time' })).closest('tr')!)).toEqual(['Prep time', 'none → 50', '2 hours → 110'])
 })
 
 it('gives the machine’s operator no minimum shift, then the hand folder’s', async () => {
   show(null)
-  const row = (await screen.findByRole('button', { name: 'Operator min. shift' })).closest('tr')!
-  expect(cells(row)).toEqual(['Operator min. shift (no effect today)', 'none → 40', '3 hr → 40'])
-  await within(row).findByTitle('Machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, the machine still wins at 100/day.')
+  const row = (await screen.findByRole('button', { name: 'Operator pay' })).closest('tr')!
+  expect(cells(row)).toEqual(['Operator pay (no effect today)', 'by the minute → 40', '3-hour minimum → 40'])
+  await within(row).findByTitle("The machine operator is existing staff, paid by the minute (my choice). With a hand folder's 3-hour minimum, the machine still wins at 100 a day.")
   const asked = plansIn(sent).map((b) => b.config)
   expect(asked).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(asked).toContainEqual({ passthrough_pct: 0.3 }) // the other rows: whichever way is cheaper
-  // who wins is worked out with the sliders above, like the best plan
+  // who wins is worked out with the prices set above, like the best plan
   expect(plansIn(sent)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
 })

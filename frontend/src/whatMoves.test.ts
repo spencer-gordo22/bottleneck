@@ -14,10 +14,10 @@ describe('what moves this answer', () => {
   })
 
   it('says which plan wins with the operator on a hand folder’s shift', () => {
-    const about = (...of: Parameters<typeof movers>) => movers(...of).find((m) => m.name === 'Operator min. shift')!.about
+    const about = (...of: Parameters<typeof movers>) => movers(...of).find((m) => m.name === 'Operator pay')!.about
     expect(about(12, 3, { best: 'buy', qty_per_day: 90 })).toBe(
-      'machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, frozen wins at 90/day')
-    expect(about(12, 3, { best: 'machine', qty_per_day: 1500 })).toContain('the machine still wins at 1,500/day')
+      "the machine operator is existing staff, paid by the minute (my choice). With a hand folder's 3-hour minimum, frozen wins at 90 a day")
+    expect(about(12, 3, { best: 'machine', qty_per_day: 1500 })).toContain('the machine still wins at 1,500 a day')
     expect(about(12, 3, null)).toMatch(/\(my choice\)$/) // not worked out yet
   })
 

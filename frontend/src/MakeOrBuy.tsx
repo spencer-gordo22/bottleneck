@@ -1,4 +1,4 @@
-// Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
+// Fixed costs: cost per dumpling at each volume, make vs buy, with the break-even marked.
 import { costSweep, optimize, optimizeMany } from './api'
 import { Chart, type Marker } from './Chart'
 import { dollars, money, whole } from './format'
@@ -60,7 +60,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
             <tr>
               <th>Change</th>
               <th colSpan={2}>
-                <Source tip="Dumplings a day where buying costs the same as making, the cheaper way of the two (the operator and prep rows are the machine alone). Above it, making costs less.">Break-even / day</Source>
+                <Source tip="Sell more than this, and making costs less than frozen. The operator and prep rows are for the machine. The others are for the cheaper way, hand or machine.">Break-even a day</Source>
               </th>
             </tr>
           </thead>
@@ -81,8 +81,8 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
             {earned.length === 2 && (
               <tr>
                 <td>
-                  <Source tip="What you'd earn a day with the menu price 10% lower and 10% higher, selling as many. The break-even doesn't depend on it.">Menu price, profit</Source>
-                  {shocked && ' with the shocks'}
+                  <Source tip="Profit a day with the menu price 10% lower and 10% higher, if you sell as many. It doesn't move the break-even.">Menu price</Source>
+                  {shocked && ' with your price changes'}
                 </td>
                 {earned.map((p, i) => (
                   <td key={i}>
@@ -106,7 +106,7 @@ export function MakeOrBuy({ config, qty, price, shocks, assumptions }: Props) {
   }, JSON.stringify([qty, config]))
   const [d, machine] = sweep.data ?? []
   const markers = (s: SweepResult, how: string): Marker[] =>
-    s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)}` }))
+    s.break_even_qty.map((x) => ({ x, y: makeAt(s.points, x), label: `${how} break-even ${whole(x)} a day` }))
 
   return (
     <>
@@ -115,20 +115,20 @@ export function MakeOrBuy({ config, qty, price, shocks, assumptions }: Props) {
       {d && machine && (
         <>
           <p className="muted">
-            <Source tip={`A shift or the machine costs the same however many you sell. ${payback(d.machine_payback)} That is with the vendor's claimed speed. It makes 35 g dumplings too, but the vendor doesn't say how fast.`}>
-              The more you sell, the less of the fixed costs each dumpling carries.
+            <Source tip={`Potter's fixed costs: a shift or the machine costs the same however many you sell. ${payback(d.machine_payback)} The machine's speed is the vendor's claim, not tested. It makes 35 g dumplings too, but the vendor doesn't say how fast.`}>
+              The more you sell, the less fixed cost each dumpling carries.
             </Source>
-            {Object.values(shocks).some((x) => x !== 0) && ' At today\'s prices, without the shocks set above.'}
+            {Object.values(shocks).some((x) => x !== 0) && ' This uses today\'s prices, not your price changes.'}
           </p>
           <Chart
-            title="Cost per dumpling for making and buying, by dumplings sold a day"
+            title="Cost per dumpling as you sell more"
             series={[
               { name: 'Hand', tone: 'make', points: d.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
               { name: 'Machine', tone: 'make dashed', points: machine.points.map((p) => ({ x: p.qty, y: p.make_per_dumpling })) },
               { name: 'Frozen', tone: 'buy', points: d.points.map((p) => ({ x: p.qty, y: p.buy_per_dumpling })) },
             ]}
             markers={[...markers(machine, 'machine'), ...markers(d, 'hand')]}
-            xLabel="dumplings / day"
+            xLabel="dumplings a day"
             xFormat={whole}
             yFormat={money}
           />
