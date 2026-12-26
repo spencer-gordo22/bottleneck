@@ -153,9 +153,9 @@ def test_steamers_are_a_whole_number_from_1_to_3(bad):
 def test_a_day_too_big_for_the_server_is_an_error():
     day = {**DAY, "orders_per_hour": [1], "dumplings_per_order": simulator.MOST}
     assert run(day)["fold_ahead"]
-    with pytest.raises(SimulatorError, match="5,000 dumplings a day at most"):
+    with pytest.raises(SimulatorError, match="^the kitchen simulator stops at 5,000 dumplings a day: lower the demand or the dumplings a day$"):
         run({**day, "dumplings_per_order": simulator.MOST + 1})
-    with pytest.raises(SimulatorError, match="5,000 dumplings a day at most"):
+    with pytest.raises(SimulatorError, match="^the kitchen simulator stops at 5,000 dumplings a day: lower "):
         run({**day, "orders_per_hour": [0.001], "dumplings_per_order": simulator.MOST + 1})  # rare, but it would all come at once
 
 
