@@ -143,7 +143,7 @@
     "value": 4800,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "wenming wm-jz80 spec: 4800 pieces/h, https://wmmachinery.com/products/automatic-gyoza-machine, read 2026-12-26. the vendor's claim, not tested",
+    "source": "wenming wm-jz80 spec: 4800 pieces/h, https://wmmachinery.com/products/automatic-gyoza-machine, read 2026-12-26. the vendor's claim, not tested. it makes 35 g dumplings too, but the vendor doesn't say how fast",
     "note": "machine output per hour. the same page lists a 35 g dumpling, 90 x 45 mm, among the sizes it makes, but not the speed at that size. ours is about 37 g"
   },
   "machine_life_years": {
