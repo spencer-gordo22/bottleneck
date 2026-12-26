@@ -29,9 +29,9 @@ def _check_role(role, allowed=ROLES):
         raise ActionError(f"role {role!r} may not do this; needs {' or '.join(sorted(allowed))}", 403)
 
 
-def _require(value, name):
-    if not isinstance(value, str) or not value.strip():
-        raise ActionError(f"{name} is required")
+def _require(reason):
+    if not isinstance(reason, str) or not reason.strip():
+        raise ActionError("a reason is needed: say why")
 
 
 def _number(inputs, key, strict=False):
@@ -106,14 +106,14 @@ def _switch_mode(st, cfg, inputs):
     if to not in MODES:
         raise ActionError(f"to must be make or buy, got {to!r}")
     if st.get("mode") == to:
-        raise ActionError(f"the shop is already in {to} mode")
+        raise ActionError(f"the shop already {'buys frozen' if to == 'buy' else 'makes its own'}")
     return {"mode": to}
 
 
 def _change_recipe(st, cfg, inputs):
     given = {k: inputs[k] for k in RECIPE if k in inputs}
     if not given:
-        raise ActionError(f"nothing changed: give a new amount for at least one of {', '.join(RECIPE)}")
+        raise ActionError("nothing changed: give at least one new amount")
     for k in given:
         _number(given, k)
     changes = {k: v for k, v in given.items() if v != cfg.get(k)}  # an amount left as it was keeps its source
@@ -125,10 +125,10 @@ def _change_recipe(st, cfg, inputs):
         raise ActionError(f"missing assumptions: {', '.join(gaps)} (needed to check the pork share)")
     filling = new["pork_g"] + new["cabbage_g"]
     if filling == 0:
-        raise ActionError("pork_g + cabbage_g is 0: no filling")
+        raise ActionError("a dumpling needs some pork or cabbage")
     share = new["pork_g"] / filling
     if share < new["min_pork_share"]:
-        raise ActionError(f"that is {math.floor(share * 1000) / 10}% pork, below the {new['min_pork_share'] * 100:g}% you allow at least")
+        raise ActionError(f"that is {math.floor(share * 1000) // 10}% pork, and you allow {new['min_pork_share'] * 100:g}% at least")
     return changes
 
 
@@ -146,7 +146,7 @@ def _order_supplies(st, cfg, inputs):
 def _raise_menu_price(st, cfg, inputs):
     price = _number(inputs, "menu_price_per_dumpling", strict=True)
     if cfg.get("menu_price_per_dumpling") is not None and price <= cfg["menu_price_per_dumpling"]:
-        raise ActionError(f"{price} is not a raise from {cfg['menu_price_per_dumpling']}")
+        raise ActionError(f"the new menu price has to be above today's ${cfg['menu_price_per_dumpling']:,.2f}")
     return {"menu_price_per_dumpling": price}
 
 
@@ -204,7 +204,7 @@ def _append(db, action, role, reason, status, inputs, changes, cfg, expected_res
 
 def _perform(db, action, role, reason, inputs, proposal_id=None):
     _check_role(role, ontology.allowed(db, action))  # the can_do links
-    _require(reason, "reason")
+    _require(reason)
     if not isinstance(inputs, dict):
         raise ActionError("inputs must be an object")
     base = _base_config(db)
@@ -230,12 +230,13 @@ def proposal_status(db, proposal_id):
 
 def _open_proposal(db, proposal_id, role, reason):
     _check_role(role, ontology.allowed(db, "propose_change", "can_approve"))
-    _require(reason, "reason")
+    _require(reason)
     p = db.execute("SELECT * FROM decisions WHERE id = ? AND action = 'propose_change'", (proposal_id,)).fetchone()
     if p is None:
-        raise ActionError(f"proposal {proposal_id} not found", 404)
-    if proposal_status(db, proposal_id) != "proposed":
-        raise ActionError(f"proposal {proposal_id} was already {proposal_status(db, proposal_id)}", 409)
+        raise ActionError(f"suggestion #{proposal_id} not found", 404)
+    status = proposal_status(db, proposal_id)
+    if status != "proposed":
+        raise ActionError(f"suggestion #{proposal_id} was already {'turned down' if status == 'rejected' else status}", 409)
     return json.loads(p["inputs_json"])
 
 

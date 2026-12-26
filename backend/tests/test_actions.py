@@ -131,10 +131,10 @@ def test_reason_required(reason):
 
 
 def test_recipe_rejected_below_min_pork_share(assume):
-    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
+    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
         act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 15 = 0.333
     act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 11, "cabbage_g": 11})
-    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
+    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
         act("change_recipe", "owner", "more cabbage", {"cabbage_g": 12})  # checked against the current recipe
     assume({**VALUES, "min_pork_share": None})
     with pytest.raises(ActionError, match="min_pork_share"):
@@ -149,7 +149,7 @@ def test_state_is_replayed_from_the_log():
     act("switch_mode", "owner", "try making", {"to": "make"})
     assert current_state() == {"inventory_pork_lbs": 27.5, "labor_mode": "machine", "mode": "make"}
     for action, inputs, match in [("buy_machine", {}, "already has a machine"),
-                                  ("switch_mode", {"to": "make"}, "already in make"),
+                                  ("switch_mode", {"to": "make"}, "already makes its own"),
                                   ("switch_mode", {"to": "both"}, "make or buy"),
                                   ("order_supplies", {"ingredient": "beef", "lbs": 1}, "ingredient"),
                                   ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds")]:
@@ -170,10 +170,10 @@ def test_shock_responses():
     act("respond_to_shock", "owner", "wait it out", {"shocks": shocks, "response": "absorb"})
     act("respond_to_shock", "owner", "pass it on", {"shocks": shocks, "response": "raise_menu_price",
                                                      "menu_price_per_dumpling": 1.5})
-    with pytest.raises(ActionError, match="not a raise"):
+    with pytest.raises(ActionError, match=r"above today's \$1\.50"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "raise_menu_price",
                                                "menu_price_per_dumpling": 1.5})
-    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
+    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "change_recipe", "pork_g": 1})
     act("respond_to_shock", "owner", "less pork", {"shocks": shocks, "response": "change_recipe", "pork_g": 11})
     act("respond_to_shock", "owner", "make instead", {"shocks": shocks, "response": "switch_mode", "to": "make"})
@@ -209,7 +209,7 @@ def test_proposal_approve():
     conn = dbmod.get_db()
     assert actions.proposal_status(conn, p["decision_id"]) == "approved"
     conn.close()
-    with pytest.raises(ActionError) as e:
+    with pytest.raises(ActionError, match="suggestion #1 was already approved") as e:
         approve(p["decision_id"], "owner", "again")
     assert e.value.status == 409
 
@@ -219,14 +219,14 @@ def test_proposal_reject_and_failed_approval():
     act("change_recipe", "owner", "more pork", {"pork_g": 12})
     bad = act("propose_change", "prep_cook", "more cabbage too", {"action": "change_recipe", "inputs": {"cabbage_g": 12}})
     act("change_recipe", "owner", "a bit less pork", {"pork_g": 11})  # 11 / 23 = 0.478 with the suggested cabbage
-    with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
+    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
         approve(bad["decision_id"], "owner", "ok")  # approval runs the action's own checks
     out = reject(p["decision_id"], "owner", "too expensive")
     assert out["status"] == "rejected" and current_state() == {"pork_g": 11}
     conn = dbmod.get_db()
     assert [actions.proposal_status(conn, x["decision_id"]) for x in (p, bad)] == ["rejected", "proposed"]
     conn.close()
-    with pytest.raises(ActionError) as e:
+    with pytest.raises(ActionError, match="suggestion #1 was already turned down") as e:
         reject(p["decision_id"], "owner", "again")
     assert e.value.status == 409
     with pytest.raises(ActionError) as e:
@@ -237,16 +237,17 @@ def test_proposal_reject_and_failed_approval():
 
 
 @pytest.mark.parametrize("action,inputs,says", [
-    ("change_recipe", {}, "nothing changed: give a new amount"),
+    ("change_recipe", {}, "nothing changed: give at least one new amount"),
     ("change_recipe", {"pork_g": 10}, "already has those amounts"),
-    ("change_recipe", {"pork_g": 5}, "33.3% pork, below the 50%"),
-    ("switch_mode", {"to": "buy"}, "already in buy mode"),
+    ("change_recipe", {"pork_g": 5}, "33% pork, and you allow 50% at least"),
+    ("change_recipe", {"pork_g": 0, "cabbage_g": 0}, "needs some pork or cabbage"),
+    ("switch_mode", {"to": "buy"}, "already buys frozen"),
     ("switch_mode", {}, "to must be make or buy"),
     ("buy_machine", {}, "already has a machine"),
     ("order_supplies", {"ingredient": "pork", "lbs": 0}, "pounds must be a number above 0, up to 1,000,000,000"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
     ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: move a price slider first"),
-    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33.3% pork, below the 50%"),
+    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33% pork, and you allow 50% at least"),
 ])
 def test_a_suggestion_is_refused_like_the_action_itself(action, inputs, says):
     act("buy_machine", "owner", "r")
