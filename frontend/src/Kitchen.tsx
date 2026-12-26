@@ -176,7 +176,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
               onSteamers(n === own ? undefined : n)
             }} />
           <p className="muted">
-            Each extra one: {extra('steamer_price', 'price', 'to buy')}, {extra('steamer_energy_per_day', 'running cost', 'to run', 'up to ')}.
+            Each extra one: {extra('steamer_price', 'price', 'to buy (not NSF certified; a certified one costs much more)')}, {extra('steamer_energy_per_day', 'running cost', 'to run', 'up to ')}.
           </p>
         </div>
       </div>

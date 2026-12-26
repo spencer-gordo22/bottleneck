@@ -288,10 +288,10 @@ describe('steamers', () => {
     const line = () => screen.getByText(/^Each extra one/).textContent
     const none = { value: null, unit: 'USD', kind: 'assumed', source: 'made up', note: '' }
     start()
-    expect(line()).toBe('Each extra one: $800 to buy, up to $4.00 a day to run.')
+    expect(line()).toBe('Each extra one: $800 to buy (not NSF certified; a certified one costs much more), up to $4.00 a day to run.')
     expect(opened('$800')).toMatch(/^[^:]+: \$800\. My choice: made up$/)
     expect(opened('$4.00 a day')).toMatch(/^[^:]+: \$4\.00 a day\. My choice: made up$/)
-    for (const [other, said] of [[{ steamer_price: none }, 'price not filled in, up to $4.00 a day to run'], [{ steamer_energy_per_day: none }, '$800 to buy, running cost not filled in'],
+    for (const [other, said] of [[{ steamer_price: none }, 'price not filled in, up to $4.00 a day to run'], [{ steamer_energy_per_day: none }, '$800 to buy (not NSF certified; a certified one costs much more), running cost not filled in'],
       [{ steamer_price: none, steamer_energy_per_day: undefined }, 'price not filled in, running cost not filled in']] as const) {
       cleanup()
       start(days, {}, other)
