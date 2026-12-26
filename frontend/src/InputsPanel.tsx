@@ -1,6 +1,8 @@
 // Everything you can change to try something out, in one card under the headline.
 import { useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Kind } from './AssumptionList'
+import { Flips } from './Flips'
 import { whole } from './format'
 import { MOST, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
@@ -24,8 +26,8 @@ const PRICES: Record<ShockInput, string> = {
 const UNITS = { $: 'dollars', '%': 'percent', '/hr': 'per hour' }
 
 /** a number to type or step. what you type stays as it is until you leave the box, also when it's no number yet, like "-" */
-function NumberBox({ label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
-  label: string; /** read out when the label alone isn't enough */ name?: string; unit?: keyof typeof UNITS; /** where the number comes from */ tip?: string; /** sourced or my choice */ tag?: ReactNode
+function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
+  id?: string; label: string; /** read out when the label alone isn't enough */ name?: string; unit?: keyof typeof UNITS; /** where the number comes from */ tip?: string; /** sourced or my choice */ tag?: ReactNode
   value: string; /** the shop's own number, which reset goes back to */ own: string; step: number; min: number; max?: number; placeholder?: string
   /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void; /** when an arrow moves more than this one number */ onStep?: (by: number) => void
 }) {
@@ -40,7 +42,7 @@ function NumberBox({ label, name = label, unit, tip, tag, value, own, step, min,
   }
   const arrow = (word: string, sign: string, by: number) => <button aria-label={`${name} ${word}`} onClick={() => move(by)}>{sign}</button>
   return (
-    <div className="field">
+    <div className="field" id={id}>
       <span className="label">
         {tip ? <Source tip={tip}>{label}{tag}</Source> : label}
         {value !== own && (
@@ -75,12 +77,12 @@ function NumberBox({ label, name = label, unit, tip, tag, value, own, step, min,
 }
 
 /** a few values to pick from. which one is pressed is read back from the number itself */
-function Choices({ label, tip, tag, options, value, own, onChange }: {
-  label: string; tip: string; tag?: ReactNode; /** [the value, what it's called] */ options: [string, string][]
+function Choices({ id, label, tip, tag, options, value, own, onChange }: {
+  id: string; label: string; tip: string; tag?: ReactNode; /** [the value, what it's called] */ options: [string, string][]
   value: string; own: string; /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void
 }) {
   return (
-    <div className="field wide">
+    <div className="field wide" id={id}>
       <span className="label"><Source tip={tip}>{label}{tag}</Source></span>
       <div className="row toggle" role="group" aria-label={label}>
         {options.map(([v, name]) => <button key={name} aria-pressed={value === v} onClick={() => onChange(v === own ? undefined : v)}>{name}</button>)}
@@ -100,9 +102,14 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   /** what a box in the machine row needs, whichever kind it is */
   const machine = (k: keyof Typed) => {
     const [value, own] = [typed[k] ?? String(shops(k)), String(shops(k))]
-    return { value, own, tip: from(k), tag: <> <Kind a={assumptions[k]} value={Number(value)} /></>, onChange: set(k) }
+    return { id: k, value, own, tip: from(k), tag: <> <Kind a={assumptions[k]} value={Number(value)} /></>, onChange: set(k) }
   }
   const shift = String(shops('min_shift_hours'))
+  const flip = (k: keyof Typed, value: string) => {
+    flushSync(() => set(k)(value))
+    // the button can go with the next plan, so the focus moves on to what puts its box back
+    document.getElementById(k)?.querySelector<HTMLElement>('.reset, [aria-pressed]')?.focus({ preventScroll: true })
+  }
   const percent = (share: unknown) => String(Math.round(Number(share) * 100))
 
   return (
@@ -110,7 +117,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
       <div className="controls">
         {BOXES.map(([k, label, step, min, unit]) => {
           const own = unit === '$' && shops(k) !== '' ? Number(shops(k)).toFixed(2) : String(shops(k)) // $1.10, not 1.1
-          return <NumberBox key={k} label={label} unit={unit} tip={from(k)} value={typed[k] ?? own} own={own} step={step} min={min} max={MOST[k]} onChange={set(k)} />
+          return <NumberBox key={k} id={k} label={label} unit={unit} tip={from(k)} value={typed[k] ?? own} own={own} step={step} min={min} max={MOST[k]} onChange={set(k)} />
         })}
         <NumberBox label="Mixed by hand" unit="%" tip={from('hand_share')} value={percent(typed.hand_share ?? shops('hand_share'))} own={percent(shops('hand_share'))}
           step={10} min={0} max={100} onChange={(v) => set('hand_share')(v && String(Number(v) / 100))} />
@@ -144,6 +151,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           <Choices label="Operator pay" options={[['0', 'by the minute'], [shift, `${shift}-hour minimum`]]} {...machine('operator_min_shift_hours')} />
         </div>
       </div>
+      {plan && <Flips p={plan} shift={Number(shift)} onTry={flip} />}
       {children}
     </section>
   )

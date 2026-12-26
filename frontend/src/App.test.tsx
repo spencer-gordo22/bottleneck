@@ -126,6 +126,15 @@ it('works out every section with the staff and the machine you type, and never c
   expect(document.body.innerHTML).not.toContain('Set by a decision')
 })
 
+it('tries what another plan wins at from the line under the machine, and moves the focus to the reset that undoes it', async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'under 40/day' }))
+  expect(box('Dumplings a day').value).toBe('39')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset Dumplings a day' }))
+  await waitFor(() => expect(asked().at(-1)).toMatchObject({ qty_per_day: 39 }))
+  fireEvent.click(screen.getByRole('button', { name: 'speed under 31/hr' }))
+  expect(box('Machine speed, per hour').value).toBe('31')
+})
+
 it('asks no more for a change of the mix than for one of the price changes', async () => {
   await openVolume()
   openWeeks()

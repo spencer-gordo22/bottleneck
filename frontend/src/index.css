@@ -567,6 +567,11 @@ input[type='range']::-moz-range-thumb {
 .flips .source-of {
   line-height: 1.5; /* keeps its underline by the text */
 }
+/* it does something, a dotted one explains something */
+.flips .try {
+  border-bottom-style: solid;
+  color: var(--text);
+}
 
 /* how busy each kitchen station is */
 .bar-row {
