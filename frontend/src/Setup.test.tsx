@@ -17,16 +17,19 @@ const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} 
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
 const name = (k: string) => LABELS[k][0].toUpperCase() + LABELS[k].slice(1)
 
-it('says what opening costs, what it earns back a year and how long that takes, with how each is worked out', () => {
-  expect(text(best)).toContain('|$10,000|to open, once|30%|ROI / year|40 months|payback, 3.3 yr|')
-  expect(html(best)).toContain('title="$3,000 profit a year / $10,000 to open.\nfrom qty_per_day\nfrom menu_price_per_dumpling\nfrom open_days_per_year"')
-  expect(html(best)).toContain('title="$10,000 to open / $250 profit a month.')
-  expect(text({ ...best, setup: { ...setup, payback_months: 9 } })).toContain('|9 months|payback|') // short: no years
+it('says what opening costs and how long that takes to pay back, with the lean shop beside it and how each is worked out', () => {
+  expect(text(best)).toContain('|$10k|to open|(lean: $3,500)|about 3 years|to pay back|(lean: about 14 months)|')
+  expect(html(best)).toContain('title="$10,000: the usual price of each piece below, added up.\nLean, the low price of each: $3,500."')
+  expect(html(best)).toContain('title="$10,000 to open / $250 profit a month = 40 months.\nLean: 14 months.\nfrom qty_per_day\nfrom menu_price_per_dumpling\nfrom open_days_per_year"')
 })
 
-it('shows the range from lean to typical, with the payback at both ends', () => {
-  expect(text(best)).toContain('|Lean to typical: |$3,500 to $10,000| to open, paid back in 14 months to 40 months.|')
-  expect(text({ ...best, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } } })).toContain('| to open.|')
+it('says the unit once, and leaves out a lean payback that reads the same', () => {
+  const waits = (payback_months: number, low: number) => text({ ...best, setup: { ...setup, payback_months, lean: { ...setup.lean, payback_months: low } } }).split('(lean: $3,500)|')[1].split(`|${name('setup_buildout')}`)[0]
+  expect(waits(55, 29)).toBe('about 5 years|to pay back|(lean: about 2)')
+  expect(waits(14, 9)).toBe('about 14 months|to pay back|(lean: about 9)')
+  expect(waits(14, 1)).toBe('about 14 months|to pay back|(lean: about 1 month)')
+  expect(waits(38, 34)).toBe('about 3 years|to pay back')
+  expect(waits(0.3, 0.1)).toBe('under a month|to pay back')
 })
 
 it('lists the pieces, longest first, each sourced or my choice', () => {
@@ -52,8 +55,8 @@ it('says how soon the machine alone pays back, or that it does not', () => {
 })
 
 it('at a loss there is no payback', () => {
-  const loss = { ...best, profit_per_year: -500, setup: { ...setup, roi: -0.05, payback_months: null } }
-  expect(text(loss)).toContain('|−5%|ROI / year|never|payback|')
+  const loss = { ...best, profit_per_year: -500, setup: { ...setup, roi: -0.05, payback_months: null, lean: { ...setup.lean, payback_months: null } } }
+  expect(text(loss)).toMatch(/\|never\|pays back\|(?!\(lean)/)
   expect(html(loss)).toContain('title="A year loses $500, so nothing pays it back.')
   expect(text(loss)).toContain('before shop rent and front staff. Full shop lease')
   expect(html({ ...loss, profit_per_year: 0 })).toContain('title="A year earns nothing, so')

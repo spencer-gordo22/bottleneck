@@ -1,5 +1,5 @@
 // What opening the shop costs, once, and how soon the profit pays it back. The machine's price on its own too.
-import { dollars, money, money3, months, pct, whole } from './format'
+import { about, dollars, money, money3, months, thousands, whole } from './format'
 import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
@@ -17,30 +17,27 @@ export function Setup({ plan, assumptions, config, from }: {
       {!plan && <p className="muted">This shows once there's a best plan.</p>}
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
-        const { items, total, roi, payback_months: payback, lean, machine: { vs, saves_per_day: saves, payback_days: days } } = s
+        const { items, total, payback_months: payback, lean, machine: { vs, saves_per_day: saves, payback_days: days } } = s
         const year = plan.profit_per_year
         const inputs = ['qty_per_day', 'menu_price_per_dumpling', 'open_days_per_year'].map(from).join('\n')
         const tiles = [
-          ['to open, once', dollars(total), 'The pieces below, added up.'],
-          ['ROI / year', pct(roi ?? NaN), `${dollars(year)} profit a year / ${dollars(total)} to open.\n${inputs}`],
-          [`payback${payback !== null && payback >= 24 ? `, ${(payback / 12).toFixed(1)} yr` : ''}`, months(payback),
+          [thousands(total), thousands(lean.total), 'to open', `${dollars(total)}: the usual price of each piece below, added up.\nLean, the low price of each: ${dollars(lean.total)}.`],
+          [about(payback), about(lean.payback_months), payback === null ? 'pays back' : 'to pay back',
             payback === null ? `A year ${year < 0 ? `loses ${dollars(-year)}` : 'earns nothing'}, so nothing pays it back.\n${inputs}`
-              : `${dollars(total)} to open / ${dollars(year / 12)} profit a month.\n${inputs}`],
+              : `${dollars(total)} to open / ${dollars(year / 12)} profit a month = ${months(payback)}.\nLean: ${months(lean.payback_months)}.\n${inputs}`],
         ]
         return (
           <>
-            <div className="tiles three">
-              {tiles.map(([label, number, tip], i) => (
-                <div key={i} className="card tile">
+            <div className="tiles">
+              {tiles.map(([number, low, label, tip]) => (
+                <div key={label} className="card tile">
                   <p className="big"><Source tip={tip}>{number}</Source></p>
                   <span className="label">{label}</span>
+                  {/* "about 2" beside "about 5 years": the unit isn't said twice */}
+                  {low !== number && <small className="muted">(lean: {low.replace(/ (months|years)$/, (unit) => (number.endsWith(unit) ? '' : unit))})</small>}
                 </div>
               ))}
             </div>
-            <p>
-              Lean to typical: <Source tip="The least and the usual price of each piece below, added up.">{dollars(lean.total)} to {dollars(total)}</Source> to open
-              {payback !== null && `, paid back in ${months(lean.payback_months)} to ${months(payback)}`}.
-            </p>
             <Bars show={dollars} rows={Object.entries(items).sort(([, a], [, b]) => b - a).map(([k, usd]) => {
               const name = LABELS[k] ?? k
               return {

@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { cash, change, decimals, dollars, money, money3, months, pct, pct1, pctShort, whole } from './format'
+import { about, cash, change, decimals, dollars, money, money3, months, pct, pct1, pctShort, thousands, whole } from './format'
 
 it('writes money to the cent, rounded normally', () => {
   expect([1.234, 1.236, 1234.5, 0, -12.4, -0.001].map(money)).toEqual(['$1.23', '$1.24', '$1,234.50', '$0.00', '−$12.40', '$0.00'])
@@ -18,6 +18,10 @@ it('takes more decimals only where a rounded number would be untrue', () => {
 
 it('writes a profit in whole dollars', () => {
   expect([153.36, 1234.5, -12.4, -0.4].map(dollars)).toEqual(['$153', '$1,235', '−$12', '$0'])
+})
+
+it('writes a big amount in thousands, and one under $10,000 in full', () => {
+  expect([230348, 10000, 9999, 1234567, 0, -12400].map(thousands)).toEqual(['$230k', '$10k', '$9,999', '$1,235k', '$0', '−$12k'])
 })
 
 it('writes shares in whole percents', () => {
@@ -44,8 +48,12 @@ it('writes a wait in whole months, and says when it never ends', () => {
   expect([0.4, 0.6, 1.4, 1.6, 37.4, 1234, null].map(months)).toEqual(['under a month', '1 month', '1 month', '2 months', '37 months', '1,234 months', 'never'])
 })
 
+it('writes a wait roughly: in months under 2 years, then in whole years', () => {
+  expect([0.4, 0.6, 14.2, 23.4, 23.6, 29, 55, null].map(about)).toEqual(['under a month', 'about 1 month', 'about 14 months', 'about 23 months', 'about 2 years', 'about 2 years', 'about 5 years', 'never'])
+})
+
 it('says n/a for a missing or broken number', () => {
-  expect([money, cash, money3, dollars, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(12).fill('n/a'))
+  expect([money, cash, money3, dollars, thousands, pct, whole].flatMap((f) => [f(NaN), f(Infinity)])).toEqual(Array(14).fill('n/a'))
   expect([change(NaN, 1), change(1, Infinity)]).toEqual(['n/a', 'n/a'])
 })
 

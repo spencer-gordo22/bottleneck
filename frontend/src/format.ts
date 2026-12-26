@@ -19,6 +19,8 @@ export const money3 = usd(3)
 
 /** a profit, in whole dollars */
 export const dollars = usd(0)
+/** a big amount, short: $230k. under $10,000 in whole dollars, so a small one isn't "$1k" */
+export const thousands = (n: number) => known(n, Math.abs(n) < 10_000 ? dollars(n) : `${dollars(n / 1000)}k`)
 
 /** a share in percent, at this many decimals */
 export const share = (digits: number) => (fraction: number) =>
@@ -39,6 +41,8 @@ export const decimals = (n: number, least: number): number =>
 
 /** a wait: 37 months; null = it never comes */
 export const months = (n: number | null) => (n === null ? 'never' : n < 0.5 ? 'under a month' : `${whole(n)} ${Math.round(n) === 1 ? 'month' : 'months'}`)
+/** the same, rougher: about 14 months, and from 24 on about 2 years */
+export const about = (n: number | null) => (n === null || n < 0.5 ? months(n) : `about ${Math.round(n) < 24 ? months(n) : `${whole(n / 12)} years`}`)
 
 /** from one price to another, worked out from the two as shown */
 export function change(from: number, to: number): string {
