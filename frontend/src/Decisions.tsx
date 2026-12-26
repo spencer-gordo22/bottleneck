@@ -105,7 +105,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
       return (
         <div className="stack">
           <p>
-            Price change: {movedPrices(shocks) || 'none yet. Move a price slider at the top.'}
+            Price change: {movedPrices(shocks) || 'none yet. Change a price at the top.'}
           </p>
           <label className="field">
             <span>What will you do?</span>

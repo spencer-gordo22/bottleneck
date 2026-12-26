@@ -14,7 +14,7 @@ export const ASSUMPTIONS = {
   folders: a(1, 'count'),
 }
 
-/** what +50% on one price adds to a machine-made dumpling, so each slider gives its own answer */
+/** what +50% on one price adds to a machine-made dumpling, so each box gives its own answer */
 export const ADDS: ShockPct = { pork: 0.04, flour: 0.03, cabbage: 0.02, seasoning: 0.05, fuel: 0.01, rent_energy: 0.06 }
 
 const PARTS = { pork: 0.03, flour: 0.02, cabbage: 0.01, seasoning: 0.02, folding: 0.03, prep: 0.01, rent_energy: 0.05, delivery: 0.01, machine: 0.02 }

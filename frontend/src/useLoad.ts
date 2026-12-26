@@ -4,7 +4,7 @@ import { problem } from './words'
 
 export type Load<T> = { data: T | null; error: string | null; loading: boolean }
 
-/** a value once it has stopped changing for a moment, so the server is asked once and not at every step of a slider */
+/** a value once it has stopped changing for a moment, so the server is asked once and not at every press of an arrow */
 export function useSettled<T>(value: T, ms = 350): T {
   const [settled, setSettled] = useState(value)
   useEffect(() => {

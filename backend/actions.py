@@ -159,7 +159,7 @@ def _respond_to_shock(st, cfg, inputs):
     if response not in RESPONSES:
         raise ActionError(f"response must be one of {', '.join(RESPONSES)}, got {response!r}")
     if response == "absorb" and not any(shocks.values()):  # a new menu price or recipe is still a change without one
-        raise ActionError("nothing to respond to: move a price slider first")
+        raise ActionError("nothing to respond to: change a price at the top first")
     return RESPONSE_HANDLERS[response](st, cfg, inputs)
 
 

@@ -246,7 +246,7 @@ def test_proposal_reject_and_failed_approval():
     ("buy_machine", {}, "already has a machine"),
     ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs must be a number above 0, up to 1,000,000,000"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
-    ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: move a price slider first"),
+    ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: change a price at the top first"),
     ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33% pork, and you allow 50% at least"),
 ])
 def test_a_suggestion_is_refused_like_the_action_itself(action, inputs, says):

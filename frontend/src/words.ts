@@ -278,7 +278,7 @@ export function whereFrom({ kind, source: s }: { kind: string; source: string },
   return kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
 }
 
-/** hover text for a number that can also come from a decision, or from a box or slider at the top */
+/** hover text for a number that can also come from a decision, or from a box at the top */
 export function origin(key: string, assumptions: Assumptions, config: Config, typed: boolean): string {
   const a = assumptions[key]
   const shops = config[key] === undefined || !a ? sourceOf(key, a)
