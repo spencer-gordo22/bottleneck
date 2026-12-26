@@ -17,7 +17,7 @@ export function Source({ children, tip, label }: { children: ReactNode; tip: str
   useLayoutEffect(() => {
     if (!open || !wrap.current || !pop.current) return
     // under the number, or over it when there's no room below
-    const [number, box] = [wrap.current.getBoundingClientRect(), pop.current.getBoundingClientRect()]
+    const [number, box] = [wrap.current.firstElementChild!.getBoundingClientRect(), pop.current.getBoundingClientRect()]
     const { clientWidth, clientHeight } = document.documentElement
     const under = number.bottom + EDGE
     pop.current.style.left = `${Math.max(EDGE, Math.min(number.left, clientWidth - box.width - EDGE))}px`
