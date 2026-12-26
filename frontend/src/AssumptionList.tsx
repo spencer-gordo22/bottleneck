@@ -37,7 +37,7 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
   return (
     <More title="Assumptions">
       <p className="muted">
-        Where the numbers come from: Wages are national, the menu price is from Denver, other shops are in San Francisco, lease and permits are LA County.
+        Where the numbers come from: Wages are national, the menu price is from Denver, other shops are in San Francisco and Santa Monica, lease and permits are LA County.
         {' '}Each is the best source I found; it isn&apos;t one real city.
       </p>
       <ul className="assumptions">
