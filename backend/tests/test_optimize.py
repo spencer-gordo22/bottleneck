@@ -108,6 +108,30 @@ def test_everything_you_can_try_moves_the_payback(change):
     assert was["payback_months"] != pytest.approx(now["payback_months"])
 
 
+@pytest.mark.parametrize("shocks", [None, {"rent_energy": 50}, {"pork": 50, "fuel": -20, "rent_energy": 100}])
+@pytest.mark.parametrize("qty,shop", [
+    (50, {}), (200, {}), (1000, {}), (900, {"machine_rate_per_hr": 50, "min_shift_hours": 8, "hand_share": 0.8}),  # each way wins one but by hand
+    (1000, {"machine_price": 1e6}), (200, {"buy_case_price_date": "2025-10"}),  # by hand, and no cost for frozen
+])
+@pytest.mark.parametrize("steamers", [2, 3])
+def test_more_steamers_cost_every_plan_the_same_and_move_no_choice(steamers, qty, shop, shocks):
+    one, more = best(qty, shocks=shocks, **shop), best(qty, shocks=shocks, **shop, steamers=steamers)
+    energy = (steamers - 1) * 7
+    now = energy * (1 + (shocks or {}).get("rent_energy", 0) / 100)
+    assert one["profit_per_day"] - more["profit_per_day"] == pytest.approx(now)
+    for of, a_day in (("breakdown", now), ("breakdown_today", energy)):
+        assert [m for m in opt.METHODS if one[of][m] is None] == [m for m in opt.METHODS if more[of][m] is None]
+        for m in filter(one[of].get, opt.METHODS):
+            assert more[of][m] == pytest.approx({**one[of][m], "rent_energy": one[of][m].get("rent_energy", 0) + a_day / qty})
+    assert {m: sum(parts.values()) for m, parts in more["breakdown"].items() if parts} == pytest.approx({m: x for m, x in more["costs"].items() if x is not None})
+    for same in ("best", "best_today", "runner_up", "headroom_pct", "full_hit_week"):
+        assert more[same] == one[same]
+    assert more["gap"]["usd"] == pytest.approx(one["gap"]["usd"]) and more["break_even_qty"] == pytest.approx(one["break_even_qty"])
+    under, was = more["flips"].pop("under_qty"), one["flips"].pop("under_qty")
+    assert more["flips"] == pytest.approx(one["flips"]) and (under and under["to"]) == (was and was["to"])
+    assert (under and under["qty"]) == pytest.approx(was and was["qty"])
+
+
 def test_setup_costs_move_nothing_else():
     r, dear = best(**OPEN), best(**{**OPEN, **dict.fromkeys(OPENING, 1e6)})
     assert best(**OPEN, shop_lease_per_month=1e6) == r  # paid either way
@@ -128,6 +152,7 @@ BY_HAND = {**FRONT, "machine_price": 1e6, "buy_case_price": 200}
 
 @pytest.mark.parametrize("shop,price,qty", [
     (FRONT, 1, 250),  # 0.96 x 250 - 60 = 180
+    ({**FRONT, "steamers": 2}, 1, 258),  # 7 a day more: 257.3
     ({**FRONT, "shop_lease_per_month": 1001}, 1, 251),  # 250.1
     ({**FRONT, "buy_case_price_date": "2025-10"}, 1, 250),  # no cost for frozen
     ({**FRONT, "buy_case_price": 10}, 1, 200),  # frozen at 0.10: 0.90 x 200
@@ -449,6 +474,8 @@ def test_reads_no_db(monkeypatch):
     ({"menu_price": 0}, "menu_price must be"), ({"menu_price": -1}, "menu_price must be"), ({"menu_price": math.nan}, "menu_price"),
     ({"target_margin": 0.5}, "unknown"), ({"config": {**SHOP, "open_days_per_year": 367}}, "open_days_per_year must be a number above 0, up to 366"),
     ({"config": {**SHOP, "folders": 1.5}}, "staff must be a whole number"), ({"config": {**SHOP, "folders": 1_500_000}}, "staff must be"),
+    *(({"config": {**SHOP, "steamers": n}}, "steamers must be a whole number from 1 to 3") for n in (0, 4, 1.5)),
+    *(({"config": {**SHOP, "steamers": n}}, "steamers must be a number") for n in (True, "2")),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
     ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "pork must be"),
     ({"config": {**SHOP, "wage_hr": math.nan}}, "wage_hr must be"), ({"config": {**SHOP, "inventory_pork_lbs": math.inf}}, "inventory_pork_lbs"),

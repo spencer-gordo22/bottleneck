@@ -20,6 +20,7 @@ CFG = {
     "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
     "hand_share": 0, "waste_pct": 0.1, "rent_energy_per_day": 50,
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
+    "steamers": 1, "steamer_price": 300, "steamer_energy_per_day": 7,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
     "buy_case_price": 50, "buy_case_count": 100, "buy_dumpling_g": 40, "wrapper_dough_g": 10,
     "buy_case_price_date": "2025-08",
@@ -70,6 +71,26 @@ def test_make_by_hand_matches_hand_calculation():
     })
     assert r["per_dumpling"] == pytest.approx(sum(r["breakdown"].values()))
     assert r["labor_hours_per_day"] == 1 and r["prices_as_of"]["pork"] == "2025-12-01"
+
+
+def test_every_steamer_after_the_first_costs_its_energy_whether_you_make_or_buy():
+    more = {**CFG, "steamers": 3}  # 7 a day each
+    for cost_of in (make_cost, buy_cost):
+        one, three = cost_of(CFG, 100), cost_of(more, 100)
+        assert three["per_dumpling"] - one["per_dumpling"] == pytest.approx(2 * 7 / 100)
+        kitchen = one["breakdown"].pop("rent_energy", 0)
+        assert three["breakdown"].pop("rent_energy") == pytest.approx(kitchen + 2 * 7 / 100)
+        assert three["breakdown"] == one["breakdown"]
+    assert "rent_energy" not in buy_cost(CFG, 100)["breakdown"]
+    volumes = [1, 100, 1000, 5000]
+    assert sweep(more, volumes)["break_even_qty"] == pytest.approx(sweep(CFG, volumes)["break_even_qty"])
+
+
+@pytest.mark.parametrize("bad", [0, 4, 1.5, True, "2", float("nan")])
+def test_steamers_are_a_whole_number_from_1_to_3(bad):
+    for cost_of in (make_cost, buy_cost):
+        with pytest.raises(CostError, match="^steamers must be a whole number from 1 to 3$"):
+            cost_of({**CFG, "steamers": bad}, 100)
 
 
 def test_shift_minimum_kicks_in_at_low_volume():

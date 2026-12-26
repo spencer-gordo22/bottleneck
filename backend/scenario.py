@@ -1,5 +1,5 @@
 """16-week permanent price shock. Making drains its old pork, flour and cabbage first and pays the rest from week 1;
-buying gets the food's share after the passthrough lag, and never the rent.
+buying gets the food's share after the passthrough lag, and never the rent, only the energy of any steamer after the first.
 
 Prices start from the saved csvs (cost.load_prices) and the settings, never fred.
 """
@@ -120,7 +120,7 @@ def _shocked(cfg, v, s, prices):
            "cabbage": v["cabbage_usd_per_lb"], "seasoning": v["other_filling_usd_per_lb"]}
     new = {k: p * (1 + s[k]) for k, p in old.items()}
     gas = 1 + s["gas"]  # gas is not stocked: both deliveries move in week 1
-    rent = 1 + s["rent_energy"]  # the extra kitchen is ours alone: the supplier has nothing to pass on
+    rent = 1 + s["rent_energy"]  # the kitchen is ours, steamers too: the supplier has nothing to pass on
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
     extra = v["passthrough_pct"] * (ing_new - ing_old)
 
@@ -129,14 +129,14 @@ def _shocked(cfg, v, s, prices):
         labor = b["labor"] if labor is None else labor
         return ing * (1 + v["waste_pct"]) + labor + b["rent_energy"] * rent_mult + b["delivery"] * gas_mult
 
-    def buy_at(qty, add=0, gas_mult=1):
+    def buy_at(qty, add=0, gas_mult=1, rent_mult=1):
         r = cost.buy_cost(cfg, qty, prices)
         if r["per_dumpling"] is None:  # passthrough blank: an end month has no fred data
             return None
         b = r["breakdown"]
-        return b["case"] + b["passthrough"] + add + b["delivery"] * gas_mult
+        return b["case"] + b["passthrough"] + add + b["delivery"] * gas_mult + b.get("rent_energy", 0) * rent_mult
 
-    return old, new, gas, rent, extra, make_at, buy_at, lambda qty: make_at(qty, ing_new, gas, rent), lambda qty: buy_at(qty, extra, gas)
+    return old, new, gas, rent, extra, make_at, buy_at, lambda qty: make_at(qty, ing_new, gas, rent), lambda qty: buy_at(qty, extra, gas, rent)
 
 
 def long_run(cfg, shocks, prices):
@@ -165,7 +165,8 @@ def long_run_parts(cfg, shocks, prices):
         if b["passthrough"] is None:
             return None
         # no waste in the food: the supplier's passthrough is figured on the bare basket
-        return {"food": basket + extra, "supplier": b["case"] + b["passthrough"] - basket, "delivery": b["delivery"] * gas}
+        steamers = {"rent_energy": b["rent_energy"] * rent} if "rent_energy" in b else {}
+        return {"food": basket + extra, "supplier": b["case"] + b["passthrough"] - basket, "delivery": b["delivery"] * gas, **steamers}
 
     return make_at, buy_at
 
@@ -210,7 +211,7 @@ def run(shocks=None, qty_per_day=None, config=None):
         # no stock of seasoning is counted, so it costs the new price from week 1
         p = {**new, **{k: weighted_price(w, stock[k], use[k], old[k], new[k]) for k in INVENTORY}}
         weeks.append({"week": w, "make_per_dumpling": make_at(q, _ingredients(v, p), gas, rent, labor(w)),
-                      "buy_per_dumpling": buy_at(q, extra if w >= change_week else 0, gas)})
+                      "buy_per_dumpling": buy_at(q, extra if w >= change_week else 0, gas, rent)})
     return {
         "qty_per_day": q,
         "shocks": s,

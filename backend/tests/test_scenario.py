@@ -81,6 +81,15 @@ def test_rent_moves_only_making_from_week_1():
     assert up["break_even_qty"]["after"] > up["break_even_qty"]["before"] == base["break_even_qty"]["before"]
 
 
+def test_kitchen_costs_move_buying_too_once_it_runs_a_second_steamer():
+    c = {**C, "steamers": 2}  # 7 a day more
+    one, base, up = run({"rent_energy": 0.5}, 100, C), run({}, 100, c), run({"rent_energy": 0.5}, 100, c)
+    for side, kitchen in (("make", C["rent_energy_per_day"] + 7), ("buy", 7)):
+        rise = [a[f"{side}_per_dumpling"] - b[f"{side}_per_dumpling"] for a, b in zip(up["weeks"], base["weeks"])]
+        assert rise == pytest.approx([0.5 * kitchen / 100] * 16)  # from week 1
+    assert up["break_even_qty"] == pytest.approx(one["break_even_qty"])  # the same on both sides
+
+
 def test_break_even_before_is_where_the_costs_meet():
     q = run({}, 100, C)["break_even_qty"]["before"]
     assert make_cost(CFG, q)["per_dumpling"] == pytest.approx(buy_cost(CFG, q)["per_dumpling"])

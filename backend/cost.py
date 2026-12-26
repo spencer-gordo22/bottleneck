@@ -28,14 +28,15 @@ LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by han
 
 RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
+STEAM_KEYS = ["steamers", "steamer_energy_per_day"]
 LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day", "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
                           "machine_setup_clean_hours_per_day", "prep_hours_per_day", "machine_maintenance_pct_per_year",
                           "operator_min_shift_hours"]}
 LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["machine"], "hand_share"]))
-BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
-                                          "buy_case_price_date",
-                                          "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
+BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
+                                                       "buy_case_price_date",
+                                                       "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
 SETUP_KEYS = ["setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]  # paid once, in no cost here
 LEAN = {k: f"{k}_lean" for k in SETUP_KEYS}  # the least a shop like this opens with
 POSITIVE = {"fold_rate_per_hr", "folders", "max_shift_hours", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
@@ -43,7 +44,7 @@ POSITIVE = {"fold_rate_per_hr", "folders", "max_shift_hours", "machine_rate_per_
 
 
 def make_keys(mode="hand"):
-    return (RECIPE_KEYS + DELIVERY_KEYS + ["waste_pct", "rent_energy_per_day", "make_deliveries_per_week"]
+    return (RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["waste_pct", "rent_energy_per_day", "make_deliveries_per_week"]
             + LABOR_KEYS[mode])
 
 
@@ -279,6 +280,11 @@ def _delivery(v, gas, per_week, qty):
     return gas * v["delivery_miles"] / v["truck_mpg"] * per_week / (qty * v["open_days_per_week"])
 
 
+def _more_steamers(v):
+    """USD a day to run every steamer after the first. Frozen dumplings are steamed too, so buying pays it as well."""
+    return (v["steamers"] - 1) * v["steamer_energy_per_day"]
+
+
 def _qty(q):
     if isinstance(q, bool) or not isinstance(q, (int, float)) or not 0 < q <= MAX:
         raise CostError(f"qty_per_day must be a number above 0, up to {MAX:,.0f}")
@@ -298,7 +304,7 @@ def make_cost(config, qty, prices=None):
     breakdown = {
         "ingredients": ingredients,
         "labor": labor,
-        "rent_energy": v["rent_energy_per_day"] / q,
+        "rent_energy": (v["rent_energy_per_day"] + _more_steamers(v)) / q,
         "waste": ingredients * v["waste_pct"],
         "delivery": _delivery(v, gas, v["make_deliveries_per_week"], q),
     }
@@ -355,6 +361,8 @@ def buy_cost(config, qty, prices=None):
         # a share of the ingredient dollars, not of the case price: labor, margin and the freezer don't follow pork
         "passthrough": None if move is None else v["passthrough_pct"] * move,
     }
+    if more := _more_steamers(v):  # the one kitchen cost buying has
+        breakdown["rent_energy"] = more / q
     return {"qty": q, "per_dumpling": None if move is None else sum(breakdown.values()), "breakdown": breakdown,
             "passthrough": {"from": start, "to": end, "ingredient_change_usd": move}, "notes": notes}
 
