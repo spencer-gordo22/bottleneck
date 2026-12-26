@@ -7,6 +7,7 @@
     "wrapper_dough_g": 10,
     "other_filling_g": 5,
     "fold_rate_per_hr": 100,
+    "folder_day_swing": 0.1,
     "wage_hr": 10,
     "min_shift_hours": 2,
     "max_shift_hours": 8,

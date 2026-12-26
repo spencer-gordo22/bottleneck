@@ -170,7 +170,8 @@
     "setup_permits_lean": 20,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
-    "machine_listing_price": 600
+    "machine_listing_price": 600,
+    "folder_day_swing": 0.1
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -419,7 +420,8 @@
     "setup_permits_lean": 20,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
-    "machine_listing_price": 600
+    "machine_listing_price": 600,
+    "folder_day_swing": 0.1
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -539,7 +541,8 @@
     "setup_permits_lean": 20,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
-    "machine_listing_price": 600
+    "machine_listing_price": 600,
+    "folder_day_swing": 0.1
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -656,7 +659,8 @@
     "setup_permits_lean": 20,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
-    "machine_listing_price": 600
+    "machine_listing_price": 600,
+    "folder_day_swing": 0.1
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,
@@ -776,7 +780,8 @@
     "setup_permits_lean": 20,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
-    "machine_listing_price": 600
+    "machine_listing_price": 600,
+    "folder_day_swing": 0.1
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,

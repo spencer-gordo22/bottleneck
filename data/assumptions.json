@@ -41,6 +41,13 @@
     "source": "candy hom, small dumpling business, own timing for potstickers, read 2026-12-26; https://candyhom.substack.com/p/the-cost-of-a-dumpling",
     "note": "dumplings one person folds by hand per hour"
   },
+  "folder_day_swing": {
+    "value": 0.2,
+    "unit": "fraction",
+    "kind": "my choice",
+    "source": "my choice: 20% slower on a bad day, 20% faster on a good one",
+    "note": "used only when you pick a bad or a good day at the top; every default is a normal day"
+  },
   "wage_hr": {
     "value": 16.98,
     "unit": "USD/hr",
