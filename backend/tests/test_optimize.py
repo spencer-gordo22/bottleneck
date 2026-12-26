@@ -119,6 +119,47 @@ def test_setup_costs_move_nothing_else():
             best(**{**OPEN, "setup_permits": bad})
 
 
+# made-up: 1000 a month is 120 on each of the 100 days open, and a worker at 20 for the 3 hours open 60. OPEN sold at 1 earns
+#   by machine  0.96 each, minus 60 a day
+#   by hand     0.80 each, minus 50. paid a longer shift: 1 each, minus that shift, until folding fills it
+FRONT = {**OPEN, "shop_lease_per_month": 1000, "orders_per_hour": [3, 0, 5]}
+BY_HAND = {**FRONT, "machine_price": 1e6, "buy_case_price": 200}
+
+
+@pytest.mark.parametrize("shop,price,qty", [
+    (FRONT, 1, 250),  # 0.96 x 250 - 60 = 180
+    ({**FRONT, "shop_lease_per_month": 1001}, 1, 251),  # 250.1
+    ({**FRONT, "buy_case_price_date": "2025-10"}, 1, 250),  # no cost for frozen
+    ({**FRONT, "buy_case_price": 10}, 1, 200),  # frozen at 0.10: 0.90 x 200
+    ({**BY_HAND, "min_shift_hours": 4}, 1, 310),  # before the bend at 400: 310 - 80 - 50. 288 if the shift weren't paid in full
+    ({**BY_HAND, "min_shift_hours": 7.5, "shop_lease_per_month": 13_000 / 3}, 1, 788),  # 520 + 60 a day, between a full shift at 750 and a 2nd folder over 800
+    ({**FRONT, "shop_lease_per_month": 0, "wage_hr": 0, "rent_energy_per_day": 0, "machine_price": 0}, 1, 1),
+    (FRONT, 0.065, 9600),  # 0.025 x 9600 - 60
+    (FRONT, 0.063, None),  # 10,435
+    (FRONT, 0.03, None),  # each one loses money
+])
+def test_the_volume_that_pays_the_lease_and_a_front_worker(shop, price, qty):
+    r = best(price=price, **shop)["cover"]
+    need = r["lease_per_day"] + r["worker_per_day"]
+    assert r["qty"] == qty and r["lease_per_day"] == pytest.approx(shop["shop_lease_per_month"] * 12 / 100)
+    assert r["worker_per_day"] == 3 * shop.get("wage_hr", 20)
+    if qty:
+        assert best(qty, price, **shop)["profit_per_day"] >= need - 1e-9
+    if qty != 1:  # one fewer doesn't, nor does the most we look at
+        assert best((qty or 10_001) - 1, price, **shop)["profit_per_day"] < need
+
+
+def test_the_first_volume_that_covers_it_counts_though_one_more_folder_undoes_it():
+    shop = {**BY_HAND, "min_shift_hours": 7.5, "shop_lease_per_month": 13_000 / 3}
+    assert best(801, 1, **shop)["profit_per_day"] < 580 <= best(788, 1, **shop)["profit_per_day"]
+
+
+@pytest.mark.parametrize("blank", [{"shop_lease_per_month": None}, {"orders_per_hour": None}, {"orders_per_hour": []}])
+def test_no_volume_to_cover_when_the_lease_or_the_hours_are_blank(blank):
+    r, full = best(**{**FRONT, **blank}), best(**FRONT)
+    assert r.pop("cover") is None and full.pop("cover") and r == full  # it moves nothing else
+
+
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():
     pct = {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100, "rent_energy": 30}
     r = best(shocks=pct)

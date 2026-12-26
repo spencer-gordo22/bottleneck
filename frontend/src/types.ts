@@ -259,6 +259,9 @@ export interface OptimizeResult extends Ok {
      *  and then payback_days is null */
     machine: { vs: 'buy' | 'hand'; saves_per_day: number; payback_days: number | null }
   } | null
+  /** the volume from which the best plan's profit pays the shop's lease and one front worker, all the hours it's open.
+   *  qty is null when none up to 10,000 a day does; all of it is when the lease or the hours are blank */
+  cover: { qty: number | null; lease_per_day: number; worker_per_day: number } | null
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
   /** where the best plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the

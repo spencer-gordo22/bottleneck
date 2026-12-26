@@ -2,6 +2,8 @@
 
 Costs are the long run after a shock (old stock gone, supplier's lag passed), worked out by cost.py and scenario.py.
 """
+import math
+
 import cost
 import scenario
 from cost import CostError
@@ -10,6 +12,7 @@ METHODS = ("buy", "hand", "machine", "mixed")  # when two cost the same, the fir
 SHOCKS = {"pork": "pork", "flour": "flour", "cabbage": "cabbage", "seasoning": "seasoning",
           "fuel": "gas", "rent_energy": "rent_energy"}  # names here -> names in scenario.py
 SHOCK_PCT = (-90, 300)
+MOST_A_DAY = 10_000  # as far up as we look for a volume that covers the rent
 SWEEP = [*range(5, 201, 5), *range(-5, -51, -5)]  # spikes first, then drops
 
 
@@ -65,6 +68,37 @@ def _under(sides, best, q, bends):
             qty, to = max(found)
             return {"qty": qty, "to": to}
     return None
+
+
+def _covers(side, price, need, bends):
+    """The fewest whole dumplings a day, up to MOST_A_DAY, that earn need USD a day made this way. None if none do."""
+    if side(1) is None:
+        return None
+    points = [1, *(x for x in bends if 1 < x < MOST_A_DAY), MOST_A_DAY]
+    for lo, hi in zip(points, points[1:]):
+        lo, hi = math.ceil(lo), math.floor(hi)  # the whole volumes between two bends: a day's profit is a straight line there
+        if lo > hi:
+            continue
+        # what's still missing. it can grow again at a bend, where the day takes one folder more
+        at_lo, at_hi = (need - (price - side(x)) * x for x in (lo, hi))
+        if at_lo <= 1e-9:
+            return lo
+        if at_hi <= 1e-9:
+            return math.ceil(lo + (hi - lo) * at_lo / (at_lo - at_hi) - 1e-9)  # a hair over a whole one is rounding
+    return None
+
+
+def _cover(cfg, sides, price, bends):
+    """The volume where the dumplings pay the shop's lease and one front worker, there every hour it's open. None when the
+    lease or the hours are blank."""
+    if not cfg.get("orders_per_hour") or cfg.get("shop_lease_per_month") is None:
+        return None
+    v = cost._values(cfg, ["shop_lease_per_month", "open_days_per_year", "wage_hr"])
+    lease = v["shop_lease_per_month"] * 12 / v["open_days_per_year"]
+    worker = v["wage_hr"] * len(cfg["orders_per_hour"])  # one number for each hour open
+    # the first way to get there is the best plan there: none of the others earns that much yet
+    found = [_covers(side, price, lease + worker, bends.get(m, [])) for m, side in sides.items()]
+    return {"qty": min((q for q in found if q), default=None), "lease_per_day": lease, "worker_per_day": worker}
 
 
 def _machine_flips(cfg, q, gap):
@@ -131,6 +165,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
         "setup": _setup(cfg, costs, best, q, keep * q * days),
+        "cover": _cover(cfg, sides, price, bends),
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},

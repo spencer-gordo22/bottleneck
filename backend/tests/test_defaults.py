@@ -57,6 +57,15 @@ def test_what_the_machine_costs_once_it_is_here():
     assert price == round(listing * (1 + duty) + freight) == 4418
 
 
+def test_the_volume_that_pays_the_rent_and_a_front_worker():
+    dbmod.build()
+    r = optimize.run()["cover"]
+    assert (r["lease_per_day"], r["worker_per_day"]) == pytest.approx((107.50, 169.80), abs=0.005)  # 3252 x 12 / 363, 16.98 x 10 hours
+    assert r["qty"] == 344
+    below, there = (optimize.run(qty_per_day=q)["profit_per_day"] for q in (343, 344))
+    assert below < 107.50 + 169.80 < there
+
+
 def test_the_parts_add_up_to_each_cost():
     dbmod.build()
     for pct in (0, 50):
