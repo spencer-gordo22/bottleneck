@@ -61,8 +61,8 @@ const num = (label: string, key: string, f: Fields, set: (k: string, v: string) 
   </label>
 )
 
-function Inputs({ action, f, set, shocks, assumptions }: {
-  action: ActionName; f: Fields; set: (k: string, v: string) => void; shocks: ShockPercents; assumptions: Assumptions
+function Inputs({ action, f, set, shocks, makes, assumptions }: {
+  action: ActionName; f: Fields; set: (k: string, v: string) => void; shocks: ShockPercents; /** its own already */ makes: boolean; assumptions: Assumptions
 }) {
   const recipe = <div className="grid-2">{RECIPE.map((k) => num(capital(NAMES[k]), k, f, set, 'g'))}</div>
   const to = (
@@ -77,10 +77,18 @@ function Inputs({ action, f, set, shocks, assumptions }: {
   switch (action) {
     case 'buy_machine':
       return (
-        <p>
-          A machine costs <Source tip={sourceOf('machine_price', assumptions.machine_price)}>{cash(Number(assumptions.machine_price?.value ?? 0))}</Source> and
-          folds <Source tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings per hour</Source>.
-        </p>
+        <>
+          <p>
+            A machine costs <Source tip={sourceOf('machine_price', assumptions.machine_price)}>{cash(Number(assumptions.machine_price?.value ?? 0))}</Source> and
+            folds <Source tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings per hour</Source>.
+          </p>
+          {!makes && (
+            <label className="row" style={{ flexWrap: 'nowrap', minHeight: 40 }}>
+              <input type="checkbox" style={{ width: 18, minHeight: 18, margin: 0, flex: 'none' }} checked={f.also_make !== ''} onChange={(e) => set('also_make', e.target.checked ? 'yes' : '')} />
+              Also switch to making your own, so the machine gets used.
+            </label>
+          )}
+        </>
       )
     case 'switch_mode':
       return to
@@ -137,7 +145,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
               ))}
             </select>
           </label>
-          <Inputs action={f.target as ActionName} f={f} set={set} shocks={shocks} assumptions={assumptions} />
+          <Inputs action={f.target as ActionName} f={f} set={set} shocks={shocks} makes={makes} assumptions={assumptions} />
         </div>
       )
   }
@@ -182,8 +190,9 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const grams = (k: string) => now(k) && String(Math.round(Number(now(k)) * 10) / 10)
+  const makes = config.mode === 'make'
   const [start] = useState<Fields>({
-    to: pick.to ?? (config.mode === 'make' ? 'buy' : 'make'), ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
+    to: pick.to ?? (makes ? 'buy' : 'make'), also_make: 'yes', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
     target: config.labor_mode === 'machine' ? 'switch_mode' : 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)
@@ -200,7 +209,8 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     setBusy(true)
     setError(null)
     try {
-      const req = { role, reason: f.reason, inputs: build(pick.action, f, shocks, start) } as ActionRequest<ActionName>
+      // makes can change while the form is open: no box on screen, nothing extra sent
+      const req = { role, reason: f.reason, inputs: build(pick.action, makes ? { ...f, also_make: '' } : f, shocks, start) } as ActionRequest<ActionName>
       saved(await doAction(pick.action, req), onDone)
     } catch (err) {
       setError(problem(err))
@@ -213,7 +223,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   return (
     <form className="card stack" onSubmit={submit} aria-label={ACTIONS[pick.action]}>
       <h3>{pick.action === 'switch_mode' ? `Switch to ${f.to === 'make' ? 'making' : 'buying'}` : ACTIONS[pick.action]}</h3>
-      <Inputs action={pick.action} f={f} set={set} shocks={shocks} assumptions={assumptions} />
+      <Inputs action={pick.action} f={f} set={set} shocks={shocks} makes={makes} assumptions={assumptions} />
       <label className="field">
         <span>
           Why? <span className="muted">(500 characters at most)</span>

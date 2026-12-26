@@ -1,10 +1,18 @@
-// renders to plain html with react-dom/server: no browser or extra test library
+// @vitest-environment jsdom
+// mostly renders to plain html with react-dom/server
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ActionButtons, ActionForm, WhatChanged } from './Decisions'
+import { fakeShop } from './fakeShop'
 import { NO_SHOCKS } from './shocks'
 import type { ActionResult, Assumptions, ChangedObject, Config, RejectResult, Role } from './types'
 import { oldToNew, type Now } from './words'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 /** a shop where every action would change something */
 const NEITHER = { mode: null, labor_mode: 'hand' } as unknown as Now
@@ -79,6 +87,45 @@ it('starts a suggestion on something the shop could still do', () => {
   expect(picked({ mode: 'buy', labor_mode: 'machine' })).toEqual(['switch_mode', 'make'])
 })
 
+describe('buying a machine', () => {
+  const box = () => screen.queryByRole<HTMLInputElement>('checkbox', { name: 'Also switch to making your own, so the machine gets used.' })
+  const form = (config: Config, action: 'buy_machine' | 'propose_change' = 'buy_machine') =>
+    <ActionForm pick={{ action }} role="owner" shocks={NO_SHOCKS} config={config} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />
+  /** what saving sends */
+  const saves = async (sent: ReturnType<typeof fakeShop>) => {
+    fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'made up' } })
+    fireEvent.submit(screen.getByRole('form'))
+    await waitFor(() => expect(sent.at(-1)![0]).toMatch(/actions/))
+    return (sent.at(-1)![1] as { inputs: unknown }).inputs
+  }
+
+  it('also switches to making when the shop buys frozen, unless you untick it', async () => {
+    render(form({}))
+    expect(box()!.checked).toBe(true)
+    expect(await saves(fakeShop())).toEqual({ also_make: true })
+    cleanup()
+    render(form({ mode: 'buy' }))
+    fireEvent.click(box()!)
+    expect(box()!.checked).toBe(false)
+    expect(await saves(fakeShop())).toEqual({})
+  })
+
+  it('has nothing to ask when the shop makes its own, also once it does while the form is open', async () => {
+    const sent = fakeShop()
+    const { rerender } = render(form({}))
+    rerender(form({ mode: 'make' }))
+    expect(box()).toBeNull()
+    expect(await saves(sent)).toEqual({})
+  })
+
+  it('asks the same in a suggestion', async () => {
+    const sent = fakeShop({ '/api/actions/propose_change': () => ({ ok: true, decision_id: 1, status: 'proposed', changes: {}, changed: [] }) })
+    render(form({}, 'propose_change'))
+    expect(box()!.checked).toBe(true)
+    expect(await saves(sent)).toEqual({ action: 'buy_machine', inputs: { also_make: true } })
+  })
+})
+
 describe('WhatChanged', () => {
   const chips = (r: Partial<ActionResult | RejectResult>) => {
     const html = renderToStaticMarkup(<WhatChanged r={{ ok: true, decision_id: 7, ...r } as ActionResult} assumptions={A} onOpen={() => {}} />)
@@ -87,6 +134,15 @@ describe('WhatChanged', () => {
 
   it('has a chip for each changed object, old to new, and one for the decision', () => {
     expect(chips({ status: 'applied', changed: [PORK] }).chips).toEqual(['Pork on hand: 3 lb → 8 lb', 'saved as Decision #7'])
+  })
+
+  it('shows both changes of a machine bought and used at once', () => {
+    const o = (type: ChangedObject['type'], id: string, name: string, key: string, old: string | null, now: string): ChangedObject => ({ type, id, name, values: [{ key, old, new: now }] })
+    expect(chips({ status: 'applied', changed: [
+      o('machine', 'fold_machine', 'Dumpling machine', 'labor_mode', null, 'machine'), o('station', 'fold', 'Fold', 'labor_mode', null, 'machine'),
+      o('supplier', 'frozen', 'Frozen dumpling supplier', 'mode', 'buy', 'make'), o('supplier', 'ingredients', 'Ingredient supplier', 'mode', 'buy', 'make'),
+    ] }).chips).toEqual(['Dumpling machine none → bought', 'Fold by hand → by machine', 'Frozen dumpling supplier in use: yes → no',
+      'Ingredient supplier in use: no → yes', 'saved as Decision #7'])
   })
 
   it('says so when nothing changed, and still links the decision', () => {

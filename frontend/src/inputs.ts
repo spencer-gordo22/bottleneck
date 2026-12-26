@@ -10,6 +10,8 @@ export type Fields = Record<string, string>
 export function build(action: ActionName, f: Fields, shocks: ShockPercents, start: Fields): Record<string, unknown> {
   const grams = Object.fromEntries(RECIPE.filter((k) => f[k] !== '' && f[k] !== start[k]).map((k) => [k, Number(f[k])]))
   switch (action) {
+    case 'buy_machine':
+      return f.also_make ? { also_make: true } : {}
     case 'switch_mode':
       return { to: f.to }
     case 'change_recipe':

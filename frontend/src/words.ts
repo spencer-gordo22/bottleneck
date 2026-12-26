@@ -388,7 +388,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
   const to = inputs.to === 'make' ? 'making' : 'buying'
   switch (action) {
     case 'buy_machine':
-      return ACTIONS.buy_machine
+      return inputs.also_make ? 'Buy machine and switch to making' : ACTIONS.buy_machine
     case 'switch_mode':
       return `Switch to ${to}`
     case 'change_recipe':

@@ -186,5 +186,8 @@ describe('decision phrases', () => {
     )
     expect(phrase('respond_to_shock', { shocks: { pork: 0 }, response: 'switch_mode', to: 'buy' })).toBe('Switch to buying') // nothing moved
     expect(phrase('propose_change', { action: 'buy_machine', inputs: {} })).toBe('Suggest: buy machine')
+    expect(phrase('buy_machine', { also_make: true })).toBe('Buy machine and switch to making')
+    expect(phrase('buy_machine', { also_make: false })).toBe('Buy machine')
+    expect(phrase('propose_change', { action: 'buy_machine', inputs: { also_make: true } })).toBe('Suggest: buy machine and switch to making')
   })
 })
