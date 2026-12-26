@@ -47,6 +47,14 @@ it('has a row for the steamers after the first', () => {
   expect(html(more(500))).toContain('title="from steamer_price\nNote: a made-up steamer"')
 })
 
+it('calls a price you changed my choice, also when it was sourced', () => {
+  const items = { machine_price: 400, steamer_price: 500 } // two more steamers, so twice the price of one
+  const tags = (config: { machine_price?: number }) => renderToStaticMarkup(<Setup plan={{ ...best, setup: { ...setup, items: { ...items, ...config } } }} config={config} from={(k) => k}
+    assumptions={{ ...assumptions, machine_price: a(400, 'sourced') } as unknown as Assumptions} />).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+  expect(tags({})).toContain('|Extra steamers |sourced|$500|Machine price |sourced|$400|')
+  expect(tags({ machine_price: 450 })).toContain('|Extra steamers |sourced|$500|Machine price |my choice|$450|')
+})
+
 it('says what the machine\'s price is made of, unless you set the price yourself', () => {
   expect(text(best)).toContain('|Machine price: |$200| in China + |$100| duty + |$100| shipping.|')
   const typed = renderToStaticMarkup(<Setup plan={best} assumptions={assumptions} config={{ machine_price: 900 }} from={(k) => k} />)
