@@ -111,6 +111,27 @@
     "source": "my choice: typical listing price, unverified",
     "note": "purchase price of a dumpling machine"
   },
+  "machine_listing_price": {
+    "value": 2590,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the middle of five chinese listings for a small dumpling machine: chanda qd-jz80 $900, https://chandamachine.en.made-in-china.com/product/LOwAhgecyWVZ/China-Commercial-Gyoza-Dumpling-Maker-Machine-Automatic-Dumpling-Making-Machine-for-Pelmeni.html; wenming wm-jz80 $1,090, https://wmmachinery.com/products/automatic-gyoza-machine; topp $2,590, https://toppmachine.en.made-in-china.com/product/oAzUjZeKhfpn/China-Automatic-Dumpling-Making-Machine-Gyoza-Making-Machine-Dumpling-Maker-Machine.html; xuzhong $2,598 to $2,669, https://foodmach.en.alibaba.com/productgrouplist-805671119/Dumpling_Machine.html; tianyin $2,850, https://tianyinbusiness.en.made-in-china.com/product/uwWTqsePHfat/China-Japanese-Handy-Gyoza-Dumpling-Making-Machine-Looking-for-Distributor-in-USA-Dumpling-Gyoza-Machine.html; read 2026-12-26",
+    "note": "price in china, before duty and freight. a careful pick: the two of the 4,800 an hour kind are the cheapest, and topp and tianyin list 1,500 an hour"
+  },
+  "machine_duty_pct": {
+    "value": 0.375,
+    "unit": "fraction",
+    "kind": "sourced",
+    "source": "food machines from china: the normal duty is free, https://www.tariffstool.com/hts/food-preparation-machinery-8438 + 25% on code 8438.80, https://www.govinfo.gov/content/pkg/FR-2018-06-20/pdf/2018-13248.pdf + 12.5% over forced labor since 2026-07-24, https://ecovadis.com/blog/section-301-china-tariffs/, read 2026-12-26",
+    "note": "import duty as a share of the listing price, 0.375 = 37.5%. a careful pick: filed as a pasta machine, code 8438.10, it would be 20%. only a customs broker can settle it"
+  },
+  "machine_freight": {
+    "value": 857,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the middle of three rates for one cubic metre by sea, shared container, china to los angeles: $502 to the port only, https://gatewaylines.com/news/november-2026-lcl-rates-us-subtitle; $441 to $1,273 to the door with a customs broker, middle $857, https://www.greathensen.com/en/guide/lcl-shipping-costs.html; $700 to $1,385 to the door, https://www.dtfulogistics.com/news/lcl-shipping-from-china-to-usa/; read 2026-12-26",
+    "note": "shipping the machine by sea, without duty. a crate of about 150 kg and 0.4 cubic metres pays for a whole one. published guide rates, not a quote"
+  },
   "machine_rate_per_hr": {
     "value": 4800,
     "unit": "dumplings/hr",

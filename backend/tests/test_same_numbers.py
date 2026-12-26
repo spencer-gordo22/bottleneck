@@ -19,7 +19,8 @@ then the target margin out of the shop's config, as nothing uses it (no number m
 then the times to mix dough and filling in the shop's config (no number moved),
 then what it costs to open the shop, in the shop's config (no number moved),
 then the full lease in the shop's config (no number moved),
-then the least it takes to open the shop, in the shop's config (no number moved)."""
+then the least it takes to open the shop, in the shop's config (no number moved),
+then what the machine's price is made of, in the shop's config (no number moved)."""
 import json
 import sys
 from pathlib import Path
