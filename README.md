@@ -1,30 +1,39 @@
-# bottleneck
+# Bottleneck
 
-A make or buy tool for a small dumpling shop: should you make your own dumplings or buy them frozen?
+Make-or-buy optimizer for a small dumpling shop, built on an ontology of objects, links and actions.
 
-- Live site: https://bottleneck.fly.dev
-- [WRITEUP.md](WRITEUP.md): what I built, what I found and what I got wrong
-- [predictions.md](predictions.md): what I guessed before filling in any numbers, and how it turned out
+**Live:** https://bottleneck.fly.dev · [Writeup](WRITEUP.md) · [Predictions](predictions.md)
 
-## The finding
+Should a small dumpling shop fold its own dumplings, by hand or by machine, or buy them frozen? The app models the shop as a Palantir-style ontology, runs the costs and a kitchen simulator on it, and applies ideas from Brian Potter's *The Origins of Efficiency*: fixed costs, bottlenecks, learning curves and buffers.
 
-Best plan at 200 dumplings a day and a $1.10 menu price: make with a machine. $0.42 a dumpling, 62% margin, $136 a day before shop rent and front staff.
+## Stack
 
-- Buying frozen costs $0.59 a dumpling and folding by hand $0.61.
-- The machine beats buying above about 127 a day at the vendor's claimed 4,800 dumplings an hour. At 200 a day it still wins down to about 97 an hour. By hand it takes about 207 a day.
+- **Backend:** Python, Flask, SQLite, gunicorn
+- **Frontend:** React + TypeScript (Vite)
+- **Hosting:** Fly.io
 
 ## How it works
 
-- The shop is stored as objects (pork, the recipe, the fold station) and the links between them.
-- Actions, like changing the recipe, are checked against your role and logged with a reason. Roles are a demo picker, not a login.
-- Every visitor gets their own copy of the shop, so your changes only affect you. Reload or press Start over for a fresh one. Copies live in the server's temp folder until they go unused for an hour or the server stops.
-- The models read their numbers from those objects, so a decision changes the results.
-- The optimizer (`backend/optimize.py`, `/api/optimize`) picks the cheapest of buying, folding by hand, folding by machine and splitting the folding between them, at your volume and price shocks.
-- Pork, flour and gas prices, and how the cabbage price moves, come from saved FRED data. Every other input is in `data/assumptions.json` with its source, or marked as my choice.
-- Menu prices at other California places (`data/competitors.json`, `/api/competitors`) show where ours sits. The median counts only dumplings like the ones this shop sells, not soup dumplings.
-- The cost model, price shocks and kitchen simulator are built on ideas from Brian Potter's *The Origins of Efficiency*.
+- The shop is stored in generic ontology tables: `objects`, `object_properties` (every value carries its source), `links`, and an append-only `decisions` log enforced by SQLite triggers.
+- Actions are objects. Role permissions are `can_do` links, checked on the server.
+- Each visitor gets a private copy of a seed database, keyed by an `X-Session` header and deleted after an hour idle.
+- The models (`cost.py`, `optimize.py`, `simulator.py`, `scenario.py`) never write anything; every change goes through the API.
+- Every input except the saved price data lives in `data/assumptions.json`, either sourced with a link or marked as my choice. Price history is in `data/prices/`, other shops' prices in `data/competitors.json`.
 
-## Run it
+## Layout
+
+```
+backend/    Flask API, ontology, models, tests
+frontend/   React app
+data/       assumptions, price series, competitor prices
+```
+
+## Requirements
+
+- Python 3.12
+- Node 22
+
+## Install and run
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
@@ -32,28 +41,31 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
 .venv/bin/flask --app backend/app run
 ```
 
-Then open http://127.0.0.1:5000. To run the tests:
+Open http://127.0.0.1:5000 (on a Mac, `localhost:5000` can hit AirPlay instead).
+
+## Test
 
 ```sh
 .venv/bin/python -m pytest backend/tests
 (cd frontend && npm test)
 ```
 
-To run them before every commit and push: `git config core.hooksPath .githooks`
+To run them on every commit and push: `git config core.hooksPath .githooks`
 
-## Calling the API
-
-Send any 32 random hex characters as `X-Session` to keep the same copy between calls. Without it, each call gets a fresh one.
+## API
 
 ```sh
 curl https://bottleneck.fly.dev/api/summary -H "X-Session: $(openssl rand -hex 16)"
 ```
 
-## Reset
+Reuse the same `X-Session` value to keep your copy of the shop between calls.
 
-This rebuilds the original shop that new visitors start from, like a restart does. It's off until you set a token:
+## Deploy
 
 ```sh
-fly secrets set RESET_TOKEN=pick-something-long
-curl -X POST https://bottleneck.fly.dev/api/reset -H 'Reset-Token: pick-something-long' -H 'Content-Type: application/json' -d '{"confirm": "reset"}'
+fly deploy
 ```
+
+## Author
+
+Spencer Gordon. Code written with Claude from my design and prompts; see [How I used AI](WRITEUP.md#how-i-used-ai).
