@@ -1,5 +1,6 @@
 // Everything you can change to try something out, in one card under the headline.
 import { useState, type ReactNode } from 'react'
+import { Kind } from './AssumptionList'
 import { whole } from './format'
 import { MOST, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
@@ -19,9 +20,12 @@ const PRICES: Record<ShockInput, string> = {
   pork: 'APU0000FD4101', flour: 'APU0000701111', cabbage: 'cabbage_usd_per_lb', seasoning: 'other_filling_usd_per_lb', gas: 'GASREGW', rent_energy: 'rent_energy_per_day',
 }
 
+/** the sign beside a number, and how it's read out */
+const UNITS = { $: 'dollars', '%': 'percent', '/hr': 'per hour' }
+
 /** a number to type or step. what you type stays as it is until you leave the box, also when it's no number yet, like "-" */
-function NumberBox({ label, name = label, unit, tip, value, own, step, min, max, placeholder, onChange, onStep }: {
-  label: string; /** read out when the label alone isn't enough */ name?: string; unit?: '$' | '%'; /** where the number comes from */ tip?: string
+function NumberBox({ label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
+  label: string; /** read out when the label alone isn't enough */ name?: string; unit?: keyof typeof UNITS; /** where the number comes from */ tip?: string; /** sourced or my choice */ tag?: ReactNode
   value: string; /** the shop's own number, which reset goes back to */ own: string; step: number; min: number; max?: number; placeholder?: string
   /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void; /** when an arrow moves more than this one number */ onStep?: (by: number) => void
 }) {
@@ -38,9 +42,9 @@ function NumberBox({ label, name = label, unit, tip, value, own, step, min, max,
   return (
     <div className="field">
       <span className="label">
-        {tip ? <Source tip={tip}>{label}</Source> : label}
+        {tip ? <Source tip={tip}>{label}{tag}</Source> : label}
         {value !== own && (
-          <button className="source-of reset" aria-label={`Reset ${name}`} title={`Back to ${unit === '$' ? '$' : ''}${own}${unit === '%' ? '%' : ''}`} onClick={(e) => {
+          <button className="source-of reset" aria-label={`Reset ${name}`} title={`Back to ${unit === '$' ? '$' : ''}${own}${unit && unit !== '$' ? unit : ''}`} onClick={(e) => {
             e.currentTarget.closest('.field')!.querySelector<HTMLElement>('.number button')!.focus() // this one goes away, and the focus with it
             onChange(undefined)
           }}>
@@ -51,7 +55,7 @@ function NumberBox({ label, name = label, unit, tip, value, own, step, min, max,
       <div className="number">
         {arrow('down', '▼', -step)}
         {unit === '$' && <span aria-hidden="true">$</span>}
-        <input type="number" aria-label={unit ? `${name}, ${unit}` : name} step={step} min={min} max={max} value={shown} placeholder={placeholder ?? own}
+        <input type="number" aria-label={unit ? `${name}, ${UNITS[unit]}` : name} step={step} min={min} max={max} value={shown} placeholder={placeholder ?? own}
           onChange={(e) => {
             const s = e.target.value
             setText(s)
@@ -63,8 +67,23 @@ function NumberBox({ label, name = label, unit, tip, value, own, step, min, max,
             e.preventDefault() // the browser's own step would go from 200 to 201
             move(e.key === 'ArrowUp' ? step : -step)
           }} />
-        {unit === '%' && shown !== '' && <span aria-hidden="true">%</span>}
+        {unit && unit !== '$' && shown !== '' && <span aria-hidden="true">{unit}</span>}
         {arrow('up', '▲', step)}
+      </div>
+    </div>
+  )
+}
+
+/** a few values to pick from. which one is pressed is read back from the number itself */
+function Choices({ label, tip, tag, options, value, own, onChange }: {
+  label: string; tip: string; tag?: ReactNode; /** [the value, what it's called] */ options: [string, string][]
+  value: string; own: string; /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void
+}) {
+  return (
+    <div className="field wide">
+      <span className="label"><Source tip={tip}>{label}{tag}</Source></span>
+      <div className="row toggle" role="group" aria-label={label}>
+        {options.map(([v, name]) => <button key={name} aria-pressed={value === v} onClick={() => onChange(v === own ? undefined : v)}>{name}</button>)}
       </div>
     </div>
   )
@@ -78,6 +97,12 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   const set = (k: keyof Typed) => (value: string | undefined) => onType({ ...typed, [k]: value })
   const each = Object.values(shocks)
   const setAll = (to: (percent: number) => number) => onShocks(Object.fromEntries(Object.entries(shocks).map(([k, v]) => [k, to(v)])) as ShockPercents)
+  /** what a box in the machine row needs, whichever kind it is */
+  const machine = (k: keyof Typed) => {
+    const [value, own] = [typed[k] ?? String(shops(k)), String(shops(k))]
+    return { value, own, tip: from(k), tag: <> <Kind a={assumptions[k]} value={Number(value)} /></>, onChange: set(k) }
+  }
+  const shift = String(shops('min_shift_hours'))
   const percent = (share: unknown) => String(Math.round(Number(share) * 100))
 
   return (
@@ -109,6 +134,14 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
               tip={PRICES[k] in LABELS ? from(PRICES[k]) : `0% is the latest saved store price. Source: https://fred.stlouisfed.org/series/${PRICES[k]}`}
               onChange={(v) => onShocks({ ...shocks, [k]: Number(v ?? 0) })} />
           ))}
+        </div>
+      </div>
+      <div>
+        <span className="label">Machine</span>
+        <div className="controls">
+          <NumberBox label="Price" name="Machine price" unit="$" step={100} min={0} {...machine('machine_price')} />
+          <NumberBox label="Speed" name="Machine speed" unit="/hr" step={100} min={1} {...machine('machine_rate_per_hr')} />
+          <Choices label="Operator pay" options={[['0', 'by the minute'], [shift, `${shift}-hour minimum`]]} {...machine('operator_min_shift_hours')} />
         </div>
       </div>
       {children}

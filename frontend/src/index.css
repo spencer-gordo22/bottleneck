@@ -731,6 +731,13 @@ input[type='range']::-moz-range-thumb {
   font-size: 14px;
   line-height: 1;
 }
+.controls .tag {
+  padding: 0 5px;
+  font-size: 11px;
+}
+.controls .wide {
+  grid-column: span 2;
+}
 /* All, over the six it moves */
 .changes > :first-child {
   grid-column: 1 / -1;

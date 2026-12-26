@@ -1,7 +1,7 @@
 // Every number the page uses, with its source, behind a button under the inputs.
 import { getPrices } from './api'
 import { Source } from './Source'
-import type { Assumptions, Config } from './types'
+import type { Assumption, Assumptions, Config } from './types'
 import { Loading, More, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { capital, LABELS, month, NAMES, shown } from './words'
@@ -26,6 +26,12 @@ function StorePrices() {
   })
 }
 
+/** where a number stands. one you changed is your choice, whatever the old one was */
+export function Kind({ a, value }: { a: Assumption | undefined; value: unknown }) {
+  const sourced = a?.kind === 'sourced' && value === a.value
+  return <span className={`tag kind-${sourced ? 'sourced' : 'assumed'}`}>{sourced ? 'sourced' : 'my choice'}</span>
+}
+
 /** now = the settings a decision or a box at the top changed, by name */
 export function AssumptionList({ assumptions, now, from }: { assumptions: Assumptions; now: Config; from: (key: string) => string }) {
   return (
@@ -33,14 +39,13 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
       <ul className="assumptions">
         {Object.entries(assumptions).map(([k, a]) => {
           const value = now[k] ?? a.value
-          const sourced = a.kind === 'sourced' && value === a.value // a number you changed is your choice, whatever the old one was
           return (
             <li key={k}>
               <span>
                 {/* the short name; its source opens with the name spelled out */}
                 {capital(NAMES[k] ?? k)}: <Source tip={from(k).replace(capital(NAMES[k] ?? k), capital(LABELS[k] ?? k))}>{shown({ value, unit: a.unit })}</Source>
               </span>
-              <span className={`tag kind-${sourced ? 'sourced' : 'assumed'}`}>{sourced ? 'sourced' : 'my choice'}</span>
+              <Kind a={a} value={value} />
             </li>
           )
         })}

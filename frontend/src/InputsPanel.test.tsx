@@ -16,6 +16,8 @@ const a = (value: number, unit: string, source: string) => ({ value, unit, kind:
 const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
   folders: a(1, 'count', 'a made-up crew'), open_days_per_year: a(100, 'days/year', 'a made-up calendar'),
+  machine_price: a(500, 'USD', 'a made-up tag'), machine_rate_per_hr: { ...a(60, 'dumplings/hr', 'a made-up maker'), kind: 'sourced' },
+  operator_min_shift_hours: a(0, 'hours/shift', 'a made-up deal'), min_shift_hours: a(3, 'hours/shift', 'a made-up law'),
 }
 const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null = null) => renderToStaticMarkup(
   <InputsPanel plan={p} typed={typed} onType={() => {}} shocks={NO_SHOCKS} onShocks={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
@@ -69,7 +71,7 @@ it('steps each box by its own amount, up and down, from wherever it is', async (
   await press('Dumplings a day up', 'Menu price up', 'Staff up', 'Days open down', 'Mixed by hand up', 'Pork price change down')
   expect(typed).toEqual({ qty_per_day: '100', menu_price_per_dumpling: '0.85', folders: '2', open_days_per_year: '99', hand_share: '0.1' })
   expect(shocks).toEqual({ ...NO_SHOCKS, pork: -5 })
-  expect(box('Mixed by hand, %').value).toBe('10')
+  expect(box('Mixed by hand, percent').value).toBe('10')
   await press('Menu price up', 'Menu price up', 'Menu price up', 'Menu price up', 'Menu price up', 'Menu price up') // 0.85 + 6 x 0.05 isn't 1.15 to a computer
   expect(typed.menu_price_per_dumpling).toBe('1.15')
   await type('Dumplings a day', '203')
@@ -87,23 +89,23 @@ it('stops the arrows where the numbers stop making sense', async () => {
     return box(name + unit).value
   }
   expect(await ends('Dumplings a day', '', '12', 'down')).toBe('1')
-  expect(await ends('Menu price', ', $', '0.12', 'down')).toBe('0.05')
+  expect(await ends('Menu price', ', dollars', '0.12', 'down')).toBe('0.05')
   expect(await ends('Staff', '', '2', 'down')).toBe('1')
   expect(await ends('Days open', '', '365', 'up')).toBe('366')
-  expect([await ends('Mixed by hand', ', %', '95', 'up'), await ends('Mixed by hand', ', %', '5', 'down')]).toEqual(['100', '0'])
-  expect([await ends('Pork price change', ', %', '48', 'up'), await ends('Pork price change', ', %', '-28', 'down')]).toEqual(['50', '-30'])
+  expect([await ends('Mixed by hand', ', percent', '95', 'up'), await ends('Mixed by hand', ', percent', '5', 'down')]).toEqual(['100', '0'])
+  expect([await ends('Pork price change', ', percent', '48', 'up'), await ends('Pork price change', ', percent', '-28', 'down')]).toEqual(['50', '-30'])
 })
 
 it('keeps a number you are halfway through typing, and holds a percent to its limits', async () => {
   render(<Panel />)
-  await type('Pork price change, %', '-')
+  await type('Pork price change, percent', '-')
   expect(shocks.pork).toBe(0) // not a number yet
-  await userEvent.type(box('Pork price change, %'), '20')
-  expect([box('Pork price change, %').value, shocks.pork]).toEqual(['-20', -20])
-  await type('Pork price change, %', '80')
-  expect([box('Pork price change, %').value, shocks.pork]).toEqual(['80', 50])
+  await userEvent.type(box('Pork price change, percent'), '20')
+  expect([box('Pork price change, percent').value, shocks.pork]).toEqual(['-20', -20])
+  await type('Pork price change, percent', '80')
+  expect([box('Pork price change, percent').value, shocks.pork]).toEqual(['80', 50])
   await userEvent.tab()
-  expect(box('Pork price change, %').value).toBe('50') // what's used
+  expect(box('Pork price change, percent').value).toBe('50') // what's used
   await type('Dumplings a day', '0')
   await userEvent.tab()
   expect([box('Dumplings a day').value, typed.qty_per_day]).toEqual(['0', '0']) // still there to fix: the server says what's wrong
@@ -120,20 +122,32 @@ it('has a reset only where the number is not the shop’s own', async () => {
   await press('Menu price up', 'Fuel price change up', 'Staff up', 'Staff down')
   expect(resets()).toEqual(['Reset Menu price', 'Reset All prices', 'Reset Fuel price change'])
   await press('Reset Menu price')
-  expect([box('Menu price, $').value, typed.menu_price_per_dumpling, document.activeElement?.getAttribute('aria-label')]).toEqual(['0.80', undefined, 'Menu price down'])
+  expect([box('Menu price, dollars').value, typed.menu_price_per_dumpling, document.activeElement?.getAttribute('aria-label')]).toEqual(['0.80', undefined, 'Menu price down'])
   await press('Reset All prices')
   expect([resets(), shocks]).toEqual([[], NO_SHOCKS])
 })
 
 it('moves all six prices together, each from where it is, and sets them alike when you type', async () => {
   render(<Panel />)
-  const all = () => [box('All prices, %').value, box('All prices, %').placeholder]
+  const all = () => [box('All prices, percent').value, box('All prices, percent').placeholder]
   await press('All prices up')
   expect([all()[0], new Set(Object.values(shocks))]).toEqual(['5', new Set([5])])
-  await type('Pork price change, %', '48')
+  await type('Pork price change, percent', '48')
   expect(all()).toEqual(['', 'mixed'])
   await press('All prices up')
   expect(shocks).toEqual({ pork: 50, flour: 10, cabbage: 10, seasoning: 10, gas: 10, rent_energy: 10 })
-  await type('All prices, %', '20')
+  await type('All prices, percent', '20')
   expect(new Set(Object.values(shocks))).toEqual(new Set([20]))
+})
+
+it('tries another machine: its price, its speed and how its operator is paid, each with where it stands', async () => {
+  render(<Panel />)
+  const tags = () => ['Price', 'Speed', 'Operator pay'].map((name) => screen.getByRole('button', { name: new RegExp(`^${name} `) }).querySelector('.tag')!.textContent)
+  const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
+  expect([tags(), pressed()]).toEqual([['my choice', 'sourced', 'my choice'], ['by the minute']])
+  await press('Machine price up', 'Machine speed down', '3-hour minimum') // a folder's shortest shift
+  expect(typed).toEqual({ machine_price: '600', machine_rate_per_hr: '1', operator_min_shift_hours: '3' })
+  expect([tags(), pressed()]).toEqual([['my choice', 'my choice', 'my choice'], ['3-hour minimum']])
+  await press('Reset Machine speed', 'by the minute')
+  expect([typed.machine_rate_per_hr, typed.operator_min_shift_hours, tags()[1], pressed()]).toEqual([undefined, undefined, 'sourced', ['by the minute']])
 })

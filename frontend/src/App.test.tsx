@@ -44,7 +44,7 @@ afterEach(() => {
 })
 
 describe('price changes', () => {
-  const move = (name: string, to: number) => type(`${name} price change, %`, to)
+  const move = (name: string, to: number) => type(`${name} price change, percent`, to)
   /** what the boxes say, All first; empty = mixed */
   const says = () => [...document.querySelectorAll<HTMLInputElement>('.changes input')].map((i) => i.value)
 
@@ -61,7 +61,7 @@ describe('price changes', () => {
   it('All sets the other six, which still move one by one after', async () => {
     const shocks = { pork: 50, flour: 50, cabbage: 50, seasoning: 50, fuel: 50, rent_energy: 50 }
     expect(says()).toEqual(Array(7).fill('0'))
-    type('All prices, %', 50)
+    type('All prices, percent', 50)
     expect(says()).toEqual(Array(7).fill('50'))
     await waitFor(() => expect(asked().at(-1)?.shocks).toEqual(shocks))
 
@@ -96,28 +96,31 @@ it('a finger that lands on a slider to scroll the page changes nothing', () => {
 
 describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
-    type('Menu price, $', 2)
+    type('Menu price, dollars', 2)
     await waitFor(() => expect([tile('margin'), tile('Dumpling profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
-    type('Menu price, $', 2)
+    type('Menu price, dollars', 2)
     await waitFor(() => expect(tile('margin')).toBe('90%'))
-    type('Menu price, $', '')
-    expect(box('Menu price, $').value).toBe('1.00')
+    type('Menu price, dollars', '')
+    expect(box('Menu price, dollars').value).toBe('1.00')
     await waitFor(() => expect(tile('margin')).toBe('80%'))
     expect(asked().at(-1)).not.toHaveProperty('menu_price')
   })
 })
 
-it('works out every section with the staff you type, and never calls that a decision', async () => {
+it('works out every section with the staff and the machine you type, and never calls that a decision', async () => {
   const last = (path: string) => (sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config
   await openVolume()
   openWeeks()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
   type('Staff', 3)
+  type('Machine price, dollars', 900)
+  type('Machine speed, per hour', 70)
+  fireEvent.click(screen.getByRole('button', { name: '3-hour minimum' }))
   await waitFor(() => {
-    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3 })
+    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3, machine_price: 900, machine_rate_per_hr: 70, operator_min_shift_hours: 3 })
   })
   expect((await screen.findByTitle(/^3 people fold together/)).title).toMatch(/\nPeople folding: you changed this\. Your shop's own is 1\. My choice: made up$/)
   expect(document.body.innerHTML).not.toContain('Set by a decision')
@@ -128,7 +131,7 @@ it('asks no more for a change of the mix than for one of the price changes', asy
   openWeeks()
   await screen.findByText('Hand', { selector: '#history *' })
   const before = sent.length
-  type('Mixed by hand, %', 30)
+  type('Mixed by hand, percent', 30)
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
   const after = sent.slice(before)
   const count = (path: string) => after.filter(([p]) => p === path).length
@@ -195,15 +198,15 @@ describe('summary', () => {
   it('closes down to its title, and opens again as you left it', () => {
     /** the words you can see in it */
     const words = () => [...document.querySelectorAll('#summary :is(h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
-    type('Menu price, $', 2)
+    type('Menu price, dollars', 2)
 
     fireEvent.click(title('Summary'))
     expect(words()).toEqual(['Summary'])
-    expect(box('Menu price, $').value).toBe('2') // the inputs stay where they are
+    expect(box('Menu price, dollars').value).toBe('2') // the inputs stay where they are
 
     fireEvent.click(title('Summary'))
     expect(tile('cost / dumpling')).toBe('$0.20')
-    expect(box('Menu price, $').value).toBe('2')
+    expect(box('Menu price, dollars').value).toBe('2')
     screen.getByText('Vendor claim: 4,800/hr')
   })
 })
@@ -214,8 +217,8 @@ describe('start over', () => {
     const role = screen.getByRole('combobox', { name: 'Who are you?' })
     fireEvent.change(role, { target: { value: 'owner' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
-    type('Menu price, $', 2)
-    type('Pork price change, %', 50)
+    type('Menu price, dollars', 2)
+    type('Pork price change, percent', 50)
     await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.24', '88%']))
     const [before] = new Set(sent.map(([, , session]) => session))
     const asks = sent.length
@@ -255,10 +258,10 @@ const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'orde
   inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })
 
 it('shows a menu price you save over the one you were trying, and keeps the other numbers you typed', async () => {
-  type('Menu price, $', 1.2)
+  type('Menu price, dollars', 1.2)
   type('Dumplings a day', 300)
   await decide([saved('2030-01-02 10:00:00', { menu_price_per_dumpling: 1.4 })])
-  await waitFor(() => expect(box('Menu price, $').value).toBe('1.40'))
+  await waitFor(() => expect(box('Menu price, dollars').value).toBe('1.40'))
   expect(box('Dumplings a day').value).toBe('300')
 })
 
