@@ -10,6 +10,7 @@ import type { Decision, Role } from './types'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 const row = (reason: string): Decision => ({ id: 4, action: 'switch_mode', role: 'owner', at: '2030-01-02 10:00:00', reason,
@@ -35,6 +36,12 @@ it.each([
   expect(fold.open).toBe(true)
   await userEvent.click(summary)
   expect(fold.open).toBe(false)
+})
+
+it.each([['America/Los_Angeles', '1/1/30, 23:30'], ['Asia/Tokyo', '1/2/30, 16:30']])('shows when in your own time zone: in %s it was %s', (zone, local) => {
+  vi.stubEnv('TZ', zone)
+  const { container } = render(<DecisionLog log={[{ ...row('made up'), at: '2030-01-02 07:30:00' }]} role={null} onDone={() => {}} />) // utc, from the server
+  expect(container.querySelector('td')!.textContent).toBe(`#4 · ${local}`)
 })
 
 it('has a column for the owner only once something was suggested, and it says how that went', () => {
