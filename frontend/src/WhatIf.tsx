@@ -86,6 +86,7 @@ export function WhatIf(props: {
             </Source>
             <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>Supplier passes on {pct(now('passthrough_pct'))}</Source>
             <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>
+            {plan?.best === 'machine' && config.labor_mode !== 'machine' && <span>No machine line until your shop has one.</span>}
           </p>
         </>
       )}
