@@ -102,6 +102,15 @@ it('stops the arrows where the numbers stop making sense', async () => {
   expect([await ends('Pork price change', ', percent', '48', 'up'), await ends('Pork price change', ', percent', '-28', 'down')]).toEqual(['50', '-30'])
 })
 
+it('calls All prices mixed only while they differ', async () => {
+  render(<Panel />)
+  await press('All prices up')
+  await userEvent.clear(box('All prices, percent'))
+  expect(box('All prices, percent').placeholder).toBe('0') // cleared, so all six are 0 again
+  await press('Pork price change up')
+  expect(box('All prices, percent').placeholder).toBe('mixed')
+})
+
 it('keeps a number you are halfway through typing, and holds a percent to its limits', async () => {
   render(<Panel />)
   await type('Pork price change, percent', '-')

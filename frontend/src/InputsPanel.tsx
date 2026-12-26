@@ -99,6 +99,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   const shops = (k: string) => config[k] ?? assumptions[k]?.value ?? ''
   const set = (k: keyof Typed) => (value: string | undefined) => onType({ ...typed, [k]: value })
   const each = Object.values(shocks)
+  const same = each.every((v) => v === each[0])
   const setAll = (to: (percent: number) => number) => onShocks(Object.fromEntries(Object.entries(shocks).map(([k, v]) => [k, to(v)])) as ShockPercents)
   /** what a box with a tag needs, whichever kind it is */
   const tagged = (k: keyof Typed) => {
@@ -143,7 +144,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
       <div>
         <span className="label">Price changes</span>
         <div className="controls changes">
-          <NumberBox label="All prices" unit="%" {...SLIDER} value={each.every((v) => v === each[0]) ? String(each[0]) : ''} own="0" placeholder="mixed"
+          <NumberBox label="All prices" unit="%" {...SLIDER} value={same ? String(each[0]) : ''} own="0" placeholder={same ? undefined : 'mixed'}
             onChange={(v) => setAll(() => Number(v ?? 0))} onStep={(by) => setAll((v) => Math.min(SLIDER.max, Math.max(SLIDER.min, v + by)))} />
           {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
             <NumberBox key={k} label={INGREDIENTS[k]} name={`${INGREDIENTS[k]} price change`} unit="%" {...SLIDER} value={String(shocks[k])} own="0"
