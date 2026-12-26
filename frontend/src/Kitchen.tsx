@@ -210,6 +210,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
           <p aria-live="polite" aria-busy={day.loading}>
             Busiest step{was && was !== named(d) ? ` moved: ${was} → ` : ': '}<strong>{named(d)}</strong>.
           </p>
+          {d.fold_ahead && <p className="muted">Pick Fold to order to see how busy folding gets.</p>}
           <p aria-live="polite" aria-busy={day.loading}>
             <Source
               tip={`Counted at closing time.${between(d.orders_unserved, whole, d.days, ' not served')} An order just before closing comes too late, so it counts as not served. Orders come at random times, but the same settings always give the same days.${d.fold_ahead ? ' Folding ahead assumes you fold exactly enough each day.' : ''}${busiest ? ` Most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once: ${busiest.max_queue.avg > 0 && busiest.max_queue.avg < 1 ? 'under 1' : whole(busiest.max_queue.avg)} on average.${between(busiest.max_queue, whole, d.days)}` : ''}`}

@@ -279,11 +279,13 @@ describe('the busiest step', () => {
   })
 
   it('moves with any change, and a tie names both', async () => {
+    const hint = () => screen.queryByText('Pick Fold to order to see how busy folding gets.')
     start((req) => busy(req, req.fold_ahead ? { steam: 0.9 } : req.mode === 'machine' ? { steam: 0.9 } : { fold: 0.9, steam: req.practice === 'new' ? 0.5 : 0.9 }))
     await waitFor(() => expect(says()).toBe('Busiest step: Steaming.'))
     for (const [name, said] of [['Fold to order', ' moved: Steaming → Folding and Steaming'], ['New folder', ' moved: Folding and Steaming → Folding'], ['Machine', ' moved: Folding → Steaming'], ['Fold ahead', ': Steaming']]) {
       press(name)
       await waitFor(() => expect(says()).toBe(`Busiest step${said}.`))
+      expect(!!hint()).toBe(name === 'Fold ahead') // folding has no bar then
     }
   })
 
