@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { plan } from './fakeShop'
 import { Setup } from './Setup'
 import type { Assumptions, OptimizeResult } from './types'
-import { LABELS } from './words'
+import { INSTEAD, LABELS } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
@@ -46,12 +46,14 @@ it('says what the machine\'s price is made of, unless you set the price yourself
   expect(typed).not.toContain('in China')
 })
 
-it('says how soon the machine alone pays back, or that it does not', () => {
-  expect(text(best)).toContain('|Machine alone: |$400| / |$12.50 a day saved| vs frozen = |32 days open|.|')
-  expect(text({ ...best, setup: { ...setup, machine: { vs: 'buy', saves_per_day: 9000, payback_days: 0.4 } } })).toContain('= |under a day open|.|')
+it('says how soon the machine pays for itself, or that it does not, and why', () => {
+  expect(text(best)).toContain('|The machine pays for itself in |about 32 days|.|')
+  expect(html(best)).toContain(`title="$400 / $12.50 saved on each open day, against ${INSTEAD.buy}, at 100 dumplings a day.\nIt really pays back a little sooner: its cost has a share of its price in it already.\nfrom machine_price\nfrom machine_rate_per_hr"`)
+  expect(text({ ...best, setup: { ...setup, machine: { ...setup.machine, payback_days: 1.2 } } })).toContain('|about 1 day|')
+  expect(text({ ...best, setup: { ...setup, machine: { vs: 'buy', saves_per_day: 9000, payback_days: 0.4 } } })).toContain('itself in |under a day|.|')
   const dear = { ...setup, machine: { vs: 'hand' as const, saves_per_day: -3, payback_days: null } }
-  expect(text({ ...best, setup: dear })).toContain("|Machine alone: |doesn't pay back vs folding by hand|.|")
-  expect(html({ ...best, setup: dear })).toContain('it costs $3.00 a day more than folding by hand.')
+  expect(text({ ...best, setup: dear })).toContain("|The machine doesn't pay for itself.|")
+  expect(html({ ...best, setup: dear })).toContain(`it costs $3.00 a day more than ${INSTEAD.hand}.`)
 })
 
 it('at a loss there is no payback', () => {

@@ -1,5 +1,5 @@
 // What opening the shop costs, once, and how soon the profit pays it back. The machine's price on its own too.
-import { about, dollars, money, money3, months, thousands, whole } from './format'
+import { about, dollars, money, months, thousands, whole } from './format'
 import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
@@ -55,19 +55,18 @@ export function Setup({ plan, assumptions, config, from }: {
             )}
             {!('machine_price' in items) && <p className="muted">No folding machine in it: the best plan is to {PLAN[plan.best]}.</p>}
             <p>
-              Machine alone:{' '}
               {days === null ? (
-                <Source tip={`At ${whole(plan.qty_per_day)} dumplings a day it costs ${money(-saves)} a day more than ${INSTEAD[vs]}.`}>doesn&apos;t pay back vs {INSTEAD[vs]}</Source>
+                <Source tip={`At ${whole(plan.qty_per_day)} dumplings a day it costs ${money(-saves)} a day more than ${INSTEAD[vs]}.`}>The machine doesn&apos;t pay for itself.</Source>
               ) : (
                 <>
-                  <Source tip={from('machine_price')}>{dollars(value('machine_price'))}</Source> /{' '}
-                  <Source tip={`(${money3(plan.costs[vs]!)} − ${money3(plan.costs.machine)}) x ${whole(plan.qty_per_day)} dumplings a day. The machine's cost has a share of its price in it already, so it really pays back a little sooner.\n${from('machine_rate_per_hr')}`}>
-                    {money(saves)} a day saved
-                  </Source>{' '}
-                  vs {INSTEAD[vs]} = <strong>{days < 1 ? 'under a day' : `${whole(days)} ${Math.round(days) === 1 ? 'day' : 'days'}`} open</strong>
+                  The machine pays for itself in{' '}
+                  <Source tip={`${dollars(value('machine_price'))} / ${money(saves)} saved on each open day, against ${INSTEAD[vs]}, at ${whole(plan.qty_per_day)} dumplings a day.\n` +
+                    `It really pays back a little sooner: its cost has a share of its price in it already.\n${from('machine_price')}\n${from('machine_rate_per_hr')}`}>
+                    {days < 1 ? 'under a day' : `about ${whole(days)} ${Math.round(days) === 1 ? 'day' : 'days'}`}
+                  </Source>
+                  .
                 </>
               )}
-              .
             </p>
             <small className="muted">
               Dumpling profit is before shop rent and front staff{payback !== null && ', so the real payback is longer, or never comes'}.
