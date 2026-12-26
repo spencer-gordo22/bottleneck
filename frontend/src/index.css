@@ -208,6 +208,7 @@ p {
   }
   .sidebar > * {
     padding: 12px 20px;
+    overflow-anchor: none; /* it's under the sections but first in the page: opening one would hold this still, not the title you tapped */
   }
   .who {
     position: sticky;
