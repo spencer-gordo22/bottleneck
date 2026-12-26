@@ -972,6 +972,7 @@ h2 .group {
 /* as wide as the two buttons it replaces */
 .log form {
   min-width: 200px;
+  text-align: left;
 }
 /* a reason can be one long word */
 .log td:nth-child(4) {
