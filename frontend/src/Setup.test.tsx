@@ -40,7 +40,7 @@ it('lists the pieces, longest first, each sourced or my choice', () => {
 })
 
 it('says what the machine\'s price is made of, unless you set the price yourself', () => {
-  expect(text(best)).toContain('|Machine price: |$200| in China + |$100| duty + |$100| shipping = $400.|')
+  expect(text(best)).toContain('|Machine price: |$200| in China + |$100| duty + |$100| shipping.|')
   const typed = renderToStaticMarkup(<Setup plan={best} assumptions={assumptions} config={{ machine_price: 900 }} from={(k) => k} />)
   expect(typed).not.toContain('in China')
 })
@@ -66,7 +66,7 @@ it('at a loss there is no payback', () => {
 it('says what the profit leaves out, and shows the lease as paid either way', () => {
   for (const way of ['machine', 'buy'] as const) {
     expect(text({ ...best, best: way })).toContain('Dumpling profit is before shop rent and front staff. So the real payback is longer, or never comes. ' +
-      'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment are medians from a survey published in November 2018.|')
+      'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment are the middle prices in a survey published in November 2018.|')
   }
   expect(html(best)).toContain('title="from shop_lease_per_month"')
 })

@@ -47,7 +47,7 @@ export function Setup({ plan, assumptions, config, from }: {
               <p className="muted">
                 Machine price: <Source tip={from('machine_listing_price')}>{dollars(listing)}</Source> in China +{' '}
                 <Source tip={from('machine_duty_pct')}>{dollars(listing * duty)}</Source> duty +{' '}
-                <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping = {dollars(value('machine_price'))}.
+                <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping.
               </p>
             )}
             {!('machine_price' in items) && <p className="muted">No folding machine here: the best plan doesn&apos;t use one.</p>}
@@ -68,7 +68,7 @@ export function Setup({ plan, assumptions, config, from }: {
             <small className="muted">
               Dumpling profit is before shop rent and front staff.{payback !== null && ' So the real payback is longer, or never comes.'}
               {' '}Full shop lease: <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, paid either way. No cost per dumpling includes it.
-              {' '}Building work and equipment are medians from a survey published in November 2018.
+              {' '}Building work and equipment are the middle prices in a survey published in November 2018.
             </small>
           </>
         )
