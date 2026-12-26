@@ -185,7 +185,7 @@ function Panel({ target, version, done, setDone, onOpen, onClose, ...shared }: S
   onOpen: (o: ObjectRef) => void; onClose: () => void
 }) {
   const { role } = shared
-  const d = useLoad(() => getObject(target.type, target.id, role ?? undefined), JSON.stringify([target, role, version]))
+  const d = useLoad(() => getObject(target.type, target.id, role ?? undefined), JSON.stringify([target, role, version]), true)
   const [pick, setPick] = useState<Pick | null>(null)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => panel.current?.focus(), []) // keyboard and screen-reader users land in the panel, also after a chip

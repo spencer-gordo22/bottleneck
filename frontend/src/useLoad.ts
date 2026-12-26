@@ -14,8 +14,9 @@ export function useSettled<T>(value: T, ms = 350): T {
   return settled
 }
 
-/** runs load() whenever key changes; keeps the last data on screen while the next load runs. told to wait, it asks again by itself */
-export function useLoad<T>(load: () => Promise<T>, key: string): Load<T> {
+/** runs load() whenever key changes; keeps the last data on screen while the next load runs. told to wait, it asks again by itself.
+ *  keep: also when the next load fails, for what has a form in it */
+export function useLoad<T>(load: () => Promise<T>, key: string, keep = false): Load<T> {
   const [done, setDone] = useState<{ key: string | null; data: T | null; error: string | null }>({
     key: null, data: null, error: null,
   })
@@ -27,7 +28,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string): Load<T> {
       (data) => live && setDone({ key, data, error: null }),
       (e: unknown) => {
         if (!live) return
-        setDone({ key, data: null, error: problem(e) })
+        setDone((was) => ({ key, data: keep ? was.data : null, error: problem(e) }))
         if (e instanceof ApiError && e.wait > 0) wait = setTimeout(() => setAgain((n) => n + 1), e.wait * 1000)
       },
     )

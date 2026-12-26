@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // made-up values only
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { getDecisions } from './api'
 import { useLoad } from './useLoad'
@@ -15,6 +15,11 @@ const refuse = (status: number, wait?: string) => new Response('{"ok": false, "e
 function Part({ part }: { part: string }) {
   const { data, error } = useLoad(getDecisions, part)
   return <p>{error ?? JSON.stringify(data)}</p>
+}
+/** one that keeps what it has */
+function Kept({ part }: { part: string }) {
+  const { data, error } = useLoad(getDecisions, part, true)
+  return <p>{JSON.stringify([data, error])}</p>
 }
 
 it('asks again by itself once the wait the server asked for is over, and only then', async () => {
@@ -57,4 +62,13 @@ it('stops waiting when something else is asked for', async () => {
   rerender(<Part part="b" />)
   await act(() => vi.advanceTimersByTimeAsync(60_000))
   expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('keeps what it has when the next load fails, if told to', async () => {
+  const answers = [new Response('[7]'), refuse(400)]
+  vi.stubGlobal('fetch', vi.fn(async () => answers.shift()!))
+  const { container, rerender } = render(<Kept part="a" />)
+  await waitFor(() => expect(container.textContent).toBe('[[7],null]'))
+  rerender(<Kept part="b" />)
+  await waitFor(() => expect(container.textContent).toBe('[[7],"Made-up refusal."]'))
 })
