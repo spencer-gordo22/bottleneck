@@ -26,7 +26,7 @@ ACTIONS = {
         "can_change": ["shop", "supplier", "recipe", "ingredient"],
         "description": "records what you do when prices move, with the next 16 weeks worked out",
         "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
-        "rules": "a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
+        "rules": "taking the hit needs a price that moved; a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
     "change_recipe": {
         "name": "Change the recipe", "roles": ["kitchen_manager", "owner"],
         "can_change": ["recipe", "ingredient"],
