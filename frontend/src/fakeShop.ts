@@ -11,7 +11,7 @@ export const ASSUMPTIONS = {
   orders_per_hour: a([2, 3], 'orders/hour, list'), pork_g: a(4, 'g/dumpling'), cabbage_g: a(3, 'g/dumpling'),
   wrapper_dough_g: a(2, 'g/dumpling'), other_filling_g: a(1, 'g/dumpling'), passthrough_pct: a(0.5, 'fraction'), passthrough_lag_months: a(1, 'months'),
   min_shift_hours: a(3, 'hours/shift'), max_shift_hours: a(9, 'hours/shift'), prep_hours_per_day: a(1, 'hours/day'), wage_hr: a(10, 'USD/hr'),
-  folders: a(1, 'count'),
+  folders: a(1, 'count'), steamers: a(1, 'count'), steamer_price: a(800, 'USD'), steamer_energy_per_day: a(4, 'USD/day'),
 }
 
 /** what +50% on one price adds to a machine-made dumpling, so each box gives its own answer */

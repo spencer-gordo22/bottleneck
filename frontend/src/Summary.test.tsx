@@ -29,6 +29,7 @@ const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
   open_days_per_year: a(100, 'days/year', 'made up'),
   wage_hr: a(2, 'USD/hr', 'a made-up wage'), prep_hours_per_day: a(0.45, 'hours/day', 'a made-up hour'),
+  steamers: a(1, 'count', 'made up'),
   machine_rate_per_hr: { ...a(600, 'dumplings/hr', 'a made-up listing'), kind: 'sourced' },
 }
 
@@ -56,6 +57,9 @@ describe('Summary', () => {
     const kitchen = { steamer_capacity: 5, steam_minutes: 10, orders_per_hour: [1, 0, 2] } // 5 every 10 minutes for 3 hours
     expect(text({}, kitchen)).not.toContain('steamer') // 90 a day is just what it can do
     expect(text({ qty_per_day: 91 }, kitchen)).toContain('Your steamer cooks at most |90| a day. We count all 91 as sold.')
+    expect(text({ qty_per_day: 180 }, { ...kitchen, steamers: 2 })).not.toContain('steamer') // two cook twice as many
+    expect(text({ qty_per_day: 181 }, { ...kitchen, steamers: 2 })).toContain('Your 2 steamers cook at most |180| a day. We count all 181 as sold.')
+    expect(html({ qty_per_day: 181 }, { ...kitchen, steamers: 2 })).toMatch(/title="Full steamers, back to back, all 3 hours open\.\n.*\n.*\nSteamers: 2\. Set by a decision\."/i)
     expect(text({ qty_per_day: 1e6 })).not.toContain('steamer') // not known
   })
 

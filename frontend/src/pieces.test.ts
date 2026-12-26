@@ -38,6 +38,7 @@ describe('why the best way wins', () => {
     ['frozen, both lose on the same piece', { buy: { ...buy, supplier: 0.1 }, hand, machine: { ...machine, machine: 0.07 } }, 'Frozen wins at $0.19: no folding ($0.30 by hand or $0.15 by machine).'],
     ['frozen, each loses on its own', { buy, hand: { ...hand, folding: 0.6 }, machine: dear }, 'Frozen wins at $0.39: no folding ($0.65 by hand), and no kitchen costs ($0.40 by machine).'],
     ['frozen, against dearer food', { buy: { ...buy, supplier: 0.01 }, hand: { ...hand, pork: 0.5 } }, 'Frozen wins at $0.10: ingredients cost $0.09, not $0.55 by hand.'],
+    ['frozen, with a second steamer to run', { buy: { ...buy, rent_energy: 0.02 }, machine: dear }, 'Frozen wins at $0.41: kitchen costs are $0.02, not $0.40 by machine.'],
     ['hand', { buy: { ...buy, supplier: 0.7 }, hand, machine: { ...machine, machine: 0.5 } }, "Hand wins at $0.50: no supplier's $0.70, and folding costs $0.30, not $0.58 by machine."],
     ['mixed', { buy: { ...buy, supplier: 0.5 }, hand, machine: { ...machine, machine: 0.2 }, mixed }, "Mixed wins at $0.39: no supplier's $0.50, and folding costs $0.19, not $0.30 by hand or $0.28 by machine."],
     ['a supplier under zero', { buy: { food: 0.1, supplier: -0.1, delivery: 0.002 }, hand: { ...make, folding: 0.05, prep: 0, rent_energy: 0.01 } },

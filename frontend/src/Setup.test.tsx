@@ -8,7 +8,7 @@ import { INSTEAD } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
-  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), machine_listing_price: a(200, 'sourced'), machine_duty_pct: a(0.5, 'sourced'), machine_freight: a(100, 'sourced'), shop_lease_per_month: a(700, 'sourced'),
+  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), machine_listing_price: a(200, 'sourced'), machine_duty_pct: a(0.5, 'sourced'), machine_freight: a(100, 'sourced'), shop_lease_per_month: a(700, 'sourced'), steamer_price: a(250, 'sourced', 'a made-up steamer'),
 } as unknown as Assumptions
 const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, payback_months: 40,
   lean: { items: { setup_permits: 100, setup_buildout: 3000, machine_price: 400 }, total: 3500, payback_months: 14 }, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
@@ -37,6 +37,14 @@ it('lists the pieces, longest first, each sourced or my choice', () => {
   expect(text(best)).not.toContain('No folding machine')
   const { machine_price: _, ...items } = setup.items
   expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain("|$600|No folding machine here: the best plan doesn't use one.|")
+})
+
+it('has a row for the steamers after the first', () => {
+  const more = (steamer_price: number) => ({ ...best, setup: { ...setup, items: { ...setup.items, steamer_price }, lean: { ...setup.lean, items: { ...setup.lean.items, steamer_price } } } })
+  expect(text(best)).not.toContain('steamer')
+  expect(text(more(250))).toContain('|Extra steamer |sourced|$250|')
+  expect(text(more(500))).toContain('|Extra steamers |sourced|$500|')
+  expect(html(more(500))).toContain('title="from steamer_price\nNote: a made-up steamer"')
 })
 
 it('says what the machine\'s price is made of, unless you set the price yourself', () => {

@@ -32,7 +32,8 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   const p = plan.data
   const [batch, minutes] = [value('steamer_capacity'), value('steam_minutes')]
   const hours = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
-  const most = batch && minutes && hours ? (batch * 60 * hours.length) / minutes : Infinity // full steamers all day
+  const steamers = value('steamers') ?? 1
+  const most = batch && minutes && hours ? (steamers * batch * 60 * hours.length) / minutes : Infinity // full steamers all day
   const cost = p?.costs[p.best] ?? null
   const median = competitors.median_per_piece
   const shops = competitors.competitors.filter((c) => c.dumpling === 'jiaozi') // not the soup dumplings: the median leaves them out too
@@ -80,8 +81,8 @@ export function Summary({ plan, assumptions, config, from, competitors, children
           )}
           {p && cost !== null && p.qty_per_day > most && (
             <p>
-              Your steamer cooks at most{' '}
-              <Source tip={`Full steamers, back to back, all ${hours!.length} hours open.\n${from('steamer_capacity')}\n${from('steam_minutes')}`}>{whole(most)}</Source>{' '}
+              Your {steamers > 1 ? `${steamers} steamers cook` : 'steamer cooks'} at most{' '}
+              <Source tip={`Full steamers, back to back, all ${hours!.length} hours open.\n${['steamer_capacity', 'steam_minutes', ...(steamers > 1 ? ['steamers'] : [])].map(from).join('\n')}`}>{whole(most)}</Source>{' '}
               a day. We count all {whole(p.qty_per_day)} as sold.
             </p>
           )}

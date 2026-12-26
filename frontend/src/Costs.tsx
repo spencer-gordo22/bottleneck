@@ -16,11 +16,12 @@ const MACHINE: From = [['machine_setup_clean_hours_per_day', 'prep_hours_per_day
 const both = (i: 0 | 1) => [...new Set([...HAND[i], ...MACHINE[i]])]
 const LABOR: Record<Method, From> = { buy: [[], []], hand: HAND, machine: MACHINE, mixed: [['hand_share', ...both(0)], both(1)] }
 
-const FROM: Record<(typeof PIECES)[number]['key'], (m: Method) => From> = {
+/** extra = there's more than one steamer */
+const FROM: Record<(typeof PIECES)[number]['key'], (m: Method, extra: boolean) => From> = {
   ingredients: (m) => [RECIPE, [...LB, m === 'buy' ? 'passthrough_pct' : 'waste_pct']],
   labor: (m) => LABOR[m],
   machine: () => [['machine_price'], ['machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
-  rent: () => [['rent_energy_per_day'], ['qty_per_day']],
+  rent: (m, extra) => [[...(m === 'buy' ? [] : ['rent_energy_per_day']), ...(extra ? ['steamer_energy_per_day'] : [])], [...(extra ? ['steamers'] : []), 'qty_per_day']],
   supplier: () => [['buy_case_price', 'buy_dumpling_g'], ['buy_case_count', 'buy_case_price_date', 'wrapper_dough_g', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
   delivery: (m) => [['delivery_miles'], ['truck_mpg', m === 'buy' ? 'buy_deliveries_per_week' : 'make_deliveries_per_week', 'open_days_per_week', 'qty_per_day']],
 }
@@ -29,6 +30,7 @@ const STORES = ['ingredients', 'supplier', 'delivery'] // these follow the lates
 /** what the amount alone doesn't say */
 const note = (key: string, m: Method) =>
   key === 'supplier' ? " Their labor, freezer and profit: the case price minus the food inside, at equal weight."
+    : key === 'rent' && m === 'buy' ? ' Only what the extra steaming takes: frozen dumplings get steamed too.'
     : key === 'ingredients' && m === 'buy' ? ' The food inside, by your recipe.'
       : key === 'labor' && m !== 'machine' ? ` A folder is paid a whole shift, busy or not.${m === 'mixed' ? " The machine's operator is paid too." : ''}` : ''
 
@@ -45,6 +47,7 @@ export function Costs({ plan, grams, source, children }: {
 }
 
 function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType<typeof weights>; source: (key: string) => string }) {
+  const { delivery = 0, rent_energy: steaming = 0 } = plan.breakdown.buy ?? {} // steaming = running the steamers after the first
   const rows = WAYS.flatMap(([m, name]) => {
     const [now, today] = [plan.breakdown[m], plan.breakdown_today[m]] as (Record<string, number> | null | undefined)[]
     if (!now || !today) return [] // no price for it
@@ -56,8 +59,8 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
       const parts = p.parts.filter((k) => k in now)
       const split = parts.length > 1 ? `: ${parts.map((k) => `${k === 'folding' && m !== 'hand' ? 'folding, setup and cleaning' : k} ${cents(now[k])}`).join(', ')}` : ''
       const share = value > 0 && value / total < 0.005 ? 'Under 1%' : pct(value / total)
-      const [shown, rest] = FROM[p.key](m)
-      const also = [...rest.map((k) => NAMES[k]), ...(STORES.includes(p.key) ? ['the latest store prices'] : [])]
+      const [shown, rest] = FROM[p.key](m, steaming > 0)
+      const also = [...rest.map((k) => NAMES[k] ?? k), ...(STORES.includes(p.key) ? ['the latest store prices'] : [])]
       const tip = `${share} of the cost${split}.${note(p.key, m)}${was}\n${shown.map(source).join('\n')}\nAlso counted: ${also.join(', ')}.`
       return { ...p, value, tip, moved, look: `piece ${p.key}${moved ? ' moved' : ''}` }
     })
@@ -65,9 +68,9 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
   })
   const longest = Math.max(...rows.map((r) => r.total))
   const frozen = rows.find((r) => r.m === 'buy')
-  const each = grams ? grams.ours / grams.theirs : 1 // frozen dumplings to one of yours; the delivery isn't by weight
+  const each = grams ? grams.ours / grams.theirs : 1 // frozen dumplings to one of yours; the delivery and the steaming aren't by weight
   const [yours, theirs] = [grams?.ours, grams?.theirs].map((g) => g?.toFixed(1))
-  const trip = plan.breakdown.buy?.delivery ?? 0
+  const flat = delivery + steaming
   return (
     <>
       {rows.map(({ m, name, total, pieces }) => (
@@ -92,7 +95,7 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
       {frozen && yours !== theirs && (
         <p className="muted">
           We compare equal weight:{' '}
-          <Source tip={`A smaller dumpling is less food. One frozen dumpling alone costs ${money((frozen.total - trip) / each + trip)}.\n${source('buy_dumpling_g')}`}>yours is {yours} g, a frozen one {theirs} g</Source>.
+          <Source tip={`A smaller dumpling is less food. One frozen dumpling alone costs ${money((frozen.total - flat) / each + flat)}.\n${source('buy_dumpling_g')}`}>yours is {yours} g, a frozen one {theirs} g</Source>.
         </p>
       )}
       {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price change.</p>}

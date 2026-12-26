@@ -42,7 +42,7 @@ export function whyBest({ best, runner_up, costs, breakdown }: Pick<OptimizeResu
   }
   const clauses = [...saves].map(([piece, { ours, theirs }]) => {
     const against = theirs.join(' or ')
-    if (ours !== 0) return `${piece} cost${piece.endsWith('s') ? '' : 's'} ${cents(ours)}, not ${against}`
+    if (ours !== 0) return `${piece} ${piece.endsWith('costs') ? 'are' : piece.endsWith('s') ? 'cost' : 'costs'} ${cents(ours)}, not ${against}`
     return piece === 'supplier' ? `no supplier's ${against}` : `no ${piece} (${against})`
   })
   const close = money(cost) === money(next) ? ', by under a cent' : '' // the totals beside the bars read the same

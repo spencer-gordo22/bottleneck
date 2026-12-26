@@ -201,8 +201,9 @@ export interface MakeParts {
 /** the parts of each way's cost; they add up to costs */
 export interface Breakdown {
   /** food: our recipe's ingredients, matched by weight, as the supplier passes them on. supplier: the rest of the case
-   * price: their labor, freezer and margin. null when buying's cost is blank */
-  buy: { food: number; supplier: number; delivery: number } | null
+   * price: their labor, freezer and margin. rent_energy: only with a second steamer, what running the extra ones takes.
+   * null when buying's cost is blank */
+  buy: { food: number; supplier: number; delivery: number; rent_energy?: number } | null
   hand: MakeParts
   /** machine: its price over its life, plus upkeep */
   machine: MakeParts & { machine: number }
@@ -212,7 +213,8 @@ export interface Breakdown {
 
 /** what opening the shop costs and how the profit pays it back */
 export interface Opening {
-  /** USD by setting: the setup_ ones, and machine_price when the best plan uses the machine */
+  /** USD by setting: the setup_ ones, machine_price when the best plan uses the machine, and steamer_price for all the
+   *  steamers after the first when there are any */
   items: Record<string, number>
   total: number
   /** null when it earns nothing */
@@ -295,9 +297,9 @@ export interface Range {
 }
 
 export interface StationRanges {
-  /** share of capacity used over the day; a half-full steamer batch counts half */
+  /** share of capacity used over the day, of all the steamers together; a half-full batch counts half */
   utilization: Range
-  /** share of the day the station was running; by hand, of all the folders' time */
+  /** share of the day the station was running; by hand, of all the folders' time, and of all the steamers' */
   busy: Range
   max_queue: Range
   queue_unit: 'dumplings' | 'orders'

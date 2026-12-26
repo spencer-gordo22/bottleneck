@@ -39,7 +39,7 @@ export function Setup({ plan, assumptions, config, from }: {
               ))}
             </div>
             <Bars show={dollars} rows={Object.entries(items).sort(([, a], [, b]) => b - a).map(([k, usd]) => ({
-              name: capital(NAMES[k] ?? k), value: usd, tag: assumptions[k]?.kind === 'sourced' ? 'sourced' : 'my choice',
+              name: k === 'steamer_price' ? `Extra steamer${usd > value(k) ? 's' : ''}` : capital(NAMES[k] ?? k), value: usd, tag: assumptions[k]?.kind === 'sourced' ? 'sourced' : 'my choice',
               note: `${k}_lean` in assumptions ? `lean ${dollars(lean.items[k])}` : undefined,
               tip: [k, `${k}_lean`].filter((x) => x in assumptions).map((x) => `${from(x)}\nNote: ${assumptions[x].note}`).join('\n'),
             }))} />

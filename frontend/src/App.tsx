@@ -170,7 +170,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 <InputsPanel plan={plan.data} error={plan.error} typed={typed} onType={setTyped} shocks={shocks} onShocks={setShocks} assumptions={assumptions} config={config} from={from}>
                   <AssumptionList assumptions={assumptions} now={{ ...config, ...tried }} from={from} />
                 </InputsPanel>
-                <Summary plan={plan} assumptions={assumptions} config={config} from={from} competitors={competitors}>
+                <Summary plan={plan} assumptions={assumptions} config={trying} from={from} competitors={competitors}>
                   {plan.data && (
                     <ApplyPlan plan={plan.data} summary={summary} role={role} assumptions={assumptions} run={run} onRun={setRun} onChanged={changed} onOpen={show}
                       waiting={page.loading || plan.loading || asked !== typed || shocked !== shocks} />

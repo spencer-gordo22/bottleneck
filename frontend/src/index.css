@@ -1122,6 +1122,11 @@ h2 .group {
   --shade: white 62%;
   --ink: var(--text);
 }
+/* beside the supplier's, which is light too */
+.buy .piece.rent {
+  --shade: black 45%;
+  --ink: var(--card);
+}
 .piece.delivery {
   --shade: black 24%;
 }
