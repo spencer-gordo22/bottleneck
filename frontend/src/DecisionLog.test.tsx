@@ -37,6 +37,24 @@ it.each([
   expect(fold.open).toBe(false)
 })
 
+it('has a column for the owner only once something was suggested, and it says how that went', () => {
+  const asked = (id: number, proposal_status: Decision['proposal_status']): Decision => ({ ...row('made up'), id, action: 'propose_change', proposal_status, inputs_json: { action: 'buy_machine' } })
+  const table = (log: Decision[]) => {
+    cleanup()
+    const { container } = render(<DecisionLog log={log} role="owner" onDone={() => {}} />)
+    return [...container.querySelectorAll('tr')].map((r) => [...r.children].slice(2).map((c) => c.textContent))
+  }
+  expect(table([row('made up')])).toEqual([['What', 'Why'], ['Switch to buying', 'made up']])
+  expect(table([asked(7, 'proposed'), asked(6, 'approved'), asked(5, 'rejected'), row('made up')])).toEqual([
+    ['What', 'Why', "Owner's answer"],
+    ['Suggest: buy machine', 'made up', 'waiting for the ownerApproveTurn down'],
+    ['Suggest: buy machine', 'made up', 'approved'],
+    ['Suggest: buy machine', 'made up', 'turned down'],
+    ['Switch to buying', 'made up', ''],
+  ])
+  expect(table([asked(6, 'rejected')])[0]).toContain("Owner's answer") // also with none left to answer
+})
+
 it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner, and goes in the name of the role that is picked', async (name, path) => {
   const sent = fakeShop({ [`/api/proposals/4/${path}`]: () => ({ ok: true }) })
   const onDone = vi.fn()

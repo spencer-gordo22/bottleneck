@@ -1002,7 +1002,7 @@ h2 .group {
     display: block;
     overflow-x: auto;
   }
-  /* each decision is a card: number and date, who, what, why, then the owner's buttons */
+  /* each decision is a card: number and date, who, what, why, then the owner's answer */
   .log > thead {
     display: none;
   }
@@ -1027,7 +1027,8 @@ h2 .group {
     font-weight: 600;
   }
   /* what the header says on a wider screen */
-  .log > tbody > tr > td:nth-child(4)::before {
+  .log > tbody > tr > td:nth-child(4)::before,
+  .log > tbody > tr > .num:not(:empty)::before {
     content: 'Why';
     display: block;
     margin-top: 8px;
@@ -1036,9 +1037,11 @@ h2 .group {
     letter-spacing: 0.08em;
     color: var(--muted);
   }
+  .log > tbody > tr > .num:not(:empty)::before {
+    content: "Owner's answer";
+  }
   .log .num > .stack {
     align-items: flex-start;
-    margin-top: 8px;
   }
   /* the chart still shrinks a little to fit */
   .chart .axis,

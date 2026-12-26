@@ -68,25 +68,30 @@ function Reason({ text }: { text: string }) {
   return <details><summary><span>{letters.slice(0, 120).join('').replace(/\s+\S*$/, '')}…</span></summary>{text}</details>
 }
 
-function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
+function Row({ d, role, asked, onDone }: { d: Decision; role: Role | null; asked: boolean; onDone: (r: ActionResult | RejectResult) => void }) {
   return (
     <tr>
       <td className="muted">#{d.id} · {when(d.at)}</td>
       <td>{ROLES[d.role]}</td>
-      <td>
-        {what(d)}
-        {d.proposal_status && <span className="muted"> · {STATUS[d.proposal_status]}</span>}
-      </td>
+      <td>{what(d)}</td>
       <td><Reason text={d.reason} /></td>
-      <td className="num">
-        {d.proposal_status === 'proposed' && <div className="stack"><Answer d={d} role={role} onDone={onDone} /></div>}
-      </td>
+      {asked && (
+        <td className="num">
+          {d.proposal_status && (
+            <div className="stack">
+              <span className="muted">{STATUS[d.proposal_status]}</span>
+              {d.proposal_status === 'proposed' && <Answer d={d} role={role} onDone={onDone} />}
+            </div>
+          )}
+        </td>
+      )}
     </tr>
   )
 }
 
 export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   if (!log.length) return <p className="muted">No decisions yet. Each one is saved here, with its reason.</p>
+  const asked = log.some((d) => d.proposal_status) // without a suggestion there is nothing to answer
   return (
     <table className="log">
       <thead>
@@ -95,12 +100,12 @@ export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role
           <th>Who</th>
           <th>What</th>
           <th>Why</th>
-          <th aria-label="Answer" />
+          {asked && <th className="num">Owner's answer</th>}
         </tr>
       </thead>
       <tbody>
         {log.map((d) => (
-          <Row key={d.id} d={d} role={role} onDone={onDone} />
+          <Row key={d.id} d={d} role={role} asked={asked} onDone={onDone} />
         ))}
       </tbody>
     </table>
