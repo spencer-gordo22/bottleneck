@@ -15,19 +15,20 @@ const line = (p: Partial<OptimizeResult> = {}) => {
 }
 
 it('says what would make another plan win, and nothing when nothing would', () => {
-  expect(line()).toBe('Frozen wins if: speed under 1,104/hr · operator on 3-hr minimum · under 41/day.')
+  expect(line()).toBe('Frozen wins if: speed under 1,105/hr · operator on 3-hr minimum · under 41/day.')
   expect(line({ flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null } })).toBe('')
 })
 
 it('names another plan that wins at the lower volume', () => {
-  expect(line({ runner_up: 'hand' })).toBe('Hand wins if: speed under 1,104/hr · operator on 3-hr minimum. Frozen wins if: under 41/day.')
+  expect(line({ runner_up: 'hand' })).toBe('Hand wins if: speed under 1,105/hr · operator on 3-hr minimum. Frozen wins if: under 41/day.')
 })
 
 it('shows only the parts there are', () => {
   const none = { operator_hours: null, machine_rate_per_hr: null }
   expect(line({ best: 'hand', runner_up: 'machine', flips: { ...flips, ...none } })).toBe('Frozen wins if: under 41/day.')
   expect(line({ best: 'buy', flips: { ...none, under_qty: { qty: 9, to: 'machine' } } })).toBe('Machine wins if: under 9/day.')
-  expect(line({ flips: { ...flips, under_qty: null } })).toBe('Frozen wins if: speed under 1,104/hr · operator on 3-hr minimum.')
+  expect(line({ best: 'buy', flips: { ...none, under_qty: { qty: 9.3, to: 'machine' } } })).toBe('Machine wins if: under 10/day.') // it wins at 9 too
+  expect(line({ flips: { ...flips, under_qty: null } })).toBe('Frozen wins if: speed under 1,105/hr · operator on 3-hr minimum.')
   expect(line({ flips: { ...flips, machine_rate_per_hr: 0.5, under_qty: null } })).toBe('Frozen wins if: operator on 3-hr minimum.') // not "under 0/hr"
   for (const operator_hours of [3, 3.1]) expect(line({ flips: { ...flips, operator_hours } })).not.toContain('operator') // 3 paid hours don't change the plan
 })

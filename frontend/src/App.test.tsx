@@ -131,7 +131,7 @@ it('tries what another plan wins at from the line under the machine, and moves t
   expect(box('Dumplings a day').value).toBe('39')
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reset Dumplings a day' }))
   await waitFor(() => expect(asked().at(-1)).toMatchObject({ qty_per_day: 39 }))
-  fireEvent.click(screen.getByRole('button', { name: 'speed under 31/hr' }))
+  fireEvent.click(screen.getByRole('button', { name: 'speed under 32/hr' }))
   expect(box('Machine speed, per hour').value).toBe('31')
 })
 

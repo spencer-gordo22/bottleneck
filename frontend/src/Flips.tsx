@@ -15,11 +15,12 @@ export function Flips({ p, shift, onTry }: {
 }) {
   const { operator_hours: hours, machine_rate_per_hr: rate, under_qty: under } = p.flips
   const parts: { to: Method; key: keyof Typed; value: number; text: string; why: string }[] = []
-  if (rate !== null && rate >= 1) parts.push({ to: p.runner_up, key: 'machine_rate_per_hr', value: Math.floor(rate), text: `speed under ${whole(Math.floor(rate))}/hr`,
+  const under1 = (value: number) => `under ${whole(value + 1)}` // the plan has changed at this value already, so it's under the next one
+  if (rate !== null && rate >= 1) parts.push({ to: p.runner_up, key: 'machine_rate_per_hr', value: Math.floor(rate), text: `speed ${under1(Math.floor(rate))}/hr`,
     why: "A slower machine keeps its operator folding too long. Its speed is the vendor's claim, not tested." })
   if (hours !== null && hours < shift) parts.push({ to: p.runner_up, key: 'operator_min_shift_hours', value: shift, text: `operator on ${shift}-hr minimum`,
     why: `Paid at least ${shift} hours a day, the operator costs too much.` })
-  if (under) parts.push({ to: under.to, key: 'qty_per_day', value: Math.ceil(under.qty) - 1, text: `under ${whole(under.qty)}/day`,
+  if (under) parts.push({ to: under.to, key: 'qty_per_day', value: Math.ceil(under.qty) - 1, text: `${under1(Math.ceil(under.qty) - 1)}/day`,
     why: `With fewer dumplings to share the daily costs, ${INSTEAD[p.best]} costs too much.` })
   if (!parts.length) return null
   return (
