@@ -161,7 +161,8 @@
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
     "wrapper_g": 10,
-    "prep_hours_per_day": 0
+    "prep_hours_per_day": 0,
+    "shop_lease_per_month": 900
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -401,7 +402,8 @@
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
     "wrapper_g": 10,
-    "prep_hours_per_day": 0
+    "prep_hours_per_day": 0,
+    "shop_lease_per_month": 900
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -512,7 +514,8 @@
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
     "wrapper_g": 10,
-    "prep_hours_per_day": 0
+    "prep_hours_per_day": 0,
+    "shop_lease_per_month": 900
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -620,7 +623,8 @@
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
     "wrapper_g": 10,
-    "prep_hours_per_day": 0
+    "prep_hours_per_day": 0,
+    "shop_lease_per_month": 900
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,
@@ -731,7 +735,8 @@
     "waste_pct": 0.1,
     "wrapper_dough_g": 10,
     "wrapper_g": 10,
-    "prep_hours_per_day": 0
+    "prep_hours_per_day": 0,
+    "shop_lease_per_month": 900
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,

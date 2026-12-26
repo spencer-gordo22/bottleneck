@@ -28,6 +28,7 @@ export const LABELS: Record<string, string> = {
   machine_maintenance_pct_per_year: "machine upkeep a year, as a share of its price",
   waste_pct: 'share of ingredients thrown out',
   rent_energy_per_day: 'extra daily cost of making your own (kitchen space, gas, water)',
+  shop_lease_per_month: 'full shop lease (paid either way)',
   buy_case_price: 'price of a case of frozen dumplings',
   buy_case_count: 'dumplings in a case',
   buy_dumpling_g: 'weight of one frozen dumpling',
@@ -122,7 +123,7 @@ const UNIT_WORDS: Record<string, string> = {
   'index (1982=100)': '(100 = the price in 1982)',
 }
 const MONEY_UNITS: Record<string, string> = {
-  USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
+  USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/month': ' a month', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
 
 export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine', mixed: 'make with both' }

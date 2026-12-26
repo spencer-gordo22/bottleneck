@@ -107,6 +107,7 @@ def test_everything_you_can_try_moves_the_roi_and_the_payback(change):
 
 def test_setup_costs_move_nothing_else():
     r, dear = best(**OPEN), best(**{**OPEN, **dict.fromkeys(OPENING, 1e6)})
+    assert best(**OPEN, shop_lease_per_month=1e6) == r  # paid either way
     blank = best(**{**OPEN, "setup_permits": None})
     assert blank.pop("setup") is None and dear.pop("setup")["total"] == 5_001_000 and r.pop("setup")
     assert r == dear == blank

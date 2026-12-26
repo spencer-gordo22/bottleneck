@@ -24,6 +24,7 @@
     "operator_min_shift_hours": 0,
     "waste_pct": 0.1,
     "rent_energy_per_day": 100,
+    "shop_lease_per_month": 900,
     "buy_case_price": 100,
     "buy_case_count": 100,
     "buy_dumpling_g": 20,

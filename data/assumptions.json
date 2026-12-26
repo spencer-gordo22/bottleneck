@@ -160,6 +160,13 @@
     "source": "my choice: more kitchen space, gas and water a day. not the whole lease: that is paid either way, so it doesn't change make vs buy",
     "note": "extra daily cost of making your own. buying frozen has none of it"
   },
+  "shop_lease_per_month": {
+    "value": 3252,
+    "unit": "USD/month",
+    "source": "$2.71 a sq ft a month, average asking rent in los angeles county strip centers, before property tax, insurance and maintenance (colliers q3 2026, https://www.colliers.com/en/download-article?itemId=e34ff18c-5502-4374-8cac-470925a924f9) x 1,200 sq ft (median takeout shop, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf), read 2026-12-26",
+    "kind": "sourced",
+    "note": "paid whether the shop makes or buys, so it's in no cost per dumpling, break-even or profit here"
+  },
   "buy_case_price": {
     "value": 54.99,
     "unit": "USD/case",

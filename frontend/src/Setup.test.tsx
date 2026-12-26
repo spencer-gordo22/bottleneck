@@ -8,7 +8,7 @@ import { LABELS } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
-  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), machine_price: a(400, 'assumed'),
+  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), machine_price: a(400, 'assumed'), shop_lease_per_month: a(700, 'sourced'),
 } as unknown as Assumptions
 const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
@@ -43,16 +43,16 @@ it('at a loss there is no payback', () => {
   const loss = { ...best, profit_per_year: -500, setup: { ...setup, roi: -0.05, payback_months: null } }
   expect(text(loss)).toContain('|−5%|ROI / year|never|payback|')
   expect(html(loss)).toContain('title="A year loses $500, so nothing pays it back.')
-  expect(text(loss)).toContain('A leased shop pays far more. Buildout')
+  expect(text(loss)).toContain('before shop rent and front staff. Full shop lease')
   expect(html({ ...loss, profit_per_year: 0 })).toContain('title="A year earns nothing, so')
 })
 
-it('says what the profit leaves out, and that buying counts no rent', () => {
-  expect(text(best)).toContain('and counts only |$5 a day| for rent and energy. A leased shop pays far more, so the real payback is longer, or never comes. Buildout is a national median from 2018. The machine\'s speed is the vendor\'s claim, for 14–18 g dumplings, smaller than ours.')
-  const dearer = { ...plan({ shocks: { rent_energy: 50 } }), setup } // 0.05 + 0.06, 100 a day
-  expect(text(dearer)).toContain('and counts only |$11 a day| for rent and energy.')
-  expect(html(dearer)).toContain('from rent_energy_per_day\nWith +50% on it, set at the top."')
-  expect(text({ ...best, best: 'buy' })).toContain('and counts no rent. A leased shop')
+it('says what the profit leaves out, and shows the lease as paid either way', () => {
+  for (const way of ['machine', 'buy'] as const) {
+    expect(text({ ...best, best: way })).toContain("Dumpling profit is before shop rent and front staff, so the real payback is longer, or never comes. " +
+      "Full shop lease (paid either way): |$700 a month|, not used in cost per dumpling. Buildout is a national median from 2018. The machine's speed is the vendor's claim, for 14–18 g dumplings, smaller than ours.")
+  }
+  expect(html(best)).toContain('title="from shop_lease_per_month"')
 })
 
 it('waits for the numbers it needs', () => {
