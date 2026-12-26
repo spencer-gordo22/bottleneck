@@ -78,7 +78,7 @@ describe('Summary', () => {
 
   it('says so when making with both wins, and who is paid', () => {
     const split = html({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } }, { hand_share: 0.3 })
-    expect(split).toContain('Best plan: make with both.')
+    expect(split).toContain('Best plan: mix hand and machine.')
     expect(split).toMatch(/title="[^"]*share by hand[^"]*both paid\.\n[^"]*">\$0\.10</)
     expect(html({ best: 'hand' })).toMatch(/title="[^"]*A folder is paid for a whole shift[^"]*">\$0\.50</)
   })

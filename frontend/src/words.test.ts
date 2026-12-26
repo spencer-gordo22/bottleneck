@@ -84,33 +84,33 @@ describe('plain words', () => {
 
 describe('price shocks', () => {
   it('says where the break-even moves', () => {
-    expect(breakEvenMove('hand', { before: 120.4, after: 99.6 }, true)).toBe('Hand break-even: 120 → 100 / day')
+    expect(breakEvenMove('hand', { before: 120.4, after: 99.6 }, true)).toBe('Hand break-even: 120 → 100 a day')
     expect(breakEvenMove('machine', { before: 120.4, after: null }, true)).toBe('Machine break-even: 120 → never')
-    expect(breakEvenMove('hand', { before: null, after: 50 }, true)).toBe('Hand break-even: never → 50 / day')
-    expect(breakEvenMove('hand', { before: 120.4, after: 120.1 }, true)).toBe('Hand break-even: 120 / day, no change')
-    expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Hand break-even: 120 / day')
+    expect(breakEvenMove('hand', { before: null, after: 50 }, true)).toBe('Hand break-even: never → 50 a day')
+    expect(breakEvenMove('hand', { before: 120.4, after: 120.1 }, true)).toBe('Hand break-even: 120 a day, no change')
+    expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Hand break-even: 120 a day')
   })
 
   it('says what the shock does to the best plan', () => {
     const p = { best: 'machine', best_today: 'machine', full_hit_week: 6, headroom_pct: null } as OptimizeResult
-    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full hit in 6 weeks.', 'No switch up to +200%.'])
-    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full hit right away.', 'Switch point: +35% on all six prices.'])
-    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe('Switch point: −20% on all six prices.')
+    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full effect in week 6.', 'No switch, even at +200%.'])
+    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full effect right away.', 'Switch at +35% on all six prices.'])
+    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe('Switch at −20% on all six prices.')
     expect(shockLines({ ...p, full_hit_week: null })).toEqual([]) // no shock
   })
 
   it('says how long stock and the supplier hold it off', () => {
-    expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', '<1 week stock', '1 week stock', '2 weeks stock', 'No stock'])
-    expect([0, 1, 3, NaN].map(lagFor)).toEqual(['no lag', '1 month lag', '3 months lag', 'n/a months lag'])
+    expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', 'Under a week of stock', '1 week of stock', '2 weeks of stock', 'No stock'])
+    expect([0, 1, 3, NaN].map(lagFor)).toEqual(['no delay', '1-month delay', '3-month delay', 'n/a-month delay'])
   })
 })
 
 describe('payback', () => {
   it('says when a folding machine beats folding by hand', () => {
-    expect(payback({ qty: 193.75, missing: [] })).toMatch(/^A folding machine pays for itself at 194 dumplings a day. Below that, folding by hand costs less\./)
-    expect(payback({ qty: 0, missing: [] })).toMatch(/^A folding machine pays for itself from the first dumpling a day/)
-    expect(payback({ qty: null, missing: [] })).toMatch(/wouldn't pay for itself/)
-    expect(payback({ qty: null, missing: ['machine_price'] })).toBe('Fill in machine price to see when a folding machine pays for itself.')
+    expect(payback({ qty: 193.75, missing: [] })).toBe('The machine pays off from 194 dumplings a day. Below that, folding by hand is cheaper.')
+    expect(payback({ qty: 0, missing: [] })).toMatch(/cheaper than folding by hand from the first dumpling/)
+    expect(payback({ qty: null, missing: [] })).toMatch(/never gets cheaper/)
+    expect(payback({ qty: null, missing: ['machine_price'] })).toBe('Fill in machine price to see when the machine pays off.')
   })
 })
 
@@ -148,12 +148,12 @@ describe('chart helpers', () => {
 describe('notes', () => {
   it('turns cost model notes into plain words', () => {
     expect(note('no ingredient move has passed through yet (2030-01 is not after 2030-03)')).toBe(
-      "The supplier's case price hasn't followed store prices yet: your case price is from March 2030, and with the lag it follows store prices only up to January 2030.",
+      "Your case price is from March 2030. The supplier hasn't passed on newer store prices yet.",
     )
     expect(note('2030-02: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)')).toBe(
-      'There are no store prices for pork, flour in February 2030, so that month is skipped, not guessed.',
+      'No store prices for pork, flour in February 2030. That month is skipped, not guessed.',
     )
-    expect(note('2030-02: no fred data for WPU01130211, passthrough left blank')).toMatch(/cabbage in February 2030.*passes on/)
+    expect(note('2030-02: no fred data for WPU01130211, passthrough left blank')).toBe("No store prices for cabbage in February 2030, so frozen can't be priced.")
   })
 })
 

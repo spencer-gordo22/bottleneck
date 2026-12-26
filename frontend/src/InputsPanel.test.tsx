@@ -42,7 +42,7 @@ it('says what the staff costs by hand and how many they can fold, and how many p
 })
 
 it('says on each slider where the price at 0% comes from, and that only making needs the extra kitchen', () => {
-  expect(html()).toMatch(/title="Kitchen costs[^"]*">Extra kitchen costs</)
+  expect(html()).toMatch(/title="Kitchen costs[^"]*">Kitchen costs</)
   expect(html()).toMatch(/title="Cabbage price[^"]*">Cabbage</)
   for (const name of ['Pork', 'Flour', 'Fuel']) expect(html()).toMatch(new RegExp(`title="0% is the latest saved store price\\. Source: https://fred[^"]*">${name}<`))
 })

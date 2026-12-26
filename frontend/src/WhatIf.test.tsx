@@ -12,9 +12,9 @@ const text = (p: OptimizeResult | null) => html(p)
   .replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 it('says first what the shock does to the best plan', () => {
-  expect(text(plan)).toBe('|Switch to: buy frozen.|Full hit in 6 weeks.|Switch point: +35% on all six prices.|Loading the next 16 weeks…|')
+  expect(text(plan)).toBe('|Switch to: buy frozen.|Full effect in week 6.|Switch at +35% on all six prices.|Loading the next 16 weeks…|')
 })
 
 it('says nothing about it without a shock, or before the plan is in', () => {
-  for (const p of [null, { ...plan, full_hit_week: null }]) expect(text(p)).not.toMatch(/Switch|Full hit/)
+  for (const p of [null, { ...plan, full_hit_week: null }]) expect(text(p)).not.toMatch(/Switch|Full effect/)
 })

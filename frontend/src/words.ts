@@ -209,9 +209,9 @@ const MONEY_UNITS: Record<string, string> = {
   USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/month': ' a month', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
 
-export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine', mixed: 'make with both' }
+export const PLAN: Record<Method, string> = { buy: 'buy frozen', hand: 'make by hand', machine: 'make with a machine', mixed: 'mix hand and machine' }
 /** the same as something to compare with or switch to */
-export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding by hand', machine: 'the machine', mixed: 'a hand and machine mix' }
+export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding by hand', machine: 'the machine', mixed: 'mixed' }
 /** the names beside the bars, in the order they're drawn */
 export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine'], ['mixed', 'Mixed']] as const
 
@@ -322,7 +322,7 @@ export function already(action: ActionName, to: Choice | undefined, now: Now): s
 }
 
 export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }
-export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel', rent_energy: 'Extra kitchen costs' } as const
+export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel', rent_energy: 'Kitchen costs' } as const
 
 /** "pork +20%, fuel -10%", or nothing when no price is moved */
 export const movedPrices = (shocks: Record<string, number>) => Object.entries(shocks).filter(([, v]) => v !== 0)
@@ -343,11 +343,11 @@ export const month = (ym: string) =>
 export function note(n: string): string {
   const ids = (s: string) => s.split(', ').map((id) => SERIES[id] ?? id).join(', ')
   let m = n.match(/^no ingredient move has passed through yet \((\d{4}-\d{2}) is not after (\d{4}-\d{2})\)$/)
-  if (m) return `The supplier's case price hasn't followed store prices yet: your case price is from ${month(m[2])}, and with the lag it follows store prices only up to ${month(m[1])}.`
+  if (m) return `Your case price is from ${month(m[2])}. The supplier hasn't passed on newer store prices yet.`
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), skipped \(not filled\)$/)
-  if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so that month is skipped, not guessed.`
+  if (m) return `No store prices for ${ids(m[2])} in ${month(m[1])}. That month is skipped, not guessed.`
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
-  if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so how much the supplier passes on can't be worked out.`
+  if (m) return `No store prices for ${ids(m[2])} in ${month(m[1])}, so frozen can't be priced.`
   return plain(n, NAMES)
 }
 
@@ -356,23 +356,23 @@ export function shockLines(p: OptimizeResult): string[] {
   if (p.full_hit_week === null) return []
   return [
     p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
-    p.full_hit_week === 1 ? 'Full hit right away.' : `Full hit in ${p.full_hit_week} weeks.`,
-    p.headroom_pct === null ? 'No switch up to +200%.' : `Switch point: ${signed(p.headroom_pct)} on all six prices.`,
+    p.full_hit_week === 1 ? 'Full effect right away.' : `Full effect in week ${p.full_hit_week}.`,
+    p.headroom_pct === null ? 'No switch, even at +200%.' : `Switch at ${signed(p.headroom_pct)} on all six prices.`,
   ]
 }
 
 /** the break-even before and after a price change; null = the two never cost the same */
 export function breakEvenMove(how: string, { before, after }: { before: number | null; after: number | null }, moved: boolean): string {
   const [was, now] = [before, after].map((q) => (q === null ? 'never' : whole(q)))
-  const unit = after === null ? '' : ' / day'
-  return `${how[0].toUpperCase()}${how.slice(1)} break-even: ${was === now ? '' : `${was} → `}${now}${unit}${moved && was === now ? ', no change' : ''}`
+  const unit = after === null ? '' : ' a day'
+  return `${capital(how)} break-even: ${was === now ? '' : `${was} → `}${now}${unit}${moved && was === now ? ', no change' : ''}`
 }
 
 /** how long the first ingredient to run out lasts; Infinity = the recipe uses none of them */
 export const stockFor = (weeks: number) =>
-  weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? '<1 week stock' : weeks < 1.5 ? '1 week stock' : `${whole(weeks)} weeks stock`
+  weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? 'Under a week of stock' : weeks < 1.5 ? '1 week of stock' : `${whole(weeks)} weeks of stock`
 
-export const lagFor = (months: number) => (months === 0 ? 'no lag' : months === 1 ? '1 month lag' : `${whole(months)} months lag`)
+export const lagFor = (months: number) => (months === 0 ? 'no delay' : `${whole(months)}-month delay`)
 
 export const RESPONSES: Record<string, string> = {
   absorb: 'keep prices as they are',
@@ -432,11 +432,10 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
 
 /** when a folding machine beats folding by hand */
 export function payback({ qty, missing }: SweepResult['machine_payback']): string {
-  if (missing.length) return `Fill in ${missing.map((k) => NAMES[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
-  if (qty === null) return `A folding machine wouldn't pay for itself at any number of dumplings a day.`
-  if (qty === 0)
-    return `A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift.`
-  return `A folding machine pays for itself at ${whole(qty)} dumplings a day. Below that, folding by hand costs less.`
+  if (missing.length) return `Fill in ${missing.map((k) => NAMES[k] ?? k).join(', ')} to see when the machine pays off.`
+  if (qty === null) return 'The machine never gets cheaper than folding by hand.'
+  if (qty === 0) return 'The machine is cheaper than folding by hand from the first dumpling.'
+  return `The machine pays off from ${whole(qty)} dumplings a day. Below that, folding by hand is cheaper.`
 }
 
 export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
