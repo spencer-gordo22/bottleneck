@@ -53,11 +53,16 @@ it('says what the machine\'s price is made of, unless you set the price yourself
   expect(typed).not.toContain('in China')
 })
 
-it('says under the price how sure the duty is', () => {
-  const duty = { machine_duty_pct: { ...a(0.125, 'sourced', 'as a toy; could be less'), unit: 'fraction' }, machine_price: a(325, 'assumed') }
-  const show = (config: Config = {}) => renderToStaticMarkup(<Setup plan={best} assumptions={{ ...assumptions, ...duty } as unknown as Assumptions} config={config} from={(k) => k} />).replace(/<[^>]+>/g, '')
-  expect(show()).toContain(' shipping. Duty: 12.5% as a toy; could be less.')
-  expect(show({ machine_price: 900 })).not.toContain('Duty:') // a price of your own has no duty in it
+it('says under the price how sure the duty and the speed are', () => {
+  const speeds = { machine_duty_pct: { ...a(0.125, 'sourced', 'as a toy; could be less'), unit: 'fraction' }, machine_rate_per_hr: a(3000, 'sourced'), machine_slowest_rate_per_hr: a(1100, 'sourced') }
+  const show = (p: OptimizeResult, config: Config = {}) => renderToStaticMarkup(<Setup plan={p} assumptions={{ ...assumptions, ...speeds, machine_price: a(325, 'assumed') } as unknown as Assumptions} config={config} from={(k) => `from ${k}`} />).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
+  expect(show(best)).toContain('| shipping. Duty: 12.5% as a toy; could be less.|Machine speed|: ' +
+    "listings say 1,100 to 3,000 an hour; we use Wenming's 3,000. Frozen only wins under 32 an hour, so even the slowest listing wins easily.|")
+  const mine = show(best, { machine_price: 900, machine_rate_per_hr: 2000 }) // a price of your own has no duty in it, but the machine still has a speed
+  expect(mine).not.toContain('Duty:')
+  expect(mine).toContain('|Machine speed|: listings say 1,100 to 3,000 an hour; you set 2,000. Frozen')
+  const { machine_price: _, ...items } = setup.items
+  expect(show({ ...best, best: 'hand', setup: { ...setup, items } })).not.toMatch(/Duty:|Machine speed/) // no machine to open with
 })
 
 it('says how soon the machine pays for itself, or that it does not, and why', () => {

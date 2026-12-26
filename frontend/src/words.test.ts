@@ -1,9 +1,9 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, stockFor, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, speedNote, stockFor, whereFrom } from './words'
 import { ApiError } from './api'
-import type { OptimizeResult } from './types'
+import type { Method, OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
 
 const keys = Object.keys(assumptions) // key names only
@@ -51,6 +51,18 @@ describe('plain words', () => {
     expect(shown({ value: '2030-02', unit: 'YYYY-MM' })).toBe('February 2030')
     expect(shown({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2')
     expect(shown({ value: null, unit: 'lb' })).toBe('not filled in yet')
+  })
+
+  it('says how fast the listings are and how slow one has to be to lose, in every state', () => {
+    const speeds = Object.fromEntries([['machine_slowest_rate_per_hr', 1100], ['machine_rate_per_hr', 3000]].map(([k, value]) => [k, { value, unit: '', kind: 'sourced' as const, source: '', note: '' }]))
+    const says = (rate: number | null, runner_up: Method = 'buy', config = {}) => speedNote(speeds, config, { runner_up, flips: { machine_rate_per_hr: rate } } as OptimizeResult)
+    const listings = "listings say 1,100 to 3,000 an hour; we use Wenming's 3,000."
+    expect(says(40.2)).toBe(`${listings} Frozen only wins under 41 an hour, so even the slowest listing wins easily.`)
+    expect(says(1234.5, 'hand')).toBe(`${listings} Folding by hand only wins if the machine does under 1,235 an hour.`)
+    expect([says(548.9), says(549)].map((s) => s.includes('easily'))).toEqual([true, false]) // under half of the slowest, as shown
+    expect([says(null), says(0.5), speedNote(speeds, {}, null)]).toEqual([listings, listings, listings]) // nothing to lose to, or no plan yet
+    expect(says(40.2, 'buy', { machine_rate_per_hr: 1500.5 })).toBe('listings say 1,100 to 3,000 an hour; you set 1,500.5. Frozen only wins under 41 an hour, so even the slowest listing wins easily.')
+    expect([speedNote({}, {}, null), speedNote({ ...speeds, machine_slowest_rate_per_hr: { ...speeds.machine_rate_per_hr, value: null } }, {}, null)]).toEqual(['', ''])
   })
 
   it('writes what you order with commas', () => {

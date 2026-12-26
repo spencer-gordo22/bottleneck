@@ -4,13 +4,14 @@ import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
 import { Bars } from './ui'
-import { capital, INSTEAD, NAMES, shown } from './words'
+import { capital, INSTEAD, NAMES, shown, speedNote } from './words'
 
 export function Setup({ plan, assumptions, config, from }: {
   plan: OptimizeResult | null; assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
 }) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const s = plan?.setup
+  const speed = speedNote(assumptions, config, plan)
   const [listing, duty, freight] = ['machine_listing_price', 'machine_duty_pct', 'machine_freight'].map(value)
   return (
     <Section id="setup" title="Setup cost">
@@ -50,6 +51,11 @@ export function Setup({ plan, assumptions, config, from }: {
                 <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping.
                 {/* the note finishes the sentence, so the other rate stays beside its source */}
                 {assumptions.machine_duty_pct?.note && ` Duty: ${shown({ value: duty, unit: 'fraction' })} ${assumptions.machine_duty_pct.note}.`}
+              </p>
+            )}
+            {'machine_price' in items && speed && (
+              <p className="muted">
+                <Source tip={['machine_slowest_rate_per_hr', 'machine_rate_per_hr'].map(from).join('\n')}>Machine speed</Source>: {speed}
               </p>
             )}
             {!('machine_price' in items) && <p className="muted">No folding machine here: the best plan doesn&apos;t use one.</p>}

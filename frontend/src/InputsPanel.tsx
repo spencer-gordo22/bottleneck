@@ -4,12 +4,12 @@ import { flushSync } from 'react-dom'
 import { Kind } from './AssumptionList'
 import { Flips } from './Flips'
 import { commas, plainNumber, whole } from './format'
-import { MOST, type Typed } from './plan'
+import { MOST, usable, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
 import { Problem } from './ui'
-import { INGREDIENTS, LABELS } from './words'
+import { capital, INGREDIENTS, LABELS, speedNote } from './words'
 
 /** [the setting, its label, a press of an arrow, the least the arrows go to, its unit] */
 const BOXES = [
@@ -110,6 +110,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
     return { id: k, value, own, tip: from(k), tag: <> <Kind a={assumptions[k]} value={Number(value)} /></>, onChange: set(k) }
   }
   const folder = tagged('fold_rate_per_hr')
+  const speed = tagged('machine_rate_per_hr')
   const swing = Number(shops('folder_day_swing'))
   const day = (by: number) => String(Math.round(Number(folder.own) * by))
   const shift = String(shops('min_shift_hours'))
@@ -161,7 +162,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
         <span className="label">Machine</span>
         <div className="controls">
           <NumberBox label="Price" name="Machine price" unit="$" step={100} min={0} {...tagged('machine_price')} />
-          <NumberBox label="Speed" name="Machine speed" unit="/hr" step={100} min={1} {...tagged('machine_rate_per_hr')} />
+          <NumberBox label="Speed" name="Machine speed" unit="/hr" step={100} min={1} {...speed} tip={`${speed.tip}\n${capital(speedNote(assumptions, { ...config, ...usable(typed) }, plan))}`.trim()} />
           <Choices label="Operator pay" options={[['0', 'by the minute'], [shift, `${shift}-hour minimum`]]} {...tagged('operator_min_shift_hours')} />
         </div>
       </div>

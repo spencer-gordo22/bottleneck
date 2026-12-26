@@ -434,6 +434,22 @@ export function payback({ qty, missing }: SweepResult['machine_payback']): strin
   return `The machine pays off from ${whole(qty)} dumplings a day. Below that, folding by hand is cheaper.`
 }
 
+/** the fastest whole speed another plan still wins at; null = none does */
+export const losingSpeed = ({ flips: { machine_rate_per_hr: rate } }: Pick<OptimizeResult, 'flips'>) => (rate !== null && rate >= 1 ? Math.floor(rate) : null)
+/** the plan has changed at this whole number already, so it's under the next one */
+export const under = (n: number) => `under ${whole(n + 1)}`
+/** how fast the machines for sale say they are, and how slow one has to be to lose. to go after a colon; '' without the listings */
+export function speedNote(assumptions: Assumptions, config: Config, plan: OptimizeResult | null): string {
+  const [slowest, wenming] = ['machine_slowest_rate_per_hr', 'machine_rate_per_hr'].map((k) => assumptions[k]?.value as number | null | undefined)
+  if (!slowest || !wenming) return ''
+  const now = config.machine_rate_per_hr ?? wenming
+  const listings = `listings say ${whole(slowest)} to ${whole(wenming)} an hour; ${now === wenming ? `we use Wenming's ${whole(wenming)}` : `you set ${commas(String(now))}`}.`
+  const speed = plan && losingSpeed(plan)
+  if (!speed) return listings
+  // by hand has a speed of its own, so it says whose this is
+  return `${listings} ${capital(INSTEAD[plan.runner_up])} only wins ${plan.runner_up === 'hand' ? 'if the machine does ' : ''}${under(speed)} an hour${speed + 1 < slowest / 2 ? ', so even the slowest listing wins easily' : ''}.`
+}
+
 export const STATUS = { proposed: 'waiting for the owner', approved: 'approved', rejected: 'turned down' } as const
 
 /** a logged decision in one line */

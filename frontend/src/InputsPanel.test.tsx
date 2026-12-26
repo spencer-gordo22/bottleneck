@@ -26,11 +26,11 @@ const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null =
 afterEach(cleanup)
 let typed: Typed, shocks: ShockPercents
 /** the panel as the page holds it; typed and shocks are what the rest of the page gets */
-function Panel({ own = {} }: { own?: Assumptions }) {
+function Panel({ own = {}, plan = null }: { own?: Assumptions; plan?: OptimizeResult | null }) {
   const [t, setT] = useState<Typed>({})
   const [s, setS] = useState(NO_SHOCKS)
   ;[typed, shocks] = [t, s]
-  return <InputsPanel plan={null} error={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={{ ...assumptions, ...own }} config={{}} from={(k) => k} />
+  return <InputsPanel plan={plan} error={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={{ ...assumptions, ...own }} config={{}} from={(k) => k} />
 }
 const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
 const press = (...names: string[]) => names.reduce((before, name) => before.then(() => userEvent.click(screen.getByRole('button', { name }))), Promise.resolve())
@@ -123,6 +123,12 @@ it('gives a phone keys with a minus only where a number can go under 0', () => {
   const keys = (name: string) => [box(name).type, box(name).inputMode, box(name).getAttribute('aria-valuemin')]
   expect(keys('Menu price, dollars')).toEqual(['text', 'decimal', '0.05'])
   expect(keys('Pork price change, percent')).toEqual(['number', '', '-30'])
+})
+
+it('says under the speed what the listings say, and how slow another plan needs', () => {
+  const speeds = { machine_rate_per_hr: a(3000, 'dumplings/hr', 'a made-up maker'), machine_slowest_rate_per_hr: a(1100, 'dumplings/hr', 'a made-up shop') }
+  render(<Panel own={speeds} plan={plan({})} />)
+  expect(screen.getByRole('button', { name: /^Speed / }).title).toBe("machine_rate_per_hr\nListings say 1,100 to 3,000 an hour; we use Wenming's 3,000. Frozen only wins under 32 an hour, so even the slowest listing wins easily.")
 })
 
 it('stops the arrows where the numbers stop making sense', async () => {
