@@ -29,6 +29,15 @@ export const pct = share(0)
 /** a count, e.g. dumplings a day, in whole ones */
 export const whole = (n: number) => known(n, minus(n, at(n, 0)) + at(n, 0))
 
+/** a number that's text already, with commas and the decimals it has: 4418 is 4,418 and 1234.50 is 1,234.50 */
+export const commas = (n: string) => n.replace(/^-?\d+/, (front) => front.replace(/\B(?=(\d{3})+$)/g, ','))
+/** the number in what's typed or pasted, without its commas and $; '' while it's no number, like "-", "1e" or "0x10" */
+export function plainNumber(text: string): string {
+  const n = text.replace(/[$,]/g, '').trim()
+  if (!/^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(n) || !Number.isFinite(Number(n))) return ''
+  return n.replace(/^(-?)0+(?=\d)/, '$1').replace(/\.$/, '') // "01500" and "4." are typed on the way to a number
+}
+
 /** the fewest decimals, from this many up, that show a number within 5% of what it is: 8.54 from 1 is 1, 1.5 from 0 is 1 */
 export const decimals = (n: number, least: number): number =>
   least < 9 && Math.abs(Number(n.toFixed(least)) - n) > Math.abs(n) / 20 ? decimals(n, least + 1) : least

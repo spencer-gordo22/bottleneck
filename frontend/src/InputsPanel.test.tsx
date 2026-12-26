@@ -26,11 +26,11 @@ const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null =
 afterEach(cleanup)
 let typed: Typed, shocks: ShockPercents
 /** the panel as the page holds it; typed and shocks are what the rest of the page gets */
-function Panel() {
+function Panel({ own = {} }: { own?: Assumptions }) {
   const [t, setT] = useState<Typed>({})
   const [s, setS] = useState(NO_SHOCKS)
   ;[typed, shocks] = [t, s]
-  return <InputsPanel plan={null} error={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={assumptions} config={{}} from={(k) => k} />
+  return <InputsPanel plan={null} error={null} typed={t} onType={setT} shocks={s} onShocks={setS} assumptions={{ ...assumptions, ...own }} config={{}} from={(k) => k} />
 }
 const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
 const press = (...names: string[]) => names.reduce((before, name) => before.then(() => userEvent.click(screen.getByRole('button', { name }))), Promise.resolve())
@@ -40,7 +40,7 @@ const type = async (name: string, text: string) => {
 }
 
 it('starts each box at the shop’s own number, and says where it comes from, also after you type', () => {
-  const boxes = (h: string) => [...h.matchAll(/<input type="number"[^>]* value="([^"]*)"/g)].map((m) => m[1]).slice(0, 4)
+  const boxes = (h: string) => [...h.matchAll(/<input [^>]*role="spinbutton"[^>]* value="([^"]*)"/g)].map((m) => m[1]).slice(0, 4)
   expect(boxes(html())).toEqual(['90', '0.80', '1', '100'])
   expect(html()).toContain('title="Menu price: $0.80 each. My choice: a made-up menu">Menu price<')
   const saved = { menu_price_per_dumpling: 1.5 }
@@ -87,9 +87,42 @@ it('says under the boxes why a number can’t be used', () => {
   expect(html()).not.toContain('role="alert"')
 })
 
-it('calls none of the shop’s own numbers wrong', () => {
+it('shows a big number with commas, but never touches what you are typing', async () => {
+  render(<Panel own={{ machine_price: a(4321, 'USD', 'a made-up tag') }} />)
+  const price = () => box('Machine price, dollars')
+  expect([price().value, price().getAttribute('aria-valuenow')]).toEqual(['4,321', '4321'])
+  await type('Machine price, dollars', '12345.6')
+  expect([price().value, typed.machine_price]).toEqual(['12345.6', '12345.6'])
+  expect(screen.getByRole('button', { name: 'Reset Machine price' }).title).toBe('Back to $4,321')
+  await userEvent.tab()
+  expect([price().value, price().getAttribute('aria-valuenow')]).toEqual(['12,345.6', '12345.6'])
+  await userEvent.type(price(), '{ArrowUp}')
+  expect([price().value, typed.machine_price]).toEqual(['12,446', '12446'])
+  await userEvent.type(price(), '7') // after the 6, commas still there
+  expect([price().value, typed.machine_price]).toEqual(['12,4467', '124467'])
+  await press('Reset Machine price')
+  expect([price().value, typed.machine_price]).toEqual(['4,321', undefined])
+})
+
+it('takes a number pasted with a $ and commas, and counts one that isn’t a number as empty', async () => {
   render(<Panel />)
-  expect(screen.getAllByRole<HTMLInputElement>('spinbutton').filter((i) => !i.checkValidity()).map((i) => i.getAttribute('aria-label'))).toEqual([])
+  const price = box('Machine price, dollars')
+  const paste = async (text: string) => {
+    await userEvent.clear(price)
+    await userEvent.paste(text)
+    return [price.value, typed.machine_price]
+  }
+  expect(await paste('$2,000.50')).toEqual(['$2,000.50', '2000.50'])
+  for (const text of ['abc', '1e', 'Infinity', '0x10']) expect(await paste(text)).toEqual([text, undefined])
+  await userEvent.tab()
+  expect(price.value).toBe('500') // the shop's own is what was used
+})
+
+it('gives a phone keys with a minus only where a number can go under 0', () => {
+  render(<Panel />)
+  const keys = (name: string) => [box(name).type, box(name).inputMode, box(name).getAttribute('aria-valuemin')]
+  expect(keys('Menu price, dollars')).toEqual(['text', 'decimal', '0.05'])
+  expect(keys('Pork price change, percent')).toEqual(['number', '', '-30'])
 })
 
 it('stops the arrows where the numbers stop making sense', async () => {

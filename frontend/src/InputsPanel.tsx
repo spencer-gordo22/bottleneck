@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Kind } from './AssumptionList'
 import { Flips } from './Flips'
-import { whole } from './format'
+import { commas, plainNumber, whole } from './format'
 import { MOST, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
@@ -26,14 +26,14 @@ const PRICES: Record<ShockInput, string> = {
 /** the sign beside a number, and how it's read out */
 const UNITS = { $: 'dollars', '%': 'percent', '/hr': 'per hour' }
 
-/** a number to type or step. what you type stays as it is until you leave the box, also when it's no number yet, like "-" */
+/** a number to type or step. what you type stays as it is until you leave the box, also when it's no number yet, like "-". then it gets its commas */
 export function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
   id?: string; label: string; /** read out when the label alone isn't enough */ name?: string; unit?: keyof typeof UNITS; /** where the number comes from */ tip?: string; /** sourced or my choice */ tag?: ReactNode
   value: string; /** the shop's own number, which reset goes back to */ own: string; step: number; min: number; max?: number; placeholder?: string
   /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void; /** when an arrow moves more than this one number */ onStep?: (by: number) => void
 }) {
   const [text, setText] = useState<string | null>(null)
-  const shown = text ?? value
+  const shown = text ?? commas(value)
   const within = (n: number) => Math.min(max ?? Infinity, Math.max(min, n))
   const set = (s: string) => onChange(s === '' || Number(s) === Number(own) ? undefined : s)
   const move = (by: number) => {
@@ -47,7 +47,7 @@ export function NumberBox({ id, label, name = label, unit, tip, tag, value, own,
       <span className="label">
         {tip ? <Source tip={tip}>{label}{tag}</Source> : label}
         {value !== own && (
-          <button className="source-of reset" aria-label={`Reset ${name}`} title={`Back to ${unit === '$' ? '$' : ''}${own}${unit && unit !== '$' ? unit : ''}`} onClick={(e) => {
+          <button className="source-of reset" aria-label={`Reset ${name}`} title={`Back to ${unit === '$' ? '$' : ''}${commas(own)}${unit && unit !== '$' ? unit : ''}`} onClick={(e) => {
             e.currentTarget.closest('.field')!.querySelector<HTMLElement>('.number button')!.focus() // this one goes away, and the focus with it
             onChange(undefined)
           }}>
@@ -58,10 +58,12 @@ export function NumberBox({ id, label, name = label, unit, tip, tag, value, own,
       <div className="number">
         {arrow('down', '▼', -step)}
         {unit === '$' && <span aria-hidden="true">$</span>}
-        <input type="number" aria-label={unit ? `${name}, ${UNITS[unit]}` : name} step="any" /* a step of 10 from 1 would make the browser call 200 wrong */ min={min} max={max} value={shown} placeholder={placeholder ?? own}
+        {/* type=number shows no commas. a box that goes under 0 never gets to 1,000, and keeps it: an iPhone's decimal keys have no minus */}
+        <input {...(min < 0 ? { type: 'number', step: 'any' } : { inputMode: 'decimal' })} role="spinbutton" aria-valuenow={value === '' ? undefined : Number(value)} aria-valuemin={min} aria-valuemax={max}
+          aria-label={unit ? `${name}, ${UNITS[unit]}` : name} value={shown} placeholder={placeholder ?? commas(own)}
           onChange={(e) => {
-            const s = e.target.value
-            setText(s)
+            setText(e.target.value)
+            const s = plainNumber(e.target.value)
             set(s && unit === '%' ? String(Math.round(within(Number(s)))) : s) // a percent is whole and within its limits. the server says what's wrong with the rest
           }}
           onBlur={() => setText(null)}
