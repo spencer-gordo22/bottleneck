@@ -53,6 +53,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(`could not reach the server: ${e instanceof Error ? e.message : String(e)}`, 0, AWAY)
   }
   const body: unknown = await res.json().catch(() => null)
+  // no route answers null: the connection dropped partway through
+  if (res.ok && body === null) throw new ApiError('could not reach the server: the answer was cut off', 0, AWAY)
   const failed = body !== null && typeof body === 'object' && 'ok' in body && body.ok === false
   const current = session === sessionId() // a late answer about the shop before you started over changes nothing
   if (!res.ok || failed) {

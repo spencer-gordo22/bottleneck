@@ -43,6 +43,11 @@ describe('request handling', () => {
       status: 0,
     })
   })
+
+  it('reports an answer that was cut off the same way, never as data', async () => {
+    fakeFetch(200, '[{"id": 1, "act')
+    await expect(api.getDecisions()).rejects.toMatchObject({ message: expect.stringMatching(/^could not reach the server/), status: 0, wait: 5 })
+  })
 })
 
 it('has a session id the server takes: 32 random characters, 0-9 and a-f', () => {
