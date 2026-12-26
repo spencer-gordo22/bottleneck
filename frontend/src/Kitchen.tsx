@@ -18,6 +18,9 @@ const time = (h: number) => (h * 60 < 0.5 ? 'under a minute' : h * 60 < 1.5 ? '1
 const between = ({ min, max }: Range, as: (n: number) => string, days: number, what = '') =>
   as(min) === as(max) ? '' : ` From ${as(min)} to ${as(max)}${what} over the ${days} days.`
 
+/** dumplings a day the server simulates at most (MOST in backend/simulator.py) */
+const LIMIT = 5000
+
 const DID: Record<Station, string> = { fold: 'folds', steam: 'steams', serve: 'serves' }
 
 /** the settings behind a step's numbers; by hand and to order, folding depends on the folder's practice */
@@ -64,14 +67,14 @@ const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep
 
 export function Kitchen({ config, qty, source, assumptions, laborMode, steamers, onSteamers }: { config: Config; /** dumplings a day */ qty: number | null; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine'
   /** as typed; undefined = the shop's own */ steamers: string | undefined; onSteamers: (value: string | undefined) => void }) {
-  const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
+  const [wanted, setWanted] = useState(5) // a normal day is calm; start where a step gets busy
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
   const [ahead, setAhead] = useState(true) // before opening, as in the cost model
   const [practice, setPractice] = useState<'experienced' | 'new'>('experienced')
   const practiced = mode === 'hand' && !ahead // the only way a folder's practice changes the day
-  const putBack = usePutBack(scale, setScale)
-  const sent = useSettled(scale)
+  const putBack = usePutBack(wanted, setWanted)
+  const settled = useSettled(wanted)
   // an experienced folder has practiced on what the shop folds a day; nothing else here depends on it
   const practicedOn = practiced && practice === 'experienced' && qty !== null ? { qty_per_day: qty } : {}
 
@@ -83,6 +86,12 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
   const follows = sum !== null && sum > 0 && qty !== null && each > 0
   const normal = follows ? Math.max(1, Math.round(qty / each)) : sum
   const base = shape && normal && sum ? shape.map((n) => n * (normal / sum)) : shape // divided first: the same total is times exactly 1
+  // how many normal days fit in the busiest one the server takes. a change at the top moves this at once, so what's sent is capped after settling
+  const fits = normal && each > 0 ? Math.floor(LIMIT / (normal * each)) : 10
+  const most = Math.min(10, Math.max(1, fits))
+  const scale = Math.min(wanted, most)
+  const sent = Math.min(settled, most)
+  const capped = fits > 0 && fits < 10
   const day = useLoad(
     () =>
       base === null
@@ -126,14 +135,16 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
             id="busy"
             type="range"
             min={1}
-            max={10}
+            max={most}
             step={1}
             value={scale}
             aria-label="How busy, compared to a normal day"
             aria-valuetext={`${scale} times a normal day`}
-            onChange={(e) => setScale(Number(e.target.value))}
+            aria-describedby={capped ? 'busy-cap' : undefined}
+            onChange={(e) => setWanted(Number(e.target.value))}
             {...putBack}
           />
+          {capped && <small className="muted" id="busy-cap">Stops at {most}×: the simulator runs {whole(LIMIT)} dumplings a day at most.</small>}
         </div>
         <div className="row toggle" role="group" aria-label="How dumplings get folded">
           <button aria-pressed={mode === 'hand'} onClick={() => setPicked('hand')}>

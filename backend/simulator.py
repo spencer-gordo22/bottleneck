@@ -20,8 +20,8 @@ STATIONS = ("fold", "steam", "serve")  # the ones it knows how to run, not their
 MODES = ("hand", "machine")
 EPS = 1e-9
 DAYS = 30
-# dumplings ordered in a day. The page can ask for more, like 1,000 a day at 10x. Simulating this many took up to 0.6 s on a laptop
-# (2,000: 0.3 s), and the one small server is slower and shared: more would only keep it busy
+# dumplings ordered in a day; the page's demand slider stops here too (LIMIT in Kitchen.tsx). Simulating this many took up to 0.6 s
+# on a laptop (2,000: 0.3 s), and the one small server is slower and shared: more would only keep it busy
 MOST = 5_000
 PRACTICE = ("experienced", "new")
 LEARNED_KEYS = [*cost.LEARNING_KEYS, "qty_per_day", "open_days_per_week"]  # what an experienced folder's rate takes
@@ -66,8 +66,9 @@ def _values(cfg, way):
             raise SimulatorError(f"{k} must be a whole number >= 1, up to {cost.MAX:,.0f}, got {v[k]!r}")
         v[k] = int(v[k])
     cost._values(v, ["steamers"])  # checks it
-    if max(1, sum(hours)) * v["dumplings_per_order"] > MOST:  # however few orders are expected, one can come in
-        raise SimulatorError(f"the kitchen simulator stops at {MOST:,} dumplings a day: lower the demand or the dumplings a day")
+    # however few orders are expected, one can come in. a hair over is rounding: the page's hours are shares of a day
+    if max(1, sum(hours)) * v["dumplings_per_order"] > MOST * (1 + 1e-12):
+        raise SimulatorError(f"the kitchen simulator stops at {MOST:,} dumplings a day: lower the dumplings a day")
     for k in (rate, "steam_minutes", "serve_minutes_per_order"):
         if not _num(v[k]) or not 0 < v[k] <= cost.MAX:
             raise SimulatorError(f"{k} must be a number > 0, up to {cost.MAX:,.0f}, got {v[k]!r}")

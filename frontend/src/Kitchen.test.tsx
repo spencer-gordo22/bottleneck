@@ -240,6 +240,33 @@ describe('a normal day', () => {
     }
     expect(await hours(60, { ...six, orders_per_hour: { ...ASSUMPTIONS.orders_per_hour, value: [0, 0] } }, alone)).toEqual([0, 0])
   })
+
+  it('stops the demand at the busiest day the simulator takes and says so, and keeps what you picked for a smaller shop', async () => {
+    const asked = fakeShop()
+    const page = (qty: number) => <Page qty={qty} config={{}} assumptions={{ ...ASSUMPTIONS, ...six } as unknown as Assumptions} />
+    const ordered = () => asked.map(([, body]) => ((body as SimulateRequest).config!.orders_per_hour as number[]).reduce((a, b) => a + b, 0))
+    const orders = () => ordered().at(-1)
+    const slider = () => screen.getByRole<HTMLInputElement>('slider')
+    const stops = () => screen.queryByText(/^Stops at/)?.textContent
+    const { rerender } = render(page(32))
+    fireEvent.change(slider(), { target: { value: '10' } })
+    await waitFor(() => expect(orders()).toBeCloseTo(50))
+    expect([slider().max, stops(), slider().getAttribute('aria-describedby')]).toEqual(['10', undefined, null])
+    rerender(page(1000)) // 167 orders of 6: 4 times that is 4,008 dumplings, 5 times 5,010
+    await waitFor(() => expect(orders()).toBeCloseTo(4 * 167))
+    expect([slider().max, slider().value, slider().getAttribute('aria-valuetext')]).toEqual(['4', '4', '4 times a normal day'])
+    expect(stops()).toBe('Stops at 4×: the simulator runs 5,000 dumplings a day at most.')
+    expect(document.getElementById(slider().getAttribute('aria-describedby')!)!.textContent).toBe(stops())
+    expect(shows()).toBe('Demand: 4× normal, about 668 orders (4,008 dumplings)')
+    await new Promise((r) => setTimeout(r, 500)) // longer than the slider takes to settle
+    expect(Math.max(...ordered()) * 6).toBeLessThanOrEqual(5000)
+    rerender(page(32))
+    await waitFor(() => expect(orders()).toBeCloseTo(50))
+    expect([slider().max, slider().value, stops()]).toEqual(['10', '10', undefined])
+    rerender(page(6000)) // not even a normal day fits: the server says so
+    await waitFor(() => expect(orders()).toBeCloseTo(1000))
+    expect([slider().max, slider().value, stops()]).toEqual(['1', '1', undefined])
+  })
 })
 
 /** what the page says about the busiest step */
