@@ -115,8 +115,8 @@
     "value": 4800,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "alibaba listing, 4800 pcs/h, makes 14-18 g dumplings, smaller than ours; vendor claim, not tested; https://www.alibaba.com/product-detail/dumpling-machine-automatic-maker-manually-dumpling_1600261230280.html",
-    "note": "machine output per hour. the listing said the product is unavailable when checked 2026-12-26, so its figures are as the owner gave them"
+    "source": "afrimart listing, model wy-80: 4800 pcs/h, makes 14-18 g dumplings, smaller than ours; vendor claim, not tested, read 2026-12-26; https://afrimart.co.za/product/automatic-machine-fully-automatic-dumpling-making-machine",
+    "note": "machine output per hour. the alibaba listing first used is gone; this one shows the same speed and size"
   },
   "machine_life_years": {
     "value": 5,
