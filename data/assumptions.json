@@ -31,7 +31,7 @@
     "value": 4.15,
     "unit": "g/dumpling",
     "kind": "sourced",
-    "source": "ATK chinese pork dumplings, 40 per batch: soy 1.5T (27g, $0.045, kari-out 4gal case $30.49 webstaurantstore), toasted sesame oil 1.5T (20g, $0.217 at $0.29/fl oz, o'food 1L x10 case webstaurantstore), veg oil 1T (13.6g, $0.033, great value 1gal $8.52 walmart), shaoxing wine 1T (15g, $0.207, NPG 1000ml $13.99 walmart retail), hoisin 1T (18g, $0.107, lee kum kee 5lb $13.49 webstaurantstore), ginger 1T (6g, $0.015, usda terminal market china 30lb $35), 4 scallions (60g, $0.333, NYC wholesale $0.50/bunch foodomarket, ~6 per bunch), salt + white pepper (6.5g, $0.01 assumed). total 166g / $0.97 per 40 = 4.15g, $2.64/lb. tbsp->gram conversions and 15g per scallion are assumed.",
+    "source": "ATK chinese pork dumplings, 40 per batch: soy 1.5T 27 g, toasted sesame oil 1.5T 20 g, vegetable oil 1T 13.6 g, shaoxing wine 1T 15 g, hoisin 1T 18 g, ginger 1T 6 g, 4 scallions 60 g, salt + white pepper 6.5 g = 166 g / 40, read 2026-12-26; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings; grams a spoon and 15 g a scallion are my choice",
     "note": "seasoning: soy, sesame oil, wine, hoisin, ginger, scallion, per dumpling"
   },
   "fold_rate_per_hr": {
@@ -262,7 +262,7 @@
     "value": 2.64,
     "unit": "USD/lb",
     "kind": "sourced",
-    "source": "ATK chinese pork dumplings, 40 per batch: soy 1.5T (27g, $0.045, kari-out 4gal case $30.49 webstaurantstore), toasted sesame oil 1.5T (20g, $0.217 at $0.29/fl oz, o'food 1L x10 case webstaurantstore), veg oil 1T (13.6g, $0.033, great value 1gal $8.52 walmart), shaoxing wine 1T (15g, $0.207, NPG 1000ml $13.99 walmart retail), hoisin 1T (18g, $0.107, lee kum kee 5lb $13.49 webstaurantstore), ginger 1T (6g, $0.015, usda terminal market china 30lb $35), 4 scallions (60g, $0.333, NYC wholesale $0.50/bunch foodomarket, ~6 per bunch), salt + white pepper (6.5g, $0.01 assumed). total 166g / $0.97 per 40 = 4.15g, $2.64/lb. tbsp->gram conversions and 15g per scallion are assumed.",
+    "source": "$0.97 for one batch's 166 g, the recipe in seasoning. prices as first read, checked again 2026-12-26. the same: soy $30.49 a 4 gal case, https://www.webstaurantstore.com/1-gallon-soy-sauce-case/125SCE191535.html; hoisin $13.49 for 5 lb, https://www.webstaurantstore.com/lee-kum-kee-5-lb-hoisin-sauce/999LKK0109.html. moved, old price kept: vegetable oil $8.52 a gallon, now $8.78, https://www.walmart.com/ip/Great-Value-Vegetable-Oil-1-Gallon/10451011; shaoxing wine $13.99 a liter, now $12.72 on sale, https://www.walmart.com/ip/2036708752; scallions $0.50 a bunch of about 6, now $0.62, https://www.foodomarket.com/en-us/products/fresh-fruits-and-vegetables/green-onions-scallion; ginger $35 for 30 lb, now $33 to $36, https://www.ams.usda.gov/mnreports/na_fv020.pdf. no page found any more: toasted sesame oil $0.29 a fl oz. salt + white pepper $0.01 is my choice",
     "note": "price of other filling; no fred series, held flat"
   },
   "min_pork_share": {
