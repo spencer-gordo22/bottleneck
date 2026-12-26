@@ -349,9 +349,9 @@
   "steamer_capacity": {
     "value": 50,
     "unit": "dumplings/batch",
-    "kind": "sourced",
-    "source": "small restaurant 2-3 tier setup steams 30-60 per batch; page gone (404) when checked 2026-12-26; https://celebratefestivalinc.com/blogs/resources/commercial-aluminum-steamer-buying-guide-momo-dhokla-idli-dumpling-steamers-compared-2026",
-    "note": "dumplings the steamer holds in one batch"
+    "kind": "assumed",
+    "source": "my choice: between the 44 that fit on two 30 cm trays and the 66 on three, at 22 a tray, read 2026-12-26; https://momocrown.com/momo-steamer-capacity-calculator/",
+    "note": "dumplings the steamer holds in one batch. the page works out what fits, not what was cooked; the guide first used, 30-60 a batch, is gone"
   },
   "steam_minutes": {
     "value": 12,
