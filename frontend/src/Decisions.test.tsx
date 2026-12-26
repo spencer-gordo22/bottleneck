@@ -118,6 +118,17 @@ describe('buying a machine', () => {
     expect(await saves(sent)).toEqual({})
   })
 
+  it('asks the same again when the first try did go through but its answer got lost', async () => {
+    let down = true
+    const sent = fakeShop({ '/api/actions/buy_machine': () => { if (down) throw new TypeError('a made-up drop'); return { ok: true, decision_id: 1, status: 'applied', changes: {}, changed: [] } } })
+    const { rerender } = render(form({}))
+    const first = await saves(sent)
+    await screen.findByRole('alert')
+    down = false
+    rerender(form({ mode: 'make' })) // the page looked at the shop again
+    expect([first, await saves(sent)]).toEqual([{ also_make: true }, { also_make: true }])
+  })
+
   it('asks the same in a suggestion', async () => {
     const sent = fakeShop({ '/api/actions/propose_change': () => ({ ok: true, decision_id: 1, status: 'proposed', changes: {}, changed: [] }) })
     render(form({}, 'propose_change'))

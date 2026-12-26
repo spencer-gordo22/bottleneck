@@ -1,5 +1,5 @@
 // Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { doAction, getDecisions } from './api'
 import { DecisionLog, messageId, saved } from './DecisionLog'
@@ -197,6 +197,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   })
   const [f, setF] = useState(start)
   const [request_id] = useState(random) // one form, one decision, however often it's sent
+  const made = useRef<boolean>(undefined) // makes at the first try: once that got saved the shop can make its own, and trying again still has to ask the same
   const [opener] = useState(() => globalThis.document?.activeElement as HTMLElement | null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -211,7 +212,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     setError(null)
     try {
       // makes can change while the form is open: no box on screen, nothing extra sent
-      const req = { role, reason: f.reason, request_id, inputs: build(pick.action, makes ? { ...f, also_make: '' } : f, shocks, start) } as ActionRequest<ActionName>
+      const req = { role, reason: f.reason, request_id, inputs: build(pick.action, (made.current ??= makes) ? { ...f, also_make: '' } : f, shocks, start) } as ActionRequest<ActionName>
       saved(await doAction(pick.action, req), onDone)
     } catch (err) {
       setError(notSaved(err))
