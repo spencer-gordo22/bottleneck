@@ -747,6 +747,7 @@ input[type='range']::-moz-range-thumb {
   padding-bottom: 9px; /* level with the words in the buttons beside it */
 }
 .controls .toggle {
+  position: relative; /* over the tap area of its label */
   gap: 6px;
 }
 .controls .toggle button {
