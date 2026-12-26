@@ -743,6 +743,15 @@ input[type='range']::-moz-range-thumb {
 .controls .wide {
   grid-column: span 2;
 }
+.controls p {
+  padding-bottom: 9px; /* level with the words in the buttons beside it */
+}
+.controls .toggle {
+  gap: 6px;
+}
+.controls .toggle button {
+  padding: 10px;
+}
 /* All, over the six it moves */
 .changes > :first-child {
   grid-column: 1 / -1;

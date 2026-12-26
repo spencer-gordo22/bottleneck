@@ -77,15 +77,16 @@ function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, 
 }
 
 /** a few values to pick from. which one is pressed is read back from the number itself */
-function Choices({ id, label, tip, tag, options, value, own, onChange }: {
+function Choices({ id, label, tip, tag, options, value, own, onChange, children }: {
   id: string; label: string; tip: string; tag?: ReactNode; /** [the value, what it's called] */ options: [string, string][]
-  value: string; own: string; /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void
+  value: string; own: string; /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void; children?: ReactNode
 }) {
   return (
     <div className="field wide" id={id}>
       <span className="label"><Source tip={tip}>{label}{tag}</Source></span>
       <div className="row toggle" role="group" aria-label={label}>
         {options.map(([v, name]) => <button key={name} aria-pressed={value === v} onClick={() => onChange(v === own ? undefined : v)}>{name}</button>)}
+        {children}
       </div>
     </div>
   )
@@ -99,11 +100,14 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
   const set = (k: keyof Typed) => (value: string | undefined) => onType({ ...typed, [k]: value })
   const each = Object.values(shocks)
   const setAll = (to: (percent: number) => number) => onShocks(Object.fromEntries(Object.entries(shocks).map(([k, v]) => [k, to(v)])) as ShockPercents)
-  /** what a box in the machine row needs, whichever kind it is */
-  const machine = (k: keyof Typed) => {
+  /** what a box with a tag needs, whichever kind it is */
+  const tagged = (k: keyof Typed) => {
     const [value, own] = [typed[k] ?? String(shops(k)), String(shops(k))]
     return { id: k, value, own, tip: from(k), tag: <> <Kind a={assumptions[k]} value={Number(value)} /></>, onChange: set(k) }
   }
+  const folder = tagged('fold_rate_per_hr')
+  const swing = Number(shops('folder_day_swing'))
+  const day = (by: number) => String(Math.round(Number(folder.own) * by))
   const shift = String(shops('min_shift_hours'))
   const flip = (k: keyof Typed, value: string) => {
     flushSync(() => set(k)(value))
@@ -121,16 +125,21 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
         })}
         <NumberBox label="Mixed by hand" unit="%" tip={from('hand_share')} value={percent(typed.hand_share ?? shops('hand_share'))} own={percent(shops('hand_share'))}
           step={10} min={0} max={100} onChange={(v) => set('hand_share')(v && String(Number(v) / 100))} />
+        <Choices {...folder} label="Folder's day" options={[[day(1 - swing), 'Bad'], [folder.own, 'Normal'], [day(1 + swing), 'Good']]}
+          tag={<> <Kind a={assumptions.folder_day_swing} value={swing} /></>}
+          tip={`People have good and bad days. Costs move only once the shift is full: a whole one is paid either way.\n${['folder_day_swing', 'fold_rate_per_hr'].map(from).join('\n')}`}>
+          <small className="muted">{whole(Number(folder.value))} per hour</small>
+        </Choices>
+        {plan && (
+          <p className="muted wide" aria-live="polite">
+            {plan.staff.folders === 1 ? 'One folder' : `${whole(plan.staff.folders)} folders`} can fold up to{' '}
+            <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
+              {whole(plan.staff.most_per_day)}
+            </Source>{' '}
+            a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
+          </p>
+        )}
       </div>
-      {plan && (
-        <p className="muted" aria-live="polite">
-          {plan.staff.folders === 1 ? 'One folder' : `${whole(plan.staff.folders)} folders`} can fold up to{' '}
-          <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
-            {whole(plan.staff.most_per_day)}
-          </Source>{' '}
-          a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
-        </p>
-      )}
       <div>
         <span className="label">Price changes</span>
         <div className="controls changes">
@@ -146,9 +155,9 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
       <div>
         <span className="label">Machine</span>
         <div className="controls">
-          <NumberBox label="Price" name="Machine price" unit="$" step={100} min={0} {...machine('machine_price')} />
-          <NumberBox label="Speed" name="Machine speed" unit="/hr" step={100} min={1} {...machine('machine_rate_per_hr')} />
-          <Choices label="Operator pay" options={[['0', 'by the minute'], [shift, `${shift}-hour minimum`]]} {...machine('operator_min_shift_hours')} />
+          <NumberBox label="Price" name="Machine price" unit="$" step={100} min={0} {...tagged('machine_price')} />
+          <NumberBox label="Speed" name="Machine speed" unit="/hr" step={100} min={1} {...tagged('machine_rate_per_hr')} />
+          <Choices label="Operator pay" options={[['0', 'by the minute'], [shift, `${shift}-hour minimum`]]} {...tagged('operator_min_shift_hours')} />
         </div>
       </div>
       {plan && <Flips p={plan} shift={Number(shift)} onTry={flip} />}

@@ -4,7 +4,7 @@ import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
 /** as typed, by the setting's name. not there yet or cleared = the shop's own number */
 export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string; folders?: string; open_days_per_year?: string; /** 0 to 1 */ hand_share?: string
-  machine_price?: string; machine_rate_per_hr?: string; /** 0 = paid by the minute */ operator_min_shift_hours?: string }
+  machine_price?: string; machine_rate_per_hr?: string; /** 0 = paid by the minute */ operator_min_shift_hours?: string; /** the folder's day */ fold_rate_per_hr?: string }
 
 /** what's in each box that isn't empty. dumplings and people are whole, and at least one */
 const numbers = (typed: Typed): { [k in keyof Typed]?: number } =>

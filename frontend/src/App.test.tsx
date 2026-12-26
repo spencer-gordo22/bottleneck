@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ADDS, copies, fakeShop, plan, plansIn } from './fakeShop'
+import { ADDS, ASSUMPTIONS, copies, fakeShop, plan, plansIn } from './fakeShop'
 import { dollars, money, pct } from './format'
 import { sessionId, startOver } from './session'
 import { INGREDIENTS } from './words'
@@ -133,6 +133,20 @@ it('tries what another plan wins at from the line under the machine, and moves t
   await waitFor(() => expect(asked().at(-1)).toMatchObject({ qty_per_day: 39 }))
   fireEvent.click(screen.getByRole('button', { name: 'speed under 31/hr' }))
   expect(box('Machine speed, per hour').value).toBe('31')
+})
+
+it('a bad day for the folder reaches the cost, the chart, the 16 weeks and the kitchen', async () => {
+  cleanup()
+  const a = (value: number, unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
+  sent = fakeShop({ '/api/assumptions': () => ({ ...ASSUMPTIONS, fold_rate_per_hr: a(50, 'dumplings/hr'), folder_day_swing: a(0.1, 'fraction') }) })
+  render(<App />)
+  await openVolume()
+  openWeeks()
+  fireEvent.click(screen.getByRole('button', { name: 'Bad' }))
+  await waitFor(() => {
+    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'])
+      expect((sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config).toMatchObject({ fold_rate_per_hr: 45 })
+  })
 })
 
 it('asks no more for a change of the mix than for one of the price changes', async () => {

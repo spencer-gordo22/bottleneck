@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // made-up values only
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -18,6 +18,7 @@ const assumptions: Assumptions = {
   folders: a(1, 'count', 'a made-up crew'), open_days_per_year: a(100, 'days/year', 'a made-up calendar'),
   machine_price: a(500, 'USD', 'a made-up tag'), machine_rate_per_hr: { ...a(60, 'dumplings/hr', 'a made-up maker'), kind: 'sourced' },
   operator_min_shift_hours: a(0, 'hours/shift', 'a made-up deal'), min_shift_hours: a(3, 'hours/shift', 'a made-up law'),
+  fold_rate_per_hr: a(51, 'dumplings/hr', 'a made-up watch'), folder_day_swing: a(0.1, 'fraction', 'a made-up mood'),
 }
 const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null = null) => renderToStaticMarkup(
   <InputsPanel plan={p} typed={typed} onType={() => {}} shocks={NO_SHOCKS} onShocks={() => {}} assumptions={assumptions} config={config} from={(k) => origin(k, assumptions, config, k in usable(typed))} />)
@@ -53,7 +54,7 @@ it('starts each box at the shop’s own number, and says where it comes from, al
 
 it('says how many the staff can fold, and how many people more than that takes', () => {
   const line = (folders: number, needed: number) =>
-    html({}, {}, { ...plan({ qty_per_day: 1500 }), staff: { folders, cost: 0.61, most_per_day: 1225, needed } }).match(/<p class="muted".*?<\/p>/s)![0].replace(/<[^>]+>/g, '')
+    html({}, {}, { ...plan({ qty_per_day: 1500 }), staff: { folders, cost: 0.61, most_per_day: 1225, needed } }).match(/<p class="muted wide".*?<\/p>/s)![0].replace(/<[^>]+>/g, '')
   expect(line(1, 1)).toBe('One folder can fold up to 1,225 a day.')
   expect(line(2, 2)).toBe('2 folders can fold up to 1,225 a day.')
   expect(line(1, 2)).toBe('One folder can fold up to 1,225 a day. 1,500 a day needs 2.')
@@ -143,11 +144,27 @@ it('moves all six prices together, each from where it is, and sets them alike wh
 it('tries another machine: its price, its speed and how its operator is paid, each with where it stands', async () => {
   render(<Panel />)
   const tags = () => ['Price', 'Speed', 'Operator pay'].map((name) => screen.getByRole('button', { name: new RegExp(`^${name} `) }).querySelector('.tag')!.textContent)
-  const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
+  const pressed = () => within(screen.getByRole('group', { name: 'Operator pay' })).getAllByRole('button', { pressed: true }).map((b) => b.textContent)
   expect([tags(), pressed()]).toEqual([['my choice', 'sourced', 'my choice'], ['by the minute']])
   await press('Machine price up', 'Machine speed down', '3-hour minimum') // a folder's shortest shift
   expect(typed).toEqual({ machine_price: '600', machine_rate_per_hr: '1', operator_min_shift_hours: '3' })
   expect([tags(), pressed()]).toEqual([['my choice', 'my choice', 'my choice'], ['3-hour minimum']])
   await press('Reset Machine speed', 'by the minute')
   expect([typed.machine_rate_per_hr, typed.operator_min_shift_hours, tags()[1], pressed()]).toEqual([undefined, undefined, 'sourced', ['by the minute']])
+})
+
+it('gives the folder a bad or a good day: slower or faster by the share in the assumptions, and Normal is the shop’s own', async () => {
+  render(<Panel />)
+  const day = () => {
+    const group = within(screen.getByRole('group', { name: 'Folder\'s day' }))
+    return [group.getByRole('button', { pressed: true }).textContent, group.getByText(/per hour$/).textContent, typed.fold_rate_per_hr]
+  }
+  expect(day()).toEqual(['Normal', '51 per hour', undefined])
+  await press('Bad') // 51 x 0.9 = 45.9: whole dumplings
+  expect(day()).toEqual(['Bad', '46 per hour', '46'])
+  await press('Good')
+  expect(day()).toEqual(['Good', '56 per hour', '56'])
+  await press('Normal')
+  expect(day()).toEqual(['Normal', '51 per hour', undefined])
+  expect(screen.getByRole('button', { name: /^Folder's day my choice$/ }).title).toMatch(/^People have good and bad days\..*\nfolder_day_swing\nfold_rate_per_hr$/)
 })
