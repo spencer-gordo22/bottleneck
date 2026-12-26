@@ -42,3 +42,15 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
   expect(sent.at(-1)!.slice(0, 2)).toEqual([`/api/proposals/4/${path}`, { role: 'owner', reason: 'fine' }])
 })
+
+it('drops why approving failed once you go for turning it down', async () => {
+  fakeShop({ '/api/proposals/4/approve': () => ({ ok: false, error: 'already has a machine' }) })
+  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('already has a machine')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Turn down' }))
+  expect(screen.queryByRole('alert')).toBeNull()
+})

@@ -15,6 +15,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const why = blockedReason('approve', role)
   const pick = (c: 'approve' | 'reject') => {
     setChoice(c)
+    setError(null) // why approving failed is no reason not to turn it down
     getDecisions().catch(() => {}) // finds out now if your copy is gone, like ActionForm
   }
   const submit = async (e: FormEvent) => {

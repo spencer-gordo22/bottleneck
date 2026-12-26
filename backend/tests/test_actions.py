@@ -34,7 +34,7 @@ VALID = {
     "respond_to_shock": {"shocks": {"pork": 0.2}, "response": "absorb"},
     "change_recipe": {"pork_g": 12},  # 12 / 22 = 0.545 >= 0.5
     "order_supplies": {"ingredient": "pork", "lbs": 5},
-    "propose_change": {"action": "buy_machine", "inputs": {}},
+    "propose_change": {"action": "order_supplies", "inputs": {"ingredient": "flour", "lbs": 5}},  # fine after any of the others
 }
 
 
@@ -216,11 +216,13 @@ def test_proposal_approve():
 
 def test_proposal_reject_and_failed_approval():
     p = act("propose_change", "prep_cook", "buy a machine", {"action": "buy_machine"})
-    bad = act("propose_change", "prep_cook", "way less pork", {"action": "change_recipe", "inputs": {"pork_g": 1}})
+    act("change_recipe", "owner", "more pork", {"pork_g": 12})
+    bad = act("propose_change", "prep_cook", "more cabbage too", {"action": "change_recipe", "inputs": {"cabbage_g": 12}})
+    act("change_recipe", "owner", "a bit less pork", {"pork_g": 11})  # 11 / 23 = 0.478 with the suggested cabbage
     with pytest.raises(ActionError, match=r"that is \d+\.\d% pork, below the 50% you allow at least"):
         approve(bad["decision_id"], "owner", "ok")  # approval runs the action's own checks
     out = reject(p["decision_id"], "owner", "too expensive")
-    assert out["status"] == "rejected" and current_state() == {}
+    assert out["status"] == "rejected" and current_state() == {"pork_g": 11}
     conn = dbmod.get_db()
     assert [actions.proposal_status(conn, x["decision_id"]) for x in (p, bad)] == ["rejected", "proposed"]
     conn.close()
@@ -232,6 +234,27 @@ def test_proposal_reject_and_failed_approval():
     assert e.value.status == 404
     with pytest.raises(ActionError, match="action must be one of"):
         act("propose_change", "prep_cook", "r", {"action": "propose_change"})
+
+
+@pytest.mark.parametrize("action,inputs,says", [
+    ("change_recipe", {}, "nothing changed: give a new amount"),
+    ("change_recipe", {"pork_g": 10}, "already has those amounts"),
+    ("change_recipe", {"pork_g": 5}, "33.3% pork, below the 50%"),
+    ("switch_mode", {"to": "buy"}, "already in buy mode"),
+    ("switch_mode", {}, "to must be make or buy"),
+    ("buy_machine", {}, "already has a machine"),
+    ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs must be a number > 0"),
+    ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
+    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33.3% pork, below the 50%"),
+])
+def test_a_suggestion_is_refused_like_the_action_itself(action, inputs, says):
+    act("buy_machine", "owner", "r")
+    before = rows()
+    with pytest.raises(ApiError, match=says):
+        act(action, "owner", "r", inputs)
+    with pytest.raises(ApiError, match=says):
+        act("propose_change", "prep_cook", "r", {"action": action, "inputs": inputs})
+    assert rows() == before
 
 
 def test_log_is_append_only():

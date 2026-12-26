@@ -78,10 +78,10 @@ def test_an_action_takes_only_its_own_inputs(action, inputs, says):
 @pytest.mark.parametrize("action", actions.HANDLERS)
 def test_an_action_or_a_suggestion_of_it_still_goes_through(action):
     c, inputs = app.test_client(), VALID[action]
-    assert c.post(f"/api/actions/{action}", json={"role": "owner", "reason": "r", "inputs": inputs}).status_code == 200
-    if action != "propose_change":
+    if action != "propose_change":  # suggested first: done already, it would be refused
         suggested = {"role": "owner", "reason": "r", "inputs": {"action": action, "inputs": inputs}}
         assert c.post("/api/actions/propose_change", json=suggested).status_code == 200
+    assert c.post(f"/api/actions/{action}", json={"role": "owner", "reason": "r", "inputs": inputs}).status_code == 200
 
 
 def test_a_reason_is_at_most_500_characters():

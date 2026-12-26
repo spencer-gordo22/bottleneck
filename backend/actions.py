@@ -166,8 +166,10 @@ def _propose_change(st, cfg, inputs):
     if target not in HANDLERS or target == "propose_change":
         choices = ", ".join(a for a in HANDLERS if a != "propose_change")
         raise ActionError(f"action must be one of {choices}, got {target!r}")
-    if not isinstance(inputs.get("inputs", {}), dict):
+    suggested = inputs.get("inputs", {})
+    if not isinstance(suggested, dict):
         raise ActionError("inputs must be an object")
+    HANDLERS[target](st, cfg, suggested)  # refused now if the owner couldn't do it either
     return {}  # changes nothing until the owner approves
 
 
