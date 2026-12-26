@@ -30,7 +30,7 @@ const STORES = ['ingredients', 'supplier', 'delivery'] // these follow the lates
 /** what the amount alone doesn't say */
 const note = (key: string, m: Method) =>
   key === 'supplier' ? " Their labor, freezer and profit: the case price minus the food inside, at equal weight."
-    : key === 'rent' && m === 'buy' ? ' Only what the extra steaming takes: frozen dumplings get steamed too.'
+    : key === 'rent' && m === 'buy' ? " Only the extra steamers' power: frozen dumplings get steamed too."
     : key === 'ingredients' && m === 'buy' ? ' The food inside, by your recipe.'
       : key === 'labor' && m !== 'machine' ? ` A folder is paid a whole shift, busy or not.${m === 'mixed' ? " The machine's operator is paid too." : ''}` : ''
 

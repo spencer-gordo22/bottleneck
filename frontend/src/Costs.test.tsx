@@ -59,7 +59,7 @@ it('counts running the steamers after the first on every way, frozen too, and no
   const breakdown = { ...p.breakdown, buy: steamed(p.breakdown.buy, 0.04), machine: steamed(p.breakdown.machine, 0.09) } as OptimizeResult['breakdown']
   show({ breakdown, breakdown_today: breakdown })
   expect(listed('Frozen')).toEqual(['Ingredients $0.10', 'Kitchen costs $0.04', 'Supplier $0.39', 'Delivery gas $0.01'])
-  expect(tap('Frozen', /^Kitchen costs/)).toBe('7% of the cost. Only what the extra steaming takes: frozen dumplings get steamed too.\n[steamer_energy_per_day]\nAlso counted: steamers, dumplings a day.')
+  expect(tap('Frozen', /^Kitchen costs/)).toBe('7% of the cost. Only the extra steamers\' power: frozen dumplings get steamed too.\n[steamer_energy_per_day]\nAlso counted: steamers, dumplings a day.')
   expect(tap('Machine', /^Kitchen costs/)).toBe('38% of the cost.\n[rent_energy_per_day]\n[steamer_energy_per_day]\nAlso counted: steamers, dumplings a day.')
   expect(screen.getByRole('button', { name: /^yours is/ }).title).toContain('One frozen dumpling alone costs $0.30.') // 0.49 / 2 + 0.05 of delivery and steaming
 })
