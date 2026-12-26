@@ -4,7 +4,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
 import { Bars } from './ui'
-import { capital, INSTEAD, NAMES } from './words'
+import { capital, INSTEAD, NAMES, shown } from './words'
 
 export function Setup({ plan, assumptions, config, from }: {
   plan: OptimizeResult | null; assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
@@ -48,6 +48,8 @@ export function Setup({ plan, assumptions, config, from }: {
                 Machine price: <Source tip={from('machine_listing_price')}>{dollars(listing)}</Source> in China +{' '}
                 <Source tip={from('machine_duty_pct')}>{dollars(listing * duty)}</Source> duty +{' '}
                 <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping.
+                {/* the note finishes the sentence, so the other rate stays beside its source */}
+                {assumptions.machine_duty_pct?.note && ` Duty: ${shown({ value: duty, unit: 'fraction' })} ${assumptions.machine_duty_pct.note}.`}
               </p>
             )}
             {!('machine_price' in items) && <p className="muted">No folding machine here: the best plan doesn&apos;t use one.</p>}

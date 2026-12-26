@@ -129,8 +129,8 @@
     "value": 0.375,
     "unit": "fraction",
     "kind": "sourced",
-    "source": "food machines from china: the normal duty is free, https://www.tariffstool.com/hts/food-preparation-machinery-8438 + 25% on code 8438.80, https://www.govinfo.gov/content/pkg/FR-2018-06-20/pdf/2018-13248.pdf + 12.5% over forced labor since 2026-07-24, https://ecovadis.com/blog/section-301-china-tariffs/, read 2026-12-26",
-    "note": "import duty as a share of the listing price, 0.375 = 37.5%. a careful pick: filed as a pasta machine, code 8438.10, it would be 20%. only a customs broker can settle it"
+    "source": "food machines from china: the normal duty is free, https://www.tariffstool.com/hts/food-preparation-machinery-8438 + 25% on code 8438.80, https://www.govinfo.gov/content/pkg/FR-2018-06-20/pdf/2018-13248.pdf + 12.5% over forced labor since 2026-07-24, https://ecovadis.com/blog/section-301-china-tariffs/, read 2026-12-26. a careful pick: filed as a pasta machine, code 8438.10, it would be free + 7.5% + 12.5% = 20%, https://tariffs.wove.com/us/tariff/8438.10.00, read 2026-12-26",
+    "note": "as food machinery; could be 20% if filed differently, only a customs broker can say"
   },
   "machine_freight": {
     "value": 857,

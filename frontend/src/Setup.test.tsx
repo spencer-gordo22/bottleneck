@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { plan } from './fakeShop'
 import { Setup } from './Setup'
-import type { Assumptions, OptimizeResult } from './types'
+import type { Assumptions, Config, OptimizeResult } from './types'
 import { INSTEAD } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
@@ -51,6 +51,13 @@ it('says what the machine\'s price is made of, unless you set the price yourself
   expect(text(best)).toContain('|Machine price: |$200| in China + |$100| duty + |$100| shipping.|')
   const typed = renderToStaticMarkup(<Setup plan={best} assumptions={assumptions} config={{ machine_price: 900 }} from={(k) => k} />)
   expect(typed).not.toContain('in China')
+})
+
+it('says under the price how sure the duty is', () => {
+  const duty = { machine_duty_pct: { ...a(0.125, 'sourced', 'as a toy; could be less'), unit: 'fraction' }, machine_price: a(325, 'assumed') }
+  const show = (config: Config = {}) => renderToStaticMarkup(<Setup plan={best} assumptions={{ ...assumptions, ...duty } as unknown as Assumptions} config={config} from={(k) => k} />).replace(/<[^>]+>/g, '')
+  expect(show()).toContain(' shipping. Duty: 12.5% as a toy; could be less.')
+  expect(show({ machine_price: 900 })).not.toContain('Duty:') // a price of your own has no duty in it
 })
 
 it('says how soon the machine pays for itself, or that it does not, and why', () => {

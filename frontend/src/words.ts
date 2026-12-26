@@ -230,7 +230,7 @@ const SHORT_UNITS: Record<string, string> = {
 }
 const SHORT_MONEY: Record<string, string> = { ...MONEY_UNITS, 'USD/hr': ' per hour', 'USD/dumpling': ' each' }
 
-/** the same value everywhere else: money to the cent (whole dollars from $100), weights to a tenth, the rest whole, and more
+/** the same value everywhere else: money to the cent (whole dollars from $100), weights and percents to a tenth, the rest whole, and more
  *  decimals only where that would be untrue. a part of an hour is in minutes. extra = decimals on top, to tell two values apart */
 export function shown({ value: v, unit }: Pick<Assumption, 'value' | 'unit'>, extra = 0): string {
   if (v === null) return 'not filled in yet'
@@ -240,7 +240,7 @@ export function shown({ value: v, unit }: Pick<Assumption, 'value' | 'unit'>, ex
     const digits = decimals(v, 2) + extra
     return (digits === 2 ? cash(v) : usd(digits)(v)) + SHORT_MONEY[unit]
   }
-  if (unit === 'fraction') return share(decimals(v * 100, 0) + extra)(v)
+  if (unit === 'fraction') return share(Math.max(decimals(v * 100, 0), Number((v * 100).toFixed(1)) % 1 ? 1 : 0) + extra)(v)
   let [n, words] = [v, SHORT_UNITS[unit] ?? unit]
   for (const [long, short] of [['hours', 'minutes'], ['minutes', 'seconds']])
     if (words.startsWith(long) && decimals(n, 0) > 0) [n, words] = [n * 60, words.replace(long, short)]

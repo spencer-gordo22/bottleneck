@@ -43,7 +43,7 @@ describe('plain words', () => {
     expect(all('USD/hr', 12.5, 123.4)).toEqual(['$12.50 per hour', '$123 per hour'])
     expect(all('USD/lb', 0.286, 0.004)).toEqual(['$0.29 a lb', '$0.004 a lb'])
     expect(all('g/dumpling', 14.75, 3, 0.04)).toEqual(['14.8 g', '3 g', '0.04 g'])
-    expect(all('fraction', 0.35, 0.07, 0.004, 0)).toEqual(['35%', '7%', '0.4%', '0%'])
+    expect(all('fraction', 0.35, 0.07, 0.125, 0.004, 0)).toEqual(['35%', '7%', '12.5%', '0.4%', '0%'])
     expect(all('hours/day', 1, 2, 0.5, 1.5, 0.01)).toEqual(['1 hour a day', '2 hours a day', '30 minutes a day', '90 minutes a day', '36 seconds a day'])
     expect(all('min/order', 1, 0.3)).toEqual(['1 minute an order', '18 seconds an order'])
     expect(all('dumplings/day', 1234)).toEqual(['1,234']) // its name says a day
