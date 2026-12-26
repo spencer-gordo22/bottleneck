@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, stockFor, whereFrom } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -36,6 +36,21 @@ describe('plain words', () => {
     expect(['hours/day', 'min/order', 'deliveries/week', 'lb'].map((unit) => showValue({ value: 1, unit }))).toEqual(
       ['1 hour a day', '1 minute an order', '1 a week', '1 lb'])
     expect(showValue({ value: null, unit: 'lb' })).toBe('not filled in yet')
+  })
+
+  it('shows them shorter outside the ontology, and never untrue', () => {
+    const all = (unit: string, ...values: number[]) => values.map((value) => shown({ value, unit }))
+    expect(all('USD/hr', 12.5, 123.4)).toEqual(['$12.50 per hour', '$123 per hour'])
+    expect(all('USD/lb', 0.286, 0.004)).toEqual(['$0.29 a lb', '$0.004 a lb'])
+    expect(all('g/dumpling', 14.75, 3, 0.04)).toEqual(['14.8 g', '3 g', '0.04 g'])
+    expect(all('fraction', 0.35, 0.07, 0.004, 0)).toEqual(['35%', '7%', '0.4%', '0%'])
+    expect(all('hours/day', 1, 2, 0.5, 1.5, 0.01)).toEqual(['1 hour a day', '2 hours a day', '30 minutes a day', '90 minutes a day', '36 seconds a day'])
+    expect(all('min/order', 1, 0.3)).toEqual(['1 minute an order', '18 seconds an order'])
+    expect(all('dumplings/day', 1234)).toEqual(['1,234']) // its name says a day
+    expect(all('deliveries/week', 1, 2.5)).toEqual(['1 a week', '2.5 a week'])
+    expect(shown({ value: '2030-02', unit: 'YYYY-MM' })).toBe('February 2030')
+    expect(shown({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2')
+    expect(shown({ value: null, unit: 'lb' })).toBe('not filled in yet')
   })
 
   it('lists the prices that were moved', () => {

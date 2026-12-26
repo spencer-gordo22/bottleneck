@@ -4,7 +4,7 @@ import { Source } from './Source'
 import type { Assumptions, Config } from './types'
 import { Loading, More, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { capital, LABELS, month, NAMES, showValue } from './words'
+import { capital, LABELS, month, NAMES, shown } from './words'
 
 const STORE = [['Pork price', 'APU0000FD4101'], ['Flour price', 'APU0000701111'], ['Fuel price', 'GASREGW']] as const
 
@@ -18,7 +18,7 @@ function StorePrices() {
     return last && (
       <li key={series}>
         <span>
-          {STORE[i][0]}, {month(last.date.slice(0, 7))}: <Source tip={`The latest saved store price. Source: https://fred.stlouisfed.org/series/${series}`}>{showValue({ value: last.value, unit })}</Source>
+          {STORE[i][0]}, {month(last.date.slice(0, 7))}: <Source tip={`The latest saved store price. Source: https://fred.stlouisfed.org/series/${series}`}>{shown({ value: last.value, unit })}</Source>
         </span>
         <span className="tag kind-sourced">sourced</span>
       </li>
@@ -38,7 +38,7 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
             <li key={k}>
               <span>
                 {/* the short name; what it means in full is the first thing its source says */}
-                {capital(NAMES[k] ?? k)}: <Source tip={`${capital(LABELS[k] ?? k)}.\n${from(k)}`}>{showValue({ value, unit: a.unit })}</Source>
+                {capital(NAMES[k] ?? k)}: <Source tip={`${capital(LABELS[k] ?? k)}.\n${from(k)}`}>{shown({ value, unit: a.unit })}</Source>
               </span>
               <span className={`tag kind-${sourced ? 'sourced' : 'assumed'}`}>{sourced ? 'sourced' : 'my choice'}</span>
             </li>

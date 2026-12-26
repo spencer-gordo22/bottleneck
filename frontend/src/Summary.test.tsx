@@ -69,11 +69,11 @@ describe('Summary', () => {
   it('says where every number comes from', () => {
     const tips = html()
     expect(tips).toMatch(/title="Worked out from: pork each, [^"]*machine price[^"]*">\$0\.20</)
-    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*Menu price: \$0\.80 a dumpling\. My choice: a made-up menu">75%</)
+    expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\. [^"]*Menu price: \$0\.80 each\. My choice: a made-up menu">75%</)
     expect(tips).toMatch(/title="\$0\.60 a dumpling, 90 a day\. [^"]*a made-up guess">\$54</)
-    expect(tips).toMatch(/title="\$54 on each day open\. [^"]*Days open a year: 100 days a year\. My choice: made up">\$5,400</)
+    expect(tips).toMatch(/title="\$54 on each day open\. [^"]*Days open a year: 100\. My choice: made up">\$5,400</)
     expect(tips).toMatch(/title="The middle price for one jiaozi is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
-    expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('Menu price: $1.50 a dumpling. Set by a decision."')
+    expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('Menu price: $1.50 each. Set by a decision."')
   })
 
   it('says so when making with both wins, and who is paid', () => {

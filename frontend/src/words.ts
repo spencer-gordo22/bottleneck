@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import { money, pct, whole } from './format'
+import { cash, decimals, money, pct, share, usd, whole } from './format'
 import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, Summary, SweepResult } from './types'
 import { signed } from './shocks'
 
@@ -215,7 +215,7 @@ export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding b
 /** the names beside the bars, in the order they're drawn */
 export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine'], ['mixed', 'Mixed']] as const
 
-/** one assumption's value with its unit, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
+/** one assumption's value with its unit, exact, for the ontology, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   const { value: v, unit } = a
   if (v === null) return 'not filled in yet'
@@ -227,10 +227,43 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   return `${v.toLocaleString('en-US')} ${v === 1 ? words.replace(/^(\w+)s\b/, '$1') : words}`.trim() // 1 hour a day
 }
 
+/** the units outside the ontology: the short name in front says the rest, "Pork each: 8.5 g" */
+const SHORT_UNITS: Record<string, string> = {
+  ...UNIT_WORDS, 'g/dumpling': 'g', 'dumplings/hr': 'dumplings per hour', 'dumplings/case': 'dumplings', 'dumplings/batch': 'dumplings',
+  'dumplings/order': 'dumplings', 'dumplings/day': '', 'days/week': '', 'days/year': '',
+}
+const SHORT_MONEY: Record<string, string> = { ...MONEY_UNITS, 'USD/hr': ' per hour', 'USD/dumpling': ' each' }
+
+/** the same value everywhere else: money to the cent (whole dollars from $100), weights to a tenth, the rest whole, and more
+ *  decimals only where that would be untrue. a part of an hour is in minutes. extra = decimals on top, to tell two values apart */
+export function shown({ value: v, unit }: Pick<Assumption, 'value' | 'unit'>, extra = 0): string {
+  if (v === null) return 'not filled in yet'
+  if (Array.isArray(v)) return v.join(', ')
+  if (typeof v === 'string') return unit === 'YYYY-MM' ? month(v) : v
+  if (unit in SHORT_MONEY) {
+    const digits = decimals(v, 2) + extra
+    return (digits === 2 ? cash(v) : usd(digits)(v)) + SHORT_MONEY[unit]
+  }
+  if (unit === 'fraction') return share(decimals(v * 100, 0) + extra)(v)
+  let [n, words] = [v, SHORT_UNITS[unit] ?? unit]
+  for (const [long, short] of [['hours', 'minutes'], ['minutes', 'seconds']])
+    if (words.startsWith(long) && decimals(n, 0) > 0) [n, words] = [n * 60, words.replace(long, short)]
+  const number = n.toLocaleString('en-US', { maximumFractionDigits: decimals(n, unit === 'lb' || unit.startsWith('g/') ? 1 : 0) + extra })
+  return `${number} ${number === '1' ? words.replace(/^(\w+)s\b/, '$1') : words}`.trim()
+}
+
+/** a value before and after a decision. they never read the same when it did change: 8.51 g → 8.54 g */
+function oldNew(old: Assumption['value'], now: Assumption['value'], unit: string): string {
+  for (let extra = 0; ; extra++) {
+    const [a, b] = [old, now].map((value) => shown({ value, unit }, extra))
+    if (a !== b || old === now || extra === 9) return `${a} → ${b}`
+  }
+}
+
 /** hover text for a number that comes straight from your list */
 export function sourceOf(key: string, a: Assumption | undefined): string {
   const name = capital(NAMES[key] ?? key)
-  return a ? `${name}: ${showValue(a)}. ${whereFrom(a, NAMES)}` : name
+  return a ? `${name}: ${shown(a)}. ${whereFrom(a, NAMES)}` : name
 }
 
 /** "Source: a shop", "My choice: a guess", "Set by decision #1" */
@@ -244,7 +277,7 @@ export function whereFrom({ kind, source: s }: { kind: string; source: string },
 export function origin(key: string, assumptions: Assumptions, config: Config, typed: boolean): string {
   const a = assumptions[key]
   const shops = config[key] === undefined || !a ? sourceOf(key, a)
-    : `${capital(NAMES[key] ?? key)}: ${showValue({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
+    : `${capital(NAMES[key] ?? key)}: ${shown({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
   return typed ? shops.replace(': ', ": you changed this. Your shop's own is ") : shops
 }
 
@@ -393,8 +426,7 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
       return `in use: ${inUse(old)} → ${inUse(now)}`
     }
     if (key === 'labor_mode') return o.type === 'machine' ? 'none → bought' : `folding: by ${old ?? 'hand'} → by ${now}`
-    const show = (value: Assumption['value']) => showValue({ value, unit: assumptions[key]?.unit ?? '' })
-    return `${NAMES[key] ?? key}: ${show(old)} → ${show(now)}`
+    return `${NAMES[key] ?? key}: ${oldNew(old, now, assumptions[key]?.unit ?? '')}`
   }).join(', ')
 }
 

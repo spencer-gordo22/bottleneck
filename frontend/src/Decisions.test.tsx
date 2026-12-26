@@ -59,7 +59,8 @@ describe('ActionButtons', () => {
 
 // made-up values
 const A: Assumptions = { pork_g: { value: 4, unit: 'g/dumpling', kind: 'assumed', source: 'made up', note: '' },
-  inventory_pork_lbs: { value: 3, unit: 'lb', kind: 'assumed', source: 'made up', note: '' } }
+  inventory_pork_lbs: { value: 3, unit: 'lb', kind: 'assumed', source: 'made up', note: '' },
+  price: { value: 1, unit: 'USD', kind: 'assumed', source: 'made up', note: '' } }
 const PORK: ChangedObject = { type: 'ingredient', id: 'pork', name: 'Pork', values: [{ key: 'inventory_pork_lbs', old: 3, new: 8 }] }
 
 describe('WhatChanged', () => {
@@ -87,6 +88,14 @@ describe('WhatChanged', () => {
     const machine = (type: 'machine' | 'station') => oldToNew({ type, id: '', name: '', values: [{ key: 'labor_mode', old: null, new: 'machine' }] }, A)
     expect([machine('machine'), machine('station')]).toEqual(['none → bought', 'folding: by hand → by machine'])
     expect(oldToNew({ ...PORK, values: [{ key: 'pork_g', old: 4, new: 5 }, { key: 'pork_g', old: null, new: 6 }] }, A)).toBe(
-      'pork each: 4 g per dumpling → 5 g per dumpling, pork each: not filled in yet → 6 g per dumpling')
+      'pork each: 4 g → 5 g, pork each: not filled in yet → 6 g')
+  })
+
+  it('never shows the same number twice for one that did change', () => {
+    const moved = (key: string, old: number, now: number) => oldToNew({ ...PORK, values: [{ key, old, new: now }] }, A)
+    expect([moved('pork_g', 8.51, 8.54), moved('pork_g', 8.5, 8.54), moved('pork_g', 8.5, 9.24)]).toEqual(
+      ['pork each: 8.51 g → 8.54 g', 'pork each: 8.5 g → 8.54 g', 'pork each: 8.5 g → 9.2 g'])
+    expect([moved('price', 1.1, 1.104), moved('price', 100.2, 100.4), moved('price', 2, 2)]).toEqual(
+      ['price: $1.100 → $1.104', 'price: $100.200 → $100.400', 'price: $2.00 → $2.00'])
   })
 })

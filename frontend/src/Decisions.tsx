@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { doAction, getDecisions } from './api'
 import { DecisionLog } from './DecisionLog'
-import { money, whole } from './format'
+import { cash, whole } from './format'
 import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
@@ -77,7 +77,7 @@ function Inputs({ action, f, set, shocks, assumptions }: {
     case 'buy_machine':
       return (
         <p>
-          A machine costs <Source tip={sourceOf('machine_price', assumptions.machine_price)}>{money(Number(assumptions.machine_price?.value ?? 0))}</Source> and
+          A machine costs <Source tip={sourceOf('machine_price', assumptions.machine_price)}>{cash(Number(assumptions.machine_price?.value ?? 0))}</Source> and
           folds <Source tip={sourceOf('machine_rate_per_hr', assumptions.machine_rate_per_hr)}>{whole(Number(assumptions.machine_rate_per_hr?.value ?? 0))} dumplings an hour</Source>.
         </p>
       )
