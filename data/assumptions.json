@@ -157,7 +157,7 @@
     "value": 30,
     "unit": "USD/day",
     "kind": "assumed",
-    "source": "my choice: more kitchen space, gas and water a day. not the whole lease: that is paid either way, so it doesn't change make vs buy",
+    "source": "my choice: more kitchen space, gas and water a day. not the whole lease: that is paid either way, so it doesn't change make vs buy. for scale: shared kitchens rent for $15 to $45 an hour in the us, and 42% of them average $20 to $29 (2023 shared kitchen operator survey, https://www.thefoodcorridor.com/toolkit-guide/pricing-models/, read 2026-12-26), so $30 is about one more kitchen hour plus gas and water",
     "note": "extra daily cost of making your own. buying frozen has none of it"
   },
   "shop_lease_per_month": {
