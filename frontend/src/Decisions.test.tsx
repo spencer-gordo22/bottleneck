@@ -1,7 +1,8 @@
 // renders to plain html with react-dom/server: no browser or extra test library
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ActionButtons, WhatChanged } from './Decisions'
+import { ActionButtons, ActionForm, WhatChanged } from './Decisions'
+import { NO_SHOCKS } from './shocks'
 import type { ActionResult, Assumptions, ChangedObject, RejectResult, Role } from './types'
 import { oldToNew, type Now } from './words'
 
@@ -62,6 +63,11 @@ const A: Assumptions = { pork_g: { value: 4, unit: 'g/dumpling', kind: 'assumed'
   inventory_pork_lbs: { value: 3, unit: 'lb', kind: 'assumed', source: 'made up', note: '' },
   price: { value: 1, unit: 'USD', kind: 'assumed', source: 'made up', note: '' } }
 const PORK: ChangedObject = { type: 'ingredient', id: 'pork', name: 'Pork', values: [{ key: 'inventory_pork_lbs', old: 3, new: 8 }] }
+
+it('opens the recipe with one decimal, and a missing weight empty', () => {
+  const html = renderToStaticMarkup(<ActionForm pick={{ action: 'change_recipe' }} role="owner" shocks={NO_SHOCKS} config={{ cabbage_g: 5.25 }} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />)
+  expect([...html.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])).toEqual(['4', '5.3', '', ''])
+})
 
 describe('WhatChanged', () => {
   const chips = (r: Partial<ActionResult | RejectResult>) => {

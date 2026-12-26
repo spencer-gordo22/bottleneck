@@ -180,9 +180,10 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   onDone: (r: ActionResult) => void; /** the shop may not be what the page shows */ onRefused: () => void; onCancel: () => void
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
+  const grams = (k: string) => now(k) && String(Math.round(Number(now(k)) * 10) / 10)
   const [start] = useState<Fields>({
     to: pick.to ?? 'make', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
-    target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, now(k)])),
+    target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)
   const [busy, setBusy] = useState(false)
