@@ -350,11 +350,10 @@ describe('applying the best plan', () => {
     cleanup()
     const held = new Promise<void>((r) => (finish = r))
     sent = fakeShop({
-      '/api/summary': () => ({ ok: true, mode: calls('/api/actions/switch_mode') ? 'make' : 'buy', labor_mode: calls('/api/actions/buy_machine') ? 'machine' : 'hand',
+      '/api/summary': () => ({ ok: true, mode: calls('/api/actions/buy_machine') ? 'make' : 'buy', labor_mode: calls('/api/actions/buy_machine') ? 'machine' : 'hand',
         break_even_qty: 40, hand: { break_even_qty: 120 } }),
       '/api/optimize': (req: Parameters<typeof plan>[0]) => (req.qty_per_day === -1 ? { ok: false, error: 'a made-up refusal' } : plan(req)),
       '/api/actions/buy_machine': () => (calls('/api/actions/buy_machine') > 1 ? { ok: false, error: 'already has a machine' } : held.then(() => result(1))),
-      '/api/actions/switch_mode': () => result(2),
     })
     render(<App />)
     fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
@@ -366,7 +365,7 @@ describe('applying the best plan', () => {
     expect(button('Switching…').disabled).toBe(true)
     finish()
     await screen.findByText(/That's the best plan/)
-    expect([calls('/api/actions/buy_machine'), calls('/api/actions/switch_mode')]).toEqual([1, 1])
+    expect(calls('/api/actions/buy_machine')).toBe(1)
     expect(screen.queryByRole('alert')).toBeNull()
   }
 
@@ -389,7 +388,7 @@ describe('applying the best plan', () => {
     finish()
     await waitFor(() => expect(calls('/api/summary')).toBe(2)) // it reloads once it's done
     fireEvent.click(button('Summary'))
-    expect(await screen.findAllByText('Done. Nothing changed.')).toHaveLength(2)
+    await screen.findByText('Done. Nothing changed.')
   })
 })
 

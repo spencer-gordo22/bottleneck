@@ -1,6 +1,6 @@
 // made-up values only
 import { expect, it } from 'vitest'
-import { planRequest, stepsTo, usable } from './plan'
+import { planRequest, stepTo, usable } from './plan'
 
 it('asks for what you typed, and leaves the rest to the shop', () => {
   const shocks = { pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }
@@ -26,12 +26,12 @@ it('reads each box on its own, so a bad one doesn’t undo the others', () => {
   expect(['50', '50.4', '0.4'].map((qty_per_day) => usable({ qty_per_day }).qty_per_day)).toEqual([50, 50, 1])
 })
 
-it('takes only the actions the shop still needs to get to a plan', () => {
-  const [buy_machine, make, buy] = [{ action: 'buy_machine', inputs: {} }, { action: 'switch_mode', inputs: { to: 'make' } }, { action: 'switch_mode', inputs: { to: 'buy' } }]
+it('takes one action to get the shop to a plan', () => {
+  const [both, buy_machine, make, buy] = [{ action: 'buy_machine', inputs: { also_make: true } }, { action: 'buy_machine', inputs: {} }, { action: 'switch_mode', inputs: { to: 'make' } }, { action: 'switch_mode', inputs: { to: 'buy' } }]
   const [frozen, hand, machine] = [{ mode: 'buy', labor_mode: 'hand' }, { mode: 'make', labor_mode: 'hand' }, { mode: 'make', labor_mode: 'machine' }] as const
-  expect([frozen, hand, machine].map((shop) => stepsTo('machine', shop))).toEqual([[buy_machine, make], [buy_machine], []])
-  expect([frozen, hand, machine].map((shop) => stepsTo('buy', shop))).toEqual([[], [buy], [buy]])
-  expect([frozen, hand, machine].map((shop) => stepsTo('hand', shop))).toEqual([[make], [], null]) // a machine can't be sold
-  expect([frozen, hand, machine].map((shop) => stepsTo('mixed', shop))).toEqual([null, null, null]) // nor the folding split
-  expect(stepsTo('machine', { mode: 'buy', labor_mode: 'machine' })).toEqual([make]) // it has one, unused
+  expect([frozen, hand, machine].map((shop) => stepTo('machine', shop))).toEqual([both, buy_machine, 'there'])
+  expect([frozen, hand, machine].map((shop) => stepTo('buy', shop))).toEqual(['there', buy, buy])
+  expect([frozen, hand, machine].map((shop) => stepTo('hand', shop))).toEqual([make, 'there', null]) // a machine can't be sold
+  expect([frozen, hand, machine].map((shop) => stepTo('mixed', shop))).toEqual([null, null, null]) // nor the folding split
+  expect(stepTo('machine', { mode: 'buy', labor_mode: 'machine' })).toEqual(make) // it has one, unused
 })
