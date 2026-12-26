@@ -293,6 +293,12 @@ async function decide(next: object[]) {
 const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'order_supplies', role: 'owner', at, reason: 'made up', status: 'applied', proposal_id: null,
   inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })
 
+it('works out the best plan again after a decision', async () => {
+  const before = asked().length
+  await decide([saved('2030-01-02 10:00:00')])
+  await waitFor(() => expect(asked()).toHaveLength(before + 1))
+})
+
 it('shows a menu price you save over the one you were trying, and keeps the other numbers you typed', async () => {
   type('Menu price, dollars', 1.2)
   type('Dumplings a day', 300)
