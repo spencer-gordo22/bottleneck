@@ -97,7 +97,8 @@ def expected(cfg, shocks=None):
 def _buy_machine(st, cfg, inputs):
     if st.get("labor_mode") == "machine":
         raise ActionError("the shop already has a machine")
-    return {"labor_mode": "machine"}
+    also = _switch_mode(st, cfg, {"to": "make"}) if inputs.get("also_make") else {}  # a shop that buys has no use for it yet
+    return {"labor_mode": "machine", **also}
 
 
 def _switch_mode(st, cfg, inputs):

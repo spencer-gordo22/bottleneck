@@ -56,7 +56,10 @@ SHOCK = {"shocks": {"pork": 0.1}}
 
 
 @pytest.mark.parametrize("action,inputs,says", [
-    ("buy_machine", {"to": "make"}, "unknown field to: use nothing"),
+    ("buy_machine", {"to": "make"}, "unknown field to: use also_make"),
+    ("buy_machine", {"also_make": "true"}, "also_make must be true or false"),
+    ("buy_machine", {"also_make": 1}, "also_make must be true or false"),
+    ("propose_change", {"action": "buy_machine", "inputs": {"also_make": "true"}}, "also_make must be true or false"),
     ("switch_mode", ["make"], "inputs must be an object"),
     ("order_supplies", {"ingredient": ["pork"], "lbs": 1}, "ingredient must be 1 to 64 letters"),
     ("change_recipe", {"pork_g": "12"}, "pork_g must be a number"),

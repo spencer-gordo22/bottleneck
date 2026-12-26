@@ -22,7 +22,7 @@ SHOCKS, RECIPE, SWITCH = dict.fromkeys(scenario.SHOCKABLE, NUMBER), dict.fromkey
 # a response to a price change -> what it takes on top of the shocks
 RESPONSES = {"absorb": {}, "raise_menu_price": {"menu_price_per_dumpling": NUMBER}, "change_recipe": RECIPE, "switch_mode": SWITCH}
 INPUTS = {
-    "buy_machine": {}, "switch_mode": SWITCH, "change_recipe": RECIPE, "order_supplies": {"ingredient": WORD, "lbs": NUMBER},
+    "buy_machine": {"also_make": FLAG}, "switch_mode": SWITCH, "change_recipe": RECIPE, "order_supplies": {"ingredient": WORD, "lbs": NUMBER},
     "respond_to_shock": lambda x: {"shocks": SHOCKS, "response": WORD, **(_named(RESPONSES, x.get("response")) or {})},
     "propose_change": lambda x: {"action": WORD, "inputs": _named(SUGGESTED, x.get("action"))},
 }

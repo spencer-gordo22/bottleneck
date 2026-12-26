@@ -316,6 +316,62 @@ def test_buy_machine_makes_a_machine_at_the_fold_station():
     assert changed(d) == {("machine", "fold_machine"): ["labor_mode"], ("station", "fold"): ["labor_mode"]}
 
 
+BOTH = {"labor_mode": "machine", "mode": "make"}
+
+
+def test_buying_a_machine_can_also_switch_to_making_as_one_decision():
+    out = act("buy_machine", "owner", "fold our own", {"also_make": True})
+    (r,) = rows()
+    assert (r["action"], json.loads(r["inputs_json"])) == ("buy_machine", {"also_make": True})
+    assert json.loads(r["changes_json"]) == out["changes"] == current_state() == BOTH
+    assert BOTH.items() <= json.loads(r["config_json"]).items() and BOTH.items() <= objects(ontology.config).items()
+    assert changed(out["decision_id"]) == {("machine", "fold_machine"): ["labor_mode"], ("station", "fold"): ["labor_mode"],
+                                           ("supplier", "frozen"): ["mode"], ("supplier", "ingredients"): ["mode"]}
+
+
+@pytest.mark.parametrize("inputs", [{}, {"also_make": False}, {"also_make": None}])
+def test_a_machine_alone_leaves_the_shop_buying(inputs):
+    assert act("buy_machine", "owner", "r", inputs)["changes"] == {"labor_mode": "machine"}
+    assert objects(ontology.config)["mode"] == "buy"
+
+
+@pytest.mark.parametrize("role", ["prep_cook", "kitchen_manager"])
+def test_also_switching_is_still_only_for_who_can_buy_the_machine(role):
+    before = objects(ontology.config)
+    with pytest.raises(ActionError) as e:
+        act("buy_machine", role, "r", {"also_make": True})
+    assert e.value.status == 403 and rows() == [] and objects(ontology.config) == before
+
+
+def test_a_shop_that_makes_its_own_can_not_also_switch():
+    act("switch_mode", "owner", "r", {"to": "make"})
+    before = rows()
+    for action, inputs in [("buy_machine", {"also_make": True}), ("propose_change", {"action": "buy_machine", "inputs": {"also_make": True}})]:
+        with pytest.raises(ActionError, match="already makes its own"):
+            act(action, "owner", "r", inputs)
+    assert rows() == before and "labor_mode" not in objects(ontology.config)  # no machine either
+
+
+def test_a_suggested_machine_and_switch_is_one_decision_once_approved():
+    from app import app
+    c = app.test_client()
+
+    def suggest():
+        return c.post("/api/actions/propose_change", json={"role": "prep_cook", "reason": "r", "inputs": {
+            "action": "buy_machine", "inputs": {"also_make": True}}}).json["decision_id"]
+
+    def approved(i):
+        return c.post(f"/api/proposals/{i}/approve", json={"role": "owner", "reason": "ok"})
+    p = suggest()
+    assert current_state() == {}
+    act("switch_mode", "owner", "made the switch already", {"to": "make"})
+    before = rows()
+    assert approved(p).status_code == 400 and rows() == before and "labor_mode" not in objects(ontology.config)
+    act("switch_mode", "owner", "and back", {"to": "buy"})
+    assert approved(p).json["changes"] == BOTH
+    assert len(rows()) == 4 and rows()[-1]["proposal_id"] == p and objects(ontology.config)["mode"] == "make"
+
+
 def test_switch_mode_marks_the_active_supplier():
     start = "how the shop starts, before any decision"
     assert prop("supplier", "frozen", "active") == ("true", start, "my choice")  # a new shop buys
@@ -431,7 +487,7 @@ def test_amounts_must_be_real_numbers(grams):
 
 
 def test_actions_change_exactly_the_object_types_and_stations_they_link_to():
-    runs = [*VALID.items(), ("switch_mode", {"to": "buy"})] + [
+    runs = [*{**VALID, "buy_machine": {"also_make": True}, "switch_mode": {"to": "buy"}}.items()] + [
         ("respond_to_shock", {"shocks": {"pork": 0.1}, "response": r, **extra}) for r, extra in [
             ("raise_menu_price", {"menu_price_per_dumpling": 3}), ("change_recipe", {"cabbage_g": 9}), ("switch_mode", {"to": "make"})]]
     did = {a: set() for a in actions.HANDLERS}
