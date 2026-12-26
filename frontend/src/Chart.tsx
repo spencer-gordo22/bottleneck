@@ -3,7 +3,7 @@ import { useId, useSyncExternalStore } from 'react'
 import { linePath, ticks, type Point } from './scale'
 
 export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
-/** a vertical line at x; with y, a dot on it too. labels take turns on three rows so close ones don't overlap */
+/** a vertical line at x; with y, a dot on it too. labels take turns on four rows, one for each a chart can have, so none overlap */
 export type Marker = { x: number; y?: number; label: string }
 
 /** px wide as drawn; narrower on a phone, or its words shrink with it */
@@ -12,8 +12,8 @@ const onResize = (changed: () => void) => {
   addEventListener('resize', changed)
   return () => removeEventListener('resize', changed)
 }
-const H = 300
-const PAD = { left: 64, right: 20, top: 64, bottom: 44 }
+const H = 320
+const PAD = { left: 64, right: 20, top: 84, bottom: 44 }
 
 export function Chart(props: {
   title: string
@@ -68,7 +68,7 @@ export function Chart(props: {
         {markers.map((m, i) => (
           <g key={`${m.x}-${m.label}`}>
             <line className="marker" x1={sx(m.x)} x2={sx(m.x)} y1={PAD.top} y2={H - PAD.bottom} />
-            <text className="marker-label" x={sx(m.x)} y={PAD.top - 10 - (i % 3) * 20} textAnchor={anchor(sx(m.x))}>
+            <text className="marker-label" x={sx(m.x)} y={PAD.top - 10 - (i % 4) * 20} textAnchor={anchor(sx(m.x))}>
               {m.label}
             </text>
             {m.y !== undefined && <rect className="marker-dot" x={sx(m.x) - 5} y={sy(m.y) - 5} width={10} height={10} />}
