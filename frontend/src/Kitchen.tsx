@@ -132,10 +132,10 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
         {practiced && (
           <div className="row toggle" role="group" aria-label="How practiced the folder is" style={{ flexBasis: '100%' }}>
             <button aria-pressed={practice === 'experienced'} onClick={() => setPractice('experienced')}>
-              Experienced
+              Experienced folder
             </button>
             <button aria-pressed={practice === 'new'} onClick={() => setPractice('new')}>
-              New
+              New folder
             </button>
             {d?.practice && (
               <Source

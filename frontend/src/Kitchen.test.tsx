@@ -116,10 +116,10 @@ it('draws the stations in the order the shop has them', async () => {
 
 it('offers a new or an experienced folder only by hand and to order, where it changes something', async () => {
   const asked = start()
-  const offered = () => screen.queryByRole('button', { name: 'New' }) !== null
+  const offered = () => screen.queryByRole('button', { name: 'New folder' }) !== null
   expect(offered()).toBe(false)
   press('Fold to order')
-  press('New')
+  press('New folder')
   await waitFor(() => expect(asked()).toMatchObject({ fold_ahead: false, practice: 'new' }))
   press('Machine')
   expect(offered()).toBe(false)
@@ -132,7 +132,7 @@ it("says how fast and steady the folder is, and that the cost keeps the new fold
   press('Fold to order')
   await screen.findByRole('button', { name: 'What practice changes' })
   expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour\. The time for each one varies by about 10%\. .* after 16 weeks .* The costs above use the new folder's speed\..*\nFolding speed\nGain from practice\nPractice so far\nExperienced folder variation$/)
-  press('New')
+  press('New folder')
   await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour\. The time for each one varies by about 40%\..*\nFolding speed\nNew folder variation$/))
 })
 
@@ -188,7 +188,7 @@ it('gives an experienced folder the practice of the volume at the top, and asks 
   expect(asked().config).not.toHaveProperty('qty_per_day')
   press('Fold to order')
   await waitFor(() => expect(asked().config).toMatchObject({ qty_per_day: 700 }))
-  press('New')
+  press('New folder')
   await waitFor(() => expect(asked().practice).toBe('new'))
   expect(asked().config).not.toHaveProperty('qty_per_day')
 })
