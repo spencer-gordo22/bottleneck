@@ -26,14 +26,14 @@ it('asks again by itself once the wait the server asked for is over, and only th
   const { container, rerender } = render(<Part part="a" />)
   const now = () => [container.textContent, fetch.mock.calls.length]
   await pass(31)
-  expect(now()).toEqual(['made-up refusal', 1])
+  expect(now()).toEqual(['Made-up refusal.', 1])
   await pass(1)
-  expect(now()).toEqual(['made-up refusal', 2]) // still too soon: it waits again
+  expect(now()).toEqual(['Made-up refusal.', 2]) // still too soon: it waits again
   await pass(5)
   expect(now()).toEqual(['[7]', 3])
   rerender(<Part part="b" />)
   await pass(600)
-  expect(now()).toEqual(['made-up refusal', 4]) // any other refusal would only come back
+  expect(now()).toEqual(['Made-up refusal.', 4]) // any other refusal would only come back
 })
 
 it('comes back by itself after a lost connection or a restart', async () => {

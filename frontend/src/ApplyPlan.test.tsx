@@ -85,9 +85,9 @@ it('stops at a step the server refuses, says so until the shop is on the plan, a
   vi.stubGlobal('fetch', async (path: string) => (paths.push(path), Response.json({ ok: false, error: 'already has a machine' }, { status: 409 })))
   const { rerender } = render(button('owner', FROZEN))
   fireEvent.click(shown())
-  await screen.findByText(/already has a machine/)
+  await screen.findByText(/already has a machine/i)
   expect(paths).toEqual(['/api/actions/buy_machine'])
   expect([onChanged.mock.calls.length, shown().disabled]).toEqual([1, false])
   rerender(button('owner', MACHINE)) // got there with the decision buttons
-  expect([shown().textContent, screen.queryByText(/already has a machine/)]).toEqual(['On best plan', null])
+  expect([shown().textContent, screen.queryByText(/already has a machine/i)]).toEqual(['On best plan', null])
 })

@@ -330,10 +330,10 @@ export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', s
 export const movedPrices = (shocks: Record<string, number>) => Object.entries(shocks).filter(([, v]) => v !== 0)
   .map(([k, v]) => `${INGREDIENTS[k as keyof typeof INGREDIENTS]?.toLowerCase() ?? k} ${signed(v)}`).join(', ')
 
-/** a message for anything thrown by api.ts */
+/** a message for anything thrown by api.ts, as a sentence of its own */
 export function problem(e: unknown): string {
   if (e instanceof Error && 'status' in e && (e.status === 0 || Number(e.status) >= 502)) return "Can't reach the app's server."
-  return plain(e instanceof Error ? e.message : String(e), NAMES)
+  return capital(plain(e instanceof Error ? e.message : String(e), NAMES)).replace(/[^.!?]$/, '$&.')
 }
 
 const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', GASREGW: 'fuel' }

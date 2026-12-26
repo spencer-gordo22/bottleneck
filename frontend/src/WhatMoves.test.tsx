@@ -58,7 +58,7 @@ it('says so, and shows no break-evens, when one of them is refused', async () =>
   fakeShop({ '/api/optimize/many': ({ plans }: { plans: OptimizeRequest[] }) =>
     (plans.length === 10 ? { ok: false, error: 'a made-up refusal' } : { ok: true, results: plans.map(plan) }) })
   show(1)
-  expect((await screen.findByText(/a made-up refusal/)).textContent).toMatch(/what moves it/)
+  expect((await screen.findByText(/a made-up refusal/i)).textContent).toMatch(/what moves it/)
   expect(screen.queryByRole('table')).toBeNull()
 })
 

@@ -52,7 +52,7 @@ it('drops why approving failed once you go for turning it down', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-  expect((await screen.findByRole('alert')).textContent).toContain('already has a machine')
+  expect((await screen.findByRole('alert')).textContent).toContain('Already has a machine.')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   fireEvent.click(screen.getByRole('button', { name: 'Turn down' }))
   expect(screen.queryByRole('alert')).toBeNull()

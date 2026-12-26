@@ -365,7 +365,7 @@ describe('applying the best plan', () => {
 
   it('carries on when the plan fails to load and comes back', async () => {
     type('Dumplings a day', -1)
-    await screen.findByText(/a made-up refusal/)
+    await screen.findByText(/a made-up refusal/i)
     type('Dumplings a day', '')
     await screen.findByText(/^Best plan/)
     await finishesOnce()
@@ -427,7 +427,7 @@ it('can try again when the shop doesn’t load, without starting over', async ()
   let down = true
   sent = fakeShop({ '/api/summary': () => (down ? { ok: false, error: 'a made-up outage' } : { ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
   render(<App />)
-  await screen.findByText(/a made-up outage/)
+  await screen.findByText(/a made-up outage/i)
   down = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   await screen.findByRole('button', { name: 'On best plan' })
@@ -444,7 +444,7 @@ it('looks at the shop again when an action is refused, and keeps the form and wh
   const asks = () => sent.filter(([path]) => path === '/api/decisions').length
   const before = asks()
   fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
-  await screen.findByText(/a made-up refusal/)
+  await screen.findByText(/a made-up refusal/i)
   await waitFor(() => expect(asks()).toBe(before + 1))
   expect(screen.getByRole('textbox', { name: /Why\?/ })).toHaveProperty('value', 'a made-up reason')
 })
