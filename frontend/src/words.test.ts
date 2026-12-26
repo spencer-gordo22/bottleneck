@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, note, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, showValue, sourceOf, stockFor, whereFrom } from './words'
 import { ApiError } from './api'
 import type { OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -13,8 +13,15 @@ describe('plain words', () => {
     expect(keys.filter((k) => !(k in LABELS))).toEqual([])
   })
 
+  it('has a short name of its own for every one of them too', () => {
+    expect(keys.filter((k) => !(k in NAMES))).toEqual([])
+    expect(new Set(Object.values(NAMES)).size).toBe(Object.keys(NAMES).length)
+    expect(Object.values(NAMES).filter((name) => name.split(' ').length > 4 || name !== name.toLowerCase())).toEqual([])
+  })
+
   it('swaps setting names in server messages', () => {
     expect(plain('pork share 0.3 is below min_pork_share 0.4')).toBe("pork share 0.3 is below least pork you'll allow in the filling 0.4")
+    expect(plain('pork_g is below min_pork_share', NAMES)).toBe('pork each is below least pork allowed')
     expect(plain('already in make mode')).toBe('already in make mode')
     expect(plain("role 'prep_cook' may not do this")).toBe("role 'prep cook' may not do this")
     expect(plain('pork_g, read at https://example.test/pork_g_price')).toBe(`${LABELS.pork_g}, read at https://example.test/pork_g_price`)
@@ -39,10 +46,18 @@ describe('plain words', () => {
   it('says where a number comes from', () => {
     expect(whereFrom({ kind: 'decided', source: 'decision #1' })).toBe('Set by decision #1')
     const a = { value: 9, unit: 'lb', kind: 'sourced' as const, source: 'https://example.test', note: '' }
-    expect(sourceOf('inventory_pork_lbs', a)).toBe('pork on hand: 9 lb. Source: https://example.test')
+    expect(sourceOf('inventory_pork_lbs', a)).toBe('Pork on hand: 9 lb. Source: https://example.test')
     expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'a guess' })).toContain('My choice: a guess')
     expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: enough for a week' })).toMatch(/\. My choice: enough for a week$/)
-    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: pork_g x qty_per_day' })).toMatch(/\. My choice: pork in each dumpling x dumplings a day$/)
+    expect(sourceOf('inventory_pork_lbs', { ...a, kind: 'assumed', source: 'my choice: pork_g x qty_per_day' })).toMatch(/\. My choice: pork each x dumplings a day$/)
+    expect(whereFrom({ kind: 'assumed', source: 'pork_g x 2' })).toBe('My choice: pork in each dumpling x 2') // the ontology's words
+  })
+
+  it('says who set a number: the shop, a decision or you', () => {
+    const list = { folders: { value: 2, unit: 'count', kind: 'assumed' as const, source: 'a guess', note: '' } }
+    expect(origin('folders', list, {}, false)).toBe('People folding: 2. My choice: a guess')
+    expect(origin('folders', list, { folders: 3 }, false)).toBe('People folding: 3. Set by a decision.')
+    expect(origin('folders', list, {}, true)).toBe("People folding: you changed this. Your shop's own is 2. My choice: a guess")
   })
 
   it('explains a server that cannot be reached', () => {
@@ -80,7 +95,7 @@ describe('payback', () => {
     expect(payback({ qty: 193.75, missing: [] })).toMatch(/^A folding machine pays for itself at 194 dumplings a day. Below that, folding by hand costs less\./)
     expect(payback({ qty: 0, missing: [] })).toMatch(/^A folding machine pays for itself from the first dumpling a day/)
     expect(payback({ qty: null, missing: [] })).toMatch(/wouldn't pay for itself/)
-    expect(payback({ qty: null, missing: ['machine_price'] })).toBe('Fill in price of a folding machine to see when a folding machine pays for itself.')
+    expect(payback({ qty: null, missing: ['machine_price'] })).toBe('Fill in machine price to see when a folding machine pays for itself.')
   })
 })
 

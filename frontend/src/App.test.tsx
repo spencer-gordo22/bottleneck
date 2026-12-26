@@ -147,7 +147,7 @@ it('works out every section with the staff you type, and never calls that a deci
   await waitFor(() => {
     for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3 })
   })
-  expect((await screen.findByTitle(/^3 people fold together/)).title).toMatch(/\nYou typed this\. The shop's own fewest people folding by hand at once: 1\. My choice: made up$/)
+  expect((await screen.findByTitle(/^3 people fold together/)).title).toMatch(/\nPeople folding: you changed this\. Your shop's own is 1\. My choice: made up$/)
   expect(document.body.innerHTML).not.toContain('Set by a decision')
 })
 

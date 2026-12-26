@@ -3,7 +3,7 @@ import { money, pct, whole } from './format'
 import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, Summary, SweepResult } from './types'
 import { signed } from './shocks'
 
-/** every key in data/assumptions.json, in words a restaurant owner uses */
+/** every key in data/assumptions.json, spelled out for the ontology */
 export const LABELS: Record<string, string> = {
   pork_g: 'pork in each dumpling',
   cabbage_g: 'cabbage in each dumpling',
@@ -77,6 +77,81 @@ export const LABELS: Record<string, string> = {
   labor_mode: 'folding by hand or by machine',
 }
 
+/** the same in a few words, for everywhere else. lower case, as in a sentence; capital() starts a line with one */
+export const NAMES: Record<string, string> = {
+  pork_g: 'pork each',
+  cabbage_g: 'cabbage each',
+  wrapper_g: 'flour each',
+  wrapper_dough_g: 'dough each',
+  other_filling_g: 'seasoning each',
+  fold_rate_per_hr: 'folding speed',
+  wage_hr: 'hourly pay',
+  min_shift_hours: 'shortest shift',
+  max_shift_hours: 'longest shift',
+  prep_hours_per_day: 'prep time',
+  dough_mix_minutes: 'mixing dough',
+  filling_mix_minutes: 'mixing filling',
+  mix_batch_dumplings: 'mix size',
+  folders: 'people folding',
+  hand_share: 'share by hand',
+  machine_price: 'machine price',
+  machine_listing_price: 'machine price in china',
+  machine_duty_pct: 'machine duty',
+  machine_freight: 'machine shipping',
+  machine_rate_per_hr: 'machine speed',
+  machine_life_years: 'machine life',
+  machine_setup_clean_hours_per_day: 'machine setup and cleaning',
+  operator_min_shift_hours: "operator's shortest shift",
+  machine_maintenance_pct_per_year: 'yearly machine upkeep',
+  waste_pct: 'food wasted',
+  rent_energy_per_day: 'kitchen costs',
+  shop_lease_per_month: 'shop rent',
+  buy_case_price: 'frozen case price',
+  buy_case_count: 'frozen case size',
+  buy_dumpling_g: 'frozen dumpling weight',
+  buy_case_price_date: 'case price month',
+  delivery_miles: 'delivery distance',
+  truck_mpg: 'van mileage',
+  buy_deliveries_per_week: 'frozen deliveries',
+  make_deliveries_per_week: 'ingredient runs',
+  open_days_per_week: 'days open a week',
+  open_days_per_year: 'days open a year',
+  passthrough_pct: 'share passed on',
+  passthrough_lag_months: 'supplier delay',
+  cabbage_usd_per_lb: 'cabbage price',
+  other_filling_usd_per_lb: 'seasoning price',
+  min_pork_share: 'least pork allowed',
+  learning_rate: 'gain from practice',
+  inventory_pork_lbs: 'pork on hand',
+  inventory_flour_lbs: 'flour on hand',
+  inventory_cabbage_lbs: 'cabbage on hand',
+  qty_per_day: 'dumplings a day',
+  menu_price_per_dumpling: 'menu price',
+  first_batch: 'practice so far',
+  orders_per_hour: 'orders each hour',
+  dumplings_per_order: 'order size',
+  steamer_capacity: 'steamer size',
+  steam_minutes: 'steaming time',
+  steam_max_wait_minutes: 'longest steamer wait',
+  serve_minutes_per_order: 'serving time',
+  fold_cv_new: 'new folder variation',
+  fold_cv_hand: 'experienced folder variation',
+  fold_cv_machine: 'machine variation',
+  serve_cv: 'serving variation',
+  setup_lease_deposit: 'lease deposit',
+  setup_buildout: 'building work',
+  setup_equipment: 'kitchen equipment',
+  setup_permits: 'permits and licenses',
+  setup_opening_inventory: 'first supplies',
+  setup_lease_deposit_lean: 'lease deposit, lean',
+  setup_buildout_lean: 'building work, lean',
+  setup_equipment_lean: 'kitchen equipment, lean',
+  setup_permits_lean: 'permits and licenses, lean',
+  setup_opening_inventory_lean: 'first supplies, lean',
+  labor_mode: 'folding method',
+}
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 /** what the make and buy costs are worked out from (shown on hover) */
 export const FOLD_FROM = {
   hand: ['fold_rate_per_hr', 'wage_hr', 'min_shift_hours', 'max_shift_hours', 'folders'],
@@ -102,11 +177,11 @@ export function weights(config: Config, assumptions: Assumptions): { ours: numbe
 }
 
 export const workedOut = (keys: string[], stores = true) =>
-  `Worked out from: ${keys.map((k) => LABELS[k] ?? k).join(', ')}${stores ? ', and the latest store prices' : ''}.`
+  `Worked out from: ${keys.map((k) => NAMES[k] ?? k).join(', ')}${stores ? ', and the latest store prices' : ''}.`
 
-/** swap setting names inside a server message for plain words; web addresses stay as they are */
-export const plain = (message: string) =>
-  message.replace(/https?:\/\/\S+|\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => k.startsWith('http') ? k : LABELS[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
+/** swap setting names inside a server message for plain words, the ontology's unless given others; web addresses stay as they are */
+export const plain = (message: string, names = LABELS) =>
+  message.replace(/https?:\/\/\S+|\b[a-z]+(?:_[a-z0-9]+)+\b/g, (k) => k.startsWith('http') ? k : names[k] ?? (ROLES as Record<string, string>)[k]?.toLowerCase() ?? k.replace(/_/g, ' '))
 
 const UNIT_WORDS: Record<string, string> = {
   'g/dumpling': 'g per dumpling',
@@ -154,23 +229,23 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
 
 /** hover text for a number that comes straight from your list */
 export function sourceOf(key: string, a: Assumption | undefined): string {
-  if (!a) return LABELS[key] ?? key
-  return `${LABELS[key] ?? key}: ${showValue(a)}. ${whereFrom(a)}`
+  const name = capital(NAMES[key] ?? key)
+  return a ? `${name}: ${showValue(a)}. ${whereFrom(a, NAMES)}` : name
 }
 
 /** "Source: a shop", "My choice: a guess", "Set by decision #1" */
-export function whereFrom({ kind, source: s }: { kind: string; source: string }): string {
-  const source = plain(s)
+export function whereFrom({ kind, source: s }: { kind: string; source: string }, names = LABELS): string {
+  const source = plain(s, names)
   if (kind === 'decided') return `Set by ${source}`
   return kind === 'sourced' ? `Source: ${source}` : `My choice${source.startsWith('my choice') ? source.slice('my choice'.length) : `: ${source}`}`
 }
 
-/** hover text for a number that can also come from a decision, or from a box at the top */
+/** hover text for a number that can also come from a decision, or from a box or slider at the top */
 export function origin(key: string, assumptions: Assumptions, config: Config, typed: boolean): string {
   const a = assumptions[key]
   const shops = config[key] === undefined || !a ? sourceOf(key, a)
-    : `${LABELS[key]}: ${showValue({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
-  return typed ? `You typed this. The shop's own ${shops}` : shops
+    : `${capital(NAMES[key] ?? key)}: ${showValue({ value: config[key] as Assumption['value'], unit: a.unit })}. Set by a decision.`
+  return typed ? shops.replace(': ', ": you changed this. Your shop's own is ") : shops
 }
 
 export const ROLES: Record<Role, string> = { owner: 'Owner', kitchen_manager: 'Kitchen manager', prep_cook: 'Prep cook' }
@@ -223,7 +298,7 @@ export const movedPrices = (shocks: Record<string, number>) => Object.entries(sh
 /** a message for anything thrown by api.ts */
 export function problem(e: unknown): string {
   if (e instanceof Error && 'status' in e && (e.status === 0 || Number(e.status) >= 502)) return "Can't reach the app's server."
-  return plain(e instanceof Error ? e.message : String(e))
+  return plain(e instanceof Error ? e.message : String(e), NAMES)
 }
 
 const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', GASREGW: 'fuel' }
@@ -240,7 +315,7 @@ export function note(n: string): string {
   if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so that month is skipped, not guessed.`
   m = n.match(/^(\d{4}-\d{2}): no fred data for (.+), passthrough left blank$/)
   if (m) return `There are no store prices for ${ids(m[2])} in ${month(m[1])}, so how much the supplier passes on can't be worked out.`
-  return plain(n)
+  return plain(n, NAMES)
 }
 
 /** what a price change does to the best plan, one short line each; none without one */
@@ -319,13 +394,13 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
     }
     if (key === 'labor_mode') return o.type === 'machine' ? 'none → bought' : `folding: by ${old ?? 'hand'} → by ${now}`
     const show = (value: Assumption['value']) => showValue({ value, unit: assumptions[key]?.unit ?? '' })
-    return `${LABELS[key] ?? key}: ${show(old)} → ${show(now)}`
+    return `${NAMES[key] ?? key}: ${show(old)} → ${show(now)}`
   }).join(', ')
 }
 
 /** when a folding machine beats folding by hand */
 export function payback({ qty, missing }: SweepResult['machine_payback']): string {
-  if (missing.length) return `Fill in ${missing.map((k) => LABELS[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
+  if (missing.length) return `Fill in ${missing.map((k) => NAMES[k] ?? k).join(', ')} to see when a folding machine pays for itself.`
   if (qty === null) return `A folding machine wouldn't pay for itself at any number of dumplings a day.`
   if (qty === 0)
     return `A folding machine pays for itself from the first dumpling a day: owning, running and cleaning it costs less than paying someone for a whole folding shift.`

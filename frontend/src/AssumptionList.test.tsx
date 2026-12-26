@@ -23,17 +23,17 @@ it('lists every number the server sent once opened, as the page uses it now, eac
   const rows = () => screen.queryAllByRole('listitem').map((li) => [...li.children].map((c) => c.textContent))
   expect([rows(), sent]).toEqual([[], []]) // the store prices aren't asked for until it's opened
   fireEvent.click(screen.getByRole('button', { name: 'Assumptions' }))
-  await screen.findByText(/^pork price/)
+  await screen.findByText(/^Pork price/)
   expect(rows()).toEqual([
-    ['pork in each dumpling: 5 g per dumpling', 'my choice'], // changed, so no longer the sourced one
-    ["hourly pay for a folder or the machine's operator: $10.00 an hour", 'sourced'],
-    ['share of ingredients thrown out: 10%', 'my choice'],
-    ['fewest people folding by hand at once: 2', 'my choice'],
-    ['minutes to steam a batch: 9 minutes a batch', 'my choice'],
-    ['pork price, February 2030: $2.00 a lb', 'sourced'], ['flour price, February 2030: $0.50 a lb', 'sourced'], ['gas price, February 2030: $3.00 a gallon', 'sourced'],
+    ['Pork each: 5 g per dumpling', 'my choice'], // changed, so no longer the sourced one
+    ['Hourly pay: $10.00 an hour', 'sourced'],
+    ['Food wasted: 10%', 'my choice'],
+    ['People folding: 2', 'my choice'],
+    ['Steaming time: 9 minutes a batch', 'my choice'],
+    ['Pork price, February 2030: $2.00 a lb', 'sourced'], ['Flour price, February 2030: $0.50 a lb', 'sourced'], ['Fuel price, February 2030: $3.00 a gallon', 'sourced'],
   ])
   fireEvent.click(screen.getByRole('button', { name: '$10.00 an hour' }))
-  expect(screen.getByRole('note').textContent).toBe('where wage_hr is from')
+  expect(screen.getByRole('note').textContent).toBe("Hourly pay for a folder or the machine's operator.\nwhere wage_hr is from")
   fireEvent.click(screen.getByRole('button', { name: '$3.00 a gallon' }))
   expect(screen.getByRole('link').getAttribute('href')).toBe('https://fred.stlouisfed.org/series/GASREGW')
 })

@@ -4,9 +4,9 @@ import { Source } from './Source'
 import type { Assumptions, Config } from './types'
 import { Loading, More, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { LABELS, month, showValue } from './words'
+import { capital, LABELS, month, NAMES, showValue } from './words'
 
-const STORE = [['pork price', 'APU0000FD4101'], ['flour price', 'APU0000701111'], ['gas price', 'GASREGW']] as const
+const STORE = [['Pork price', 'APU0000FD4101'], ['Flour price', 'APU0000701111'], ['Fuel price', 'GASREGW']] as const
 
 /** the latest saved store prices, asked for only once this is on the page */
 function StorePrices() {
@@ -37,7 +37,8 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
           return (
             <li key={k}>
               <span>
-                {LABELS[k] ?? k}: <Source tip={from(k)}>{showValue({ value, unit: a.unit })}</Source>
+                {/* the short name; what it means in full is the first thing its source says */}
+                {capital(NAMES[k] ?? k)}: <Source tip={`${capital(LABELS[k] ?? k)}.\n${from(k)}`}>{showValue({ value, unit: a.unit })}</Source>
               </span>
               <span className={`tag kind-${sourced ? 'sourced' : 'assumed'}`}>{sourced ? 'sourced' : 'my choice'}</span>
             </li>

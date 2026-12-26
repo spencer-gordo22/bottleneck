@@ -87,6 +87,6 @@ describe('WhatChanged', () => {
     const machine = (type: 'machine' | 'station') => oldToNew({ type, id: '', name: '', values: [{ key: 'labor_mode', old: null, new: 'machine' }] }, A)
     expect([machine('machine'), machine('station')]).toEqual(['none → bought', 'folding: by hand → by machine'])
     expect(oldToNew({ ...PORK, values: [{ key: 'pork_g', old: 4, new: 5 }, { key: 'pork_g', old: null, new: 6 }] }, A)).toBe(
-      'pork in each dumpling: 4 g per dumpling → 5 g per dumpling, pork in each dumpling: not filled in yet → 6 g per dumpling')
+      'pork each: 4 g per dumpling → 5 g per dumpling, pork each: not filled in yet → 6 g per dumpling')
   })
 })

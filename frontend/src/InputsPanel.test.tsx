@@ -19,14 +19,14 @@ const html = (typed: Typed = {}, config: Config = {}, p: OptimizeResult | null =
 it('starts each box at the shop’s own number, and says where it comes from, also after you type', () => {
   const boxes = (h: string) => [...h.matchAll(/<input type="number"[^>]* value="([^"]*)"/g)].map((m) => m[1])
   expect(boxes(html())).toEqual(['90', '0.80', '1', '100'])
-  expect(html()).toContain('title="menu price per dumpling: $0.80 a dumpling. My choice: a made-up menu">menu price, $<')
+  expect(html()).toContain('title="Menu price: $0.80 a dumpling. My choice: a made-up menu">menu price, $<')
   const saved = { menu_price_per_dumpling: 1.5 }
   expect(boxes(html({}, saved))).toEqual(['90', '1.50', '1', '100'])
-  expect(html({}, saved)).toContain('title="menu price per dumpling: $1.50 a dumpling. Set by a decision.">menu price, $<')
+  expect(html({}, saved)).toContain('title="Menu price: $1.50 a dumpling. Set by a decision.">menu price, $<')
   const mine = html({ menu_price_per_dumpling: '2', qty_per_day: '' })
   expect(boxes(mine)).toEqual(['', '2', '1', '100'])
-  expect(mine).toContain('title="You typed this. The shop&#x27;s own menu price per dumpling: $0.80 a dumpling. My choice: a made-up menu">menu price, $<')
-  expect(mine).toContain('title="dumplings a day: 90 dumplings a day.') // cleared: the shop's
+  expect(mine).toContain('title="Menu price: you changed this. Your shop&#x27;s own is $0.80 a dumpling. My choice: a made-up menu">menu price, $<')
+  expect(mine).toContain('title="Dumplings a day: 90 dumplings a day.') // cleared: the shop's
   expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.80', '1', '100']) // still there to fix
 })
 
@@ -42,7 +42,7 @@ it('says what the staff costs by hand and how many they can fold, and how many p
 })
 
 it('says on each slider where the price at 0% comes from, and that only making needs the extra kitchen', () => {
-  expect(html()).toMatch(/title="extra daily cost of making your own[^"]*">Extra kitchen costs</)
-  expect(html()).toMatch(/title="cabbage price[^"]*">Cabbage</)
+  expect(html()).toMatch(/title="Kitchen costs[^"]*">Extra kitchen costs</)
+  expect(html()).toMatch(/title="Cabbage price[^"]*">Cabbage</)
   for (const name of ['Pork', 'Flour', 'Fuel']) expect(html()).toMatch(new RegExp(`title="0% is the latest saved store price\\. Source: https://fred[^"]*">${name}<`))
 })

@@ -42,8 +42,8 @@ it('says every piece in dollars, under the bar and in it', () => {
 it('tells on a tap what a piece is made of, its share, and where it comes from', () => {
   show()
   expect(tap('Machine', /^Ingredients/)).toBe('$0.080 a dumpling, 40% of the machine cost: pork $0.030, flour $0.020, cabbage $0.010, seasoning $0.020.\n' +
-    'Worked out from: pork in each dumpling, flour in each wrapper, cabbage in each dumpling, seasoning: soy, sesame oil, wine, hoisin, ginger, scallion, ' +
-    'cabbage price, price of the other filling, share of ingredients thrown out, and the latest store prices.\n[pork_g]\n[wrapper_g]\n[cabbage_g]\n[other_filling_g]')
+    'Worked out from: pork each, flour each, cabbage each, seasoning each, ' +
+    'cabbage price, seasoning price, food wasted, and the latest store prices.\n[pork_g]\n[wrapper_g]\n[cabbage_g]\n[other_filling_g]')
   expect(tap('Frozen', /^Ingredients/)).toMatch(/^\$0\.100 a dumpling, 20% of the frozen cost\. The food inside, by your own recipe\.\n/)
   expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and margin: .*by weight\.\n.*\n\[buy_case_price\]\n\[buy_dumpling_g\]$/s)
   expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.450, prep \$0\.010\. A folder is paid for a whole shift, .*\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]$/s)

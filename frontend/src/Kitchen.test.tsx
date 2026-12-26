@@ -46,9 +46,9 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
   expect(rows()).toEqual(['Foldingdone before opening: 7 hours', 'Folded stock1,234 dumplings at opening', 'Steaming40% busy busiest step', 'Serving20% busy'])
   expect(screen.getAllByRole('img')).toHaveLength(2)
-  expect(opened('7 hours')).toBe('One person folds 30 dumplings an hour. Nothing checks that it fits in the morning.\ndumplings one person folds an hour')
-  expect(opened('1,234 dumplings')).toBe('Folded in the morning, so no order waits for folding. Potter calls this stock a buffer.\ndumplings in an order')
-  expect(opened('20% busy')).toBe('What it serves in a day, out of the most it could.\nminutes to plate and hand over an order')
+  expect(opened('7 hours')).toBe('One person folds 30 dumplings an hour. Nothing checks that it fits in the morning.\nFolding speed')
+  expect(opened('1,234 dumplings')).toBe('Folded in the morning, so no order waits for folding. Potter calls this stock a buffer.\nOrder size')
+  expect(opened('20% busy')).toBe('What it serves in a day, out of the most it could.\nServing time')
   expect(opened('All 9 orders')).toContain('you fold exactly enough each day')
 })
 
@@ -64,7 +64,7 @@ it('says how many folders it takes when prep and folding are longer than one can
   }
   folding(8.1)
   await screen.findByText('needs 2 folders')
-  expect(opened('needs 2 folders')).toBe('Prep and folding take longer than one folder can work in a day.\ntime to make dough and filling and clean up: 1 hour a day. My choice: made up\nlongest a folder works in a day: 9 hours. My choice: made up')
+  expect(opened('needs 2 folders')).toBe('Prep and folding take longer than one folder can work in a day.\nPrep time: 1 hour a day. My choice: made up\nLongest shift: 9 hours. My choice: made up')
   press('Machine')
   await waitFor(() => expect(needs()).toBeUndefined())
   expect(opened('8 hours')).toMatch(/^The machine folds /)
@@ -79,14 +79,14 @@ it('counts everyone on shift: the hours are for all of them, and it only needs m
   folding(8.4) // 16.8 hours of folding and one of prep, in two days of 9
   await screen.findByText('Folded stock')
   expect(rows()[0]).toBe('Foldingdone before opening: 8 hours')
-  expect(opened('8 hours')).toMatch(/^2 people fold together, each 30 dumplings an hour\. .*\ndumplings one person folds an hour\n.*: 2\. Set by a decision\.$/)
+  expect(opened('8 hours')).toMatch(/^2 people fold together, each 30 dumplings an hour\. .*\nFolding speed\n.*: 2\. Set by a decision\.$/)
   cleanup()
   folding(8.6)
   await screen.findByText('needs 3 folders')
   expect(opened('needs 3 folders')).toMatch(/^Prep and folding take longer than 2 folders can work in a day\.\n/)
   press('Machine')
   await waitFor(() => expect(rows()[0]).toBe('Foldingdone before opening: 9 hours'))
-  expect(opened('9 hours')).toMatch(/^The machine folds .*\ndumplings the machine folds an hour$/)
+  expect(opened('9 hours')).toMatch(/^The machine folds .*\nMachine speed$/)
 })
 
 it('folds to order when asked: folding gets its bar and there is no stock', async () => {
@@ -131,9 +131,9 @@ it("says how fast and steady the folder is, and that the cost keeps the new fold
   start()
   press('Fold to order')
   await screen.findByRole('button', { name: 'What practice changes' })
-  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour\. The time for each one varies by about 10%\. .* after 16 weeks .* The costs above use the new folder's speed\..*\ndumplings one person folds an hour\nfold time saved .*\ndumplings folded before .*\nhow much an experienced folder's speed varies$/)
+  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour\. The time for each one varies by about 10%\. .* after 16 weeks .* The costs above use the new folder's speed\..*\nFolding speed\nGain from practice\nPractice so far\nExperienced folder variation$/)
   press('New')
-  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour\. The time for each one varies by about 40%\..*\ndumplings one person folds an hour\nhow much a new folder's speed varies$/))
+  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour\. The time for each one varies by about 40%\..*\nFolding speed\nNew folder variation$/))
 })
 
 it('shows the averages, and the calmest and busiest day on tap', async () => {

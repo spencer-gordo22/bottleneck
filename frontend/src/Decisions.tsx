@@ -9,7 +9,7 @@ import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Conf
 import { Section } from './Section'
 import { Source } from './Source'
 import { Problem } from './ui'
-import { ACTIONS, already, blockedReason, INGREDIENTS, LABELS, movedPrices, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
+import { ACTIONS, already, blockedReason, capital, INGREDIENTS, movedPrices, NAMES, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
 
 /** an action picked from a button; the panel can also say which ingredient */
 export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
@@ -63,7 +63,7 @@ const num = (label: string, key: string, f: Fields, set: (k: string, v: string) 
 function Inputs({ action, f, set, shocks, assumptions }: {
   action: ActionName; f: Fields; set: (k: string, v: string) => void; shocks: ShockPercents; assumptions: Assumptions
 }) {
-  const recipe = <div className="grid-2">{RECIPE.map((k) => num(LABELS[k][0].toUpperCase() + LABELS[k].slice(1), k, f, set, 'g'))}</div>
+  const recipe = <div className="grid-2">{RECIPE.map((k) => num(capital(NAMES[k]), k, f, set, 'g'))}</div>
   const to = (
     <label className="field">
       <span>Switch to</span>
