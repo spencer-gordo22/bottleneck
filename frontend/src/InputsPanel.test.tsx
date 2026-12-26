@@ -104,7 +104,7 @@ it('shows a big number with commas, but never touches what you are typing', asyn
   expect([price().value, typed.machine_price]).toEqual(['4,321', undefined])
 })
 
-it('takes a number pasted with a $ and commas, and counts one that isn’t a number as empty', async () => {
+it('takes a number pasted with a $ and commas, and leaves out what isn’t a number', async () => {
   render(<Panel />)
   const price = box('Machine price, dollars')
   const paste = async (text: string) => {
@@ -116,6 +116,10 @@ it('takes a number pasted with a $ and commas, and counts one that isn’t a num
   for (const text of ['abc', '1e', 'Infinity', '0x10']) expect(await paste(text)).toEqual([text, undefined])
   await userEvent.tab()
   expect(price.value).toBe('500') // the shop's own is what was used
+  await type('Machine price, dollars', '2000x')
+  expect([price.value, typed.machine_price]).toEqual(['2000x', '2000'])
+  await userEvent.tab()
+  expect(price.value).toBe('2,000')
 })
 
 it('gives a phone keys with a minus only where a number can go under 0', () => {

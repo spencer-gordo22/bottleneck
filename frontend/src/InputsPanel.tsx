@@ -64,6 +64,7 @@ export function NumberBox({ id, label, name = label, unit, tip, tag, value, own,
           onChange={(e) => {
             setText(e.target.value)
             const s = plainNumber(e.target.value)
+            if (!s && e.target.value.trim()) return // a stray letter doesn't lose the number before it
             set(s && unit === '%' ? String(Math.round(within(Number(s)))) : s) // a percent is whole and within its limits. the server says what's wrong with the rest
           }}
           onBlur={() => setText(null)}
