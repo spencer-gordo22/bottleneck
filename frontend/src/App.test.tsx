@@ -168,7 +168,7 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
 
 /** what the sidebar calls each section, and its title */
 const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
-  ['Ontology', 'Ontology'], ['Bottlenecks', 'Bottlenecks (Potter ch. 6)'], ['Historical prices', 'Historical prices'],
+  ['Ontology', 'Ontology'], ['Bottlenecks', 'Slowest step (Potter ch. 6)'], ['Historical prices', 'Historical prices'],
   ['CA prices', 'California prices'], ['Decisions', 'Decisions']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })

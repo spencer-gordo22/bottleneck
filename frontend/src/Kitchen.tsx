@@ -1,4 +1,4 @@
-// Bottlenecks: simulated service days at 1x-10x normal orders, by hand or machine: how busy each step is.
+// The slowest step: simulated service days at 1x-10x normal orders, by hand or machine: how busy each step is.
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
@@ -89,7 +89,8 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
   const misses = d && spread(d.orders_unserved, whole)
 
   return (
-    <Section id="kitchen" title="Bottlenecks (Potter ch. 6)">
+    <Section id="kitchen" title="Slowest step (Potter ch. 6)"
+      about="The busiest step holds up the whole kitchen. Potter calls it the bottleneck: fix it, and another step is the slowest.">
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px 32px' }}>
         {/* the orders open their source, so they can't sit inside the label */}
         <div className="field" style={{ flex: '1 1 230px' }}>
