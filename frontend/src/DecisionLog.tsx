@@ -17,7 +17,14 @@ export function saved<T extends ActionResult | RejectResult>(r: T, onDone: (r: T
   document.getElementById(messageId(r.decision_id))?.focus()
 }
 
-function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
+/** the shop can turn out to have the answer already, and the buttons or the form go away: the row says which, and gets their focus */
+const passFocus = (el: HTMLElement | null) => () => {
+  if (el?.contains(document.activeElement)) (el.previousElementSibling as HTMLElement | null)?.focus()
+}
+
+type Answering = { role: Role | null; onDone: (r: ActionResult | RejectResult) => void; /** the shop may not be what the page shows */ onRefused: () => void }
+
+function Answer({ d, role, onDone, onRefused }: Answering & { d: Decision }) {
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -35,12 +42,13 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
       saved(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason, request_id }), onDone)
     } catch (err) {
       setError(notSaved(err))
+      onRefused()
     }
   }
   if (choice === null || why !== null)
     return (
       <>
-        <span className="row" style={{ flexWrap: 'nowrap' }} title={why ?? undefined}>
+        <span ref={passFocus} className="row" style={{ flexWrap: 'nowrap' }} title={why ?? undefined}>
           <button disabled={why !== null} onClick={() => pick('approve')}>Approve</button>
           <button disabled={why !== null} onClick={() => pick('reject')}>Turn down</button>
         </span>
@@ -48,7 +56,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
       </>
     )
   return (
-    <form className="stack" onSubmit={submit}>
+    <form ref={passFocus} className="stack" onSubmit={submit}>
       <input autoFocus aria-label="Why?" maxLength={500} placeholder={choice === 'approve' ? 'Why approve?' : 'Why turn it down?'} value={reason} onChange={(e) => setReason(e.target.value)} required />
       {error && <p className="error" role="alert">{error}</p>}
       <span className="row">
@@ -70,7 +78,7 @@ function Reason({ text }: { text: string }) {
   return <details><summary><span>{letters.slice(0, 120).join('').replace(/\s+\S*$/, '')}…</span></summary>{text}</details>
 }
 
-function Row({ d, role, asked, onDone }: { d: Decision; role: Role | null; asked: boolean; onDone: (r: ActionResult | RejectResult) => void }) {
+function Row({ d, asked, ...answering }: Answering & { d: Decision; asked: boolean }) {
   return (
     <tr>
       <td className="muted">#{d.id} · {when(d.at)}</td>
@@ -81,8 +89,8 @@ function Row({ d, role, asked, onDone }: { d: Decision; role: Role | null; asked
         <td className="num">
           {d.proposal_status && (
             <div className="stack">
-              <span className="muted">{STATUS[d.proposal_status]}</span>
-              {d.proposal_status === 'proposed' && <Answer d={d} role={role} onDone={onDone} />}
+              <span className="muted" tabIndex={-1}>{STATUS[d.proposal_status]}</span>
+              {d.proposal_status === 'proposed' && <Answer d={d} {...answering} />}
             </div>
           )}
         </td>
@@ -91,7 +99,7 @@ function Row({ d, role, asked, onDone }: { d: Decision; role: Role | null; asked
   )
 }
 
-export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
+export function DecisionLog({ log, ...answering }: Answering & { log: Decision[] }) {
   if (!log.length) return <p className="muted">No decisions yet. Each one is saved here, with its reason.</p>
   const asked = log.some((d) => d.proposal_status) // without a suggestion there is nothing to answer
   return (
@@ -107,7 +115,7 @@ export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role
       </thead>
       <tbody>
         {log.map((d) => (
-          <Row key={d.id} d={d} role={role} asked={asked} onDone={onDone} />
+          <Row key={d.id} d={d} asked={asked} {...answering} />
         ))}
       </tbody>
     </table>

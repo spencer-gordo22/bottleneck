@@ -501,6 +501,34 @@ describe('a connection that drops while saving', () => {
     await waitFor(() => expect(saves()).toHaveLength(3))
     expect(saves()[2][1].request_id).not.toBe(first[1].request_id)
   })
+
+  it('looks again after an answer to a suggestion got lost: the form stays while it waits, and the row says so once it was saved', async () => {
+    const suggestion = (proposal_status: string) => ({ ...saved('2030-01-02 10:00:00'), id: 4, action: 'propose_change', inputs_json: { action: 'buy_machine', inputs: {} }, proposal_status })
+    await decide([suggestion('proposed')])
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    const why = screen.getByRole<HTMLInputElement>('textbox', { name: 'Why?' })
+    fireEvent.change(why, { target: { value: 'fine' } })
+    const server = fetch
+    let took = false
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (!path.endsWith('/approve')) return server(path, init)
+      if (took) log = [suggestion('approved')]
+      throw new TypeError('a made-up drop')
+    })
+    const looks = () => sent.filter(([path]) => path === '/api/objects').length // asked for last, with what the page shows now
+    const send = async () => {
+      const before = looks()
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+      await waitFor(() => expect(looks()).toBe(before + 1))
+    }
+    await send()
+    expect((await screen.findByRole('alert')).textContent).toBe(LOST)
+    expect([why.isConnected, why.value, document.activeElement]).toEqual([true, 'fine', why])
+    took = true
+    await send()
+    const row = await screen.findByText('approved')
+    expect([document.activeElement, screen.queryByRole('textbox', { name: 'Why?' })]).toEqual([row, null])
+  })
 })
 
 it('gives the focus back to the button that opened a form when you cancel it', async () => {

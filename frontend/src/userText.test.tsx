@@ -27,7 +27,7 @@ for (const text of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>',
   }
 
   it(`the log shows ${text} as text`, () => {
-    const log = (reason: string) => render(<DecisionLog log={[{ ...decision(text), reason }]} role="owner" onDone={nothing} />).container
+    const log = (reason: string) => render(<DecisionLog log={[{ ...decision(text), reason }]} role="owner" onDone={nothing} onRefused={nothing} />).container
     plain(log(text), 2) // what was suggested, and why
     plain(log(`${text} ${'x'.repeat(200)}`), 3) // a long reason has its start on top too
   })

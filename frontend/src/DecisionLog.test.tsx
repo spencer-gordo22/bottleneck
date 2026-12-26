@@ -16,7 +16,7 @@ afterEach(() => {
 const row = (reason: string): Decision => ({ id: 4, action: 'switch_mode', role: 'owner', at: '2030-01-02 10:00:00', reason,
   status: 'applied', proposal_id: null, inputs_json: { to: 'buy' }, changes_json: {}, config_json: {}, prices_json: {},
   expected_json: { status: 'not_computed', missing: [] } })
-const show = (reason: string) => render(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} />).container.querySelector('td:nth-child(4)')!
+const show = (reason: string) => render(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} onRefused={() => {}} />).container.querySelector('td:nth-child(4)')!
 
 it('shows the reason behind each decision, under its header', () => {
   const said = 'applied best plan at 200 a day: made up words, about as long as the ones the page writes by itself' // 98 letters
@@ -40,7 +40,7 @@ it.each([
 
 it.each([['America/Los_Angeles', '1/1/30, 23:30'], ['Asia/Tokyo', '1/2/30, 16:30']])('shows when in your own time zone: in %s it was %s', (zone, local) => {
   vi.stubEnv('TZ', zone)
-  const { container } = render(<DecisionLog log={[{ ...row('made up'), at: '2030-01-02 07:30:00' }]} role={null} onDone={() => {}} />) // utc, from the server
+  const { container } = render(<DecisionLog log={[{ ...row('made up'), at: '2030-01-02 07:30:00' }]} role={null} onDone={() => {}} onRefused={() => {}} />) // utc, from the server
   expect(container.querySelector('td')!.textContent).toBe(`#4 · ${local}`)
 })
 
@@ -48,7 +48,7 @@ it('has a column for the owner only once something was suggested, and it says ho
   const asked = (id: number, proposal_status: Decision['proposal_status']): Decision => ({ ...row('made up'), id, action: 'propose_change', proposal_status, inputs_json: { action: 'buy_machine' } })
   const table = (log: Decision[]) => {
     cleanup()
-    const { container } = render(<DecisionLog log={log} role="owner" onDone={() => {}} />)
+    const { container } = render(<DecisionLog log={log} role="owner" onDone={() => {}} onRefused={() => {}} />)
     return [...container.querySelectorAll('tr')].map((r) => [...r.children].slice(2).map((c) => c.textContent))
   }
   expect(table([row('made up')])).toEqual([['What', 'Why'], ['Switch to buying', 'made up']])
@@ -66,7 +66,7 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   const sent = fakeShop({ [`/api/proposals/4/${path}`]: () => ({ ok: true }) })
   const onDone = vi.fn()
   const asked: Decision = { ...row('made up'), action: 'propose_change', role: 'prep_cook', status: 'proposed', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }
-  const page = (role: Role | null) => <DecisionLog log={[asked]} role={role} onDone={onDone} />
+  const page = (role: Role | null) => <DecisionLog log={[asked]} role={role} onDone={onDone} onRefused={() => {}} />
   const button = () => screen.getByRole<HTMLButtonElement>('button', { name })
   const { rerender } = render(page('prep_cook'))
   expect([button().disabled, button().parentElement!.title]).toEqual([true, 'Only the owner can do this.'])
@@ -91,7 +91,7 @@ it('keeps the reason for an answer when the connection drops, and sends the same
   let down = true
   const sent = fakeShop({ '/api/proposals/4/approve': () => { if (down) throw new TypeError('a made-up drop'); return { ok: true } } })
   const onDone = vi.fn()
-  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={onDone} />)
+  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={onDone} onRefused={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
@@ -104,9 +104,18 @@ it('keeps the reason for an answer when the connection drops, and sends the same
   expect(again).toEqual(first)
 })
 
+it('puts the focus on the answer when the buttons that had it go away, as the shop turned out to have one', () => {
+  const page = (proposal_status: Decision['proposal_status']) =>
+    <DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status, inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={() => {}} onRefused={() => {}} />
+  const { rerender } = render(page('proposed'))
+  screen.getByRole('button', { name: 'Approve' }).focus() // where Cancel leaves it
+  rerender(page('approved'))
+  expect(document.activeElement).toBe(screen.getByText('approved'))
+})
+
 it('drops why approving failed once you go for turning it down', async () => {
   fakeShop({ '/api/proposals/4/approve': () => ({ ok: false, error: 'already has a machine' }) })
-  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={() => {}} />)
+  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={() => {}} onRefused={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))

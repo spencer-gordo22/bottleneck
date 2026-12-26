@@ -269,7 +269,7 @@ export function Decisions(props: {
           onDone={(r) => (setPick(null), setDone(r), onChanged())}
         />
       )}
-      <DecisionLog log={log} role={role} onDone={(r) => (setDone(r), onChanged())} />
+      <DecisionLog log={log} role={role} onRefused={onChanged} onDone={(r) => (setDone(r), onChanged())} />
     </Section>
   )
 }
