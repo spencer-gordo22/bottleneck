@@ -143,7 +143,7 @@
     "value": 0.1,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "my choice",
+    "source": "my choice: no source found for one machine. for scale, restaurants spend about 1.5% of their sales on all maintenance (national restaurant association, https://www.fsrmagazine.com/feature/how-budget-restaurant-maintenance/, 2020, read 2026-12-26)",
     "note": "yearly upkeep as a share of the machine's price"
   },
   "waste_pct": {
