@@ -241,14 +241,14 @@
     "value": 0.7,
     "unit": "fraction",
     "kind": "assumed",
-    "source": "my choice: i predicted high passthrough",
+    "source": "my choice: i predicted the supplier passes most of it on. for scale, usda found flour prices follow 29 to 31% of a change in wheat, and bread 16 to 21% of a change in flour (https://ers.usda.gov/media/7265/err-112-report-summary.pdf, 2011, read 2026-12-26). those are % of a %; here it's dollars, so they don't compare one to one",
     "note": "share of the ingredient cost change the supplier passes into the case price, 0.5 = 50%"
   },
   "passthrough_lag_months": {
     "value": 1,
     "unit": "months",
     "kind": "assumed",
-    "source": "my choice: i predicted high passthrough",
+    "source": "my choice",
     "note": "months before an ingredient move shows up in the case price"
   },
   "cabbage_usd_per_lb": {
