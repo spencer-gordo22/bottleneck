@@ -65,6 +65,21 @@ it('says what the shop does today, the best plan, and what the button does', () 
   expect(row(null, FROZEN, 'buy')).toBe("Your shop today: buys frozen. That's the best plan.") // nothing to switch, so nothing about who can
 })
 
+it('says a machine you own is not used while you buy frozen, and its button only switches to making', async () => {
+  const sent = fakeShop()
+  const UNUSED = { mode: 'buy', labor_mode: 'machine' } as const
+  const { rerender } = render(button('owner', UNUSED))
+  expect(says()).toBe('You own a machine but still buy frozen. Switch to making to use it.Switch to making')
+  onChanged.mockClear()
+  fireEvent.click(shown())
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  expect(sent.map(([path, body]) => [path, (body as { inputs: unknown }).inputs])).toEqual([['/api/actions/switch_mode', { to: 'make' }]])
+  rerender(button('owner', UNUSED, 'buy')) // making would cost more: no advice to switch
+  expect(says()).toBe("Your shop today: buys frozen. That's the best plan.")
+  rerender(button('owner', UNUSED, 'hand'))
+  expect(says()).toBe("Your shop today: buys frozen. Best plan: hand. You own a machine, so you can't switch back to hand.")
+})
+
 it('only the owner can press it, and it says so beside it', () => {
   for (const role of [null, 'kitchen_manager', 'prep_cook'] as const) {
     render(button(role, FROZEN))

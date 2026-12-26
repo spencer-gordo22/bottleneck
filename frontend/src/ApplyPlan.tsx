@@ -22,6 +22,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
   const { busy, done, error } = run
   const steps = stepsTo(plan.best, summary)
   const there = steps?.length === 0
+  const unused = plan.best === 'machine' && summary.labor_mode === 'machine' && summary.mode === 'buy' // the machine is bought, and folds nothing
   const allowed = steps?.every((s) => blockedReason(s.action, role) === null)
   const prices = movedPrices(plan.shocks)
   const at = (m: Method) => `${PLAN[m]} at ${money(plan.costs[m] ?? NaN)}`
@@ -47,11 +48,12 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
     <div className="stack">
       <div className="row">
         <span tabIndex={-1}>
-          Your shop today: {TODAY[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}. {there ? "That's the best plan." : `Best plan: ${WAY[plan.best]}.`}
+          {unused ? 'You own a machine but still buy frozen. Switch to making to use it.'
+            : `Your shop today: ${TODAY[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}. ${there ? "That's the best plan." : `Best plan: ${WAY[plan.best]}.`}`}
           {steps === null && (plan.best === 'mixed' ? ' No button here sets up a mix.' : " You own a machine, so you can't switch back to hand.")}
         </span>
         {/* a press that's still going shows, even when the plan has changed since. the button goes away after, so the focus moves to the line that says what the shop does now */}
-        {(busy || (steps !== null && !there)) && <button disabled={busy || waiting || !allowed} onClick={(e) => { (e.currentTarget.previousElementSibling as HTMLElement).focus(); void apply() }}>{busy ? 'Switching…' : `Switch to ${WAY[plan.best]}`}</button>}
+        {(busy || (steps !== null && !there)) && <button disabled={busy || waiting || !allowed} onClick={(e) => { (e.currentTarget.previousElementSibling as HTMLElement).focus(); void apply() }}>{busy ? 'Switching…' : `Switch to ${unused ? 'making' : WAY[plan.best]}`}</button>}
         {!busy && allowed === false && <span className="muted">Only the owner can switch</span>}
       </div>
       {error && !there && <Problem what="switch" error={error} />}
