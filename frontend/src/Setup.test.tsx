@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { plan } from './fakeShop'
 import { Setup } from './Setup'
 import type { Assumptions, OptimizeResult } from './types'
-import { INSTEAD, LABELS } from './words'
+import { INSTEAD } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
@@ -15,7 +15,6 @@ const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
 const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} config={{}} from={(k) => `from ${k}`} />)
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
-const name = (k: string) => LABELS[k][0].toUpperCase() + LABELS[k].slice(1)
 
 it('says what opening costs and how long that takes to pay back, with the lean shop beside it and how each is worked out', () => {
   expect(text(best)).toContain('|$10k|to open|(lean: $3,500)|about 3 years|to pay back|(lean: about 14 months)|')
@@ -24,7 +23,7 @@ it('says what opening costs and how long that takes to pay back, with the lean s
 })
 
 it('says the unit once, and leaves out a lean payback that reads the same', () => {
-  const waits = (payback_months: number, low: number) => text({ ...best, setup: { ...setup, payback_months, lean: { ...setup.lean, payback_months: low } } }).split('(lean: $3,500)|')[1].split(`|${name('setup_buildout')}`)[0]
+  const waits = (payback_months: number, low: number) => text({ ...best, setup: { ...setup, payback_months, lean: { ...setup.lean, payback_months: low } } }).split('(lean: $3,500)|')[1].split('|Building work')[0]
   expect(waits(55, 29)).toBe('about 5 years|to pay back|(lean: about 2)')
   expect(waits(14, 9)).toBe('about 14 months|to pay back|(lean: about 9)')
   expect(waits(14, 1)).toBe('about 14 months|to pay back|(lean: about 1 month)')
@@ -33,11 +32,11 @@ it('says the unit once, and leaves out a lean payback that reads the same', () =
 })
 
 it('lists the pieces, longest first, each sourced or my choice', () => {
-  expect(text(best)).toContain(`|${name('setup_buildout')} (lean $3,000) |sourced|$9,000|${name('setup_permits')} (lean $100) |my choice|$600|${name('machine_price')} |my choice|$400|`)
+  expect(text(best)).toContain('|Building work (lean $3,000) |sourced|$9,000|Permits and licenses (lean $100) |my choice|$600|Machine price |my choice|$400|')
   expect(html(best)).toContain('title="from setup_buildout\nNote: a made-up note\nfrom setup_buildout_lean\nNote: a made-up low one"')
   expect(text(best)).not.toContain('No folding machine')
   const { machine_price: _, ...items } = setup.items
-  expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain('|$600|No folding machine in it: the best plan is to make by hand.|')
+  expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain("|$600|No folding machine here: the best plan doesn't use one.|")
 })
 
 it('says what the machine\'s price is made of, unless you set the price yourself', () => {
@@ -66,13 +65,13 @@ it('at a loss there is no payback', () => {
 
 it('says what the profit leaves out, and shows the lease as paid either way', () => {
   for (const way of ['machine', 'buy'] as const) {
-    expect(text({ ...best, best: way })).toContain("Dumpling profit is before shop rent and front staff, so the real payback is longer, or never comes. " +
-      "Full shop lease (paid either way): |$700 a month|, not used in cost per dumpling. Buildout and equipment are medians from a survey published in November 2018. The machine's speed is the vendor's claim. It makes 35 g dumplings too, but the vendor doesn't say how fast.")
+    expect(text({ ...best, best: way })).toContain('Dumpling profit is before shop rent and front staff. So the real payback is longer, or never comes. ' +
+      'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment are medians from a survey published in November 2018.|')
   }
   expect(html(best)).toContain('title="from shop_lease_per_month"')
 })
 
 it('waits for the numbers it needs', () => {
-  expect(text(null)).toBe("|Setup cost and ROI|This shows once there's a best plan.|")
-  expect(text({ ...best, setup: null })).toBe('|Setup cost and ROI|Fill in what opening the shop costs first.|')
+  expect(text(null)).toBe("|Setup cost|This shows once there's a best plan.|")
+  expect(text({ ...best, setup: null })).toBe('|Setup cost|Fill in what opening the shop costs first.|')
 })

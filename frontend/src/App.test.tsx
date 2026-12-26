@@ -165,7 +165,7 @@ it('asks no more for a change of the mix than for one of the price changes', asy
 })
 
 /** what the sidebar calls each section, and its title */
-const NAV = [['Cost', 'Cost per dumpling'], ['Time', 'Time per step'], ['Setup cost', 'Setup cost and ROI'],
+const NAV = [['Cost', 'Cost per dumpling'], ['Time', 'Time per step'], ['Setup cost', 'Setup cost'],
   ['Ontology', 'Ontology'], ['Slowest step', 'Slowest step (Potter ch. 6)'], ['Past prices', 'Past prices'],
   ['CA prices', 'California prices'], ['Decisions', 'Decisions']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]

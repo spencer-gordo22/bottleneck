@@ -4,7 +4,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
 import { Bars } from './ui'
-import { INSTEAD, LABELS, PLAN } from './words'
+import { capital, INSTEAD, NAMES } from './words'
 
 export function Setup({ plan, assumptions, config, from }: {
   plan: OptimizeResult | null; assumptions: Assumptions; config: Config; /** where a setting's value comes from */ from: (key: string) => string
@@ -13,7 +13,7 @@ export function Setup({ plan, assumptions, config, from }: {
   const s = plan?.setup
   const [listing, duty, freight] = ['machine_listing_price', 'machine_duty_pct', 'machine_freight'].map(value)
   return (
-    <Section id="setup" title="Setup cost and ROI">
+    <Section id="setup" title="Setup cost">
       {!plan && <p className="muted">This shows once there's a best plan.</p>}
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
@@ -38,14 +38,11 @@ export function Setup({ plan, assumptions, config, from }: {
                 </div>
               ))}
             </div>
-            <Bars show={dollars} rows={Object.entries(items).sort(([, a], [, b]) => b - a).map(([k, usd]) => {
-              const name = LABELS[k] ?? k
-              return {
-                name: name[0].toUpperCase() + name.slice(1), value: usd, tag: assumptions[k]?.kind === 'sourced' ? 'sourced' : 'my choice',
-                note: `${k}_lean` in assumptions ? `lean ${dollars(lean.items[k])}` : undefined,
-                tip: [k, `${k}_lean`].filter((x) => x in assumptions).map((x) => `${from(x)}\nNote: ${assumptions[x].note}`).join('\n'),
-              }
-            })} />
+            <Bars show={dollars} rows={Object.entries(items).sort(([, a], [, b]) => b - a).map(([k, usd]) => ({
+              name: capital(NAMES[k] ?? k), value: usd, tag: assumptions[k]?.kind === 'sourced' ? 'sourced' : 'my choice',
+              note: `${k}_lean` in assumptions ? `lean ${dollars(lean.items[k])}` : undefined,
+              tip: [k, `${k}_lean`].filter((x) => x in assumptions).map((x) => `${from(x)}\nNote: ${assumptions[x].note}`).join('\n'),
+            }))} />
             {'machine_price' in items && Math.abs(listing * (1 + duty) + freight - value('machine_price')) < 1 && ( // a price you set yourself has no parts
               <p className="muted">
                 Machine price: <Source tip={from('machine_listing_price')}>{dollars(listing)}</Source> in China +{' '}
@@ -53,7 +50,7 @@ export function Setup({ plan, assumptions, config, from }: {
                 <Source tip={from('machine_freight')}>{dollars(freight)}</Source> shipping = {dollars(value('machine_price'))}.
               </p>
             )}
-            {!('machine_price' in items) && <p className="muted">No folding machine in it: the best plan is to {PLAN[plan.best]}.</p>}
+            {!('machine_price' in items) && <p className="muted">No folding machine here: the best plan doesn&apos;t use one.</p>}
             <p>
               {days === null ? (
                 <Source tip={`At ${whole(plan.qty_per_day)} dumplings a day it costs ${money(-saves)} a day more than ${INSTEAD[vs]}.`}>The machine doesn&apos;t pay for itself.</Source>
@@ -69,10 +66,9 @@ export function Setup({ plan, assumptions, config, from }: {
               )}
             </p>
             <small className="muted">
-              Dumpling profit is before shop rent and front staff{payback !== null && ', so the real payback is longer, or never comes'}.
-              {' '}Full shop lease (paid either way): <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, not used in cost per dumpling.
-              {' '}Buildout and equipment are medians from a survey published in November 2018.
-              {' '}The machine&apos;s speed is the vendor&apos;s claim. It makes 35 g dumplings too, but the vendor doesn&apos;t say how fast.
+              Dumpling profit is before shop rent and front staff.{payback !== null && ' So the real payback is longer, or never comes.'}
+              {' '}Full shop lease: <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, paid either way. No cost per dumpling includes it.
+              {' '}Building work and equipment are medians from a survey published in November 2018.
             </small>
           </>
         )
