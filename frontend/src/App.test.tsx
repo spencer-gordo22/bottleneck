@@ -6,6 +6,7 @@ import App from './App'
 import { ADDS, copies, fakeShop, plan, plansIn } from './fakeShop'
 import { dollars, money, pct } from './format'
 import { sessionId, startOver } from './session'
+import { INGREDIENTS } from './words'
 
 let sent: ReturnType<typeof fakeShop>
 const asked = () => sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body as { shocks: Record<string, number> })
@@ -17,10 +18,17 @@ const costs = (cost: string) => waitFor(() => expect(tile('cost / dumpling')).to
 /** the chart of costs by volume and what moves it, which asks for the most */
 const openVolume = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs vs volume (Potter ch. 4)' }))
-  await screen.findByRole('button', { name: 'Menu price' })
+  await screen.findByRole('cell', { name: 'Menu price' })
 }
 
 const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price shocks and buffers (Potter ch. 1)' }))
+
+const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
+/** types a number in a box and leaves it */
+const type = (name: string, value: string | number) => {
+  fireEvent.change(box(name), { target: { value: String(value) } })
+  fireEvent.blur(box(name))
+}
 
 let log: object[]
 beforeEach(async () => {
@@ -35,104 +43,68 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('price shock sliders', () => {
-  const move = (name: string, to: number) => fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: String(to) } })
-  /** what the sliders say, All first */
-  const says = () => [...document.querySelectorAll('.sliders strong')].map((s) => s.textContent)
+describe('price changes', () => {
+  const move = (name: string, to: number) => type(`${name} price change, %`, to)
+  /** what the boxes say, All first; empty = mixed */
+  const says = () => [...document.querySelectorAll<HTMLInputElement>('.changes input')].map((i) => i.value)
 
-  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Kitchen costs', 'rent_energy']] as const)('%s changes the tiles and the next 16 weeks', async (name, key) => {
+  it.each([['pork', 'pork'], ['flour', 'flour'], ['cabbage', 'cabbage'], ['seasoning', 'seasoning'], ['gas', 'fuel'], ['rent_energy', 'rent_energy']] as const)('%s changes the tiles and the next 16 weeks', async (box, key) => {
     openWeeks()
-    fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
+    move(INGREDIENTS[box], 50)
     const cost = 0.2 + ADDS[key]
     await waitFor(() => expect([tile('cost / dumpling'), tile('margin'), tile('Dumpling profit / day')]).toEqual([money(cost), pct(1 - cost), dollars((1 - cost) * 100)]))
     expect(asked().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0, [key]: 50 })
     const weeks = () => sent.filter(([path]) => path === '/api/scenario').map(([, body]) => body as { shocks: Record<string, number> })
-    expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [key === 'fuel' ? 'gas' : key]: 0.5 })
+    expect(weeks().at(-1)?.shocks).toEqual({ pork: 0, flour: 0, cabbage: 0, seasoning: 0, gas: 0, rent_energy: 0, [box]: 0.5 })
   })
 
   it('All sets the other six, which still move one by one after', async () => {
     const shocks = { pork: 50, flour: 50, cabbage: 50, seasoning: 50, fuel: 50, rent_energy: 50 }
-    expect(says()).toEqual(Array(7).fill('0%'))
-    move('All', 50)
-    expect(says()).toEqual(Array(7).fill('+50%'))
+    expect(says()).toEqual(Array(7).fill('0'))
+    type('All prices, %', 50)
+    expect(says()).toEqual(Array(7).fill('50'))
     await waitFor(() => expect(asked().at(-1)?.shocks).toEqual(shocks))
 
     move('Flour', 20)
-    expect(says()).toEqual(['mixed', '+50%', '+20%', '+50%', '+50%', '+50%', '+50%'])
-    expect(screen.getByRole('slider', { name: 'All price change' }).getAttribute('aria-valuetext')).toBe('mixed')
+    expect(says()).toEqual(['', '50', '20', '50', '50', '50', '50'])
     await waitFor(() => expect(asked().at(-1)?.shocks).toEqual({ ...shocks, flour: 20 }))
-
-    move('All', 10)
-    expect(says()).toEqual(Array(7).fill('+10%'))
-  })
-
-  it('a finger that lands on a slider to scroll the page changes nothing', async () => {
-    const says = () => [...document.querySelectorAll('.controls ~ * strong, #kitchen .field strong')].map((s) => s.textContent)
-    move('Flour', 20) // so All has more than one number to put back
-    const before = says()
-    for (const slider of screen.getAllByRole('slider')) {
-      fireEvent.pointerDown(slider)
-      fireEvent.change(slider, { target: { value: slider.getAttribute('max') } })
-      expect(says()).not.toEqual(before)
-      fireEvent.pointerCancel(slider)
-      expect(says()).toEqual(before)
-    }
-  })
-
-  it.each([50, -15])('All goes straight back to 0 when only one had moved, to %i', (to) => {
-    move('Cabbage', to)
-    expect(says()[0]).toBe('mixed')
-    move('All', 0) // no event fires if its handle is at 0 already
-    expect(says()).toEqual(Array(7).fill('0%'))
   })
 
   it('marks the supplier on the chart only when a price it passes on moves', async () => {
     openWeeks()
     await screen.findByText('Hand', { selector: '#history *' })
     expect(screen.queryByText(/frozen price changes/)).toBeNull()
-    move('Kitchen costs', 50)
+    move(INGREDIENTS.rent_energy, 50)
     move('Fuel', 50)
     await waitFor(() => expect(asked().at(-1)?.shocks).toMatchObject({ rent_energy: 50, fuel: 50 }))
     expect(screen.queryByText(/frozen price changes/)).toBeNull()
     move('Seasoning', 5)
     await screen.findByText(/frozen price changes/)
   })
+})
 
-  describe('All, when its handle is already there', () => {
-    const all = () => screen.getByRole('slider', { name: 'All price change' })
-    it.each([
-      ['a press', () => { fireEvent.pointerDown(all(), { button: 0 }); fireEvent.pointerUp(all()) }],
-      ['the End key', () => { fireEvent.keyDown(all(), { key: 'End' }); fireEvent.keyUp(all(), { key: 'End' }) }],
-    ])('sets the other six on %s', (_, push) => {
-      move('Pork', 50)
-      push()
-      expect(says()).toEqual(Array(7).fill('+50%'))
-    })
-
-    it.each([
-      ['a right click', () => { fireEvent.pointerDown(all(), { button: 2 }); fireEvent.pointerUp(all(), { button: 2 }) }],
-      ['a press that began elsewhere', () => fireEvent.pointerUp(all())],
-      ['a touch that turns into a scroll', () => { fireEvent.pointerDown(all(), { button: 0 }); fireEvent.pointerCancel(all()); fireEvent.pointerUp(all()) }],
-      ['tabbing in and out', () => { fireEvent.keyUp(all(), { key: 'Tab' }); fireEvent.keyDown(all(), { key: 'Tab' }); fireEvent.keyUp(all(), { key: 'Tab' }) }],
-    ])('leaves them alone on %s', (_, touch) => {
-      move('Pork', 50)
-      touch()
-      expect(says()).toEqual(['mixed', '+50%', ...Array(5).fill('0%')])
-    })
-  })
+it('a finger that lands on a slider to scroll the page changes nothing', () => {
+  const says = () => document.querySelector('#kitchen .field strong')!.textContent
+  const before = says()
+  const slider = screen.getByRole('slider')
+  fireEvent.pointerDown(slider)
+  fireEvent.change(slider, { target: { value: slider.getAttribute('max') } })
+  expect(says()).not.toBe(before)
+  fireEvent.pointerCancel(slider)
+  expect(says()).toBe(before)
 })
 
 describe('menu price', () => {
   it('changes the margin and the profit a day', async () => {
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
+    type('Menu price, $', 2)
     await waitFor(() => expect([tile('margin'), tile('Dumpling profit / day')]).toEqual(['90%', '$180'])) // (2 - 0.20) / 2, 1.80 x 100
   })
 
   it('goes back to the shop’s own price when cleared', async () => {
-    const box = screen.getByRole('spinbutton', { name: 'menu price, $' })
-    fireEvent.change(box, { target: { value: '2' } })
+    type('Menu price, $', 2)
     await waitFor(() => expect(tile('margin')).toBe('90%'))
-    fireEvent.change(box, { target: { value: '' } })
+    type('Menu price, $', '')
+    expect(box('Menu price, $').value).toBe('1.00')
     await waitFor(() => expect(tile('margin')).toBe('80%'))
     expect(asked().at(-1)).not.toHaveProperty('menu_price')
   })
@@ -143,7 +115,7 @@ it('works out every section with the staff you type, and never calls that a deci
   await openVolume()
   openWeeks()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'staff, by hand' }), { target: { value: '3' } })
+  type('Staff', 3)
   await waitFor(() => {
     for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3 })
   })
@@ -151,12 +123,12 @@ it('works out every section with the staff you type, and never calls that a deci
   expect(document.body.innerHTML).not.toContain('Set by a decision')
 })
 
-it('asks no more for a step of the mix slider than for one of the price shocks', async () => {
+it('asks no more for a change of the mix than for one of the price changes', async () => {
   await openVolume()
   openWeeks()
   await screen.findByText('Hand', { selector: '#history *' })
   const before = sent.length
-  fireEvent.change(screen.getByRole('slider', { name: 'Mixed, share folded by hand' }), { target: { value: '0.3' } })
+  type('Mixed by hand, %', 30)
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
   const after = sent.slice(before)
   const count = (path: string) => after.filter(([p]) => p === path).length
@@ -221,18 +193,17 @@ it.each(NAV)('%s in the sidebar opens its section when closed, then goes to it',
 
 describe('summary', () => {
   it('closes down to its title, and opens again as you left it', () => {
-    const box = () => screen.queryByRole('spinbutton', { name: 'menu price, $' })
     /** the words you can see in it */
     const words = () => [...document.querySelectorAll('#summary :is(h2, p)')].filter((e) => !e.closest('[hidden]')).map((e) => e.textContent)
-    fireEvent.change(box()!, { target: { value: '2' } })
+    type('Menu price, $', 2)
 
     fireEvent.click(title('Summary'))
     expect(words()).toEqual(['Summary'])
-    expect(box()).toHaveProperty('value', '2') // the inputs stay where they are
+    expect(box('Menu price, $').value).toBe('2') // the inputs stay where they are
 
     fireEvent.click(title('Summary'))
     expect(tile('cost / dumpling')).toBe('$0.20')
-    expect(box()).toHaveProperty('value', '2')
+    expect(box('Menu price, $').value).toBe('2')
     screen.getByText('Vendor claim: 4,800/hr')
   })
 })
@@ -243,8 +214,8 @@ describe('start over', () => {
     const role = screen.getByRole('combobox', { name: 'Who are you?' })
     fireEvent.change(role, { target: { value: 'owner' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buy machine' }))
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'menu price, $' }), { target: { value: '2' } })
-    fireEvent.change(screen.getByRole('slider', { name: 'Pork price change' }), { target: { value: '50' } })
+    type('Menu price, $', 2)
+    type('Pork price change, %', 50)
     await waitFor(() => expect([tile('cost / dumpling'), tile('margin')]).toEqual(['$0.24', '88%']))
     const [before] = new Set(sent.map(([, , session]) => session))
     const asks = sent.length
@@ -284,11 +255,11 @@ const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'orde
   inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })
 
 it('shows a menu price you save over the one you were trying, and keeps the other numbers you typed', async () => {
-  fireEvent.change(screen.getByRole('spinbutton', { name: /menu price/ }), { target: { value: '1.2' } })
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '300' } })
+  type('Menu price, $', 1.2)
+  type('Dumplings a day', 300)
   await decide([saved('2030-01-02 10:00:00', { menu_price_per_dumpling: 1.4 })])
-  await waitFor(() => expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /menu price/ }).value).toBe('1.40'))
-  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'dumplings / day' }).value).toBe('300')
+  await waitFor(() => expect(box('Menu price, $').value).toBe('1.40'))
+  expect(box('Dumplings a day').value).toBe('300')
 })
 
 it('gives the focus back when the side panel closes, to the section title if the section was closed meanwhile', async () => {
@@ -325,7 +296,7 @@ it('waits for the plan you typed before it can be applied', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
   const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply best plan' })
   await waitFor(() => expect(apply.disabled).toBe(false))
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'dumplings / day' }), { target: { value: '50' } })
+  type('Dumplings a day', 50)
   expect(apply.disabled).toBe(true)
   await waitFor(() => expect(apply.disabled).toBe(false))
 })
@@ -367,10 +338,9 @@ describe('applying the best plan', () => {
   })
 
   it('carries on when the plan fails to load and comes back', async () => {
-    const qty = screen.getByRole('spinbutton', { name: 'dumplings / day' })
-    fireEvent.change(qty, { target: { value: '-1' } })
+    type('Dumplings a day', -1)
     await screen.findByText(/a made-up refusal/)
-    fireEvent.change(qty, { target: { value: '' } })
+    type('Dumplings a day', '')
     await screen.findByText(/^Best plan/)
     await finishesOnce()
   })

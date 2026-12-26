@@ -19,7 +19,7 @@ export function planRequest(typed: Typed, { gas, ...food }: ShockPercents = NO_S
 }
 
 /** the server's own limits (backend/cost.py) */
-const MOST: { [k in keyof Typed]?: number } = { open_days_per_year: 366, folders: 10_000 }
+export const MOST: { [k in keyof Typed]?: number } = { open_days_per_year: 366, folders: 10_000 }
 
 /** the same for the sections further down: one that can't be used is left out, so the shop's number goes in */
 export const usable = (typed: Typed): ReturnType<typeof numbers> => Object.fromEntries(Object.entries(numbers(typed)).filter(([k, n]) => (n > 0 && n <= (MOST[k as keyof Typed] ?? Infinity)) || (k === 'hand_share' && n === 0)))
