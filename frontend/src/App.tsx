@@ -29,12 +29,12 @@ import { WhatIf } from './WhatIf'
 import { origin, ROLES, weights } from './words'
 
 const SECTIONS = [
-  ['costs', 'Costs'],
+  ['costs', 'Cost'],
   ['time', 'Time'],
-  ['setup', 'Setup and ROI'],
+  ['setup', 'Setup cost'],
   ['shop', 'Ontology'],
-  ['kitchen', 'Bottlenecks'],
-  ['history', 'Historical prices'],
+  ['kitchen', 'Slowest step'],
+  ['history', 'Past prices'],
   ['market', 'CA prices'],
   ['decisions', 'Decisions'],
 ] as const
@@ -177,7 +177,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   )}
                 </Summary>
                 <Costs plan={plan.data} grams={weights(config, assumptions)} source={from}>
-                  <More title="Fixed costs vs volume (Potter ch. 4)">
+                  <More title="Fixed costs (Potter ch. 4)">
                     <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} assumptions={assumptions} />
                   </More>
                 </Costs>
@@ -198,7 +198,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                 />
                 <Kitchen config={trying} qty={qty} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
                 <History shocks={shocks}>
-                  <More title="Price shocks and buffers (Potter ch. 1)">
+                  <More title="Price changes (Potter ch. 1)">
                     <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />
                   </More>
                 </History>

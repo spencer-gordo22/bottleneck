@@ -17,11 +17,11 @@ const costs = (cost: string) => waitFor(() => expect(tile('cost / dumpling')).to
 
 /** the chart of costs by volume and what moves it, which asks for the most */
 const openVolume = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs vs volume (Potter ch. 4)' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Fixed costs (Potter ch. 4)' }))
   await screen.findByRole('cell', { name: 'Menu price' })
 }
 
-const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price shocks and buffers (Potter ch. 1)' }))
+const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price changes (Potter ch. 1)' }))
 
 const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
 /** types a number in a box and leaves it */
@@ -165,8 +165,8 @@ it('asks no more for a change of the mix than for one of the price changes', asy
 })
 
 /** what the sidebar calls each section, and its title */
-const NAV = [['Costs', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup and ROI', 'Setup cost and ROI'],
-  ['Ontology', 'Ontology'], ['Bottlenecks', 'Slowest step (Potter ch. 6)'], ['Historical prices', 'Past prices'],
+const NAV = [['Cost', 'Cost per dumpling'], ['Time', 'Time to make one dumpling'], ['Setup cost', 'Setup cost and ROI'],
+  ['Ontology', 'Ontology'], ['Slowest step', 'Slowest step (Potter ch. 6)'], ['Past prices', 'Past prices'],
   ['CA prices', 'California prices'], ['Decisions', 'Decisions']]
 const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })
