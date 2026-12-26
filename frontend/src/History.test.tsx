@@ -30,9 +30,10 @@ const lines = () => [...document.querySelectorAll('.histograms p')].map((p) => p
 it('says for each price how often your shock has happened, and if that is a tail', async () => {
   render(<History shocks={{ ...NO_SHOCKS, pork: 20, flour: 2, cabbage: -40 }} />)
   await screen.findByText('Pork')
+  expect(document.body.textContent).toContain('+50% here is a jump in one month. On your sliders it is a change that lasts.')
   expect(lines()).toEqual([
-    'A +20% shock has happened in 1 of 20 months: a tail.', 'A +2% shock has happened in 1 of 2 months: inside the usual range.',
-    'A −40% shock has happened in 1 of 2 months: inside the usual range.', 'Nothing to draw yet.',
+    'A +20% move in one month has happened in 1 of 20 months: a tail.', 'A +2% move in one month has happened in 1 of 2 months: inside the usual range.',
+    'A −40% move in one month has happened in 1 of 2 months: inside the usual range.', 'Nothing to draw yet.',
   ])
 })
 
@@ -40,9 +41,9 @@ it('at 0 it takes the most the slider can do, and asks for the prices only once'
   const { rerender } = render(<History shocks={NO_SHOCKS} />)
   await screen.findByText('Pork')
   expect(lines().slice(0, 3)).toEqual([[0, 20, 'a tail'], [0, 2, 'a tail'], [1, 2, 'inside the usual range']].map(([x, n, is]) =>
-    `A +50% shock (the most you can set) has happened in ${x} of ${n} months: ${is}.`))
+    `A +50% move in one month (the most you can set) has happened in ${x} of ${n} months: ${is}.`))
   rerender(<History shocks={{ ...NO_SHOCKS, pork: -10 }} />)
-  expect(lines()[0]).toBe('A −10% shock has happened in 1 of 20 months: inside the usual range.') // the 5th percentile itself
+  expect(lines()[0]).toBe('A −10% move in one month has happened in 1 of 20 months: inside the usual range.') // the 5th percentile itself
   expect(sent.map(([path]) => path)).toEqual(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => `/api/prices/${id}`))
 })
 

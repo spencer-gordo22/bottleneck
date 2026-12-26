@@ -89,11 +89,12 @@ export function History({ shocks, children }: { /** as the sliders hold them */ 
   const prices = useLoad(load, 'prices') // once: they don't change while the page is open
   return (
     <Section id="history" title="Historical prices"
-      about="How often a price moved this much from one month to the next. Your slider is a price change that stays. One that builds up over a year shows here as many small moves, so a big shock is less rare than it looks. Tails: 5% of the months are at or under the left one, 5% over the right one. A month without a reading is left out, not guessed.">
+      about="How often a price moved this much from one month to the next. A change that builds up over a year shows here as many small moves, so a big shock is less rare than it looks. Tails: 5% of the months are at or under the left one, 5% over the right one. A month without a reading is left out, not guessed.">
       {prices.error && <Problem what="load the historical prices" error={prices.error} />}
       {!prices.data && prices.loading && <Loading what="the historical prices" />}
       {prices.data && (
         <>
+          <p>+50% here is a jump in one month. On your sliders it is a change that lasts.</p>
           <p className="muted histogram-key">
             <span><i className="months" /> months, by price change</span>
             <span><i className="months tail" /> tails, the 5% at each end</span>
@@ -111,7 +112,7 @@ export function History({ shocks, children }: { /** as the sliders hold them */ 
                     <>
                       <Histogram name={INGREDIENTS[key]} all={all} low={low} high={high} shock={shocks[key]} />
                       <p>
-                        A {signed(shock)} shock{shocks[key] ? '' : ' (the most you can set)'} has happened in{' '}
+                        A {signed(shock)} move in one month{shocks[key] ? '' : ' (the most you can set)'} has happened in{' '}
                         <Source tip={`Months when the price ${shock < 0 ? 'fell' : 'rose'} at least ${pctShort(Math.abs(shock) / 100)} from the month before, ${years}. ${what}\nhttps://fred.stlouisfed.org/series/${id}`}>
                           {happened(all, shock)} of {all.length} months
                         </Source>
