@@ -1013,9 +1013,12 @@ h2 .group {
   }
 }
 
-/* no room for the log's five columns, on a phone or beside the sidebar: each decision is a card.
-   number and date, who, what, why, then the owner's answer */
-@media (max-width: 760px), (min-width: 861px) and (max-width: 1100px) {
+/* no room for the log's five columns, on a phone or beside the sidebar or an open side panel: each decision is a card.
+   number and date, who, what, why, then the owner's answer. the box is what gets measured */
+.log-box {
+  container-type: inline-size;
+}
+@container (max-width: 680px) {
   .log > thead {
     display: none;
   }

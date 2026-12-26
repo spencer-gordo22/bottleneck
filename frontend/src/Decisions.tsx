@@ -269,7 +269,9 @@ export function Decisions(props: {
           onDone={(r) => (setPick(null), setDone(r), onChanged())}
         />
       )}
-      <DecisionLog log={log} role={role} onRefused={onChanged} onDone={(r) => (setDone(r), onChanged())} />
+      <div className="log-box">
+        <DecisionLog log={log} role={role} onRefused={onChanged} onDone={(r) => (setDone(r), onChanged())} />
+      </div>
     </Section>
   )
 }
