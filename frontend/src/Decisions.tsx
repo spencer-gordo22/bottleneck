@@ -183,8 +183,8 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const grams = (k: string) => now(k) && String(Math.round(Number(now(k)) * 10) / 10)
   const [start] = useState<Fields>({
-    to: pick.to ?? 'make', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
-    target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
+    to: pick.to ?? (config.mode === 'make' ? 'buy' : 'make'), ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
+    target: config.labor_mode === 'machine' ? 'switch_mode' : 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)
   const [opener] = useState(() => globalThis.document?.activeElement as HTMLElement | null)

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ActionButtons, ActionForm, WhatChanged } from './Decisions'
 import { NO_SHOCKS } from './shocks'
-import type { ActionResult, Assumptions, ChangedObject, RejectResult, Role } from './types'
+import type { ActionResult, Assumptions, ChangedObject, Config, RejectResult, Role } from './types'
 import { oldToNew, type Now } from './words'
 
 /** a shop where every action would change something */
@@ -67,6 +67,16 @@ const PORK: ChangedObject = { type: 'ingredient', id: 'pork', name: 'Pork', valu
 it('opens the recipe with one decimal, and a missing weight empty', () => {
   const html = renderToStaticMarkup(<ActionForm pick={{ action: 'change_recipe' }} role="owner" shocks={NO_SHOCKS} config={{ cabbage_g: 5.25 }} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />)
   expect([...html.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])).toEqual(['4', '5.3', '', ''])
+})
+
+it('starts a suggestion on something the shop could still do', () => {
+  const picked = (config: Config) => {
+    const html = renderToStaticMarkup(<ActionForm pick={{ action: 'propose_change' }} role="prep_cook" shocks={NO_SHOCKS} config={config} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />)
+    return [...html.matchAll(/<option value="([^"]*)" selected/g)].map((m) => m[1])
+  }
+  expect(picked({})).toEqual(['buy_machine'])
+  expect(picked({ mode: 'make', labor_mode: 'machine' })).toEqual(['switch_mode', 'buy'])
+  expect(picked({ mode: 'buy', labor_mode: 'machine' })).toEqual(['switch_mode', 'make'])
 })
 
 describe('WhatChanged', () => {
