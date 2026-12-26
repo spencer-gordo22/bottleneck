@@ -1,11 +1,11 @@
 // Everything you can change to try something out, in one card under the headline.
 import { useState, type ReactNode } from 'react'
-import { money, whole } from './format'
+import { whole } from './format'
 import { MOST, type Typed } from './plan'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
-import { FOLD_FROM, INGREDIENTS, LABELS, MAKE_FROM, workedOut } from './words'
+import { INGREDIENTS, LABELS } from './words'
 
 /** [the setting, its label, a press of an arrow, the least the arrows go to, its unit] */
 const BOXES = [
@@ -92,12 +92,11 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
       </div>
       {plan && (
         <p className="muted" aria-live="polite">
-          By hand: <Source tip={`${workedOut([...MAKE_FROM, ...FOLD_FROM.hand])}\n${from('folders')}`}>{money(plan.staff.cost)}</Source> each, up to{' '}
+          {plan.staff.folders === 1 ? 'One folder' : `${whole(plan.staff.folders)} folders`} can fold up to{' '}
           <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
             {whole(plan.staff.most_per_day)}
           </Source>{' '}
           a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
-          {plan.costs.mixed != null && ` Mixed: ${money(plan.costs.mixed)} each.`}
         </p>
       )}
       <div>

@@ -49,15 +49,13 @@ it('starts each box at the shop’s own number, and says where it comes from, al
   expect(boxes(html({ qty_per_day: '0' }))).toEqual(['0', '0.80', '1', '100']) // still there to fix
 })
 
-it('says what the staff costs by hand and how many they can fold, and how many people more than that takes', () => {
+it('says how many the staff can fold, and how many people more than that takes', () => {
   const line = (folders: number, needed: number) =>
-    html({}, {}, { ...plan({ qty_per_day: 1500 }), staff: { folders, cost: 0.61, most_per_day: 1225, needed } }).match(/By hand: .*?<\/p>/s)![0].replace(/<[^>]+>/g, '')
-  expect(line(2, 2)).toBe('By hand: $0.61 each, up to 1,225 a day.')
-  expect(line(1, 2)).toBe('By hand: $0.61 each, up to 1,225 a day. 1,500 a day needs 2.')
-  expect(html()).not.toContain('By hand')
-  const p = plan({})
-  expect(html({}, {}, p)).not.toContain('Mixed:')
-  expect(html({}, {}, { ...p, costs: { ...p.costs, mixed: 0.67 } })).toContain('Mixed: $0.67 each.')
+    html({}, {}, { ...plan({ qty_per_day: 1500 }), staff: { folders, cost: 0.61, most_per_day: 1225, needed } }).match(/<p class="muted".*?<\/p>/s)![0].replace(/<[^>]+>/g, '')
+  expect(line(1, 1)).toBe('One folder can fold up to 1,225 a day.')
+  expect(line(2, 2)).toBe('2 folders can fold up to 1,225 a day.')
+  expect(line(1, 2)).toBe('One folder can fold up to 1,225 a day. 1,500 a day needs 2.')
+  expect(html()).not.toContain('can fold')
 })
 
 it('says on each price where 0% comes from, and that only making needs the extra kitchen', () => {
