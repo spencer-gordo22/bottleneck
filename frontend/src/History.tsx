@@ -1,11 +1,11 @@
-// Historical prices: how far each price has moved in a month, with your shock marked on it.
+// Past prices: how far each price has moved in a month, with your price change marked on it.
 import { useId, type ReactNode } from 'react'
 import { getPrices } from './api'
-import { pctShort } from './format'
+import { pct } from './format'
 import { bins, byMonth, changes, happened, percentile } from './moves'
 import { ticks } from './scale'
 import { Section } from './Section'
-import { signed, SLIDER, type ShockPercents } from './shocks'
+import { signed, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { PriceSeriesId, ShockInput } from './types'
 import { Loading, Problem } from './ui'
@@ -15,8 +15,8 @@ import { INGREDIENTS } from './words'
 const PRICES: { key: ShockInput; id: PriceSeriesId; what: string }[] = [
   { key: 'pork', id: 'APU0000FD4101', what: 'Pork in US stores, a pound.' },
   { key: 'flour', id: 'APU0000701111', what: 'White flour in US stores, a pound.' },
-  { key: 'cabbage', id: 'WPU01130211', what: 'An index of what US farms get for cabbage, not a store price. Farm prices jump more.' },
-  { key: 'gas', id: 'GASREGW', what: 'Regular gas in the US, a gallon. It comes weekly: a month is the average of its weeks, and one with a week missing is left out.' },
+  { key: 'cabbage', id: 'WPU01130211', what: 'What US farms get for cabbage, not a store price. Farm prices jump more.' },
+  { key: 'gas', id: 'GASREGW', what: 'Regular gas in the US, a gallon. Each month is the average of its weeks. A month with a missing week is left out.' },
 ]
 
 const load = () => Promise.all(PRICES.map(async ({ key, id }) => {
@@ -25,13 +25,16 @@ const load = () => Promise.all(PRICES.map(async ({ key, id }) => {
   return { all: changes(months), years: [months[0], months.at(-1)].map((p) => p?.date.slice(0, 4)).join(' to ') }
 }))
 
-/** 3.54 -> +3.5% */
-const by = (n: number) => `${n > 0 ? '+' : ''}${pctShort(n / 100)}`
+/** 3.54 -> +4% */
+const by = (n: number) => signed(Math.round(n)) // rounded first, so 0.3 isn't "+0%"
+/** the price change it asks about while yours is 0 */
+const EXAMPLE = 50
 
 const W = 360
 const H = 200
 const PAD = { left: 28, right: 4, top: 48, bottom: 24 }
-const OUTSIDE = 24 // room on both sides for a shock bigger than every month, so the bars keep their size
+const OUTSIDE = 24 // room on both sides for a change bigger than every month, so the bars keep their size
+const LABEL = 116 // room for the left label when its line is far left
 
 function Histogram({ name, all, low, high, shock }: { name: string; all: number[]; low: number; high: number; shock: number }) {
   const hatch = useId()
@@ -43,12 +46,12 @@ function Histogram({ name, all, low, high, shock }: { name: string; all: number[
   const tall = (count: number) => (count / yTicks[yTicks.length - 1]) * (floor - PAD.top)
   const wide = (right - left) / bars.length
   const at = shock < x0 ? left - OUTSIDE / 2 : shock > x1 ? right + OUTSIDE / 2 : sx(shock)
-  const yours = `${shock < x0 ? '← ' : ''}your shock ${signed(shock)}${shock > x1 ? ' →' : ''}`
+  const yours = `${shock < x0 ? '← ' : ''}your change ${signed(shock)}${shock > x1 ? ' →' : ''}`
 
   return (
     <div className="chart histogram">
       <svg viewBox={`0 0 ${W} ${H}`} role="img"
-        aria-label={`${name}, change from one month to the next: 9 in 10 months were between ${by(low)} and ${by(high)}, your shock is ${signed(shock)}`}>
+        aria-label={`${name}, change from one month to the next: 9 in 10 months were between about ${by(low)} and ${by(high)}, your change is ${signed(shock)}`}>
         <pattern id={hatch} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect className="gap" width={2.5} height={5} />
         </pattern>
@@ -64,19 +67,20 @@ function Histogram({ name, all, low, high, shock }: { name: string; all: number[
             <text className="axis" x={PAD.left - 4} y={floor - tall(t) + 4} textAnchor="end">{t}</text>
           </g>
         ))}
-        {ticks(x0, x1, 7).map((t) => (
+        {/* prices that hardly moved would get half percents */}
+        {ticks(x0, x1, 7).filter(Number.isInteger).map((t) => (
           <text key={t} className="axis" x={sx(t)} y={H - 6} textAnchor="middle">{by(t)}</text>
         ))}
         {[low, high].map((t) => <line key={t} className="marker" x1={sx(t)} x2={sx(t)} y1={16} y2={floor} />)}
         <path className="yours ring" d={`M${at},${PAD.top}V${floor}`} />
         <path className="yours" d={`M${at},${PAD.top}V${floor}`} />
         <rect className="handle" x={at - 4} y={PAD.top - 12} width={8} height={12} />
-        <text className="marker-label" x={sx(low)} y={12} textAnchor="end">tail {by(low)}</text>
-        <text className="marker-label" x={sx(high)} y={12}>tail {by(high)}</text>
+        <text className="marker-label" x={Math.max(LABEL, sx(low))} y={12} textAnchor="end">rare under {by(low)}</text>
+        <text className="marker-label" x={sx(high)} y={12}>rare over {by(high)}</text>
         <text className="marker-label mine" x={at} y={PAD.top - 17} textAnchor={at < W / 4 ? 'start' : at > (W * 3) / 4 ? 'end' : 'middle'}>{yours}</text>
         {bars.map((b) => (
           <rect key={b.mid} fill="transparent" x={sx(b.mid - step / 2)} width={wide} y={PAD.top} height={floor - PAD.top}>
-            <title>{`${by(b.mid - step / 2)} to ${by(b.mid + step / 2)}: ${b.count} ${b.count === 1 ? 'month' : 'months'}`}</title>
+            <title>{`about ${by(b.mid)}: ${b.count} ${b.count === 1 ? 'month' : 'months'}`}</title>
           </rect>
         ))}
       </svg>
@@ -85,26 +89,26 @@ function Histogram({ name, all, low, high, shock }: { name: string; all: number[
 }
 
 /** children go under the charts */
-export function History({ shocks, children }: { /** as the sliders hold them */ shocks: ShockPercents; children?: ReactNode }) {
+export function History({ shocks, children }: { /** whole percents */ shocks: ShockPercents; children?: ReactNode }) {
   const prices = useLoad(load, 'prices') // once: they don't change while the page is open
   return (
-    <Section id="history" title="Historical prices"
-      about="How often a price moved this much from one month to the next. A change that builds up over a year shows here as many small moves, so a big shock is less rare than it looks. Tails: 5% of the months are at or under the left one, 5% over the right one. A month without a reading is left out, not guessed.">
-      {prices.error && <Problem what="load the historical prices" error={prices.error} />}
-      {!prices.data && prices.loading && <Loading what="the historical prices" />}
+    <Section id="history" title="Past prices"
+      about="Rare means the 5% of months at each end. A slow rise over a year shows here as many small ones. So big changes are less rare than they look. Percents are rounded. A month without a price is left out, not guessed.">
+      {prices.error && <Problem what="load the past prices" error={prices.error} />}
+      {!prices.data && prices.loading && <Loading what="the past prices" />}
       {prices.data && (
         <>
-          <p>+50% here is a jump in one month. On your sliders it is a change that lasts.</p>
+          <p>Each bar counts the months with that price change. +50% here is a jump in one month. In the boxes at the top it is a change that lasts.</p>
           <p className="muted histogram-key">
-            <span><i className="months" /> months, by price change</span>
-            <span><i className="months tail" /> tails, the 5% at each end</span>
-            <span><i className="handle" /> your shock</span>
+            <span><i className="months" /> months</span>
+            <span><i className="months tail" /> rare months</span>
+            <span><i className="handle" /> your change</span>
           </p>
           <div className="histograms">
             {PRICES.map(({ key, id, what }, i) => {
               const { all, years } = prices.data![i]
               const [low, high] = [percentile(all, 5), percentile(all, 95)]
-              const shock = shocks[key] || SLIDER.max
+              const shock = shocks[key] || EXAMPLE
               return (
                 <div key={key} className="stack">
                   <h3>{INGREDIENTS[key]}</h3>
@@ -112,11 +116,13 @@ export function History({ shocks, children }: { /** as the sliders hold them */ 
                     <>
                       <Histogram name={INGREDIENTS[key]} all={all} low={low} high={high} shock={shocks[key]} />
                       <p>
-                        A {signed(shock)} move in one month{shocks[key] ? '' : ' (the most you can set)'} has happened in{' '}
-                        <Source tip={`Months when the price ${shock < 0 ? 'fell' : 'rose'} at least ${pctShort(Math.abs(shock) / 100)} from the month before, ${years}. ${what}\nhttps://fred.stlouisfed.org/series/${id}`}>
-                          {happened(all, shock)} of {all.length} months
-                        </Source>
-                        : {shock < low || shock > high ? 'a tail' : 'inside the usual range'}.
+                        {shocks[key] ? 'A' : 'For example, a'} {shock < 0 ? 'drop' : 'jump'} of {pct(Math.abs(shock) / 100)} or more happened in{' '}
+                        <span className="whole">
+                          <Source tip={`Months from ${years}. ${what}\nhttps://fred.stlouisfed.org/series/${id}`}>
+                            {happened(all, shock)} of {all.length} months
+                          </Source>
+                          : {shock < low || shock > high ? 'rare' : 'not rare'}.
+                        </span>
                       </p>
                     </>
                   )}

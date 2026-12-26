@@ -27,49 +27,60 @@ afterEach(() => {
 })
 const lines = () => [...document.querySelectorAll('.histograms p')].map((p) => p.textContent)
 
-it('says for each price how often your shock has happened, and if that is a tail', async () => {
+it('says for each price how often your change has happened, and if that is rare', async () => {
   render(<History shocks={{ ...NO_SHOCKS, pork: 20, flour: 2, cabbage: -40 }} />)
   await screen.findByText('Pork')
-  expect(document.body.textContent).toContain('+50% here is a jump in one month. On your sliders it is a change that lasts.')
+  expect(document.body.textContent).toContain('+50% here is a jump in one month. In the boxes at the top it is a change that lasts.')
   expect(lines()).toEqual([
-    'A +20% move in one month has happened in 1 of 20 months: a tail.', 'A +2% move in one month has happened in 1 of 2 months: inside the usual range.',
-    'A −40% move in one month has happened in 1 of 2 months: inside the usual range.', 'Nothing to draw yet.',
+    'A jump of 20% or more happened in 1 of 20 months: rare.', 'A jump of 2% or more happened in 1 of 2 months: not rare.',
+    'A drop of 40% or more happened in 1 of 2 months: not rare.', 'Nothing to draw yet.',
   ])
 })
 
-it('at 0 it takes the most the slider can do, and asks for the prices only once', async () => {
+it('at 0 it takes +50% as an example, and asks for the prices only once', async () => {
   const { rerender } = render(<History shocks={NO_SHOCKS} />)
   await screen.findByText('Pork')
-  expect(lines().slice(0, 3)).toEqual([[0, 20, 'a tail'], [0, 2, 'a tail'], [1, 2, 'inside the usual range']].map(([x, n, is]) =>
-    `A +50% move in one month (the most you can set) has happened in ${x} of ${n} months: ${is}.`))
+  expect(lines().slice(0, 3)).toEqual([[0, 20, 'rare'], [0, 2, 'rare'], [1, 2, 'not rare']].map(([x, n, is]) =>
+    `For example, a jump of 50% or more happened in ${x} of ${n} months: ${is}.`))
   rerender(<History shocks={{ ...NO_SHOCKS, pork: -10 }} />)
-  expect(lines()[0]).toBe('A −10% move in one month has happened in 1 of 20 months: inside the usual range.') // the 5th percentile itself
+  expect(lines()[0]).toBe('A drop of 10% or more happened in 1 of 20 months: not rare.') // the 5th percentile itself
   expect(sent.map(([path]) => path)).toEqual(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => `/api/prices/${id}`))
 })
 
 it('shows on tap which prices, which years and where they are from', async () => {
   render(<History shocks={{ ...NO_SHOCKS, cabbage: -40 }} />)
   await userEvent.click(await screen.findByRole('button', { name: '0 of 20 months' }))
-  expect(screen.getByRole('note').textContent).toBe('Months when the price rose at least 50% from the month before, 2030 to 2031. Pork in US stores, a pound.\nhttps://fred.stlouisfed.org/series/APU0000FD4101')
+  expect(screen.getByRole('note').textContent).toBe('Months from 2030 to 2031. Pork in US stores, a pound.\nhttps://fred.stlouisfed.org/series/APU0000FD4101')
   expect(screen.getByRole('link').getAttribute('href')).toBe('https://fred.stlouisfed.org/series/APU0000FD4101')
-  expect(document.querySelector('[title*="WPU01130211"]')!.getAttribute('title')).toMatch(/ fell at least 40% .* An index of what US farms get for cabbage/)
+  expect(document.querySelector('[title*="WPU01130211"]')!.getAttribute('title')).toMatch(/^Months from 2030 to 2030\. What US farms get for cabbage, not a store price\./)
 })
 
-it('marks both tails and your shock on the bars, which stay put whatever the shock', async () => {
+it('writes every percent whole, and no half ones on the axis of a price that hardly moved', async () => {
+  vi.unstubAllGlobals()
+  const small = moved(0.3, -0.3, 1.6, -1.6)
+  fakeShop(Object.fromEntries(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => [`/api/prices/${id}`, small])))
+  render(<History shocks={NO_SHOCKS} />)
+  await screen.findByText('Pork')
+  const pork = document.querySelector('.histogram')!
+  expect(pork.textContent).not.toMatch(/\d\.\d+%|[+−]0%/)
+  expect([...pork.querySelectorAll('.axis')].map((t) => t.textContent).filter((t) => t!.includes('%'))).toEqual(['−1%', '0%', '+1%'])
+})
+
+it('marks what is rare and your change on the bars, which stay put whatever the change', async () => {
   const { rerender } = render(<History shocks={{ ...NO_SHOCKS, pork: 15 }} />)
   await screen.findByText('Pork')
   const words = () => [...document.querySelectorAll('.histogram')].map((c) => [...c.querySelectorAll('.marker-label')].map((t) => t.textContent))
   const at = () => Number(document.querySelector('.handle[x]')!.getAttribute('x'))
   const bars = () => [...document.querySelectorAll('.histogram')].map((c) => [...c.querySelectorAll('rect.months')].map((r) => r.outerHTML))
-  expect(words()).toEqual([['tail −10%', 'tail 0%', 'your shock +15%'], ['tail +1%', 'tail +2%', '← your shock 0%'], ['tail −40%', 'tail +60%', 'your shock 0%']])
+  expect(words()).toEqual([['rare under −10%', 'rare over 0%', 'your change +15%'], ['rare under +1%', 'rare over +2%', '← your change 0%'], ['rare under −40%', 'rare over +60%', 'your change 0%']])
   expect(screen.getByRole('img', { name: /^Pork/ }).getAttribute('aria-label')).toBe(
-    'Pork, change from one month to the next: 9 in 10 months were between −10% and 0%, your shock is +15%')
+    'Pork, change from one month to the next: 9 in 10 months were between about −10% and 0%, your change is +15%')
   expect([...document.querySelectorAll('.histogram')[0].querySelectorAll('title')].map((t) => t.textContent).filter((t) => !/: 0 /.test(t!))).toEqual(
-    ['−10.5% to −9.5%: 1 month', '−0.5% to +0.5%: 18 months', '+19.5% to +20.5%: 1 month'])
+    ['about −10%: 1 month', 'about 0%: 18 months', 'about +20%: 1 month'])
   const [before, inside] = [bars(), at()]
   expect(before.map((b) => b.length)).toEqual([3, 2, 2])
   rerender(<History shocks={{ ...NO_SHOCKS, pork: 50 }} />) // more than any month
-  expect(words()[0]).toContain('your shock +50% →')
+  expect(words()[0]).toContain('your change +50% →')
   expect(at()).toBeGreaterThan(inside)
   expect(at()).toBeLessThan(360)
   expect(bars()).toEqual(before)
