@@ -37,8 +37,8 @@ export function AssumptionList({ assumptions, now, from }: { assumptions: Assump
           return (
             <li key={k}>
               <span>
-                {/* the short name; what it means in full is the first thing its source says */}
-                {capital(NAMES[k] ?? k)}: <Source tip={`${capital(LABELS[k] ?? k)}.\n${from(k)}`}>{shown({ value, unit: a.unit })}</Source>
+                {/* the short name; its source opens with the name spelled out */}
+                {capital(NAMES[k] ?? k)}: <Source tip={from(k).replace(capital(NAMES[k] ?? k), capital(LABELS[k] ?? k))}>{shown({ value, unit: a.unit })}</Source>
               </span>
               <span className={`tag kind-${sourced ? 'sourced' : 'assumed'}`}>{sourced ? 'sourced' : 'my choice'}</span>
             </li>
