@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { StrictMode, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
+import { whole } from './format'
 import { Kitchen } from './Kitchen'
 import type { Assumptions, Config, SimulateRequest, SimulationResult, Station } from './types'
 import { origin } from './words'
@@ -26,15 +27,15 @@ it('opens on a day 5 times as busy as normal, with the slider right under the ti
 })
 
 /** the section with the page's part in it: what the box says goes into the config */
-function Page({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
+function Page({ config, assumptions, qty }: { config: Config; assumptions: Assumptions; qty: number | null }) {
   const [steamers, setSteamers] = useState<string>()
-  return <Kitchen config={{ ...config, ...(steamers && { steamers: Number(steamers) }) }} qty={700} source={(k) => origin(k, assumptions, config, k === 'steamers' && steamers !== undefined)}
+  return <Kitchen config={{ ...config, ...(steamers && { steamers: Number(steamers) }) }} qty={qty} source={(k) => origin(k, assumptions, config, k === 'steamers' && steamers !== undefined)}
     assumptions={assumptions} laborMode="hand" steamers={steamers} onSteamers={setSteamers} />
 }
 /** the section in a browser, with days of your own; returns the last thing asked of the server */
-function start(answer: (req: SimulateRequest) => SimulationResult | Promise<SimulationResult> = days, config: Config = {}, other: object = {}) {
+function start(answer: (req: SimulateRequest) => SimulationResult | Promise<SimulationResult> = days, config: Config = {}, other: object = {}, qty: number | null = 700) {
   const sent = fakeShop({ '/api/simulate': answer })
-  render(<StrictMode><Page config={config} assumptions={{ ...ASSUMPTIONS, ...other } as unknown as Assumptions} /></StrictMode>)
+  render(<StrictMode><Page qty={qty} config={config} assumptions={{ ...ASSUMPTIONS, ...other } as unknown as Assumptions} /></StrictMode>)
   return () => sent.at(-1)![1] as SimulateRequest
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -199,6 +200,46 @@ it('gives an experienced folder the practice of the volume at the top, and asks 
   press('New folder')
   await waitFor(() => expect(asked().practice).toBe('new'))
   expect(asked().config).not.toHaveProperty('qty_per_day')
+})
+
+describe('a normal day', () => {
+  const six = { dumplings_per_order: { value: 6, unit: 'dumplings/order', kind: 'assumed', source: 'made up', note: '' } }
+  const top = 'Average of 2 simulated days. Normal is your dumplings a day from the top.'
+  const shows = () => document.querySelector('.field > span')!.textContent
+  /** the hours sent for this many dumplings a day, at 5 times normal */
+  const hours = async (qty: number | null, other: object = six, said = top) => {
+    cleanup()
+    const asked = start(days, {}, other, qty)
+    await screen.findByText(said)
+    return asked().config!.orders_per_hour as number[]
+  }
+
+  it('is the dumplings a day at the top in whole orders, spread over the hours like the shape', async () => {
+    expect(await hours(32)).toEqual([10, 15]) // 5.3 orders are 5, what the shape adds up to: sent as it is
+    expect(shows()).toBe('Demand: 5× normal, about 25 orders (150 dumplings)')
+    expect(await hours(60)).toEqual([20, 30])
+    expect(shows()).toBe('Demand: 5× normal, about 50 orders (300 dumplings)')
+    expect(opened('50 orders')).toBe('Dumplings a day ÷ order size, spread over the day like the orders each hour.\nDumplings a day: 100. My choice: made up\nOrder size: 6 dumplings. My choice: made up\nOrders each hour: 2, 3. My choice: made up')
+    expect((await hours(1)).map(whole)).toEqual(['2', '3']) // at least one order
+    expect(shows()).toBe('Demand: 5× normal, about 5 orders (30 dumplings)')
+  })
+
+  it('is multiplied by the demand', async () => {
+    const asked = start(days, {}, six, 60)
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    await waitFor(() => expect(asked().config!.orders_per_hour).toEqual([40, 60]))
+    expect(shows()).toBe('Demand: 10× normal, about 100 orders (600 dumplings)')
+  })
+
+  it('is the shape itself when the dumplings, the order size or the orders are not filled in', async () => {
+    const alone = 'Average of 2 simulated days.'
+    for (const [qty, other] of [[null, six], [60, {}], [60, { dumplings_per_order: { ...six.dumplings_per_order, value: null } }]] as const) {
+      expect(await hours(qty, other, alone)).toEqual([10, 15])
+      expect(shows()).toMatch(/^Demand: 5× normal, about 25 orders/)
+      expect(opened('25 orders')).toBe('Orders each hour: 2, 3. My choice: made up')
+    }
+    expect(await hours(60, { ...six, orders_per_hour: { ...ASSUMPTIONS.orders_per_hour, value: [0, 0] } }, alone)).toEqual([0, 0])
+  })
 })
 
 /** what the page says about the busiest step */

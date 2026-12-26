@@ -10,7 +10,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, usePutBack, useSettled } from './useLoad'
-import { shown, sourceOf, STATIONS } from './words'
+import { shown, STATIONS } from './words'
 
 /** 69 minutes, 11 hours: whole, but a short time never becomes "0 hours" */
 const time = (h: number) => (h * 60 < 0.5 ? 'under a minute' : h * 60 < 1.5 ? '1 minute' : h < 2 ? `${whole(h * 60)} minutes` : `${whole(h)} hours`)
@@ -75,7 +75,14 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
   // an experienced folder has practiced on what the shop folds a day; nothing else here depends on it
   const practicedOn = practiced && practice === 'experienced' && qty !== null ? { qty_per_day: qty } : {}
 
-  const base = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
+  const hoursOf = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
+  const each = hoursOf('dumplings_per_order')
+  const shape = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
+  const sum = shape?.reduce((a, b) => a + b, 0) ?? null
+  // a normal day is the dumplings a day at the top, in whole orders, spread over the hours like the shape. with one of them missing it's the shape itself
+  const follows = sum !== null && sum > 0 && qty !== null && each > 0
+  const normal = follows ? Math.max(1, Math.round(qty / each)) : sum
+  const base = shape && normal && sum ? shape.map((n) => n * (normal / sum)) : shape // divided first: the same total is times exactly 1
   const day = useLoad(
     () =>
       base === null
@@ -90,11 +97,8 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
   if (d !== seen.now) setSeen({ now: d, before: seen.now })
   const was = !day.loading && seen.before && named(seen.before)
   const sources = (keys: string[]) => keys.map(source).join('\n')
-  const hoursOf = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
   const staff = d?.mode === 'hand' ? hoursOf('folders') : 1 // it's one machine
   const behind = (step: Station) => sources([...from(d!, step), ...(step === 'fold' && staff > 1 ? ['folders'] : [])])
-  const normal = base?.reduce((a, b) => a + b, 0) ?? null
-  const each = hoursOf('dumplings_per_order')
   const busiest = d?.stations[d.bottleneck]
   const missed = d && d.orders_unserved.max > 0
   const few = d && d.orders_unserved.avg < 1 // less than one order a day
@@ -114,7 +118,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
             {normal !== null && (
               <>
                 {', about '}
-                <Source tip={sourceOf('orders_per_hour', assumptions.orders_per_hour)}>{whole(normal * scale)} orders</Source>{each > 0 && ` (${whole(normal * scale * each)} dumplings)`}
+                <Source tip={follows ? `Dumplings a day ÷ order size, spread over the day like the orders each hour.\n${sources(['qty_per_day', 'dumplings_per_order', 'orders_per_hour'])}` : source('orders_per_hour')}>{whole(normal * scale)} orders</Source>{each > 0 && ` (${whole(normal * scale * each)} dumplings)`}
               </>
             )}
           </span>
@@ -219,7 +223,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
             </Source>{' '}
             {few ? 'served' : 'not served'}
           </p>
-          <small className="muted">Average of {d.days} simulated days.{normal !== null && each > 0 && ` Normal is ${whole(normal)} orders a day, whatever you type at the top.`}</small>
+          <small className="muted">Average of {d.days} simulated days.{follows && ' Normal is your dumplings a day from the top.'}</small>
         </>
       )}
     </Section>
