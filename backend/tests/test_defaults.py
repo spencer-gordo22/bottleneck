@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import optimize  # noqa: E402
 
@@ -15,17 +16,17 @@ def test_what_price_shocks_do_to_each_plan():
     dbmod.build()
     food = optimize.run(shocks=dict.fromkeys(("pork", "flour", "cabbage"), 50))["costs"]
     every = optimize.run(shocks=dict.fromkeys(optimize.SHOCKS, 50))
-    assert (food["machine"], food["buy"]) == pytest.approx((0.463, 0.623), abs=0.001)
-    assert (every["costs"]["machine"], every["costs"]["buy"]) == pytest.approx((0.554, 0.633), abs=0.001)
-    assert every["break_even_qty"]["machine"] == pytest.approx(165, abs=1)
+    assert (food["machine"], food["buy"]) == pytest.approx((0.465, 0.623), abs=0.001)
+    assert (every["costs"]["machine"], every["costs"]["buy"]) == pytest.approx((0.556, 0.633), abs=0.001)
+    assert every["break_even_qty"]["machine"] == pytest.approx(166, abs=1)
 
 
 def test_each_way_and_what_an_hour_of_prep_adds():
     dbmod.build()
     r, none = optimize.run(), optimize.run(config={"prep_hours_per_day": 0})
     assert r["qty_per_day"] == 200 and r["best"] == "machine"
-    assert (r["costs"]["hand"], r["costs"]["machine"], r["costs"]["buy"]) == pytest.approx((0.611, 0.419, 0.593), abs=0.001)
-    assert (r["break_even_qty"]["hand"], r["break_even_qty"]["machine"]) == pytest.approx((207, 126), abs=1)
+    assert (r["costs"]["hand"], r["costs"]["machine"], r["costs"]["buy"]) == pytest.approx((0.611, 0.420, 0.593), abs=0.001)
+    assert (r["break_even_qty"]["hand"], r["break_even_qty"]["machine"]) == pytest.approx((207, 127), abs=1)
     assert r["costs"]["hand"] == none["costs"]["hand"]  # it fits in the 4 hours a folder is paid anyway
     assert r["costs"]["machine"] - none["costs"]["machine"] == pytest.approx(16.98 / 200)  # an hour's pay more
 
@@ -40,13 +41,20 @@ def test_what_one_and_two_folders_cost_and_can_fold():
 def test_what_it_costs_to_open_and_when_that_is_back():
     dbmod.build()
     s = optimize.run()["setup"]
-    assert s["total"] == 6504 + 130_000 + 70_000 + 9760 + 10_000 + 4084 == 230_348  # the last one is the machine
-    # ($1.10 - $0.4188) x 200 a day x 363 days = $49,453 a year. / 230,348, and 230,348 / 4,121 a month
-    assert (s["roi"], s["payback_months"]) == pytest.approx((0.2147, 55.9), rel=0.005)
+    assert s["total"] == 6504 + 130_000 + 70_000 + 9760 + 10_000 + 4418 == 230_682  # the last one is the machine
+    # ($1.10 - $0.4202) x 200 a day x 363 days = $49,353 a year. / 230,682, and 230,682 / 4,113 a month
+    assert (s["roi"], s["payback_months"]) == pytest.approx((0.2139, 56.1), rel=0.005)
     lean = s["lean"]
-    assert lean["total"] == 3252 + 75_000 + 25_000 + 6741 + 5000 + 4084 == 119_077
-    assert (lean["roi"], lean["payback_months"]) == pytest.approx((0.4153, 28.9), rel=0.005)  # 49,453 / 119,077, and 119,077 / 4,121
-    assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(117, abs=1)
+    assert lean["total"] == 3252 + 75_000 + 25_000 + 6741 + 5000 + 4418 == 119_411
+    assert (lean["roi"], lean["payback_months"]) == pytest.approx((0.4133, 29.0), rel=0.005)  # 49,353 / 119,411, and 119,411 / 4,113
+    assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
+
+
+def test_what_the_machine_costs_once_it_is_here():
+    dbmod.build()
+    listing, duty, freight, price = cost._values({}, ["machine_listing_price", "machine_duty_pct", "machine_freight", "machine_price"]).values()
+    assert (listing, duty, freight) == (2590, 0.375, 857)
+    assert price == round(listing * (1 + duty) + freight) == 4418
 
 
 def test_the_parts_add_up_to_each_cost():
@@ -68,8 +76,8 @@ def test_the_machine_loses_when_its_operator_is_paid_a_folders_shift():
     dbmod.build()
     none, shift = (optimize.run(config={"operator_min_shift_hours": h}) for h in (0, 4))
     assert none["qty_per_day"] == 200
-    assert none["best"] == "machine" and none["break_even_qty"]["machine"] == pytest.approx(126, abs=1)
-    assert shift["best"] == "buy" and shift["break_even_qty"]["machine"] == pytest.approx(214, abs=3)
+    assert none["best"] == "machine" and none["break_even_qty"]["machine"] == pytest.approx(127, abs=1)
+    assert shift["best"] == "buy" and shift["break_even_qty"]["machine"] == pytest.approx(215, abs=3)
 
 
 def test_where_the_machine_stops_winning():
@@ -77,10 +85,10 @@ def test_where_the_machine_stops_winning():
     r = optimize.run()
     flips = r["flips"]
     assert (r["best"], r["runner_up"], flips["under_qty"]["to"]) == ("machine", "buy", "buy")
-    # the frozen cost buys the operator 3.5955 hours a day: 1 of prep, 0.5 of setup, and folding 200 in the rest
-    assert (flips["operator_hours"], flips["machine_rate_per_hr"], flips["under_qty"]["qty"]) == pytest.approx((3.5955, 95.44, 126.08), abs=0.005)
-    for keeps, loses in [({"operator_min_shift_hours": 3.59}, {"operator_min_shift_hours": 3.60}),
-                         ({"machine_rate_per_hr": 96}, {"machine_rate_per_hr": 95})]:
+    # the frozen cost buys the operator 3.5792 hours a day: 1 of prep, 0.5 of setup, and folding 200 in the rest
+    assert (flips["operator_hours"], flips["machine_rate_per_hr"], flips["under_qty"]["qty"]) == pytest.approx((3.5792, 96.19, 126.66), abs=0.005)
+    for keeps, loses in [({"operator_min_shift_hours": 3.57}, {"operator_min_shift_hours": 3.58}),
+                         ({"machine_rate_per_hr": 97}, {"machine_rate_per_hr": 96})]:
         assert (optimize.run(config=keeps)["best"], optimize.run(config=loses)["best"]) == ("machine", "buy")
     assert (optimize.run(qty_per_day=127)["best"], optimize.run(qty_per_day=126)["best"]) == ("machine", "buy")
 
@@ -89,4 +97,4 @@ def test_at_1000_a_day_the_runner_up_is_not_who_wins_under_the_flip_volume():
     dbmod.build()
     r = optimize.run(qty_per_day=1000)
     assert (r["best"], r["runner_up"]) == ("machine", "hand")
-    assert r["flips"]["under_qty"] == {"qty": pytest.approx(126.08, abs=0.005), "to": "buy"}
+    assert r["flips"]["under_qty"] == {"qty": pytest.approx(126.66, abs=0.005), "to": "buy"}

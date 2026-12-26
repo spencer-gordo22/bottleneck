@@ -105,11 +105,11 @@
     "note": "share of the dumplings folded by hand while the machine folds the rest, 0.3 = 30%"
   },
   "machine_price": {
-    "value": 4084,
+    "value": 4418,
     "unit": "USD",
-    "kind": "assumed",
-    "source": "my choice: typical listing price, unverified",
-    "note": "purchase price of a dumpling machine"
+    "kind": "sourced",
+    "source": "landed cost: the middle of five chinese listings, $2,590, x 1.375 for duty + $857 to ship it = $4,418. each part has its own source below, read 2026-12-26",
+    "note": "purchase price of a dumpling machine, delivered in the us. it was $4,084, my choice"
   },
   "machine_listing_price": {
     "value": 2590,
