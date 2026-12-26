@@ -447,3 +447,13 @@ it('looks at the shop again when an action is refused, and keeps the form and wh
   await waitFor(() => expect(asks()).toBe(before + 1))
   expect(screen.getByRole('textbox', { name: /Why\?/ })).toHaveProperty('value', 'a made-up reason')
 })
+
+it('gives the focus back to the button that opened a form when you cancel it', async () => {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  for (const name of ['Change recipe', 'Cancel']) {
+    const button = await screen.findByRole('button', { name })
+    button.focus()
+    fireEvent.click(button)
+  }
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change recipe' }))
+})

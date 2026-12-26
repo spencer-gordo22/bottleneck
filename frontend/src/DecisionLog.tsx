@@ -51,7 +51,11 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
       {error && <Problem what="save that" error={error} />}
       <span className="row">
         <button type="submit">{choice === 'approve' ? 'Approve' : 'Turn down'}</button>
-        <button type="button" onClick={() => setChoice(null)}>Cancel</button>
+        <button type="button" onClick={(e) => {
+          const cell = e.currentTarget.closest('td')
+          flushSync(() => setChoice(null))
+          cell?.querySelector('button')?.focus() // Approve is back, and the keyboard goes on from there
+        }}>Cancel</button>
       </span>
     </form>
   )

@@ -54,6 +54,7 @@ it('drops why approving failed once you go for turning it down', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
   expect((await screen.findByRole('alert')).textContent).toContain('Already has a machine.')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Approve' })) // not the top of the page
   fireEvent.click(screen.getByRole('button', { name: 'Turn down' }))
   expect(screen.queryByRole('alert')).toBeNull()
 })

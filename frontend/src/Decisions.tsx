@@ -1,5 +1,6 @@
 // Decisions: action buttons (greyed out by role), a form that asks for the details and a reason, and the log.
 import { useEffect, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { doAction, getDecisions } from './api'
 import { DecisionLog, messageId, saved } from './DecisionLog'
 import { cash, whole } from './format'
@@ -186,6 +187,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     target: 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)
+  const [opener] = useState(() => globalThis.document?.activeElement as HTMLElement | null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (k: string, v: string) => setF((old) => ({ ...old, [k]: v }))
@@ -223,7 +225,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
         <button type="submit">
           {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to owner' : 'Save decision'}
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" onClick={() => (flushSync(onCancel), opener?.focus())}>
           Cancel
         </button>
       </div>
