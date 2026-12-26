@@ -8,9 +8,10 @@ import { LABELS } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
-  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), machine_price: a(400, 'assumed'), shop_lease_per_month: a(700, 'sourced'),
+  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), shop_lease_per_month: a(700, 'sourced'),
 } as unknown as Assumptions
-const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
+const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, roi: 0.3, payback_months: 40,
+  lean: { items: { setup_permits: 100, setup_buildout: 3000, machine_price: 400 }, total: 3500, roi: 6 / 7, payback_months: 14 }, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
 const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
 const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} config={{}} from={(k) => `from ${k}`} />)
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
@@ -23,9 +24,14 @@ it('says what opening costs, what it earns back a year and how long that takes, 
   expect(text({ ...best, setup: { ...setup, payback_months: 9 } })).toContain('|9 months|payback|') // short: no years
 })
 
+it('shows the range from lean to typical, with the payback at both ends', () => {
+  expect(text(best)).toContain('|Lean to typical: |$3,500 to $10,000| to open, paid back in 14 months to 40 months.|')
+  expect(text({ ...best, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } } })).toContain('| to open.|')
+})
+
 it('lists the pieces, longest first, each sourced or my choice', () => {
-  expect(text(best)).toContain(`|${name('setup_buildout')} |sourced|$9,000|${name('setup_permits')} |my choice|$600|${name('machine_price')} |my choice|$400|`)
-  expect(html(best)).toContain('title="from setup_buildout\nNote: a made-up note"')
+  expect(text(best)).toContain(`|${name('setup_buildout')} (lean $3,000) |sourced|$9,000|${name('setup_permits')} (lean $100) |my choice|$600|${name('machine_price')} |my choice|$400|`)
+  expect(html(best)).toContain('title="from setup_buildout\nNote: a made-up note\nfrom setup_buildout_lean\nNote: a made-up low one"')
   expect(text(best)).not.toContain('No folding machine')
   const { machine_price: _, ...items } = setup.items
   expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain('|$600|No folding machine in it: the best plan is to make by hand.|')

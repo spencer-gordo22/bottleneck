@@ -436,5 +436,40 @@
     "kind": "sourced",
     "source": "the low end pilar coffee, 1,200 to 2,000 sq ft, gives its owners for opening inventory, cups and small tools included (2025 filing, $10,000 to $15,000), https://www.franchiserealitycheck.com/s/2025-Pilar-Coffee-FDD-Item-7.pdf; subway puts its middle shop at $10,000 (2026 filing, page 51), https://fddindex.com/brand/subway/; read 2026-12-26",
     "note": "one-time: the first food, packaging and small tools. taking the low end is my choice, as 200 dumplings a day is small"
+  },
+  "setup_lease_deposit_lean": {
+    "value": 3252,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "1 month of rent, the low end of the 1 to 3 that square's guide gives, https://squareup.com/us/en/the-bottom-line/starting-your-business/restaurant-start-up-costs x $2.71 a sq ft a month (los angeles county strip centers, colliers q3 2026, https://www.colliers.com/en/download-article?itemId=e34ff18c-5502-4374-8cac-470925a924f9) x 1,200 sq ft, read 2026-12-26",
+    "note": "one-time. comes back at the end of the lease"
+  },
+  "setup_buildout_lean": {
+    "value": 75000,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the least subway tells its owners a shop costs to build out (2026 filing, $75,000 to $250,000), https://fddindex.com/brand/subway/; joju, sandwiches and bowls, says $50,000 to $100,000 (2025 filing), https://www.franchisepayback.com/franchise/joju; read 2026-12-26",
+    "note": "one-time. likely only in a place that was a restaurant already"
+  },
+  "setup_equipment_lean": {
+    "value": 25000,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the least joju, sandwiches and bowls, tells its owners equipment costs (2025 filing, $25,000 to $50,000), https://www.franchisepayback.com/franchise/joju, read 2026-12-26",
+    "note": "one-time, without the folding machine or furniture"
+  },
+  "setup_permits_lean": {
+    "value": 3346,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "los angeles county fees 2026-27: health permit $1,206 + plan check $1,530, http://www.publichealth.lacounty.gov/eh/docs/permit/public-health-financial-management-fee-schedule.pdf; business license $431, https://library.municode.com/ca/los_angeles_county/codes/code_of_ordinances?nodeId=TIT7BULI_DIV1GELIPR_CH7.14LIFE_7.14.010FESC; food manager course and exam $179, https://www.servsafe.com/access/SS/Catalog/ProductDetail/SSMCT7XONLPROC; read 2026-12-26",
+    "note": "one-time here. a place that was a restaurant already, with no building work that needs a permit"
+  },
+  "setup_opening_inventory_lean": {
+    "value": 5000,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the least joju, sandwiches and bowls, gives its owners for opening inventory (2025 filing, $5,000 to $15,000), https://www.franchisepayback.com/franchise/joju; paik's noodle says $5,000 to $6,000 (2026 filing), https://www.franchisepayback.com/franchise/paik-s-noodle; read 2026-12-26",
+    "note": "one-time: the first food and supplies"
   }
 }

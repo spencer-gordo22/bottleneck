@@ -44,7 +44,7 @@ describe('Summary', () => {
   })
 
   it('says when opening the shop is paid back, or that it never is', () => {
-    const setup = { items: {}, total: 9000, roi: 0.6, payback_months: 20, machine: { vs: 'buy' as const, saves_per_day: 1, payback_days: 1 } }
+    const setup = { items: {}, total: 9000, roi: 0.6, payback_months: 20, lean: { items: {}, total: 1, roi: 1, payback_months: 1 }, machine: { vs: 'buy' as const, saves_per_day: 1, payback_days: 1 } }
     expect(html({ setup })).toMatch(/title="\$9,000 to open the shop \/ \$450 profit a month\. Before shop rent[^"]*">20 months<.*payback/) // 5400 / 12
     expect(text({ setup: { ...setup, payback_months: null } })).toContain('|never|payback, whole shop|')
   })

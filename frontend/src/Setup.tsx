@@ -16,7 +16,7 @@ export function Setup({ plan, assumptions, config, from }: {
       {!plan && <p className="muted">This shows once there's a best plan.</p>}
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
-        const { items, total, roi, payback_months: payback, machine: { vs, saves_per_day: saves, payback_days: days } } = s
+        const { items, total, roi, payback_months: payback, lean, machine: { vs, saves_per_day: saves, payback_days: days } } = s
         const year = plan.profit_per_year
         const inputs = ['qty_per_day', 'menu_price_per_dumpling', 'open_days_per_year'].map(from).join('\n')
         const tiles = [
@@ -36,11 +36,16 @@ export function Setup({ plan, assumptions, config, from }: {
                 </div>
               ))}
             </div>
+            <p>
+              Lean to typical: <Source tip="The least and the usual price of each piece below, added up.">{dollars(lean.total)} to {dollars(total)}</Source> to open
+              {payback !== null && `, paid back in ${months(lean.payback_months)} to ${months(payback)}`}.
+            </p>
             <Bars show={dollars} rows={Object.entries(items).sort(([, a], [, b]) => b - a).map(([k, usd]) => {
               const name = LABELS[k] ?? k
               return {
                 name: name[0].toUpperCase() + name.slice(1), value: usd, tag: assumptions[k]?.kind === 'sourced' ? 'sourced' : 'my choice',
-                tip: `${from(k)}\nNote: ${assumptions[k]?.note}`,
+                note: `${k}_lean` in assumptions ? `lean ${dollars(lean.items[k])}` : undefined,
+                tip: [k, `${k}_lean`].filter((x) => x in assumptions).map((x) => `${from(x)}\nNote: ${assumptions[x].note}`).join('\n'),
               }
             })} />
             {!('machine_price' in items) && <p className="muted">No folding machine in it: the best plan is to {PLAN[plan.best]}.</p>}

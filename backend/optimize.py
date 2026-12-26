@@ -78,18 +78,21 @@ def _machine_flips(cfg, q, gap):
 def _setup(cfg, costs, best, q, per_year):
     """What it costs to open the shop and how soon a year's profit pays that back, and the machine's price on its own
     against the cheapest way without it. None when a setup cost is blank."""
-    if cost.missing(cfg, {}, cost.SETUP_KEYS):
+    if cost.missing(cfg, {}, [*cost.SETUP_KEYS, *cost.LEAN.values()]):
         return None
-    items = cost._values(cfg, cost.SETUP_KEYS + ["machine_price"])
-    machine = items["machine_price"]
-    if best not in ("machine", "mixed"):
-        del items["machine_price"]
-    total = sum(items.values())
+    machine = cost._values(cfg, ["machine_price"])["machine_price"]
+    bought = {"machine_price": machine} if best in ("machine", "mixed") else {}
+
+    def opening(items):
+        total = sum(items.values())
+        return {"items": items, "total": total, "roi": per_year / total if total else None,
+                "payback_months": total / (per_year / 12) if per_year > 0 else None}
+    lean = cost._values(cfg, list(cost.LEAN.values()))
     vs = min((m for m in ("buy", "hand") if costs[m] is not None), key=costs.get)
     # the machine's cost has a day's share of its price in it already, so it really pays back a little sooner than this
     saves = (costs[vs] - costs["machine"]) * q
-    return {"items": items, "total": total, "roi": per_year / total if total else None,
-            "payback_months": total / (per_year / 12) if per_year > 0 else None,
+    return {**opening({**cost._values(cfg, cost.SETUP_KEYS), **bought}),
+            "lean": opening({**{k: lean[x] for k, x in cost.LEAN.items()}, **bought}),
             "machine": {"vs": vs, "saves_per_day": saves, "payback_days": machine / saves if saves > 0 else None}}
 
 

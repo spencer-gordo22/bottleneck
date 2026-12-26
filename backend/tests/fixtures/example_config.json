@@ -65,6 +65,11 @@
     "setup_buildout": 1000,
     "setup_equipment": 500,
     "setup_permits": 50,
-    "setup_opening_inventory": 10
+    "setup_opening_inventory": 10,
+    "setup_lease_deposit_lean": 50,
+    "setup_buildout_lean": 400,
+    "setup_equipment_lean": 200,
+    "setup_permits_lean": 20,
+    "setup_opening_inventory_lean": 5
   }
 }

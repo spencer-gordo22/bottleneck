@@ -91,7 +91,7 @@ NAMES = {
 HOME = {key: (t, i) for t, i, keys in [
     ("shop", "shop", ["qty_per_day", "open_days_per_week", "open_days_per_year", "rent_energy_per_day", "shop_lease_per_month",
                       "menu_price_per_dumpling", "delivery_miles", "truck_mpg", "orders_per_hour", "dumplings_per_order",
-                      "setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]),
+                      *(f"setup_{x}{end}" for end in ("", "_lean") for x in ("lease_deposit", "buildout", "equipment", "permits", "opening_inventory"))]),
     ("ingredient", "pork", ["inventory_pork_lbs"]),
     ("ingredient", "flour", ["inventory_flour_lbs"]),
     ("ingredient", "cabbage", ["inventory_cabbage_lbs", "cabbage_usd_per_lb"]),

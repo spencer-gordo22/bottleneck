@@ -66,6 +66,11 @@ export const LABELS: Record<string, string> = {
   setup_equipment: 'kitchen equipment, without a folding machine',
   setup_permits: 'permits and licenses',
   setup_opening_inventory: 'first food and supplies',
+  setup_lease_deposit_lean: 'lease deposit, lean',
+  setup_buildout_lean: 'building out the shop, lean',
+  setup_equipment_lean: 'kitchen equipment, lean',
+  setup_permits_lean: 'permits and licenses, lean',
+  setup_opening_inventory_lean: 'first food and supplies, lean',
   labor_mode: 'folding by hand or by machine',
 }
 
