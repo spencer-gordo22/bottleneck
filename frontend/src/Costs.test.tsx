@@ -61,7 +61,7 @@ it('says frozen is for as much weight as one of yours, and what one alone costs'
 
 it('says the machine is as fast as its seller claims', () => {
   show()
-  expect(screen.getByRole('button', { name: 'Vendor claim: 4,800/hr' }).title).toMatch(/not tested, .*\n\[machine_rate_per_hr\]$/)
+  expect(screen.getByRole('button', { name: 'Vendor claim: 4,800/hr' }).title).toMatch(/not tested\. .*\n\[machine_rate_per_hr\]$/)
 })
 
 it('leaves frozen out when its cost is blank', () => {

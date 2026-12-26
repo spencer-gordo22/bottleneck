@@ -115,7 +115,7 @@ export function MakeOrBuy({ config, qty, price, shocks, assumptions }: Props) {
       {d && machine && (
         <>
           <p className="muted">
-            <Source tip={`A shift or the machine costs the same however many you sell. ${payback(d.machine_payback)} That is with the vendor's 4,800/hr claim, on a machine made for 14–18 g dumplings, smaller than ours.`}>
+            <Source tip={`A shift or the machine costs the same however many you sell. ${payback(d.machine_payback)} That is with the vendor's claimed speed. It makes 35 g dumplings too, but the vendor doesn't say how fast.`}>
               The more you sell, the less of the fixed costs each dumpling carries.
             </Source>
             {Object.values(shocks).some((x) => x !== 0) && ' At today\'s prices, without the shocks set above.'}

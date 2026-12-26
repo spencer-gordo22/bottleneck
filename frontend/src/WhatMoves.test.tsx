@@ -31,7 +31,7 @@ it('says the break-evens leave the price shocks out', async () => {
   show(1)
   const says = await screen.findByText(/^The more you sell/)
   expect(says.closest('p')!.textContent).toBe("The more you sell, the less of the fixed costs each dumpling carries. At today's prices, without the shocks set above.")
-  expect(says.title).toMatch(/4,800\/hr claim/)
+  expect(says.title).toMatch(/vendor's claimed speed/)
 })
 
 it("draws the chart around the break-evens of what's typed, without the shocks", async () => {
