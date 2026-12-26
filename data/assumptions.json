@@ -417,11 +417,11 @@
     "note": "one-time. national, and the file is from november 2018, so probably low for california today. the same group's median size is 1,200 sq ft"
   },
   "setup_equipment": {
-    "value": 8556,
+    "value": 70000,
     "unit": "USD",
     "kind": "sourced",
-    "source": "webstaurantstore regular prices, read 2026-12-25: 3-tier 24 inch steamer with ring and cover $381.95, https://www.webstaurantstore.com/town-36524-24-stainless-steel-steamer/88536524.html; stock pot range $409.99, https://www.webstaurantstore.com/54155/stock-pot-ranges.html; 4 ft steam hood $2,929, https://www.webstaurantstore.com/57489/restaurant-hood-systems.html; 2 worktables $468.98, https://www.webstaurantstore.com/13729/stainless-steel-work-tables-with-undershelf.html; fridge $1,329 and freezer $1,419, https://www.webstaurantstore.com/13421/reach-in-refrigerators-and-freezers.html; 20 qt mixer $999, https://www.webstaurantstore.com/14255/commercial-mixers.html; 3-compartment sink $619, https://www.webstaurantstore.com/14927/3-compartment-sinks.html",
-    "note": "one-time, without the folding machine. the list is my choice, the prices are sourced; before tax, shipping and installation. the survey's median for catering, take out and delivery is $70,000"
+    "source": "median kitchen and bar equipment for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; paik's noodle, quick service, also lists $70,000, furniture included (2026 filing), https://www.franchisepayback.com/franchise/paik-s-noodle; flame broiler, counter-service bowls, a california chain, $42,605 to $52,943, furniture included (2024 filing), https://www.franchisepayback.com/franchise/the-flame-broiler; read 2026-12-26",
+    "note": "one-time, without the folding machine. national, and the survey file is from november 2018. a shop that only steams may need less. the survey's medians don't add up to its own total: its middle takeout shop opened for $150,500 all in, half of them for $88,000 to $263,500"
   },
   "setup_permits": {
     "value": 2736,

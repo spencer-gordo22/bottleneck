@@ -62,7 +62,7 @@ export function Setup({ plan, assumptions, config, from }: {
             <small className="muted">
               Dumpling profit is before shop rent and front staff{payback !== null && ', so the real payback is longer, or never comes'}.
               {' '}Full shop lease (paid either way): <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, not used in cost per dumpling.
-              {' '}Buildout is a national median from 2018.
+              {' '}Buildout and equipment are national medians from 2018.
               {' '}The machine&apos;s speed is the vendor&apos;s claim, for 14–18 g dumplings, smaller than ours.
             </small>
           </>

@@ -50,7 +50,7 @@ it('at a loss there is no payback', () => {
 it('says what the profit leaves out, and shows the lease as paid either way', () => {
   for (const way of ['machine', 'buy'] as const) {
     expect(text({ ...best, best: way })).toContain("Dumpling profit is before shop rent and front staff, so the real payback is longer, or never comes. " +
-      "Full shop lease (paid either way): |$700 a month|, not used in cost per dumpling. Buildout is a national median from 2018. The machine's speed is the vendor's claim, for 14–18 g dumplings, smaller than ours.")
+      "Full shop lease (paid either way): |$700 a month|, not used in cost per dumpling. Buildout and equipment are national medians from 2018. The machine's speed is the vendor's claim, for 14–18 g dumplings, smaller than ours.")
   }
   expect(html(best)).toContain('title="from shop_lease_per_month"')
 })
