@@ -104,6 +104,29 @@ it('keeps the reason for an answer when the connection drops, and sends the same
   expect(again).toEqual(first)
 })
 
+it('takes a second press before the first answer is in as the same request, not as an error', async () => {
+  const waiting: (() => void)[] = []
+  let saved: string | undefined
+  const sent = fakeShop({ '/api/proposals/4/approve': async ({ request_id }: { request_id: string }) => {
+    await new Promise<void>((answer) => waiting.push(answer))
+    return request_id === (saved ??= request_id) ? { ok: true } : { ok: false, error: 'already approved' } // like the server
+  } })
+  const onDone = vi.fn()
+  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={onDone} onRefused={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  await waitFor(() => expect(waiting.length).toBe(2))
+  const [first, again] = sent.filter(([path]) => path.endsWith('approve')).map(([, body]) => body)
+  expect(again).toEqual(first) // the request_id too
+  for (const [i, answer] of waiting.entries()) {
+    answer()
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(i + 1))
+    expect(screen.queryByRole('alert')).toBeNull()
+  }
+})
+
 it('puts the focus on the answer when the buttons that had it go away, as the shop turned out to have one', () => {
   const page = (proposal_status: Decision['proposal_status']) =>
     <DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status, inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={() => {}} onRefused={() => {}} />
