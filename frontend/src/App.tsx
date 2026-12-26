@@ -181,7 +181,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                     <MakeOrBuy config={trying} qty={qty} price={price} shocks={shocked} assumptions={assumptions} />
                   </More>
                 </Costs>
-                <StepTimes config={trying} assumptions={assumptions} qty={qty} source={from} />
+                <StepTimes config={trying} assumptions={assumptions} source={from} />
                 <Setup plan={plan.data} assumptions={assumptions} config={trying} from={from} />
                 <Shop
                   open={open}
