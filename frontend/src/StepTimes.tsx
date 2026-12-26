@@ -38,7 +38,7 @@ export function StepTimes({ config, assumptions, qty, source }: {
         </tbody>
       </table>
       <p className="muted">
-        The cost pays <Source tip={source('prep_hours_per_day')}>{count(prep && prep * 60, 'min')}</Source> a day for dough, filling and cleanup, not rolling wrappers.
+        Paid prep: <Source tip={source('prep_hours_per_day')}>{count(prep && prep * 60, 'min')}</Source> a day for dough, filling and cleanup.
       </p>
       <small className="muted">
         Per dumpling: {added('hand')} by hand, {added('machine')} by machine, without rolling wrappers.

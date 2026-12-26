@@ -19,7 +19,7 @@ it('says how long each step takes, once where hand and machine are the same', ()
   expect(['Mix dough', 'Mix filling', 'Roll wrappers', 'Fold', 'Machine setup, cleaning', 'Steam', 'Serve'].map(row)).toEqual([
     ['5 min per batch of 60'], ['8 min per batch of 60'], ['not measured'], ['28 seconds each', '2 seconds each'], ['none', '15 min a day'], ['10 min per batch of 40'], ['8 seconds each']])
   expect([...document.querySelectorAll('tr')].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0))).toEqual(Array(8).fill(3)) // every row fills the table
-  expect(document.querySelector('p.muted')!.textContent).toBe('The cost pays 120 min a day for dough, filling and cleanup, not rolling wrappers.')
+  expect(document.querySelector('p.muted')!.textContent).toBe('Paid prep: 120 min a day for dough, filling and cleanup.')
   // 5 + 8 + 27.7 + 15 + 7.5, and 5 + 8 + 2 + 9 + 15 + 7.5: rounded once, at the end
   expect(document.querySelector('small')!.textContent).toBe('Per dumpling: 63 seconds by hand, 47 seconds by machine, without rolling wrappers.')
 })
