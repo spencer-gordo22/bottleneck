@@ -1,9 +1,9 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, speedNote, stockFor, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, speedNote, stockFor, what, whereFrom } from './words'
 import { ApiError } from './api'
-import type { Method, OptimizeResult } from './types'
+import type { Decision, Method, OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
 
 const keys = Object.keys(assumptions) // key names only
@@ -189,5 +189,12 @@ describe('decision phrases', () => {
     expect(phrase('buy_machine', { also_make: true })).toBe('Buy machine and switch to making')
     expect(phrase('buy_machine', { also_make: false })).toBe('Buy machine')
     expect(phrase('propose_change', { action: 'buy_machine', inputs: { also_make: true } })).toBe('Suggest: buy machine and switch to making')
+  })
+
+  it('says a machine came with the switch only when it did', () => {
+    const row = (d: Partial<Decision>) => what({ action: 'buy_machine', proposal_id: null, inputs_json: { also_make: true }, changes_json: { labor_mode: 'machine' }, ...d } as Decision)
+    expect(row({ changes_json: { labor_mode: 'machine', mode: 'make' } })).toBe('Buy machine and switch to making')
+    expect(row({ proposal_id: 3 })).toBe('Buy machine (approving suggestion #3)') // the shop made its own by then
+    expect(row({ action: 'propose_change', inputs_json: { action: 'buy_machine', inputs: { also_make: true } }, changes_json: {} })).toBe('Suggest: buy machine and switch to making')
   })
 })

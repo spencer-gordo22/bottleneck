@@ -455,7 +455,8 @@ export const STATUS = { proposed: 'waiting for the owner', approved: 'approved',
 /** a logged decision in one line */
 export function what(d: Decision): string {
   if (d.action === 'reject_proposal') return `Turn down suggestion #${d.proposal_id}`
-  const p = phrase(d.action, d.inputs_json)
+  // by what it did: a shop that made its own by then only got the machine, whatever was asked
+  const p = phrase(d.action, d.action === 'buy_machine' ? { also_make: 'mode' in d.changes_json } : d.inputs_json)
   return d.proposal_id === null ? p : `${p} (approving suggestion #${d.proposal_id})`
 }
 

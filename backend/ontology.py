@@ -16,7 +16,7 @@ ACTIONS = {
         "can_change": ["machine", "station", "supplier"], "station": "fold",
         "description": "switches folding from hand to a machine, and from buying frozen to making your own if you want",
         "inputs": "whether to also switch to making your own",
-        "rules": "the shop can only have one machine; also switching needs a shop that still buys frozen"},
+        "rules": "the shop can only have one machine; if it makes its own already, only the machine is bought"},
     "switch_mode": {
         "name": "Switch between making and buying", "roles": ["owner"],
         "can_change": ["supplier"],

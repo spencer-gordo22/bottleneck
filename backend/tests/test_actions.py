@@ -343,33 +343,28 @@ def test_also_switching_is_still_only_for_who_can_buy_the_machine(role):
     assert e.value.status == 403 and rows() == [] and objects(ontology.config) == before
 
 
-def test_a_shop_that_makes_its_own_can_not_also_switch():
+def test_a_shop_that_makes_its_own_already_just_gets_the_machine():
     act("switch_mode", "owner", "r", {"to": "make"})
-    before = rows()
-    for action, inputs in [("buy_machine", {"also_make": True}), ("propose_change", {"action": "buy_machine", "inputs": {"also_make": True}})]:
-        with pytest.raises(ActionError, match="already makes its own"):
-            act(action, "owner", "r", inputs)
-    assert rows() == before and "labor_mode" not in objects(ontology.config)  # no machine either
+    act("propose_change", "prep_cook", "r", {"action": "buy_machine", "inputs": {"also_make": True}})  # not refused either
+    out = act("buy_machine", "owner", "r", {"also_make": True})
+    assert out["changes"] == {"labor_mode": "machine"} and len(rows()) == 3 and current_state() == BOTH
+    assert set(changed(out["decision_id"])) == {("machine", "fold_machine"), ("station", "fold")}  # no supplier
 
 
-def test_a_suggested_machine_and_switch_is_one_decision_once_approved():
+@pytest.mark.parametrize("switched,changes", [(False, BOTH), (True, {"labor_mode": "machine"})])
+def test_a_suggested_machine_and_switch_is_one_decision_once_approved(switched, changes):
     from app import app
     c = app.test_client()
-
-    def suggest():
-        return c.post("/api/actions/propose_change", json={"role": "prep_cook", "reason": "r", "inputs": {
-            "action": "buy_machine", "inputs": {"also_make": True}}}).json["decision_id"]
-
-    def approved(i):
-        return c.post(f"/api/proposals/{i}/approve", json={"role": "owner", "reason": "ok"})
-    p = suggest()
+    p = c.post("/api/actions/propose_change", json={"role": "prep_cook", "reason": "r", "inputs": {
+        "action": "buy_machine", "inputs": {"also_make": True}}}).json["decision_id"]
     assert current_state() == {}
-    act("switch_mode", "owner", "made the switch already", {"to": "make"})
+    if switched:  # the owner made the switch before answering: only the machine is left to buy
+        act("switch_mode", "owner", "r", {"to": "make"})
     before = rows()
-    assert approved(p).status_code == 400 and rows() == before and "labor_mode" not in objects(ontology.config)
-    act("switch_mode", "owner", "and back", {"to": "buy"})
-    assert approved(p).json["changes"] == BOTH
-    assert len(rows()) == 4 and rows()[-1]["proposal_id"] == p and objects(ontology.config)["mode"] == "make"
+    r = c.post(f"/api/proposals/{p}/approve", json={"role": "owner", "reason": "ok"})
+    assert r.status_code == 200 and r.json["changes"] == changes
+    assert rows()[:-1] == before and rows()[-1]["proposal_id"] == p
+    assert BOTH.items() <= objects(ontology.config).items()
 
 
 def test_switch_mode_marks_the_active_supplier():

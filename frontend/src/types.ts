@@ -349,7 +349,7 @@ export type ActionName =
 export type RecipeChange = Partial<Record<'pork_g' | 'cabbage_g' | 'wrapper_g' | 'other_filling_g', number>>
 
 export interface ActionInputs {
-  buy_machine: { /** switch to making in the same decision; refused when the shop makes its own already */ also_make?: boolean }
+  buy_machine: { /** switch to making in the same decision; a shop that makes its own already just gets the machine */ also_make?: boolean }
   switch_mode: { to: Choice }
   respond_to_shock: { shocks: Shocks } & (
     | { response: 'absorb' }
