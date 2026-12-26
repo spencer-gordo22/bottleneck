@@ -109,6 +109,7 @@ export function History({ shocks, children }: { /** whole percents */ shocks: Sh
               const { all, years } = prices.data![i]
               const [low, high] = [percentile(all, 5), percentile(all, 95)]
               const shock = shocks[key] || EXAMPLE
+              const times = happened(all, shock)
               return (
                 <div key={key} className="stack">
                   <h3>{INGREDIENTS[key]}</h3>
@@ -116,12 +117,12 @@ export function History({ shocks, children }: { /** whole percents */ shocks: Sh
                     <>
                       <Histogram name={INGREDIENTS[key]} all={all} low={low} high={high} shock={shocks[key]} />
                       <p>
-                        {shocks[key] ? 'A' : 'For example, a'} {shock < 0 ? 'drop' : 'jump'} of {pct(Math.abs(shock) / 100)} or more happened in{' '}
+                        {shocks[key] ? 'A' : 'For example, a'} {shock < 0 ? 'drop' : 'jump'} of {pct(Math.abs(shock) / 100)} or more {times ? '' : 'never '}happened in{' '}
                         <span className="whole">
                           <Source tip={`Months from ${years}. ${what}\nhttps://fred.stlouisfed.org/series/${id}`}>
-                            {happened(all, shock)} of {all.length} months
+                            {times > 0 && `${times} of `}{all.length} months
                           </Source>
-                          : {shock < low || shock > high ? 'rare' : 'not rare'}.
+                          {times > 0 && `: ${shock < low || shock > high ? 'rare' : 'not rare'}`}.
                         </span>
                       </p>
                     </>

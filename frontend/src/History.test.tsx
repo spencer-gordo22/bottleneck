@@ -40,8 +40,8 @@ it('says for each price how often your change has happened, and if that is rare'
 it('at 0 it takes +50% as an example, and asks for the prices only once', async () => {
   const { rerender } = render(<History shocks={NO_SHOCKS} />)
   await screen.findByText('Pork')
-  expect(lines().slice(0, 3)).toEqual([[0, 20, 'rare'], [0, 2, 'rare'], [1, 2, 'not rare']].map(([x, n, is]) =>
-    `For example, a jump of 50% or more happened in ${x} of ${n} months: ${is}.`))
+  expect(lines().slice(0, 3)).toEqual(['never happened in 20 months', 'never happened in 2 months', 'happened in 1 of 2 months: not rare'].map((end) =>
+    `For example, a jump of 50% or more ${end}.`))
   rerender(<History shocks={{ ...NO_SHOCKS, pork: -10 }} />)
   expect(lines()[0]).toBe('A drop of 10% or more happened in 1 of 20 months: not rare.') // the 5th percentile itself
   expect(sent.map(([path]) => path)).toEqual(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => `/api/prices/${id}`))
@@ -49,7 +49,7 @@ it('at 0 it takes +50% as an example, and asks for the prices only once', async 
 
 it('shows on tap which prices, which years and where they are from', async () => {
   render(<History shocks={{ ...NO_SHOCKS, cabbage: -40 }} />)
-  await userEvent.click(await screen.findByRole('button', { name: '0 of 20 months' }))
+  await userEvent.click(await screen.findByRole('button', { name: '20 months' }))
   expect(screen.getByRole('note').textContent).toBe('Months from 2030 to 2031. Pork in US stores, a pound.\nhttps://fred.stlouisfed.org/series/APU0000FD4101')
   expect(screen.getByRole('link').getAttribute('href')).toBe('https://fred.stlouisfed.org/series/APU0000FD4101')
   expect(document.querySelector('[title*="WPU01130211"]')!.getAttribute('title')).toMatch(/^Months from 2030 to 2030\. What US farms get for cabbage, not a store price\./)
