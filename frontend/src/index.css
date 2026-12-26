@@ -105,6 +105,28 @@ p {
 .doc a {
   overflow-wrap: anywhere;
 }
+/* a long cell of a table opens on a tap. open, the words under it start with the same ones, so those go */
+.doc summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.doc [open] > summary > span {
+  display: none;
+}
+.doc [open] > summary::after {
+  content: 'less';
+}
+/* with room for a normal table it's all there, nothing to tap */
+@media (min-width: 640px) {
+  @supports selector(::details-content) {
+    .doc summary {
+      display: none;
+    }
+    .doc details::details-content {
+      content-visibility: visible;
+    }
+  }
+}
 
 /* layout: quiet left sidebar for controls, wide main area */
 .app {

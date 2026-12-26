@@ -10,7 +10,16 @@ const orText = ({ href, raw }: Tokens.Link | Tokens.Image) => !SAFE.test(href) &
 const markdown = new Marked({
   // html is never read as html, so it shows as text. a renderer for it isn't enough: after a <pre>, marked stops escaping
   tokenizer: { html: () => undefined, tag: () => undefined },
-  renderer: { link: orText, image: orText },
+  renderer: {
+    link: orText,
+    image: orText,
+    /** more than 12 words fold up behind the first 5 (index.css: only on a phone). the words are cut from the finished, escaped html, its tags taken out */
+    tablecell({ header, align, tokens }) {
+      const html = this.parser.parseInline(tokens)
+      const words = html.replace(/<[^>]*>/g, '').split(' ')
+      return !header && words.length > 12 && `<td${align ? ` align="${align}"` : ''}><details><summary><span>${words.slice(0, 5).join(' ')}…</span></summary>${html}</details></td>`
+    },
+  },
 })
 
 const Markdown = ({ text }: { text: string }) => (
