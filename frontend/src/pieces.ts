@@ -8,7 +8,7 @@ export const PIECES = [
   { key: 'ingredients', name: 'Ingredients', parts: ['pork', 'flour', 'cabbage', 'seasoning', 'food'], is: 'ingredients are', none: 'you pay for no ingredients' },
   { key: 'labor', name: 'Labor', parts: ['folding', 'prep'], is: 'labor is', none: 'you pay no labor of your own' },
   { key: 'machine', name: 'Machine', parts: ['machine'], is: 'the machine is', none: 'you pay for no machine' },
-  { key: 'rent', name: 'Rent, energy, water', parts: ['rent_energy'], is: 'rent, energy and water are', none: 'you pay no rent, energy or water to make it' },
+  { key: 'rent', name: 'Extra kitchen costs', parts: ['rent_energy'], is: 'extra kitchen costs are', none: 'you have no extra kitchen costs' },
   { key: 'supplier', name: 'Supplier', parts: ['supplier'], is: "the supplier's part is", none: "you don't pay a supplier to make it" },
   { key: 'delivery', name: 'Delivery gas', parts: ['delivery'], is: 'delivery gas is', none: 'you pay no delivery gas' },
 ] as const

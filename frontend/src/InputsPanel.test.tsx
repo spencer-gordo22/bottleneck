@@ -41,8 +41,8 @@ it('says what the staff costs by hand and how many they can fold, and how many p
   expect(html({}, {}, { ...p, costs: { ...p.costs, mixed: 0.67 } })).toContain('Mixed: $0.67 each.')
 })
 
-it('says on each slider where the price at 0% comes from, and that buying has no rent', () => {
-  expect(html()).toMatch(/title="Only making needs the extra kitchen\.\n[^"]*">Rent, energy, water</)
+it('says on each slider where the price at 0% comes from, and that only making needs the extra kitchen', () => {
+  expect(html()).toMatch(/title="extra daily cost of making your own[^"]*">Extra kitchen costs</)
   expect(html()).toMatch(/title="cabbage price[^"]*">Cabbage</)
   for (const name of ['Pork', 'Flour', 'Fuel']) expect(html()).toMatch(new RegExp(`title="0% is the latest saved store price\\. Source: https://fred[^"]*">${name}<`))
 })

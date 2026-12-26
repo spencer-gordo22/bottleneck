@@ -40,7 +40,7 @@ describe('price shock sliders', () => {
   /** what the sliders say, All first */
   const says = () => [...document.querySelectorAll('.sliders strong')].map((s) => s.textContent)
 
-  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Rent, energy, water', 'rent_energy']] as const)('%s changes the tiles and the next 16 weeks', async (name, key) => {
+  it.each([['Pork', 'pork'], ['Flour', 'flour'], ['Cabbage', 'cabbage'], ['Seasoning', 'seasoning'], ['Fuel', 'fuel'], ['Extra kitchen costs', 'rent_energy']] as const)('%s changes the tiles and the next 16 weeks', async (name, key) => {
     openWeeks()
     fireEvent.change(screen.getByRole('slider', { name: `${name} price change` }), { target: { value: '50' } })
     const cost = 0.2 + ADDS[key]
@@ -90,7 +90,7 @@ describe('price shock sliders', () => {
     openWeeks()
     await screen.findByText('Make by hand', { selector: '#history *' })
     expect(screen.queryByText(/supplier reprices/)).toBeNull()
-    move('Rent, energy, water', 50)
+    move('Extra kitchen costs', 50)
     move('Fuel', 50)
     await waitFor(() => expect(asked().at(-1)?.shocks).toMatchObject({ rent_energy: 50, fuel: 50 }))
     expect(screen.queryByText(/supplier reprices/)).toBeNull()

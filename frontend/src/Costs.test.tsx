@@ -34,8 +34,8 @@ it('draws a bar for each way on one scale, with its total, and ticks the best on
 it('says every piece in dollars, under the bar and in it', () => {
   show()
   expect(listed('Frozen')).toEqual(['Ingredients $0.100', 'Supplier $0.390', 'Delivery gas $0.010'])
-  expect(listed('Hand')).toEqual(['Ingredients $0.080', 'Labor $0.460', 'Rent, energy, water $0.050', 'Delivery gas $0.010'])
-  expect(listed('Machine')).toEqual(['Ingredients $0.080', 'Labor $0.040', 'Machine $0.020', 'Rent, energy, water $0.050', 'Delivery gas $0.010'])
+  expect(listed('Hand')).toEqual(['Ingredients $0.080', 'Labor $0.460', 'Extra kitchen costs $0.050', 'Delivery gas $0.010'])
+  expect(listed('Machine')).toEqual(['Ingredients $0.080', 'Labor $0.040', 'Machine $0.020', 'Extra kitchen costs $0.050', 'Delivery gas $0.010'])
   expect([...row('Machine').querySelectorAll('.bar > div')].map((d) => d.textContent)).toEqual(['$0.080', '$0.040', '$0.020', '$0.050', '$0.010'])
 })
 

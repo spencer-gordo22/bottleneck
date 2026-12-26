@@ -8,7 +8,7 @@ const WINS: Record<Method, string> = { buy: 'frozen wins', hand: 'folding by han
 /** each input with what it means and its two settings; ours = the weight of one of your dumplings, which switches the
  *  adjustment off, shift = the hours a hand folder is paid at least, staffed = the best plan with the operator paid them too */
 export const movers = (ours: number, shift: number, staffed: Pick<OptimizeResult, 'best' | 'qty_per_day'> | null): { name: string; about: string; settings: [string, Config][] }[] => [
-  { name: 'Rent, energy, water', about: `${LABELS.rent_energy_per_day}, at $20 and at $45`, settings: [['$20', { rent_energy_per_day: 20 }], ['$45', { rent_energy_per_day: 45 }]] },
+  { name: 'Extra kitchen costs', about: `${LABELS.rent_energy_per_day}, at $20 and at $45`, settings: [['$20', { rent_energy_per_day: 20 }], ['$45', { rent_energy_per_day: 45 }]] },
   { name: 'Weight match', about: 'a frozen dumpling weighs less than yours, so buying is priced for the same weight of food. without it, one frozen dumpling counts as one of yours', settings: [['with', {}], ['without', { buy_dumpling_g: ours }]] },
   { name: 'Supplier passthrough', about: 'how much of a change in ingredient prices the supplier adds to the case price', settings: [['30%', { passthrough_pct: 0.3 }], ['90%', { passthrough_pct: 0.9 }]] },
   { name: 'Operator min. shift', about: 'machine operator is existing staff paid by the minute (my choice)' +

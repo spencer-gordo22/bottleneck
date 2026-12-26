@@ -17,7 +17,7 @@ export function Flips({ p, wage, from }: { p: OptimizeResult; wage: number; from
   const { folding, prep } = p.breakdown.machine
   const below = under && (
     <Source tip={`At about ${digits(under.qty, 1)} dumplings a day, ${INSTEAD[under.to]} and ${INSTEAD[p.best]} cost the same. Just under that, ${INSTEAD[under.to]} is the best plan. ` +
-      `With fewer dumplings, each one carries more of the costs that are the same every day, like rent and setup.\n${from('qty_per_day')}`}>
+      `With fewer dumplings, each one carries more of the costs that are the same every day, like the extra kitchen and the machine's setup.\n${from('qty_per_day')}`}>
       under {whole(under.qty)}/day
     </Source>
   )

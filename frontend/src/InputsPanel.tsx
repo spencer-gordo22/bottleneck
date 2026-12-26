@@ -94,7 +94,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
         {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
           <div key={k}>
             <span>
-              <Source tip={PRICES[k] in LABELS ? `${k === 'rent_energy' ? 'Only making needs the extra kitchen.\n' : ''}${from(PRICES[k])}`
+              <Source tip={PRICES[k] in LABELS ? from(PRICES[k])
                 : `0% is the latest saved store price. Source: https://fred.stlouisfed.org/series/${PRICES[k]}`}>
                 {INGREDIENTS[k]}
               </Source>{' '}

@@ -27,7 +27,7 @@ export const LABELS: Record<string, string> = {
   operator_min_shift_hours: 'shortest shift the machine operator is paid for',
   machine_maintenance_pct_per_year: "machine upkeep a year, as a share of its price",
   waste_pct: 'share of ingredients thrown out',
-  rent_energy_per_day: 'kitchen rent, energy and water a day',
+  rent_energy_per_day: 'extra daily cost of making your own (kitchen space, gas, water)',
   buy_case_price: 'price of a case of frozen dumplings',
   buy_case_count: 'dumplings in a case',
   buy_dumpling_g: 'weight of one frozen dumpling',
@@ -205,7 +205,7 @@ export function already(action: ActionName, to: Choice | undefined, now: Now): s
 }
 
 export const STATIONS: Record<Station, string> = { fold: 'Folding', steam: 'Steaming', serve: 'Serving' }
-export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel', rent_energy: 'Rent, energy, water' } as const
+export const INGREDIENTS = { pork: 'Pork', flour: 'Flour', cabbage: 'Cabbage', seasoning: 'Seasoning', gas: 'Fuel', rent_energy: 'Extra kitchen costs' } as const
 
 /** "pork +20%, fuel -10%", or nothing when no price is moved */
 export const movedPrices = (shocks: Record<string, number>) => Object.entries(shocks).filter(([, v]) => v !== 0)

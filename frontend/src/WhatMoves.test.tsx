@@ -50,7 +50,7 @@ it('has a row for each input that moves the break-even, and no menu price row wi
   show(null)
   const table = await screen.findByRole('table')
   expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(
-    ['Rent, energy, water', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
+    ['Extra kitchen costs', 'Weight match', 'Supplier passthrough', 'Operator min. shift', 'Prep hours'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
 })
 
 it('works out the machine’s break-even without prep and with two hours of it', async () => {

@@ -157,8 +157,8 @@
     "value": 30,
     "unit": "USD/day",
     "kind": "assumed",
-    "source": "my choice: kitchen rent, energy and water a day",
-    "note": "kitchen rent, energy and water a day, for making"
+    "source": "my choice: more kitchen space, gas and water a day. not the whole lease: that is paid either way, so it doesn't change make vs buy",
+    "note": "extra daily cost of making your own. buying frozen has none of it"
   },
   "buy_case_price": {
     "value": 54.99,
