@@ -406,15 +406,15 @@
     "value": 6504,
     "unit": "USD",
     "kind": "sourced",
-    "source": "2 months of rent (one san fernando owner was charged two, senate district 20 release 2024-02-13, https://sd20.senate.ca.gov/news/increasing-commercial-tenant-protections-california-small-businesses-and-nonprofits) x $2.71 a sq ft a month (los angeles county strip centers, colliers q3 2026, https://www.colliers.com/en/download-article?itemId=e34ff18c-5502-4374-8cac-470925a924f9) x 1,200 sq ft (median takeout shop, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf), read 2026-12-25",
-    "note": "one-time. comes back at the end of the lease. weak: one owner's deposit"
+    "source": "2 months of rent, the middle of the 1 to 3 that square's guide gives, https://squareup.com/us/en/the-bottom-line/starting-your-business/restaurant-start-up-costs (one san fernando owner was charged two, https://sd20.senate.ca.gov/news/increasing-commercial-tenant-protections-california-small-businesses-and-nonprofits) x $2.71 a sq ft a month (los angeles county strip centers, colliers q3 2026, https://www.colliers.com/en/download-article?itemId=e34ff18c-5502-4374-8cac-470925a924f9) x 1,200 sq ft (median takeout shop, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf), read 2026-12-26",
+    "note": "one-time. comes back at the end of the lease"
   },
   "setup_buildout": {
     "value": 130000,
     "unit": "USD",
     "kind": "sourced",
-    "source": "median construction cost for catering, take out and delivery, restaurantowner.com startup cost survey, read 2026-12-25; https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf",
-    "note": "one-time. national, and the file is from november 2018, so probably low for california today. the same group's median size is 1,200 sq ft"
+    "source": "median construction cost for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; a california contractor says $150 to $300 a sq ft for quick service (may 2026), $180,000 to $360,000 at that size, https://www.mosaiccontracting.com/guides/restaurant-build-out-cost-california; read 2026-12-26",
+    "note": "one-time. national, and the survey file is from november 2018, so probably low for california today"
   },
   "setup_equipment": {
     "value": 70000,
