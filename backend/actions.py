@@ -180,13 +180,19 @@ HANDLERS = {"buy_machine": _buy_machine, "switch_mode": _switch_mode, "respond_t
             "change_recipe": _change_recipe, "order_supplies": _order_supplies, "propose_change": _propose_change}
 
 
-def _run(fn):
-    """One transaction: fn raises -> rollback, nothing changes."""
+def _run(fn, request_id=None):
+    """One transaction: fn raises -> rollback, nothing changes. A request_id that was saved before gets the answer it got then."""
     db = dbmod.get_db(write=True)
     try:
         with db:
             db.execute("BEGIN IMMEDIATE")  # validation reads and the log write see the same state
-            return fn(db)
+            before = db.execute("SELECT answer FROM answers WHERE request_id = ?", (request_id,)).fetchone()
+            if before:
+                return json.loads(before["answer"])
+            out = fn(db)
+            if request_id is not None:
+                db.execute("INSERT INTO answers (request_id, answer) VALUES (?, ?)", (request_id, json.dumps(out)))
+            return out
     finally:
         db.close()
 
@@ -217,10 +223,10 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
     return {"decision_id": decision_id, "status": status, "changes": changes, "changed": changed, "expected": exp}
 
 
-def act(action, role, reason, inputs=None):
+def act(action, role, reason, inputs=None, request_id=None):
     if action not in HANDLERS:
         raise ActionError(f"unknown action {action!r}", 404)
-    return _run(lambda db: _perform(db, action, role, reason, {} if inputs is None else inputs))
+    return _run(lambda db: _perform(db, action, role, reason, {} if inputs is None else inputs), request_id)
 
 
 def proposal_status(db, proposal_id):
@@ -240,22 +246,22 @@ def _open_proposal(db, proposal_id, role, reason):
     return json.loads(p["inputs_json"])
 
 
-def approve(proposal_id, role, reason):
+def approve(proposal_id, role, reason, request_id=None):
     """Owner applies the proposal as its action; that logged action points back at the proposal."""
     def go(db):
         p = _open_proposal(db, proposal_id, role, reason)
         return _perform(db, p["action"], role, reason, p.get("inputs", {}), proposal_id)
-    return _run(go)
+    return _run(go, request_id)
 
 
-def reject(proposal_id, role, reason):
+def reject(proposal_id, role, reason, request_id=None):
     def go(db):
         p = _open_proposal(db, proposal_id, role, reason)
         cfg = _base_config(db)
         decision_id = _append(db, "reject_proposal", role, reason, "rejected", p, {}, cfg, expected(cfg), proposal_id)
         changed = ontology.record(db, decision_id, "reject_proposal", p, {}, cfg)
         return {"decision_id": decision_id, "status": "rejected", "changed": changed}
-    return _run(go)
+    return _run(go, request_id)
 
 
 def _break_even(cfg, ways):

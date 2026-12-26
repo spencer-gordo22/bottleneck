@@ -28,7 +28,7 @@ INPUTS = {
 }
 SUGGESTED = {a: i for a, i in INPUTS.items() if a != "propose_change"}
 
-ANSWER = {"role": WORD, "reason": REASON}
+ANSWER = {"role": WORD, "reason": REASON, "request_id": WORD}
 CONFIG = {**dict.fromkeys([*ontology.HOME, *ontology.GRAMS], NUMBER), "orders_per_hour": [NUMBER, 24],  # the hours in a day
           "buy_case_price_date": WORD, "mode": WORD, "labor_mode": WORD}
 SWEEP = {"config": CONFIG, "quantities": [NUMBER, 200]}  # each is priced on its own; the page sends about 45

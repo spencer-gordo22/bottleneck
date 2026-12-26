@@ -33,7 +33,7 @@ def refused(path, body):
     ("simulate", {"fold_ahead": 1}, "fold_ahead must be true or false"),
     ("proposals/1/approve", {"role": ["owner"], "reason": "r"}, "role must be"),
     ("proposals/1/reject", {"role": "owner", "reason": 5}, "reason must be text"),
-    ("actions/buy_machine", {"role": "owner", "reason": "r", "input": {}}, "unknown field input: use role, reason, inputs"),
+    ("actions/buy_machine", {"role": "owner", "reason": "r", "input": {}}, "unknown field input: use role, reason, request_id, inputs"),
 ])
 def test_only_the_fields_a_route_knows_and_only_their_types(path, body, says):
     assert says in refused(f"/api/{path}", body)

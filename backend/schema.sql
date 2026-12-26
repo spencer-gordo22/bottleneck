@@ -25,6 +25,12 @@ BEGIN SELECT RAISE(ABORT, 'the decision log is append-only'); END;
 CREATE TRIGGER decisions_no_delete BEFORE DELETE ON decisions
 BEGIN SELECT RAISE(ABORT, 'the decision log is append-only'); END;
 
+-- what was answered to a save that came with an id: sent again after a lost connection, it gets the same answer and isn't saved twice
+CREATE TABLE answers (
+    request_id TEXT PRIMARY KEY,
+    answer TEXT NOT NULL
+);
+
 CREATE TABLE price_series (
     series TEXT NOT NULL,
     date TEXT NOT NULL,

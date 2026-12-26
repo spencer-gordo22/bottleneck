@@ -236,6 +236,31 @@ def test_proposal_reject_and_failed_approval():
         act("propose_change", "prep_cook", "r", {"action": "propose_change"})
 
 
+def test_a_save_sent_again_with_its_id_is_logged_once():
+    from app import app
+    c = app.test_client()
+
+    def send(path, request_id, role="owner", **body):
+        r = c.post(f"/api/{path}", json={"role": role, "reason": "r", "request_id": request_id, **body})
+        return r.status_code, r.json
+    suggestion = {"role": "prep_cook", "inputs": {"action": "order_supplies", "inputs": {"ingredient": "pork", "lbs": 5}}}
+    order = {"inputs": {"ingredient": "pork", "lbs": 5}}  # each of these would go through twice
+    for n, (path, body) in enumerate([("actions/order_supplies", order), ("actions/propose_change", suggestion), ("actions/propose_change", suggestion),
+                                      ("proposals/2/approve", {}), ("proposals/3/reject", {})], 1):
+        first = send(path, f"id-{n}", **body)
+        assert first[0] == 200 and first[1]["decision_id"] == n
+        assert send(path, f"id-{n}", **body) == first and len(rows()) == n
+    assert current_state() == {"inventory_pork_lbs": 30}  # 20 + 5 + 5
+    assert send("actions/order_supplies", "id-6", **order)[1]["decision_id"] == 6  # another id is another order
+
+
+def test_a_refused_save_keeps_nothing_under_its_id():
+    with pytest.raises(ActionError, match="already buys frozen"):
+        act("switch_mode", "owner", "r", {"to": "buy"}, "one")
+    assert act("switch_mode", "owner", "r", {"to": "make"}, "one")["changes"] == {"mode": "make"}
+    assert len(rows()) == 1
+
+
 @pytest.mark.parametrize("action,inputs,says", [
     ("change_recipe", {}, "nothing changed: give at least one new amount"),
     ("change_recipe", {"pork_g": 10}, "already has those amounts"),
