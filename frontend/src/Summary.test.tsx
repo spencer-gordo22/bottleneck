@@ -45,7 +45,7 @@ describe('Summary', () => {
   })
 
   it('says how many a day cover the rent and a front worker, or that none do', () => {
-    expect(html()).toMatch(/title="\$100 of rent a day, and \$20 for one worker at kitchen pay, [^"]*a made-up wage[^"]*">1,234</)
+    expect(html()).toMatch(/title="\$100 of rent a day, and \$20 for one worker at kitchen pay, [^"]*Days open a year: 100[^"]*a made-up wage[^"]*">1,234</)
     const cover = { ...plan.cover!, qty: null }
     expect(text({ cover })).toContain('| |No volume| covers it at this price.|')
     expect(html({ cover })).toContain('title="Not even 10,000 a day. $100 of rent a day')

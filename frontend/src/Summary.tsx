@@ -28,7 +28,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   const value = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
   const rent = ({ lease_per_day: lease, worker_per_day: worker }: NonNullable<OptimizeResult['cover']>) =>
     `${dollars(lease)} of rent a day, and ${dollars(worker)} for one worker at kitchen pay, all the hours you're open.\n` +
-    ['shop_lease_per_month', 'wage_hr', 'orders_per_hour'].map(from).join('\n')
+    ['shop_lease_per_month', 'open_days_per_year', 'wage_hr', 'orders_per_hour'].map(from).join('\n')
   const p = plan.data
   const [batch, minutes] = [value('steamer_capacity'), value('steam_minutes')]
   const hours = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
