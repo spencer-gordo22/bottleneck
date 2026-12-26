@@ -37,6 +37,9 @@ export function Summary({ plan, assumptions, config, from, competitors, children
       ` A frozen dumpling weighs ${grams.theirs} g and yours weighs ${Math.round(grams.ours * 10) / 10} g (${FINISHED.map((k) => `${LABELS[k]} ${value(k)} g`).join(', ')}),` +
       ` so this is for enough frozen dumplings to match one of yours by weight.\n${from('buy_dumpling_g')}`),
   }
+  const rent = ({ lease_per_day: lease, worker_per_day: worker }: NonNullable<OptimizeResult['cover']>) =>
+    `${dollars(lease)} of rent a day, and ${dollars(worker)} for one worker at kitchen pay, all the hours you're open.\n` +
+    ['shop_lease_per_month', 'wage_hr', 'orders_per_hour'].map(from).join('\n')
   const p = plan.data
   const [batch, minutes] = [value('steamer_capacity'), value('steam_minutes')]
   const hours = (config.orders_per_hour ?? assumptions.orders_per_hour?.value ?? null) as number[] | null
@@ -90,7 +93,14 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               )}
             </div>
           )}
-          {p && cost !== null && <p className="muted">Dumpling profit is before shop rent and front staff.</p>}
+          {p && cost !== null && (
+            <p>
+              <span className="muted">Dumpling profit is before shop rent and front staff.</span>{' '}
+              {p.cover && (p.cover.qty === null
+                ? <><Source tip={`Not even 10,000 a day. ${rent(p.cover)}`}>No volume</Source> covers it at this price.</>
+                : <>To cover rent and one front worker, you&apos;d need about <Source tip={rent(p.cover)}>{whole(p.cover.qty)}</Source> a day at this price.</>)}
+            </p>
+          )}
           {p && cost !== null && p.qty_per_day > most && (
             <p>
               Your steamer cooks at most{' '}

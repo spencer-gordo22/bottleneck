@@ -35,13 +35,21 @@ const assumptions: Assumptions = {
 const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = competitors) => renderToStaticMarkup(
   <Summary plan={{ data: { ...plan, ...p }, error: null, loading: false }} assumptions={assumptions} config={config} competitors={others}
     from={(k) => origin(k, assumptions, config, false)} />)
-const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
 
 describe('Summary', () => {
   it('is the best plan in one line and five numbers', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine.' +
       '|$0.20|cost / dumpling|75%|margin|$54|Dumpling profit / day|$5,400|Dumpling profit / year|−$0.10|vs CA median|' + // 0.80 - 0.90
-      'Dumpling profit is before shop rent and front staff.|')
+      "Dumpling profit is before shop rent and front staff.| To cover rent and one front worker, you'd need about |1,234| a day at this price.|")
+  })
+
+  it('says how many a day cover the rent and a front worker, or that none do', () => {
+    expect(html()).toMatch(/title="\$100 of rent a day, and \$20 for one worker at kitchen pay, [^"]*a made-up wage[^"]*">1,234</)
+    const cover = { ...plan.cover!, qty: null }
+    expect(text({ cover })).toContain('| |No volume| covers it at this price.|')
+    expect(html({ cover })).toContain('title="Not even 10,000 a day. $100 of rent a day')
+    expect(text({ cover: null })).not.toMatch(/cover|No volume/) // the lease or the hours aren't known
   })
 
   it('says when opening the shop is paid back, or that it never is', () => {
