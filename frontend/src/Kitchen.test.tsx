@@ -2,7 +2,8 @@
 // made-up values only
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, expect, it, vi } from 'vitest'
+import { StrictMode, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
 import { Kitchen } from './Kitchen'
 import type { Assumptions, Config, SimulateRequest, SimulationResult } from './types'
@@ -13,20 +14,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const box = { steamers: undefined, onSteamers: () => {} }
+
 it('opens on a day 5 times as busy as normal, with the slider right under the title', () => {
   const orders = { orders_per_hour: { value: [2, 3], unit: 'orders/hour, list', kind: 'assumed' as const, source: 'made up', note: '' } }
-  const html = renderToStaticMarkup(<Kitchen config={{}} qty={90} source={String} assumptions={orders} laborMode="hand" />)
+  const html = renderToStaticMarkup(<Kitchen config={{}} qty={90} source={String} assumptions={orders} laborMode="hand" {...box} />)
   expect(html).toContain('<strong>5×</strong> normal')
   expect(html).toContain('25 orders') // 5 orders on a normal day
   expect(html).toContain('</strong> normal, about ')
   expect(html).not.toMatch(/<\/h2><p>/)
 })
 
+/** the section with the page's part in it: what the box says goes into the config */
+function Page({ config, assumptions }: { config: Config; assumptions: Assumptions }) {
+  const [steamers, setSteamers] = useState<string>()
+  return <Kitchen config={{ ...config, ...(steamers && { steamers: Number(steamers) }) }} qty={700} source={(k) => origin(k, assumptions, config, k === 'steamers' && steamers !== undefined)}
+    assumptions={assumptions} laborMode="hand" steamers={steamers} onSteamers={setSteamers} />
+}
 /** the section in a browser, with days of your own; returns the last thing asked of the server */
-function start(answer: (req: SimulateRequest) => SimulationResult = days, config: Config = {}) {
+function start(answer: (req: SimulateRequest) => SimulationResult | Promise<SimulationResult> = days, config: Config = {}, other: object = {}) {
   const sent = fakeShop({ '/api/simulate': answer })
-  const assumptions = ASSUMPTIONS as unknown as Assumptions
-  render(<Kitchen config={config} qty={700} source={(k) => origin(k, assumptions, config, false)} assumptions={assumptions} laborMode="hand" />)
+  render(<StrictMode><Page config={config} assumptions={{ ...ASSUMPTIONS, ...other } as unknown as Assumptions} /></StrictMode>)
   return () => sent.at(-1)![1] as SimulateRequest
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -146,10 +154,10 @@ it('shows the averages, and the calmest and busiest day on tap', async () => {
   await screen.findByText('Average of 2 simulated days.')
   expect(rows()).toEqual(['Foldingdone before opening: 6 hours', 'Folded stock994 dumplings at opening', 'Steaming79% busy busiest step', 'Serving20% busy'])
   expect(screen.getByRole('img', { name: 'Steaming: 79% busy' })).toBeTruthy()
-  expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders not served')
+  expect([...document.querySelectorAll('p')].at(-1)!.textContent).toBe('8 of 166 orders not served')
   expect(opened('6 hours')).toContain(' From 5 hours to 6 hours over the 2 days.')
   expect(opened('994 dumplings')).toContain(' From 870 to 1,110 over the 2 days.')
-  expect(opened('79% busy')).toContain(' It runs 96% of the day, but a half-full steamer counts as half busy. From 71% to 86% over the 2 days.')
+  expect(opened('79% busy')).toContain(' A steamer runs 96% of the day on average, but a half-full one counts as half busy. From 71% to 86% over the 2 days.')
   expect(opened('8 of 166 orders')).toMatch(/^Counted at closing time\. From 3 to 14 not served over the 2 days\. .* just before closing .* Most orders waiting for steaming at once: 45 on average\. From 30 to 62 over the 2 days\.$/)
 })
 
@@ -163,14 +171,14 @@ it('says "almost all" when it missed less than one order a day, and "all" when i
   for (const [avg, max, orders, was] of [[0, 0, 'All 9 orders', 'served'], [0.6, 2, 'Almost all 9 orders', 'served'], [1, 2, '1 of 9 orders', 'not served']] as const) {
     start((req) => ({ ...days(req), orders_unserved: { avg, min: 0, max } }))
     await screen.findByText(orders)
-    expect(document.querySelector('p')!.textContent).toBe(`${orders} ${was}`)
+    expect([...document.querySelectorAll('p')].at(-1)!.textContent).toBe(`${orders} ${was}`)
     cleanup()
   }
 })
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {
   fakeShop()
-  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} qty={90} source={String} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} />
+  const kitchen = (laborMode: 'hand' | 'machine') => <Kitchen config={{}} qty={90} source={String} assumptions={ASSUMPTIONS as unknown as Assumptions} laborMode={laborMode} {...box} />
   const pressed = () => screen.getAllByRole('button', { pressed: true })[0].textContent
   const { rerender } = render(kitchen('hand'))
   expect(pressed()).toBe('Hand')
@@ -191,4 +199,59 @@ it('gives an experienced folder the practice of the volume at the top, and asks 
   press('New folder')
   await waitFor(() => expect(asked().practice).toBe('new'))
   expect(asked().config).not.toHaveProperty('qty_per_day')
+})
+
+describe('steamers', () => {
+  const input = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Steamers' })
+  const type = (value: string) => {
+    fireEvent.change(input(), { target: { value } })
+    fireEvent.blur(input())
+  }
+
+  it('starts on the shop’s own, goes from 1 to 3 by its arrows and back with the reset', async () => {
+    const asked = start()
+    expect(input().value).toBe('1')
+    press('Steamers down')
+    expect(input().value).toBe('1')
+    expect(screen.queryByRole('button', { name: 'Reset Steamers' })).toBeNull()
+    for (const n of ['2', '3', '3']) {
+      press('Steamers up')
+      expect(input().value).toBe(n)
+    }
+    await waitFor(() => expect(asked().config).toMatchObject({ steamers: 3 }))
+    expect(opened('Steamers my choice')).toBe("Steamers: you changed this. Your shop's own is 1. My choice: made up")
+    press('Reset Steamers')
+    expect(input().value).toBe('1')
+    await waitFor(() => expect(asked().config).not.toHaveProperty('steamers'))
+  })
+
+  it('keeps what you type whole and from 1 to 3, so the server never refuses it', async () => {
+    const asked = start()
+    for (const [typed, kept] of [['2', 2], ['2.4', 2], ['25', 3], ['1.6', 2], ['0', undefined], ['3', 3], ['-4', undefined], ['2', 2], ['', undefined]] as const) {
+      type(typed)
+      expect(input().value).toBe(String(kept ?? 1))
+      await waitFor(() => expect(asked().config!.steamers).toBe(kept))
+    }
+  })
+
+  it('says what one more costs and where that is from, also when a price is not filled in', () => {
+    const line = () => screen.getByText(/^Each extra one/).textContent
+    const none = { value: null, unit: 'USD', kind: 'assumed', source: 'made up', note: '' }
+    start()
+    expect(line()).toBe('Each extra one: $800 to buy, $4.00 a day to run.')
+    expect(opened('$800')).toMatch(/^[^:]+: \$800\. My choice: made up$/)
+    expect(opened('$4.00 a day')).toMatch(/^[^:]+: \$4\.00 a day\. My choice: made up$/)
+    for (const [other, said] of [[{ steamer_price: none }, 'price not filled in, $4.00 a day to run'], [{ steamer_energy_per_day: none }, '$800 to buy, running cost not filled in'],
+      [{ steamer_price: none, steamer_energy_per_day: undefined }, 'price not filled in, running cost not filled in']] as const) {
+      cleanup()
+      start(days, {}, other)
+      expect(line()).toBe(`Each extra one: ${said}.`)
+    }
+  })
+
+  it('counts them among what is behind the steaming bar', async () => {
+    start()
+    await screen.findByText('Folded stock')
+    expect(opened('40% busy')).toMatch(/ A steamer runs 20% of the day on average, but a half-full one counts as half busy\.\n(.+\n){3}Steamers: 1\. My choice: made up$/)
+  })
 })

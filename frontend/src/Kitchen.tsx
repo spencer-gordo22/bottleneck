@@ -2,12 +2,15 @@
 import { useState } from 'react'
 import { simulate } from './api'
 import { pct, whole } from './format'
+import { Kind } from './AssumptionList'
+import { NumberBox } from './InputsPanel'
+import { MOST } from './plan'
 import type { Assumptions, Config, Range, SimulationResult, Station } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { useLoad, usePutBack, useSettled } from './useLoad'
-import { sourceOf, STATIONS } from './words'
+import { shown, sourceOf, STATIONS } from './words'
 
 /** 69 minutes, 11 hours: whole, but a short time never becomes "0 hours" */
 const time = (h: number) => (h * 60 < 0.5 ? 'under a minute' : h * 60 < 1.5 ? '1 minute' : h < 2 ? `${whole(h * 60)} minutes` : `${whole(h)} hours`)
@@ -21,9 +24,13 @@ const DID: Record<Station, string> = { fold: 'folds', steam: 'steams', serve: 's
 const from = (d: SimulationResult, step: Station) => ({
   fold: d.mode === 'machine' ? ['machine_rate_per_hr'] : d.practice === 'experienced' ? ['fold_rate_per_hr', 'learning_rate', 'first_batch', 'fold_cv_hand']
     : d.practice === 'new' ? ['fold_rate_per_hr', 'fold_cv_new'] : ['fold_rate_per_hr'],
-  steam: ['steamer_capacity', 'steam_minutes', 'steam_max_wait_minutes'],
+  steam: ['steamer_capacity', 'steam_minutes', 'steam_max_wait_minutes', 'steamers'],
   serve: ['serve_minutes_per_order'],
 })[step]
+
+/** the busiest step, or steps when they show the same percent */
+const slowest = ({ order, stations, bottleneck }: SimulationResult) =>
+  order.filter((s) => stations[s] && pct(stations[s].utilization.avg) === pct(stations[bottleneck]?.utilization.avg ?? NaN))
 
 /** folding done before opening: no bar, only the time it took and the dumplings it left for the next step */
 const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep, longest, speed, size, day }: Pick<SimulationResult, 'mode' | 'fold_rate_per_hr' | 'days'> & NonNullable<SimulationResult['folded_stock']> & { /** people folding */ staff: number; /** hours a day */ prep: number; longest: number; /** where they come from */ speed: string; size: string; day: string }) => {
@@ -54,7 +61,8 @@ const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep
   </>
 }
 
-export function Kitchen({ config, qty, source, assumptions, laborMode }: { config: Config; /** dumplings a day */ qty: number | null; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine' }) {
+export function Kitchen({ config, qty, source, assumptions, laborMode, steamers, onSteamers }: { config: Config; /** dumplings a day */ qty: number | null; /** where a setting's value comes from */ source: (key: string) => string; assumptions: Assumptions; laborMode: 'hand' | 'machine'
+  /** as typed; undefined = the shop's own */ steamers: string | undefined; onSteamers: (value: string | undefined) => void }) {
   const [scale, setScale] = useState(5) // a normal day is calm; start where a step gets busy
   const [picked, setPicked] = useState<'hand' | 'machine' | null>(null)
   const mode = picked ?? laborMode // the way the shop folds, also after it buys a machine
@@ -84,6 +92,10 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
   const busiest = d?.stations[d.bottleneck]
   const missed = d && d.orders_unserved.max > 0
   const few = d && d.orders_unserved.avg < 1 // less than one order a day
+  const own = String(assumptions.steamers?.value ?? '')
+  /** what one more steamer costs, or that nobody filled it in */
+  const extra = (k: string, name: string, what: string) => (assumptions[k]?.value ?? null) === null ? `${name} not filled in`
+    : <><Source tip={source(k)}>{shown(assumptions[k])}</Source> {what}</>
 
   return (
     <Section id="kitchen" title="Slowest step (Potter ch. 6)"
@@ -147,6 +159,16 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             )}
           </div>
         )}
+        <div className="controls steamers">
+          <NumberBox label="Steamers" tip={source('steamers')} tag={<> <Kind a={assumptions.steamers} value={Number(steamers ?? own)} /></>} value={steamers ?? own} own={own} step={1} min={1} max={MOST.steamers}
+            onChange={(typed) => {
+              const n = typed && String(Math.min(MOST.steamers!, Math.max(1, Math.round(Number(typed))))) // so the server never has to refuse it
+              onSteamers(n === own ? undefined : n)
+            }} />
+          <p className="muted">
+            Each extra one: {extra('steamer_price', 'price', 'to buy')}, {extra('steamer_energy_per_day', 'running cost', 'to run')}.
+          </p>
+        </div>
       </div>
       {day.error && <Problem what="run the kitchen days" error={day.error} />}
       {!d && day.loading && <Loading what="the kitchen days" />}
@@ -157,18 +179,18 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
               const st = d.stations[s]
               if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} fold_rate_per_hr={d.fold_rate_per_hr} days={d.days} {...d.folded_stock} staff={staff} speed={behind(s)} size={sources(['dumplings_per_order'])}
                 prep={hoursOf('prep_hours_per_day')} longest={hoursOf('max_shift_hours')} day={sources(['prep_hours_per_day', 'max_shift_hours'])} />
-              const slowest = busiest && pct(st.utilization.avg) === pct(busiest.utilization.avg) // a tie as shown is a tie
+              const slow = slowest(d).includes(s)
               return (
-                <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
+                <div key={s} className={`bar-row${slow ? ' bottleneck' : ''}`}>
                   <strong>{STATIONS[s]}</strong>
                   <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization.avg)} busy`}>
                     <div style={{ width: pct(Math.min(1, st.utilization.avg)) }} />
                   </div>
                   <span>
-                    <Source tip={`What it ${DID[s]} in a day, out of the most it could${s === 'fold' ? `: ${whole(d.fold_rate_per_hr)} dumplings an hour${staff > 1 ? ' each' : ''}` : ''}.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day, but a half-full steamer counts as half busy.` : ''}${between(st.utilization, pct, d.days)}\n${behind(s)}`}>
+                    <Source tip={`What it ${DID[s]} in a day, out of the most it could${s === 'fold' ? `: ${whole(d.fold_rate_per_hr)} dumplings an hour${staff > 1 ? ' each' : ''}` : ''}.${s === 'steam' ? ` A steamer runs ${pct(st.busy.avg)} of the day on average, but a half-full one counts as half busy.` : ''}${between(st.utilization, pct, d.days)}\n${behind(s)}`}>
                       {pct(st.utilization.avg)} busy
                     </Source>
-                    {slowest && (
+                    {slow && (
                       <>
                         {' '}
                         <span className="tag">busiest step</span>

@@ -21,8 +21,8 @@ it('reads each box on its own, so a bad one doesn’t undo the others', () => {
   for (const bad of ['', undefined, '0', '-3', 'x']) expect(usable({ qty_per_day: bad, menu_price_per_dumpling: '0.4' })).toEqual({ menu_price_per_dumpling: 0.4 })
   expect(usable({ hand_share: '0', operator_min_shift_hours: '0', machine_price: '0', folders: '0', machine_rate_per_hr: '0' }))
     .toEqual({ hand_share: 0, operator_min_shift_hours: 0, machine_price: 0 }) // none by hand is a choice, no staff isn't
-  expect(usable({ open_days_per_year: '400', folders: '10001' })).toEqual({})
-  expect(usable({ open_days_per_year: '366', folders: '10000' })).toEqual({ open_days_per_year: 366, folders: 10000 })
+  expect(usable({ open_days_per_year: '400', folders: '10001', steamers: '4' })).toEqual({})
+  expect(usable({ open_days_per_year: '366', folders: '10000', steamers: '3' })).toEqual({ open_days_per_year: 366, folders: 10000, steamers: 3 })
   expect(['50', '50.4', '0.4'].map((qty_per_day) => usable({ qty_per_day }).qty_per_day)).toEqual([50, 50, 1])
 })
 

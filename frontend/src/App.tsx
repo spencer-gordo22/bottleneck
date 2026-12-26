@@ -196,7 +196,8 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
                   log={log}
                   onChanged={changed}
                 />
-                <Kitchen config={trying} qty={qty} source={from} assumptions={assumptions} laborMode={summary.labor_mode} />
+                <Kitchen config={trying} qty={qty} source={from} assumptions={assumptions} laborMode={summary.labor_mode}
+                  steamers={typed.steamers} onSteamers={(steamers) => setTyped({ ...typed, steamers })} />
                 <History shocks={shocks}>
                   <More title="Price changes (Potter ch. 1)">
                     <WhatIf plan={plan.data} shocks={shocked} config={trying} qty={qty} assumptions={assumptions} />

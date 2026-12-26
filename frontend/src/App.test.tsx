@@ -116,11 +116,12 @@ it('works out every section with the staff and the machine you type, and never c
   openWeeks()
   fireEvent.click(screen.getByRole('button', { name: 'Hand' }))
   type('Staff', 3)
+  type('Steamers', 2)
   type('Machine price, dollars', 900)
   type('Machine speed, per hour', 70)
   fireEvent.click(screen.getByRole('button', { name: '3-hour minimum' }))
   await waitFor(() => {
-    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3, machine_price: 900, machine_rate_per_hr: 70, operator_min_shift_hours: 3 })
+    for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate']) expect(last(path)).toMatchObject({ folders: 3, steamers: 2, machine_price: 900, machine_rate_per_hr: 70, operator_min_shift_hours: 3 })
   })
   expect((await screen.findByTitle(/^3 people fold together/)).title).toMatch(/\nPeople folding: you changed this\. Your shop's own is 1\. My choice: made up$/)
   expect(document.body.innerHTML).not.toContain('Set by a decision')
@@ -147,6 +148,19 @@ it('a bad day for the folder reaches the cost, the chart, the 16 weeks and the k
     for (const path of ['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'])
       expect((sent.filter(([p]) => p === path).at(-1)![1] as { config: object }).config).toMatchObject({ fold_rate_per_hr: 45 })
   })
+})
+
+it('counts the steamers you type in what the summary says they can cook', async () => {
+  cleanup()
+  const a = (value: number, unit: string) => ({ value, unit, kind: 'assumed', source: 'made up', note: '' })
+  sent = fakeShop({ '/api/assumptions': () => ({ ...ASSUMPTIONS, steamer_capacity: a(5, 'dumplings/batch'), steam_minutes: a(10, 'min/batch') }) }) // 5 every 10 minutes for 2 hours
+  render(<App />)
+  const said = () => [...document.querySelectorAll('#summary p')].map((e) => e.textContent).find((s) => s!.includes('steamer'))
+  await waitFor(() => expect(said()).toBe('Your steamer cooks at most 60 a day. We count all 100 as sold.'))
+  type('Steamers', 2)
+  await waitFor(() => expect(said()).toBeUndefined())
+  type('Dumplings a day', 121)
+  await waitFor(() => expect(said()).toBe('Your 2 steamers cook at most 120 a day. We count all 121 as sold.'))
 })
 
 it('asks no more for a change of the mix than for one of the price changes', async () => {

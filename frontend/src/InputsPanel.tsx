@@ -27,7 +27,7 @@ const PRICES: Record<ShockInput, string> = {
 const UNITS = { $: 'dollars', '%': 'percent', '/hr': 'per hour' }
 
 /** a number to type or step. what you type stays as it is until you leave the box, also when it's no number yet, like "-" */
-function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
+export function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, min, max, placeholder, onChange, onStep }: {
   id?: string; label: string; /** read out when the label alone isn't enough */ name?: string; unit?: keyof typeof UNITS; /** where the number comes from */ tip?: string; /** sourced or my choice */ tag?: ReactNode
   value: string; /** the shop's own number, which reset goes back to */ own: string; step: number; min: number; max?: number; placeholder?: string
   /** undefined = back to the shop's own */ onChange: (value: string | undefined) => void; /** when an arrow moves more than this one number */ onStep?: (by: number) => void

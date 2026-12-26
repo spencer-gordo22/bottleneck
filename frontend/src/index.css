@@ -784,6 +784,15 @@ input[type='range']::-moz-range-thumb {
 .controls .toggle button {
   padding: 10px;
 }
+/* one box with a line beside it, or under it on a phone */
+.controls.steamers {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+}
+.controls.steamers > .field {
+  width: 170px; /* room for its reset: on a line of its own it would push the arrows down as you press them */
+}
 /* All, over the six it moves */
 .changes > :first-child {
   grid-column: 1 / -1;
