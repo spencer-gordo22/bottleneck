@@ -53,6 +53,11 @@ describe('plain words', () => {
     expect(shown({ value: null, unit: 'lb' })).toBe('not filled in yet')
   })
 
+  it('writes what you order with commas', () => {
+    expect(phrase('order_supplies', { lbs: 1234.5, ingredient: 'pork' })).toBe('Order 1,234.5 lb of pork')
+    expect(phrase('change_recipe', { pork_g: 1234, cabbage_g: 5.5 })).toBe('Change the recipe: pork 1,234 g, cabbage 5.5 g')
+  })
+
   it('lists the prices that were moved', () => {
     expect(movedPrices({ pork: 0 })).toBe('')
     expect(movedPrices({ pork: -15, flour: 0, fuel: 50 })).toMatch(/^pork .15%, fuel [+]50%$/)

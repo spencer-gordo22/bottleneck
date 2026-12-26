@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import { cash, decimals, money, pct, share, usd, whole } from './format'
+import { cash, commas, decimals, money, pct, share, usd, whole } from './format'
 import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, Summary, SweepResult } from './types'
 import { signed } from './shocks'
 
@@ -383,7 +383,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
   const recipe = () =>
     Object.entries(RECIPE_WORDS)
       .filter(([k]) => typeof inputs[k] === 'number')
-      .map(([k, w]) => `${w} ${inputs[k]} g`)
+      .map(([k, w]) => `${w} ${commas(String(inputs[k]))} g`)
       .join(', ')
   const to = inputs.to === 'make' ? 'making' : 'buying'
   switch (action) {
@@ -394,7 +394,7 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
     case 'change_recipe':
       return `Change the recipe: ${recipe()}`
     case 'order_supplies':
-      return `Order ${inputs.lbs} lb of ${inputs.ingredient}`
+      return `Order ${commas(String(inputs.lbs))} lb of ${inputs.ingredient}`
     case 'respond_to_shock': {
       const shocks = movedPrices(Object.fromEntries(Object.entries((inputs.shocks ?? {}) as Record<string, number>).map(([k, v]) => [k, v * 100])))
       const r = inputs.response

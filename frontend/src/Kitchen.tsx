@@ -42,13 +42,13 @@ const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep
       <strong>{STATIONS.fold}</strong>
       <span className="no-bar">
         done before opening:{' '}
-        <Source tip={`${mode === 'machine' ? 'The machine folds' : staff > 1 ? `${staff} people fold together, each` : 'One person folds'} ${whole(fold_rate_per_hr)} dumplings an hour.${between(hours, time, days)} Nothing checks that it fits in the morning.\n${speed}`}>
+        <Source tip={`${mode === 'machine' ? 'The machine folds' : staff > 1 ? `${whole(staff)} people fold together, each` : 'One person folds'} ${whole(fold_rate_per_hr)} dumplings an hour.${between(hours, time, days)} Nothing checks that it fits in the morning.\n${speed}`}>
           {time(hours.avg)}
         </Source>
         {folders > staff && (
           <>
             {', '}
-            <Source tip={`Prep and folding take longer than ${staff > 1 ? `${staff} folders` : 'one folder'} can work in a day.\n${day}`}>needs {folders} folders</Source>
+            <Source tip={`Prep and folding take longer than ${staff > 1 ? `${whole(staff)} folders` : 'one folder'} can work in a day.\n${day}`}>needs {whole(folders)} folders</Source>
           </>
         )}
       </span>
