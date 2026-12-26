@@ -40,7 +40,7 @@ export function WhatIf(props: {
       const w = d.run_out[ing].run_out_week
       if (w !== null) weeks.set(w, [...(weeks.get(w) ?? []), ing])
     }
-    const labels = new Map([...weeks].map(([w, ings]) => [w, [`out of ${ings.join(', ')}`]]))
+    const labels = new Map([...weeks].map(([w, ings]) => [w, [`${ings.join(', ')} stock used up`]]))
     // it only passes on food: with fuel or the kitchen alone its price stays put
     if (shocks.pork || shocks.flour || shocks.cabbage || shocks.seasoning) labels.set(d.buy_price_change_week, [...(labels.get(d.buy_price_change_week) ?? []), 'frozen price changes'])
     for (const [x, l] of [...labels].sort((a, b) => a[0] - b[0])) markers.push({ x, label: l.join(', ') })
@@ -84,7 +84,7 @@ export function WhatIf(props: {
             >
               {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
             </Source>
-            <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>{pct(now('passthrough_pct'))} passed on</Source>
+            <Source tip={[sourceOf('passthrough_pct', assumptions.passthrough_pct), ...d.notes.map(note)].join('\n')}>Supplier passes on {pct(now('passthrough_pct'))}</Source>
             <Source tip={sourceOf('passthrough_lag_months', assumptions.passthrough_lag_months)}>{lagFor(now('passthrough_lag_months'))}</Source>
           </p>
         </>

@@ -103,7 +103,7 @@ describe('price shocks', () => {
 
   it('says how long stock and the supplier hold it off', () => {
     expect([0, 0.3, 0.999, 1.6, Infinity].map(stockFor)).toEqual(['No stock', 'Under a week of stock', '1 week of stock', '2 weeks of stock', 'No stock'])
-    expect([0, 1, 3, NaN].map(lagFor)).toEqual(['no delay', '1-month delay', '3-month delay', 'n/a-month delay'])
+    expect([0, 1, 3, NaN].map(lagFor)).toEqual(['no supplier delay', '1-month supplier delay', '3-month supplier delay', 'n/a-month supplier delay'])
   })
 })
 

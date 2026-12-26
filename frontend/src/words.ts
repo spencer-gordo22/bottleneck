@@ -360,7 +360,7 @@ export function breakEvenMove(how: string, { before, after }: { before: number |
 export const stockFor = (weeks: number) =>
   weeks === 0 || weeks === Infinity ? 'No stock' : weeks < 0.5 ? 'Under a week of stock' : weeks < 1.5 ? '1 week of stock' : `${whole(weeks)} weeks of stock`
 
-export const lagFor = (months: number) => (months === 0 ? 'no delay' : `${whole(months)}-month delay`)
+export const lagFor = (months: number) => (months === 0 ? 'no supplier delay' : `${whole(months)}-month supplier delay`)
 
 export const RESPONSES: Record<string, string> = {
   absorb: 'keep the menu price',
