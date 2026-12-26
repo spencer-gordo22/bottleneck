@@ -431,10 +431,10 @@
     "note": "one-time here, but the health permit and the license are due again every year. for a shop outside any city: a city sets its own building fees. electrical, plumbing and sign permits not included"
   },
   "setup_opening_inventory": {
-    "value": 5000,
+    "value": 10000,
     "unit": "USD",
-    "kind": "my choice",
-    "source": "my choice: no survey for a shop this size; a coffee franchise asks for at least $5,000 and expects $10,000 to $15,000 (2025), read 2026-12-25; https://www.franchiserealitycheck.com/s/2025-Pilar-Coffee-FDD-Item-7.pdf",
-    "note": "one-time: the first food and supplies"
+    "kind": "sourced",
+    "source": "the low end pilar coffee, 1,200 to 2,000 sq ft, gives its owners for opening inventory, cups and small tools included (2025 filing, $10,000 to $15,000), https://www.franchiserealitycheck.com/s/2025-Pilar-Coffee-FDD-Item-7.pdf; subway puts its middle shop at $10,000 (2026 filing, page 51), https://fddindex.com/brand/subway/; read 2026-12-26",
+    "note": "one-time: the first food, packaging and small tools. taking the low end is my choice, as 200 dumplings a day is small"
   }
 }

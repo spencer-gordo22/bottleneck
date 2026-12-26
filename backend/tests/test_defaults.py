@@ -40,9 +40,9 @@ def test_what_one_and_two_folders_cost_and_can_fold():
 def test_what_it_costs_to_open_and_when_that_is_back():
     dbmod.build()
     s = optimize.run()["setup"]
-    assert s["total"] == 6504 + 130_000 + 70_000 + 9350 + 5000 + 4084 == 224_938  # the last one is the machine
-    # ($1.10 - $0.4182) x 200 a day x 363 days = $49,500 a year. / 224,938, and 224,938 / 4,125 a month
-    assert (s["roi"], s["payback_months"]) == pytest.approx((0.2201, 54.5), rel=0.005)
+    assert s["total"] == 6504 + 130_000 + 70_000 + 9350 + 10_000 + 4084 == 229_938  # the last one is the machine
+    # ($1.10 - $0.4182) x 200 a day x 363 days = $49,500 a year. / 229,938, and 229,938 / 4,125 a month
+    assert (s["roi"], s["payback_months"]) == pytest.approx((0.2153, 55.7), rel=0.005)
     assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(128, abs=1)
 
 
