@@ -471,6 +471,7 @@ h2 .group::after {
   color: var(--text);
   white-space: pre-line;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain; /* reading to the end doesn't scroll the page, which closes it */
 }
 
 /* charts: inline svg, gray scaffolding, color only on the make/buy lines */
