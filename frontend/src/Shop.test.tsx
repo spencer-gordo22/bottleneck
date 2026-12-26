@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeShop } from './fakeShop'
 import { Groups, ObjectPanel, Shop } from './Shop'
 import { NO_SHOCKS } from './shocks'
 import type { Decision, ObjectDetail, ObjectList, Role } from './types'
@@ -67,6 +68,16 @@ describe('Shop', () => {
       config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
     expect(html).toMatch(/<h2><button [^>]*>Ontology<\/button><\/h2>.*title="Every number belongs to an object\. [^"]*">\?</)
   })
+})
+
+it('shows every kind of object the one request answers with', async () => {
+  const kind = (type: string, ...names: string[]) => ({ type, count: names.length, objects: names.map((name) => ({ type, id: name, name })) })
+  const asked = fakeShop({ '/api/objects': () => ({ ok: true, types: [kind('shop', 'A made-up shop'), kind('station', 'Fold', 'Steam')] }) })
+  render(<Shop version={0} now={{ mode: 'make', labor_mode: 'hand' }} open={null} onOpen={() => {}} onClose={() => {}} role={null} shocks={NO_SHOCKS}
+    config={{}} assumptions={{}} log={[]} onChanged={() => {}} />)
+  await screen.findByRole('button', { name: 'Core (1)' })
+  await screen.findByRole('button', { name: 'Production (2)' })
+  expect(asked.map(([path]) => path)).toEqual(['/api/objects'])
 })
 
 it('closes the side panel with Escape, also after tabbing out of it, and keeps it when the ontology is closed', () => {
