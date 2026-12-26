@@ -82,8 +82,9 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
   d: ObjectDetail; log: Decision[]; role: Role | null; now: Now; onOpen: (o: ObjectRef) => void; onAct: (p: Pick) => void; children?: ReactNode
 }) {
   const links = [...d.links_out.map((l) => [l, false] as const), ...d.links_in.map((l) => [l, true] as const)]
-  const buttons = d.actions.map(({ action, allowed }) => ({
-    action, why: allowed ? already(action, pickFor(d, action).to, now) : blockedReason(action, role),
+  const buttons = d.actions.map(({ action }) => ({
+    // not the server's own allowed: d can still be the last role's, when this one's didn't load
+    action, why: blockedReason(action, role) ?? already(action, pickFor(d, action).to, now),
     label: action === 'switch_mode' ? (d.id === 'frozen' ? 'Switch to buying' : 'Switch to making') : ACTIONS[action],
   }))
   const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined

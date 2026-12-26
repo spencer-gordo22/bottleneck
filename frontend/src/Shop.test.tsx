@@ -141,6 +141,13 @@ describe('ObjectPanel', () => {
       'title="Pick your role at the top first."')
   })
 
+  it('goes by the role that is picked, when what it shows was loaded for another one', () => {
+    const frozen = (allowed: boolean): ObjectDetail => ({ ...PORK, type: 'supplier', id: 'frozen', name: 'Frozen dumpling supplier', actions: [{ action: 'switch_mode', roles: ['owner'], allowed }] })
+    expect(panel(frozen(true), 'prep_cook')).toContain('<span title="Only the owner can do this."><button disabled="">Switch to buying</button></span>')
+    expect(panel(frozen(true), null)).toContain('<span title="Pick your role at the top first."><button disabled="">')
+    expect(panel(frozen(false), 'owner')).toContain('<span><button>Switch to buying</button></span>') // the form opens for them
+  })
+
   it('puts the open form right under the buttons, above the numbers', () => {
     const html = renderToStaticMarkup(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} d={PORK} log={LOG} role="owner" onOpen={() => {}} onAct={() => {}}><i>the form</i></ObjectPanel>)
     expect(html.indexOf('the form')).toBeGreaterThan(html.indexOf('Order supplies'))
