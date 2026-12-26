@@ -504,7 +504,7 @@
     "value": 75000,
     "unit": "USD",
     "kind": "sourced",
-    "source": "the least subway tells its owners a shop costs to build out (2026 filing, $75,000 to $250,000), https://fddindex.com/brand/subway/; joju, sandwiches and bowls, says $50,000 to $100,000 (2025 filing), https://www.franchisepayback.com/franchise/joju; read 2026-12-26",
+    "source": "the least subway tells its owners a shop costs to build out (filing in effect since april 30, 2026, $75,000 to $250,000), a 2026 price, so not adjusted for inflation, https://fddindex.com/brand/subway/; joju, sandwiches and bowls, says $50,000 to $100,000 (2025 filing), https://www.franchisepayback.com/franchise/joju; read 2026-12-26",
     "note": "one-time. likely only in a place that was a restaurant already, which a california contractor says can come in under $100 a sq ft, https://www.mosaiccontracting.com/guides/restaurant-build-out-cost-california"
   },
   "setup_equipment_lean": {
@@ -525,7 +525,7 @@
     "value": 5000,
     "unit": "USD",
     "kind": "sourced",
-    "source": "the least joju, sandwiches and bowls, gives its owners for opening inventory (2025 filing, $5,000 to $15,000), https://www.franchisepayback.com/franchise/joju; paik's noodle says $5,000 to $6,000 (2026 filing), https://www.franchisepayback.com/franchise/paik-s-noodle; read 2026-12-26",
+    "source": "the least paik's noodle gives its owners for opening inventory (2026 filing, $5,000 to $6,000), a 2026 price, so not adjusted for inflation, https://www.franchisepayback.com/franchise/paik-s-noodle; joju, sandwiches and bowls, says $5,000 to $15,000 (2025 filing), https://www.franchisepayback.com/franchise/joju; read 2026-12-26",
     "note": "one-time: the first food"
   }
 }
