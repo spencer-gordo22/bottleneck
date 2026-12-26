@@ -64,14 +64,22 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
   const changed = () => setVersion((v) => v + 1)
   const [open, setOpen] = useState<ObjectRef | null>(null) // the object in the side panel
   const opener = useRef<Element | null>(null) // the card or chip that opened the panel gets the focus back
+  /** a wide page gets narrower beside the panel, so what is above grows taller: el stays where it was on the screen */
+  const setPanel = (o: ObjectRef | null, el: Element | null) => {
+    const top = () => el?.getBoundingClientRect().top ?? 0
+    const was = top()
+    flushSync(() => setOpen(o))
+    const moved = top() - was
+    if (moved) window.scrollBy(0, moved)
+  }
   const show = (o: ObjectRef) => {
     if (!document.activeElement?.closest('.panel')) opener.current = document.activeElement
-    setOpen(o)
+    setPanel(o, opener.current)
   }
   const hide = () => {
-    setOpen(null)
     const el = opener.current as HTMLElement | null // nothing hidden can take the focus: then it goes to the title that shows it
     const to = el?.closest('[hidden]') ? el.closest('section')!.querySelector<HTMLElement>('h2 button') : el
+    setPanel(null, to)
     to?.focus()
   }
   const page = useLoad(() => Promise.all([getSummary(), getAssumptions(), getDecisions(), getCompetitors()]), String(version))

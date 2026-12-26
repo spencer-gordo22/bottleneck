@@ -304,6 +304,19 @@ it('gives the focus back when the side panel closes, to the section title if the
   expect(openAndClose(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse all' })))).toBe(title('Decisions'))
 })
 
+it('keeps what you clicked where it was when the side panel makes the page narrower, and wider again', async () => {
+  await decide([saved('2030-01-02 10:00:00')])
+  const chip = screen.getByRole('button', { name: /Ingredient supplier/ })
+  let scrolled = 0
+  vi.spyOn(window, 'scrollBy').mockImplementation(((_: number, y: number) => { scrolled += y }) as typeof window.scrollBy)
+  chip.getBoundingClientRect = () => ({ top: (document.querySelector('.panel') ? 900 : 100) - scrolled }) as DOMRect // 800 taller above it
+  chip.focus()
+  fireEvent.click(chip)
+  expect([scrolled, chip.getBoundingClientRect().top]).toEqual([800, 100])
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect([scrolled, chip.getBoundingClientRect().top]).toEqual([0, 100])
+})
+
 it('waits for the plan you typed before it can be applied', async () => {
   cleanup()
   fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
