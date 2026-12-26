@@ -1,6 +1,6 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
-import { PIECES, whyBest, worth } from './pieces'
+import { cents, PIECES, whyBest, worth } from './pieces'
 import type { Method, OptimizeResult } from './types'
 
 const make = { pork: 0.05, flour: 0.02, cabbage: 0.01, seasoning: 0.02, rent_energy: 0.1, delivery: 0.004 }
@@ -23,23 +23,27 @@ it('cuts each cost into pieces that add up to it', () => {
   for (const parts of Object.values(WAY)) expect(PIECES.reduce((sum, p) => sum + worth(parts, p.parts), 0)).toBeCloseTo(total(parts), 12)
 })
 
-describe('why the best way is the cheapest', () => {
+it('says a piece to the cent, and one under a cent as that', () => {
+  expect([0.146, 0.004, 0, -0.1].map(cents)).toEqual(['$0.15', 'under $0.01', '$0.00', '−$0.10'])
+})
+
+describe('why the best way wins', () => {
   const { buy, hand, machine, mixed } = WAY
+  const dear = { ...machine, rent_energy: 0.4 }
   it.each<[string, Partial<Record<Method, Parts | null>>, string]>([
-    ['machine, hand', { buy: null, hand, machine }, 'Machine is cheapest because labor is $0.080 a dumpling, against $0.300 by hand, the next cheapest.'],
-    ['machine, frozen', { buy, machine }, "Machine is cheapest because you don't pay a supplier to make it, against $0.300 a dumpling for frozen, the next cheapest."],
-    ['machine, mixed', { machine, mixed }, 'Machine is cheapest because labor is $0.080 a dumpling, against $0.170 with hand and machine mixed, the next cheapest.'],
-    ['frozen, hand', { buy, hand }, 'Frozen is cheapest because you pay no labor of your own, against $0.300 a dumpling by hand, the next cheapest.'],
-    ['frozen, machine', { buy, machine: { ...machine, rent_energy: 0.4 } }, 'Frozen is cheapest because you have no extra kitchen costs, against $0.400 a dumpling by machine, the next cheapest.'],
-    ['frozen, mixed', { buy, mixed: { ...mixed, rent_energy: 0.4 } }, 'Frozen is cheapest because you have no extra kitchen costs, against $0.400 a dumpling with hand and machine mixed, the next cheapest.'],
-    ['hand, machine', { hand, machine: { ...machine, machine: 0.5 } }, 'Hand is cheapest because you pay for no machine, against $0.500 a dumpling by machine, the next cheapest.'],
-    ['hand, frozen', { hand, buy: { ...buy, supplier: 0.7 } }, "Hand is cheapest because you don't pay a supplier to make it, against $0.700 a dumpling for frozen, the next cheapest."],
-    ['mixed, hand', { hand, mixed }, 'Mixed is cheapest because labor is $0.170 a dumpling, against $0.300 by hand, the next cheapest.'],
-    ['a supplier under zero', { buy: { food: 0.1, supplier: -0.1, delivery: 0.002 }, hand: { ...make, folding: 0.01, prep: 0, rent_energy: 0.01 } },
-      "Frozen is cheapest because the supplier's part is −$0.100 a dumpling, against none by hand, the next cheapest."],
-    ['pieces far apart, totals that read the same', { hand, machine: { ...machine, machine: 0.2202 } },
-      'Hand is cheapest by less than a cent because you pay for no machine, against $0.220 a dumpling by machine, the next cheapest.'],
-    ['pieces that all read the same', { hand, machine: { ...hand, folding: 0.2502, machine: 0 } }, 'Hand is cheapest by less than a cent.'],
-    ['a tie, a hair of rounding aside', { hand, buy: { food: 0.1, supplier: 0.4, delivery: 0.004 + 1e-15 } }, 'Hand and frozen cost the same.'],
+    ['machine', { buy, hand, machine }, "Machine wins at $0.30: no supplier's $0.30, and folding costs $0.10, not $0.30 by hand."],
+    ['machine, with no price for frozen', { buy: null, hand, machine }, 'Machine wins at $0.30: folding costs $0.10, not $0.30 by hand.'],
+    ['machine, with mixed as the runner-up', { machine, mixed, hand }, 'Machine wins at $0.30: folding costs $0.10, not $0.30 by hand.'],
+    ['machine, under a cent of folding', { hand, machine: { ...make, folding: 0.003, machine: 0.001 } }, 'Machine wins at $0.21: folding costs under $0.01, not $0.30 by hand.'],
+    ['frozen, both lose on the same piece', { buy: { ...buy, supplier: 0.1 }, hand, machine: { ...machine, machine: 0.07 } }, 'Frozen wins at $0.19: no folding ($0.30 by hand or $0.15 by machine).'],
+    ['frozen, each loses on its own', { buy, hand: { ...hand, folding: 0.6 }, machine: dear }, 'Frozen wins at $0.39: no folding ($0.65 by hand), and no kitchen costs ($0.40 by machine).'],
+    ['frozen, against dearer food', { buy: { ...buy, supplier: 0.01 }, hand: { ...hand, pork: 0.5 } }, 'Frozen wins at $0.10: ingredients cost $0.09, not $0.55 by hand.'],
+    ['hand', { buy: { ...buy, supplier: 0.7 }, hand, machine: { ...machine, machine: 0.5 } }, "Hand wins at $0.50: no supplier's $0.70, and folding costs $0.30, not $0.58 by machine."],
+    ['mixed', { buy: { ...buy, supplier: 0.5 }, hand, machine: { ...machine, machine: 0.2 }, mixed }, "Mixed wins at $0.39: no supplier's $0.50, and folding costs $0.19, not $0.30 by hand or $0.28 by machine."],
+    ['a supplier under zero', { buy: { food: 0.1, supplier: -0.1, delivery: 0.002 }, hand: { ...make, folding: 0.05, prep: 0, rent_energy: 0.01 } },
+      'Frozen wins at $0.00: no folding ($0.05 by hand).'],
+    ['totals that read the same', { hand, machine: { ...machine, machine: 0.2202 } }, 'Hand wins at $0.50, by under a cent.'],
+    ['the same, with a piece far apart', { hand, buy: { ...buy, supplier: 0.4122 } }, "Hand wins at $0.50, by under a cent: no supplier's $0.41."],
+    ['a tie, a hair of rounding aside', { hand, buy: { food: 0.1, supplier: 0.4, delivery: 0.004 + 1e-15 } }, 'Hand and frozen both cost $0.50.'],
   ])('%s', (_, ways, says) => expect(why(ways)).toBe(says))
 })

@@ -1,32 +1,50 @@
 // The pieces a cost is cut into on the page, and which of them makes the best way the cheapest.
-import { money, money3 } from './format'
-import type { Method, OptimizeResult } from './types'
+import { money } from './format'
+import type { OptimizeResult } from './types'
 import { WAYS } from './words'
 
-/** parts = its parts in the answer's breakdown. is, none = how the sentence says it costs something, or nothing at all */
+/** parts = its parts in the answer's breakdown */
 export const PIECES = [
-  { key: 'ingredients', name: 'Ingredients', parts: ['pork', 'flour', 'cabbage', 'seasoning', 'food'], is: 'ingredients are', none: 'you pay for no ingredients' },
-  { key: 'labor', name: 'Labor', parts: ['folding', 'prep'], is: 'labor is', none: 'you pay no labor of your own' },
-  { key: 'machine', name: 'Machine', parts: ['machine'], is: 'the machine is', none: 'you pay for no machine' },
-  { key: 'rent', name: 'Extra kitchen costs', parts: ['rent_energy'], is: 'extra kitchen costs are', none: 'you have no extra kitchen costs' },
-  { key: 'supplier', name: 'Supplier', parts: ['supplier'], is: "the supplier's part is", none: "you don't pay a supplier to make it" },
-  { key: 'delivery', name: 'Delivery gas', parts: ['delivery'], is: 'delivery gas is', none: 'you pay no delivery gas' },
+  { key: 'ingredients', name: 'Ingredients', parts: ['pork', 'flour', 'cabbage', 'seasoning', 'food'] },
+  { key: 'labor', name: 'Labor', parts: ['folding', 'prep'] },
+  { key: 'machine', name: 'Machine', parts: ['machine'] },
+  { key: 'rent', name: 'Kitchen costs', parts: ['rent_energy'] },
+  { key: 'supplier', name: 'Supplier', parts: ['supplier'] },
+  { key: 'delivery', name: 'Delivery gas', parts: ['delivery'] },
 ] as const
+
+/** a piece to the cent; one too small for that says so */
+export const cents = (usd: number) => (usd && money(usd) === '$0.00' ? 'under $0.01' : money(usd))
 
 /** what a piece costs a dumpling; 0 for a way that has none of it */
 export const worth = (breakdown: Record<string, number>, parts: readonly string[]) => parts.reduce((sum, k) => sum + (breakdown[k] ?? 0), 0)
 
-const BY: Record<Method, string> = { buy: 'for frozen', hand: 'by hand', machine: 'by machine', mixed: 'with hand and machine mixed' }
+/** what the sentence compares. folding is labor and machine together: the machine costs some of the labor it saves */
+const COMPARED = PIECES.filter((p) => p.key !== 'machine').map(({ key, name, parts }) =>
+  key === 'labor' ? { name: 'folding', parts: [...parts, 'machine'] } : { name: name.toLowerCase(), parts })
+const RIVALS = [['buy', 'for frozen'], ['hand', 'by hand'], ['machine', 'by machine']] as const
 
-/** one sentence: the piece where the best way saves the most over the runner-up, in the amounts the bars show */
+/** why it wins: against each other way, the piece where the best one saves the most */
 export function whyBest({ best, runner_up, costs, breakdown }: Pick<OptimizeResult, 'best' | 'runner_up' | 'costs' | 'breakdown'>): string {
   const [name, other] = [best, runner_up].map((m) => WAYS.find(([way]) => way === m)![1])
   const [cost, next] = [costs[best] ?? NaN, costs[runner_up] ?? NaN]
-  if (Math.abs(next - cost) < 1e-9) return `${name} and ${other.toLowerCase()} cost the same.`
-  const [ours, theirs] = [breakdown[best], breakdown[runner_up]].map((parts) => (parts ?? {}) as Record<string, number>)
-  const [top] = PIECES.map((p) => ({ ...p, a: worth(ours, p.parts), b: worth(theirs, p.parts) })).sort((x, y) => y.b - y.a - (x.b - x.a))
-  const close = money(cost) === money(next) ? ' by less than a cent' : '' // the totals beside the bars read the same
-  if (money3(top.a) === money3(top.b)) return `${name} is cheapest by less than a cent.` // no piece to point at
-  const against = top.b === 0 ? 'none' : money3(top.b)
-  return `${name} is cheapest${close} because ${top.a === 0 ? `${top.none}, against ${against} a dumpling` : `${top.is} ${money3(top.a)} a dumpling, against ${against}`} ${BY[runner_up]}, the next cheapest.`
+  if (Math.abs(next - cost) < 1e-9) return `${name} and ${other.toLowerCase()} both cost ${money(cost)}.`
+  const saves = new Map<string, { ours: number; theirs: string[] }>() // ways that lose on the same piece share a clause
+  for (const [m, by] of RIVALS) {
+    const [mine, its] = [breakdown[best], breakdown[m]] as (Record<string, number> | null)[]
+    if (m === best || !mine || !its) continue
+    const [top] = COMPARED.map((p) => ({ name: p.name, ours: worth(mine, p.parts), theirs: worth(its, p.parts) }))
+      .filter((p) => p.theirs > Math.max(p.ours, 0) && money(p.ours) !== money(p.theirs)) // the reader has to see a difference
+      .sort((x, y) => y.theirs - y.ours - (x.theirs - x.ours))
+    if (!top) continue
+    const { theirs } = saves.get(top.name) ?? saves.set(top.name, { ours: top.ours, theirs: [] }).get(top.name)!
+    theirs.push(top.name === 'supplier' ? money(top.theirs) : `${money(top.theirs)} ${by}`)
+  }
+  const clauses = [...saves].map(([piece, { ours, theirs }]) => {
+    const against = theirs.join(' or ')
+    if (ours !== 0) return `${piece} cost${piece.endsWith('s') ? '' : 's'} ${cents(ours)}, not ${against}`
+    return piece === 'supplier' ? `no supplier's ${against}` : `no ${piece} (${against})`
+  })
+  const close = money(cost) === money(next) ? ', by under a cent' : '' // the totals beside the bars read the same
+  return `${name} wins at ${money(cost)}${close}${clauses.length ? `: ${clauses.join(', and ')}` : ''}.`
 }

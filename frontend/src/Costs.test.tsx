@@ -28,14 +28,14 @@ it('draws a bar for each way on one scale, with its total, and ticks the best on
     [['Frozen', '$0.50'], ['Hand', '$0.60'], ['✓ Machine', '$0.20']])
   const long = (name: string) => drawn(name).reduce((sum, width) => sum + width, 0)
   expect([long('Frozen'), long('Hand'), long('Machine')]).toEqual([expect.closeTo((0.5 / 0.6) * 100), expect.closeTo(100), expect.closeTo((0.2 / 0.6) * 100)])
-  screen.getByText("Machine is cheapest because you don't pay a supplier to make it, against $0.390 a dumpling for frozen, the next cheapest.")
+  screen.getByText("Machine wins at $0.20: no supplier's $0.39, and folding costs $0.06, not $0.46 by hand.")
 })
 
 it('says every piece in dollars, under the bar and in it', () => {
   show()
   expect(listed('Frozen')).toEqual(['Ingredients $0.100', 'Supplier $0.390', 'Delivery gas $0.010'])
-  expect(listed('Hand')).toEqual(['Ingredients $0.080', 'Labor $0.460', 'Extra kitchen costs $0.050', 'Delivery gas $0.010'])
-  expect(listed('Machine')).toEqual(['Ingredients $0.080', 'Labor $0.040', 'Machine $0.020', 'Extra kitchen costs $0.050', 'Delivery gas $0.010'])
+  expect(listed('Hand')).toEqual(['Ingredients $0.080', 'Labor $0.460', 'Kitchen costs $0.050', 'Delivery gas $0.010'])
+  expect(listed('Machine')).toEqual(['Ingredients $0.080', 'Labor $0.040', 'Machine $0.020', 'Kitchen costs $0.050', 'Delivery gas $0.010'])
   expect([...row('Machine').querySelectorAll('.bar > div')].map((d) => d.textContent)).toEqual(['$0.080', '$0.040', '$0.020', '$0.050', '$0.010'])
 })
 
@@ -68,7 +68,7 @@ it('leaves frozen out when its cost is blank', () => {
   const p = plan({})
   show({ runner_up: 'hand', costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null } })
   expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Hand', 'Machine'])
-  screen.getByText('Machine is cheapest because labor is $0.040 a dumpling, against $0.460 by hand, the next cheapest.')
+  screen.getByText('Machine wins at $0.20: folding costs $0.06, not $0.46 by hand.')
 })
 
 it('shows hand and machine mixed only when it has a cost, with where both kinds of labor come from', () => {
