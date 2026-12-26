@@ -3,7 +3,7 @@
     "value": 8.5,
     "unit": "g/dumpling",
     "kind": "sourced",
-    "source": "ATK chinese pork dumplings: 340 g pork / 40 dumplings; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
+    "source": "ATK chinese pork dumplings: 340 g pork / 40 dumplings, read 2026-12-26; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "pork filling per dumpling"
   },
   "cabbage_g": {
@@ -17,14 +17,14 @@
     "value": 8.9,
     "unit": "g/dumpling",
     "kind": "sourced",
-    "source": "ATK: 354 g flour / 40; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
+    "source": "ATK: 354 g flour / 40, read 2026-12-26; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "grams of flour in one wrapper (dry weight), priced at fred flour APU0000701111"
   },
   "wrapper_dough_g": {
     "value": 14.75,
     "unit": "g/dumpling",
     "kind": "assumed",
-    "source": "my choice: 1 cup boiling water = 236 g, so (354 g flour + 236 g water) / 40 = 14.75, amounts from ATK; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
+    "source": "my choice: 1 cup boiling water = 236 g, so (354 g flour + 236 g water) / 40 = 14.75, amounts from ATK, read 2026-12-26; https://www.americastestkitchen.com/recipes/10249-chinese-pork-dumplings",
     "note": "flour and water in one wrapper. only used for the finished weight of one of our dumplings against a frozen one; flour cost uses wrapper_g (dry)"
   },
   "other_filling_g": {
@@ -38,14 +38,14 @@
     "value": 175,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "candy hom, small dumpling business, own timing for potstickers; https://candyhom.substack.com/p/the-cost-of-a-dumpling",
+    "source": "candy hom, small dumpling business, own timing for potstickers, read 2026-12-26; https://candyhom.substack.com/p/the-cost-of-a-dumpling",
     "note": "dumplings one person folds by hand per hour"
   },
   "wage_hr": {
     "value": 16.98,
     "unit": "USD/hr",
     "kind": "sourced",
-    "source": "BLS food preparation workers median hourly wage, may 2025; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
+    "source": "BLS food preparation workers median hourly wage, may 2025, read 2026-12-26; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
     "note": "hourly wage of a folder, or of the machine's operator"
   },
   "min_shift_hours": {
@@ -171,21 +171,21 @@
     "value": 54.99,
     "unit": "USD/case",
     "kind": "sourced",
-    "source": "webstaurantstore passport cuisine pork gyoza 7.6 lb case, regular price $54.99/case (no quantity tiers; plus member price $46.04 not used), read 2026-12; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "webstaurantstore passport cuisine pork gyoza 7.6 lb case, regular price $54.99/case (no quantity tiers; plus member price $46.04 not used), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "price of one case of frozen dumplings on buy_case_price_date"
   },
   "buy_case_count": {
     "value": 190,
     "unit": "dumplings/case",
     "kind": "sourced",
-    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~14.6 cases, matched by weight); https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~14.6 cases, matched by weight), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "dumplings in one case"
   },
   "buy_dumpling_g": {
     "value": 18.1,
     "unit": "g/dumpling",
     "kind": "sourced",
-    "source": "same webstaurantstore listing: 7.6 lb case / 190 dumplings = 7.6 x 453.59 / 190 = 18.1 g; note: the url says 6.6 lb, but the listing page itself says Total Case Size 7.6 lb, which is what's used; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 7.6 lb case / 190 dumplings = 7.6 x 453.59 / 190 = 18.1 g; note: the url says 6.6 lb, but the listing page itself says Total Case Size 7.6 lb, which is what's used, read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "weight of one bought frozen dumpling; buy cost is scaled to the weight of ours (pork_g + cabbage_g + wrapper_dough_g + other_filling_g)"
   },
   "buy_case_price_date": {
@@ -255,7 +255,7 @@
     "value": 0.286,
     "unit": "USD/lb",
     "kind": "sourced",
-    "source": "USDA farm price 2025 $28.60/cwt; a floor, restaurants pay more; https://ycharts.com/indicators/us_cabbage_fresh_market_price_received",
+    "source": "USDA farm price 2025 $28.60/cwt; a floor, restaurants pay more, read 2026-12-26; https://ycharts.com/indicators/us_cabbage_fresh_market_price_received",
     "note": "cabbage price at the latest month; fred WPU01130211 is an index, used only for price moves"
   },
   "other_filling_usd_per_lb": {
@@ -311,7 +311,7 @@
     "value": 1.1,
     "unit": "USD/dumpling",
     "kind": "sourced",
-    "source": "dumpling kitchen denver, pork dumpling 10 pcs $10.99; https://www.doordash.com/en-US/store/dumpling-kitchen-denver-25055521/",
+    "source": "dumpling kitchen denver, pork dumpling 10 pcs $10.99, read 2026-12-26; https://www.doordash.com/en-US/store/dumpling-kitchen-denver-25055521/",
     "note": "menu price; set by respond_to_shock raise_menu_price. used for what you keep on each dumpling, not in the costs or break-even"
   },
   "first_batch": {
