@@ -86,7 +86,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
                 </td>
                 {earned.map((p, i) => (
                   <td key={i}>
-                    <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)} profit
+                    <span className="muted">{money(p.menu_price)}</span> {p.profit_per_day < 0 ? 'loses' : 'earns'} {dollars(Math.abs(p.profit_per_day))} a day
                   </td>
                 ))}
               </tr>

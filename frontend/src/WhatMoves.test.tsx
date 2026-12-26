@@ -23,7 +23,7 @@ const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => 
 it('says what the menu price earns a day 10% either side, with the price changes and volume set above', async () => {
   show(1)
   const row = (await screen.findByRole('button', { name: 'Menu price' })).closest('tr')!
-  expect(cells(row)).toEqual(['Menu price with your price changes', '$0.90 → $66 profit', '$1.10 → $86 profit']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
+  expect(cells(row)).toEqual(['Menu price with your price changes', '$0.90 earns $66 a day', '$1.10 earns $86 a day']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
   expect(plansIn(sent).filter((b) => 'menu_price' in b)).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
 })
 
