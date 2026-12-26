@@ -230,7 +230,7 @@ describe('summary', () => {
     fireEvent.click(title('Summary'))
     expect(tile('cost each')).toBe('$0.20')
     expect(box('Menu price, dollars').value).toBe('2')
-    screen.getByText('Vendor claim: 4,800/hr')
+    screen.getByRole('group', { name: 'Machine' }) // the costs stay open
   })
 })
 

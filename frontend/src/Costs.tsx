@@ -96,11 +96,6 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
         </p>
       )}
       {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price change.</p>}
-      <p className="muted">
-        <Source tip={`Machine numbers assume the vendor's claim, not tested. It makes 35 g dumplings too, but the vendor doesn't say how fast.\n${source('machine_rate_per_hr')}`}>
-          Vendor claim: 4,800/hr
-        </Source>
-      </p>
     </>
   )
 }

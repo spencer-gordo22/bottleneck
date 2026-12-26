@@ -67,11 +67,6 @@ it('says the weights it compares, and what one frozen dumpling alone costs', () 
   expect(document.body.textContent).not.toContain('equal weight')
 })
 
-it('says the machine is as fast as its seller claims', () => {
-  show()
-  expect(screen.getByRole('button', { name: 'Vendor claim: 4,800/hr' }).title).toMatch(/not tested\. .*\n\[machine_rate_per_hr\]$/)
-})
-
 it('leaves frozen out when its cost is blank', () => {
   const p = plan({})
   show({ runner_up: 'hand', costs: { ...p.costs, buy: null }, breakdown: { ...p.breakdown, buy: null } })
