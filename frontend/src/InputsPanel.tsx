@@ -123,7 +123,7 @@ export function InputsPanel({ plan, typed, onType, shocks, onShocks, assumptions
           const own = unit === '$' && shops(k) !== '' ? Number(shops(k)).toFixed(2) : String(shops(k)) // $1.10, not 1.1
           return <NumberBox key={k} id={k} label={label} unit={unit} tip={from(k)} value={typed[k] ?? own} own={own} step={step} min={min} max={MOST[k]} onChange={set(k)} />
         })}
-        <NumberBox label="Mixed by hand" unit="%" tip={from('hand_share')} value={percent(typed.hand_share ?? shops('hand_share'))} own={percent(shops('hand_share'))}
+        <NumberBox label="Share by hand" unit="%" tip={from('hand_share')} value={percent(typed.hand_share ?? shops('hand_share'))} own={percent(shops('hand_share'))}
           step={10} min={0} max={100} onChange={(v) => set('hand_share')(v && String(Number(v) / 100))} />
         <Choices {...folder} label="Folder's day" options={[[day(1 - swing), 'Bad'], [folder.own, 'Normal'], [day(1 + swing), 'Good']]}
           tag={<> <Kind a={assumptions.folder_day_swing} value={swing} /></>}

@@ -154,7 +154,7 @@ it('asks no more for a change of the mix than for one of the price changes', asy
   openWeeks()
   await screen.findByText('Hand', { selector: '#history *' })
   const before = sent.length
-  type('Mixed by hand, percent', 30)
+  type('Share by hand, percent', 30)
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
   const after = sent.slice(before)
   const count = (path: string) => after.filter(([p]) => p === path).length

@@ -69,10 +69,10 @@ it('says on each price where 0% comes from, and that only making needs the extra
 
 it('steps each box by its own amount, up and down, from wherever it is', async () => {
   render(<Panel />)
-  await press('Dumplings a day up', 'Menu price up', 'Staff up', 'Days open down', 'Mixed by hand up', 'Pork price change down')
+  await press('Dumplings a day up', 'Menu price up', 'Staff up', 'Days open down', 'Share by hand up', 'Pork price change down')
   expect(typed).toEqual({ qty_per_day: '100', menu_price_per_dumpling: '0.85', folders: '2', open_days_per_year: '99', hand_share: '0.1' })
   expect(shocks).toEqual({ ...NO_SHOCKS, pork: -5 })
-  expect(box('Mixed by hand, percent').value).toBe('10')
+  expect(box('Share by hand, percent').value).toBe('10')
   await press('Menu price up', 'Menu price up', 'Menu price up', 'Menu price up', 'Menu price up', 'Menu price up') // 0.85 + 6 x 0.05 isn't 1.15 to a computer
   expect(typed.menu_price_per_dumpling).toBe('1.15')
   await type('Dumplings a day', '203')
@@ -98,7 +98,7 @@ it('stops the arrows where the numbers stop making sense', async () => {
   expect(await ends('Menu price', ', dollars', '0.12', 'down')).toBe('0.05')
   expect(await ends('Staff', '', '2', 'down')).toBe('1')
   expect(await ends('Days open', '', '365', 'up')).toBe('366')
-  expect([await ends('Mixed by hand', ', percent', '95', 'up'), await ends('Mixed by hand', ', percent', '5', 'down')]).toEqual(['100', '0'])
+  expect([await ends('Share by hand', ', percent', '95', 'up'), await ends('Share by hand', ', percent', '5', 'down')]).toEqual(['100', '0'])
   expect([await ends('Pork price change', ', percent', '48', 'up'), await ends('Pork price change', ', percent', '-28', 'down')]).toEqual(['50', '-30'])
 })
 
