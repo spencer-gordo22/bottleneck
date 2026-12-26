@@ -55,9 +55,9 @@ it('starts each box at the shop’s own number, and says where it comes from, al
 it('says how many the staff can fold, and how many people more than that takes', () => {
   const line = (folders: number, needed: number) =>
     html({}, {}, { ...plan({ qty_per_day: 1500 }), staff: { folders, cost: 0.61, most_per_day: 1225, needed } }).match(/<p class="muted wide".*?<\/p>/s)![0].replace(/<[^>]+>/g, '')
-  expect(line(1, 1)).toBe('One folder can fold up to 1,225 a day.')
-  expect(line(2, 2)).toBe('2 folders can fold up to 1,225 a day.')
-  expect(line(1, 2)).toBe('One folder can fold up to 1,225 a day. 1,500 a day needs 2.')
+  expect(line(1, 1)).toBe('One person can fold up to 1,225 a day.')
+  expect(line(2, 2)).toBe('2 people can fold up to 1,225 a day.')
+  expect(line(1, 2)).toBe('One person can fold up to 1,225 a day. 1,500 a day needs 2.')
   expect(html()).not.toContain('can fold')
 })
 
