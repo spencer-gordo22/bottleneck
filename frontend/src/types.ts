@@ -407,6 +407,8 @@ export interface ActionRequest<A extends ActionName> {
   role: Role
   /** required, non-empty */
   reason: string
+  /** the same one again is saved once and gets the same answer, for when the first answer got lost */
+  request_id?: string
   inputs?: ActionInputs[A]
 }
 
@@ -427,6 +429,8 @@ export interface ActionResult extends Ok {
 export interface ProposalRequest {
   role: Role
   reason: string
+  /** as in ActionRequest */
+  request_id?: string
 }
 
 export interface RejectResult extends Ok {

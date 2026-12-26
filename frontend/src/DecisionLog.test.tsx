@@ -84,7 +84,24 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   rerender(page('owner'))
   fireEvent.click(button())
   await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
-  expect(sent.at(-1)!.slice(0, 2)).toEqual([`/api/proposals/4/${path}`, { role: 'owner', reason: 'fine' }])
+  expect(sent.at(-1)!.slice(0, 2)).toEqual([`/api/proposals/4/${path}`, { role: 'owner', reason: 'fine', request_id: expect.stringMatching(/^[0-9a-f]{32}$/) }])
+})
+
+it('keeps the reason for an answer when the connection drops, and sends the same request again', async () => {
+  let down = true
+  const sent = fakeShop({ '/api/proposals/4/approve': () => { if (down) throw new TypeError('a made-up drop'); return { ok: true } } })
+  const onDone = vi.fn()
+  render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' } }]} role="owner" onDone={onDone} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'fine' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save, check your connection and try again.")
+  expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('fine')
+  down = false
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+  const [first, again] = sent.filter(([path]) => path.endsWith('approve')).map(([, body]) => body)
+  expect(again).toEqual(first)
 })
 
 it('drops why approving failed once you go for turning it down', async () => {

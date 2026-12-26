@@ -4,8 +4,8 @@ import { flushSync } from 'react-dom'
 import { approveProposal, getDecisions, rejectProposal } from './api'
 import type { ActionResult, Decision, RejectResult, Role } from './types'
 import { Source } from './Source'
-import { Problem } from './ui'
-import { blockedReason, problem, ROLES, STATUS, what } from './words'
+import { random } from './session'
+import { blockedReason, notSaved, ROLES, STATUS, what } from './words'
 
 export const when = (at: string) => new Date(`${at.replace(' ', 'T')}Z`).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 
@@ -21,18 +21,20 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   const [choice, setChoice] = useState<'approve' | 'reject' | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [request_id, setId] = useState('') // one form, one decision, however often it's sent
   const why = blockedReason('approve', role)
   const pick = (c: 'approve' | 'reject') => {
     setChoice(c)
+    setId(random())
     setError(null) // why approving failed is no reason not to turn it down
     getDecisions().catch(() => {}) // finds out now if your copy is gone, like ActionForm
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      saved(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason }), onDone)
+      saved(await (choice === 'approve' ? approveProposal : rejectProposal)(d.id, { role: role!, reason, request_id }), onDone)
     } catch (err) {
-      setError(problem(err))
+      setError(notSaved(err))
     }
   }
   if (choice === null || why !== null)
@@ -48,7 +50,7 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   return (
     <form className="stack" onSubmit={submit}>
       <input autoFocus aria-label="Why?" maxLength={500} placeholder={choice === 'approve' ? 'Why approve?' : 'Why turn it down?'} value={reason} onChange={(e) => setReason(e.target.value)} required />
-      {error && <Problem what="save that" error={error} />}
+      {error && <p className="error" role="alert">{error}</p>}
       <span className="row">
         <button type="submit">{choice === 'approve' ? 'Approve' : 'Turn down'}</button>
         <button type="button" onClick={(e) => {

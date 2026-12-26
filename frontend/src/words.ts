@@ -330,6 +330,10 @@ export function problem(e: unknown): string {
   return capital(plain(e instanceof Error ? e.message : String(e), NAMES)).replace(/[^.!?]$/, '$&.')
 }
 
+/** why a form didn't save. it stays as it was, so it can be sent again */
+export const notSaved = (e: unknown) =>
+  e instanceof Error && 'status' in e && e.status === 0 ? "Couldn't save, check your connection and try again." : `Couldn't save that. ${problem(e)}`
+
 const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', GASREGW: 'fuel' }
 /** "2026-10" -> "October 2026" */
 export const month = (ym: string) =>

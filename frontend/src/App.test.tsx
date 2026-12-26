@@ -461,6 +461,48 @@ it('looks at the shop again when an action is refused, and keeps the form and wh
   expect(screen.getByRole('textbox', { name: /Why\?/ })).toHaveProperty('value', 'a made-up reason')
 })
 
+describe('a connection that drops while saving', () => {
+  const LOST = "Couldn't save, check your connection and try again."
+  /** the server gets everything, but while it's down no answer comes back */
+  const line = { down: false }
+  const saves = () => sent.filter(([path]) => /actions|proposals/.test(path)).map(([path, body]) => [path, body as { reason: string; request_id: string }] as const)
+  beforeEach(() => {
+    line.down = false
+    const server = fetch
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      const answer = await server(path, init)
+      if (line.down) throw new TypeError('a made-up drop')
+      return answer
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  })
+
+  it('leaves the page, the form and all you typed, and sends the same request again', async () => {
+    type('Menu price, dollars', 3)
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to buying' }))
+    const why = screen.getByRole('textbox', { name: /Why\?/ })
+    fireEvent.change(why, { target: { value: 'a made-up reason' } })
+    line.down = true
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+    await screen.findByText(/Couldn't load the shop/) // it looked at the shop again, which got lost too
+    expect(screen.getAllByRole('alert').map((x) => x.textContent)).toContain(LOST)
+    expect([why.isConnected, (why as HTMLInputElement).value, box('Menu price, dollars').value]).toEqual([true, 'a made-up reason', '3'])
+    SECTIONS.forEach(title) // every section is still there
+    line.down = false
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+    await screen.findByText('Done. What changed:')
+    const [first, again] = saves()
+    expect(saves()).toHaveLength(2)
+    expect(again).toEqual(first)
+    expect(first[1].request_id).toMatch(/^[0-9a-f]{32}$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to buying' })) // another form is another decision
+    fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'a made-up reason' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+    await waitFor(() => expect(saves()).toHaveLength(3))
+    expect(saves()[2][1].request_id).not.toBe(first[1].request_id)
+  })
+})
+
 it('gives the focus back to the button that opened a form when you cancel it', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
   for (const name of ['Change recipe', 'Cancel']) {

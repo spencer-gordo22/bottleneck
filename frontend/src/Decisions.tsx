@@ -8,9 +8,9 @@ import { build, RECIPE, type Fields } from './inputs'
 import type { ShockPercents } from './shocks'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Choice, Config, Decision, Ingredient, ObjectRef, RejectResult, Role } from './types'
 import { Section } from './Section'
+import { random } from './session'
 import { Source } from './Source'
-import { Problem } from './ui'
-import { ACTIONS, already, blockedReason, capital, INGREDIENTS, movedPrices, NAMES, oldToNew, problem, RESPONSES, sourceOf, type Now } from './words'
+import { ACTIONS, already, blockedReason, capital, INGREDIENTS, movedPrices, NAMES, notSaved, oldToNew, RESPONSES, sourceOf, type Now } from './words'
 
 /** an action picked from a button; the panel can also say which ingredient */
 export type Pick = { action: ActionName; to?: Choice; ingredient?: Ingredient }
@@ -196,6 +196,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     target: config.labor_mode === 'machine' ? 'switch_mode' : 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)
+  const [request_id] = useState(random) // one form, one decision, however often it's sent
   const [opener] = useState(() => globalThis.document?.activeElement as HTMLElement | null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -210,10 +211,10 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
     setError(null)
     try {
       // makes can change while the form is open: no box on screen, nothing extra sent
-      const req = { role, reason: f.reason, inputs: build(pick.action, makes ? { ...f, also_make: '' } : f, shocks, start) } as ActionRequest<ActionName>
+      const req = { role, reason: f.reason, request_id, inputs: build(pick.action, makes ? { ...f, also_make: '' } : f, shocks, start) } as ActionRequest<ActionName>
       saved(await doAction(pick.action, req), onDone)
     } catch (err) {
-      setError(problem(err))
+      setError(notSaved(err))
       onRefused()
     } finally {
       setBusy(false)
@@ -230,7 +231,7 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
         </span>
         <textarea rows={2} maxLength={500} value={f.reason} onChange={(e) => set('reason', e.target.value)} required placeholder="e.g. pork went up again this month" />
       </label>
-      {error && <Problem what="save that" error={error} />}
+      {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
         <button type="submit">
           {busy ? 'Saving…' : pick.action === 'propose_change' ? 'Send to owner' : 'Save decision'}
