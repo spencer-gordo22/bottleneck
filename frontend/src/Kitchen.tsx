@@ -187,7 +187,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             </Source>{' '}
             {few ? 'served' : 'not served'}
           </p>
-          <small className="muted">Average of {d.days} simulated days.{normal !== null && each > 0 && ` Normal is ${whole(normal * each)} dumplings a day, whatever you type at the top.`}</small>
+          <small className="muted">Average of {d.days} simulated days.{normal !== null && each > 0 && ` Normal is ${whole(normal)} orders a day, whatever you type at the top.`}</small>
         </>
       )}
     </Section>
