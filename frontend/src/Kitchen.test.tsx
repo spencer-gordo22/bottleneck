@@ -6,7 +6,7 @@ import { StrictMode, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ASSUMPTIONS, days, fakeShop, same } from './fakeShop'
 import { Kitchen } from './Kitchen'
-import type { Assumptions, Config, SimulateRequest, SimulationResult } from './types'
+import type { Assumptions, Config, SimulateRequest, SimulationResult, Station } from './types'
 import { origin } from './words'
 
 afterEach(() => {
@@ -201,6 +201,15 @@ it('gives an experienced folder the practice of the volume at the top, and asks 
   expect(asked().config).not.toHaveProperty('qty_per_day')
 })
 
+/** what the page says about the busiest step */
+const says = () => screen.queryByText(/^Busiest step/)?.textContent
+/** a day with these steps this busy, the rest hardly */
+const busy = (req: SimulateRequest, most: { [s in Station]?: number }): SimulationResult => {
+  const d = days(req)
+  const stations = Object.fromEntries(d.order.map((s) => [s, d.stations[s] && { ...d.stations[s], utilization: same(most[s] ?? 0.1) }])) as unknown as SimulationResult['stations']
+  return { ...d, stations, bottleneck: d.order.filter((s) => stations[s]).sort((x, y) => (most[y] ?? 0) - (most[x] ?? 0))[0] }
+}
+
 describe('steamers', () => {
   const input = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Steamers' })
   const type = (value: string) => {
@@ -253,5 +262,66 @@ describe('steamers', () => {
     start()
     await screen.findByText('Folded stock')
     expect(opened('40% busy')).toMatch(/ A steamer runs 20% of the day on average, but a half-full one counts as half busy\.\n(.+\n){3}Steamers: 1\. My choice: made up$/)
+  })
+})
+
+describe('the busiest step', () => {
+  it('is said under the bars, and from what to what when a change moved it', async () => {
+    start((req) => busy(req, req.config?.steamers ? { serve: 0.9 } : { steam: 0.9 }))
+    await waitFor(() => expect(says()).toBe('Busiest step: Steaming.')) // the first answer moved nothing
+    press('Steamers up')
+    await waitFor(() => expect(says()).toBe('Busiest step moved: Steaming → Serving.'))
+    expect(rows().at(-1)).toMatch(/^Serving90% busy.*busiest step$/)
+    press('Steamers up') // 3 changes nothing after 2
+    await waitFor(() => expect(says()).toBe('Busiest step: Serving.'))
+    press('Reset Steamers')
+    await waitFor(() => expect(says()).toBe('Busiest step moved: Serving → Steaming.'))
+  })
+
+  it('moves with any change, and a tie names both', async () => {
+    start((req) => busy(req, req.fold_ahead ? { steam: 0.9 } : req.mode === 'machine' ? { steam: 0.9 } : { fold: 0.9, steam: req.practice === 'new' ? 0.5 : 0.9 }))
+    await waitFor(() => expect(says()).toBe('Busiest step: Steaming.'))
+    for (const [name, said] of [['Fold to order', ' moved: Steaming → Folding and Steaming'], ['New folder', ' moved: Folding and Steaming → Folding'], ['Machine', ' moved: Folding → Steaming'], ['Fold ahead', ': Steaming']]) {
+      press(name)
+      await waitFor(() => expect(says()).toBe(`Busiest step${said}.`))
+    }
+  })
+
+  it('moves with the demand', async () => {
+    start((req) => busy(req, (req.config!.orders_per_hour as number[])[0] > 10 ? { serve: 0.9 } : { steam: 0.9 }))
+    await waitFor(() => expect(says()).toBe('Busiest step: Steaming.'))
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    await waitFor(() => expect(says()).toBe('Busiest step moved: Steaming → Serving.'))
+  })
+
+  it('says nothing about a move while it waits, and compares with the last answer you saw when you change more meanwhile', async () => {
+    const answers: (() => void)[] = []
+    let held = false
+    start((req) => {
+      const d = busy(req, [{ steam: 0.9 }, { fold: 0.9 }, { serve: 0.9 }][Number(req.config?.steamers ?? 1) - 1])
+      return held ? new Promise((r) => answers.push(() => r(d))) : d
+    })
+    press('Fold to order')
+    await waitFor(() => expect(says()).toBe('Busiest step: Steaming.'))
+    press('Steamers up')
+    await waitFor(() => expect(says()).toBe('Busiest step moved: Steaming → Folding.'))
+    held = true
+    press('Reset Steamers')
+    await waitFor(() => expect(says()).toBe('Busiest step: Folding.')) // the answer still on the screen
+    press('Steamers up')
+    press('Steamers up')
+    await waitFor(() => expect(answers.length).toBeGreaterThan(2))
+    answers.forEach((answer) => answer())
+    await waitFor(() => expect(says()).toBe('Busiest step moved: Folding → Serving.'))
+  })
+
+  it('starts again after an error', async () => {
+    start((req) => (req.config?.steamers === 2 ? ({ ok: false, error: 'a made-up refusal' } as unknown as SimulationResult) : busy(req, req.config?.steamers ? { serve: 0.9 } : { steam: 0.9 })))
+    await waitFor(() => expect(says()).toBe('Busiest step: Steaming.'))
+    press('Steamers up')
+    await screen.findByRole('alert')
+    expect(says()).toBeUndefined()
+    press('Steamers up')
+    await waitFor(() => expect(says()).toBe('Busiest step: Serving.'))
   })
 })

@@ -31,6 +31,7 @@ const from = (d: SimulationResult, step: Station) => ({
 /** the busiest step, or steps when they show the same percent */
 const slowest = ({ order, stations, bottleneck }: SimulationResult) =>
   order.filter((s) => stations[s] && pct(stations[s].utilization.avg) === pct(stations[bottleneck]?.utilization.avg ?? NaN))
+const named = (d: SimulationResult) => new Intl.ListFormat('en').format(slowest(d).map((s) => STATIONS[s]))
 
 /** folding done before opening: no bar, only the time it took and the dumplings it left for the next step */
 const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep, longest, speed, size, day }: Pick<SimulationResult, 'mode' | 'fold_rate_per_hr' | 'days'> & NonNullable<SimulationResult['folded_stock']> & { /** people folding */ staff: number; /** hours a day */ prep: number; longest: number; /** where they come from */ speed: string; size: string; day: string }) => {
@@ -83,6 +84,11 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
     JSON.stringify([sent, mode, ahead, practiced && practice, base, config, practicedOn]),
   )
   const d = day.data
+  // potter, origins of efficiency, ch. 6 (bottleneck): fix the slowest step and another one is the slowest, so it says when that moved.
+  // the answer on the screen and the one before it: an error counts as an answer without a busiest step
+  const [seen, setSeen] = useState<Record<'now' | 'before', SimulationResult | null>>({ now: null, before: null })
+  if (d !== seen.now) setSeen({ now: d, before: seen.now })
+  const was = !day.loading && seen.before && named(seen.before)
   const sources = (keys: string[]) => keys.map(source).join('\n')
   const hoursOf = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
   const staff = d?.mode === 'hand' ? hoursOf('folders') : 1 // it's one machine
@@ -201,6 +207,9 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
               )
             })}
           </div>
+          <p aria-live="polite" aria-busy={day.loading}>
+            Busiest step{was && was !== named(d) ? ` moved: ${was} → ` : ': '}<strong>{named(d)}</strong>.
+          </p>
           <p aria-live="polite" aria-busy={day.loading}>
             <Source
               tip={`Counted at closing time.${between(d.orders_unserved, whole, d.days, ' not served')} An order just before closing comes too late, so it counts as not served. Orders come at random times, but the same settings always give the same days.${d.fold_ahead ? ' Folding ahead assumes you fold exactly enough each day.' : ''}${busiest ? ` Most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once: ${busiest.max_queue.avg > 0 && busiest.max_queue.avg < 1 ? 'under 1' : whole(busiest.max_queue.avg)} on average.${between(busiest.max_queue, whole, d.days)}` : ''}`}
