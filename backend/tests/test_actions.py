@@ -254,6 +254,20 @@ def test_a_save_sent_again_with_its_id_is_logged_once():
     assert send("actions/order_supplies", "id-6", **order)[1]["decision_id"] == 6  # another id is another order
 
 
+@pytest.mark.parametrize("again", [
+    lambda: act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 50}, "one"),
+    lambda: act("order_supplies", "owner", "another reason", {"ingredient": "pork", "lbs": 5}, "one"),
+    lambda: act("buy_machine", "owner", "r", None, "one"),
+    lambda: act("order_supplies", "prep_cook", "r", {"ingredient": "pork", "lbs": 5}, "one"),
+    lambda: approve(1, "owner", "r", "one"),
+])
+def test_something_else_under_a_saved_id_is_refused_and_says_what_was_saved(again):
+    act("order_supplies", "owner", "r", {"ingredient": "pork", "lbs": 5}, "one")
+    with pytest.raises(ActionError, match="your first try did go through, as decision #1: to change more, cancel and open the form again") as e:
+        again()
+    assert e.value.status == 409 and len(rows()) == 1 and current_state() == {"inventory_pork_lbs": 25}  # 20 + 5
+
+
 def test_a_refused_save_keeps_nothing_under_its_id():
     with pytest.raises(ActionError, match="already buys frozen"):
         act("switch_mode", "owner", "r", {"to": "buy"}, "one")
