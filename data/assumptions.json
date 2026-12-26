@@ -149,8 +149,8 @@
   "waste_pct": {
     "value": 0.05,
     "unit": "fraction",
-    "kind": "assumed",
-    "source": "my choice",
+    "kind": "sourced",
+    "source": "restaurants lose 4 to 10% of the food they buy, https://www.webstaurantstore.com/article/140/how-to-reduce-waste-in-restaurants.html; refed uses 4.2% for commercial kitchens, not measured in restaurants, https://web.archive.org/web/20231130034432/https://docs.refed.org/methodologies/food_waste_monitor/foodservice.html, read 2026-12-26. 5% is my pick between them",
     "note": "share of ingredient cost wasted, 0.05 = 5%"
   },
   "rent_energy_per_day": {
