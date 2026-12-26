@@ -101,6 +101,10 @@ p {
 .doc td {
   vertical-align: top;
 }
+/* a long address breaks anywhere, so it never makes the page or a table wider than the screen */
+.doc a {
+  overflow-wrap: anywhere;
+}
 
 /* layout: quiet left sidebar for controls, wide main area */
 .app {
