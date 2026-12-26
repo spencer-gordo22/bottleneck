@@ -108,6 +108,20 @@ def test_everything_you_can_try_moves_the_payback(change):
     assert was["payback_months"] != pytest.approx(now["payback_months"])
 
 
+def test_more_steamers_in_the_setup_worked_out_by_hand():
+    # as above with two more steamers, 300 each and 7 a day each to run: 132 - 14 = 118 a day, 11,800 a year
+    r = best(price=1, **OPEN, steamers=3)["setup"]
+    assert r == {
+        "items": {**OPENING, "machine_price": 1000, "steamer_price": 600}, "total": 10_600, "payback_months": pytest.approx(10_600 / 11_800 * 12),
+        "lean": {"items": {**LEAN, "machine_price": 1000, "steamer_price": 600}, "total": 5600, "payback_months": pytest.approx(5600 / 11_800 * 12)},
+        "machine": pytest.approx(best(price=1, **OPEN)["setup"]["machine"])}
+    frozen = best(price=1, **OPEN, steamers=2, buy_case_price=10)
+    assert frozen["best"] == "buy" and frozen["setup"]["items"] == {**OPENING, "steamer_price": 300}
+    dear = best(price=1, **OPEN, steamers=3, steamer_price=1e6)
+    assert dear["costs"] == best(price=1, **OPEN, steamers=3)["costs"]  # only in the setup
+    assert best(**OPEN, steamer_price=None)["setup"] is None
+
+
 @pytest.mark.parametrize("shocks", [None, {"rent_energy": 50}, {"pork": 50, "fuel": -20, "rent_energy": 100}])
 @pytest.mark.parametrize("qty,shop", [
     (50, {}), (200, {}), (1000, {}), (900, {"machine_rate_per_hr": 50, "min_shift_hours": 8, "hand_share": 0.8}),  # each way wins one but by hand

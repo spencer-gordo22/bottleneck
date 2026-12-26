@@ -112,10 +112,13 @@ def _machine_flips(cfg, q, gap):
 def _setup(cfg, costs, best, q, per_year):
     """What it costs to open the shop and how soon a year's profit pays that back, and the machine's price on its own
     against the cheapest way without it. None when a setup cost is blank."""
-    if cost.missing(cfg, {}, [*cost.SETUP_KEYS, *cost.LEAN.values()]):
+    if cost.missing(cfg, {}, [*cost.SETUP_KEYS, *cost.LEAN.values(), "steamer_price"]):
         return None
     machine = cost._values(cfg, ["machine_price"])["machine_price"]
     bought = {"machine_price": machine} if best in ("machine", "mixed") else {}
+    steam = cost._values(cfg, ["steamers", "steamer_price"])
+    if steam["steamers"] > 1:  # the first one is in the kitchen equipment
+        bought["steamer_price"] = (steam["steamers"] - 1) * steam["steamer_price"]
 
     def opening(items):
         total = sum(items.values())
