@@ -38,8 +38,8 @@ const SECTIONS = [
   ['market', 'CA prices'],
   ['decisions', 'Decisions'],
 ] as const
-const EVERY = ['summary', ...SECTIONS.map(([id]) => id)]
-const DETAILS = EVERY.slice(2) // under the summary and the costs. they start closed on a phone
+const EVERY = ['inputs', 'summary', ...SECTIONS.map(([id]) => id)]
+const DETAILS = EVERY.slice(3) // under the inputs, the summary and the costs. they start closed on a phone
 
 /** the address of each markdown file's page */
 const PAGES: Record<string, string> = { '#writeup': writeup, '#predictions': predictions }

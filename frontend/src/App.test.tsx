@@ -182,7 +182,7 @@ it('asks no more for a change of the mix than for one of the price changes', asy
 const NAV = [['Cost', 'Cost per dumpling'], ['Time', 'Time per step'], ['Setup cost', 'Setup cost'],
   ['Ontology', 'Ontology'], ['Slowest step', 'Slowest step (Potter ch. 6)'], ['Past prices', 'Past prices'],
   ['CA prices', 'CA prices'], ['Decisions', 'Decisions']]
-const SECTIONS = ['Summary', ...NAV.map(([, name]) => name)]
+const SECTIONS = ['Inputs', 'Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })
 it('goes from the inputs and the answer down to the details', () => {
   expect([...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent)).toEqual(['Dumpling shop efficiency', ...SECTIONS])
@@ -210,12 +210,12 @@ it('collapses all and expands all from one button, which says what it will do', 
   expect([open(), all().textContent]).toEqual([SECTIONS, 'Collapse all'])
 })
 
-it('starts with only the summary and the costs open on a phone', async () => {
+it('starts with only the inputs, the summary and the costs open on a phone', async () => {
   cleanup()
   vi.stubGlobal('innerWidth', 390)
   render(<App />)
   await costs('$0.20')
-  expect(open()).toEqual(['Summary', 'Cost per dumpling'])
+  expect(open()).toEqual(['Inputs', 'Summary', 'Cost per dumpling'])
   fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
   expect(open()).toEqual(SECTIONS)
 })

@@ -5,6 +5,7 @@ import { Kind } from './AssumptionList'
 import { Flips } from './Flips'
 import { commas, plainNumber, whole } from './format'
 import { MOST, usable, type Typed } from './plan'
+import { Section } from './Section'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
@@ -123,7 +124,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
   const percent = (share: unknown) => String(Math.round(Number(share) * 100))
 
   return (
-    <section className="card stack" aria-label="Inputs">
+    <Section id="inputs" title="Inputs">
       <div className="controls">
         {BOXES.map(([k, label, step, min, unit]) => {
           const own = unit === '$' && shops(k) !== '' ? Number(shops(k)).toFixed(2) : String(shops(k)) // $1.10, not 1.1
@@ -169,6 +170,6 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
       </div>
       {plan && <Flips p={plan} shift={Number(shift)} onTry={flip} />}
       {children}
-    </section>
+    </Section>
   )
 }
