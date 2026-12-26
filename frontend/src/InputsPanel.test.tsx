@@ -82,6 +82,11 @@ it('steps each box by its own amount, up and down, from wherever it is', async (
   expect(box('Dumplings a day').value).toBe('193')
 })
 
+it('calls none of the shop’s own numbers wrong', () => {
+  render(<Panel />)
+  expect(screen.getAllByRole<HTMLInputElement>('spinbutton').filter((i) => !i.checkValidity()).map((i) => i.getAttribute('aria-label'))).toEqual([])
+})
+
 it('stops the arrows where the numbers stop making sense', async () => {
   render(<Panel />)
   const ends = async (name: string, unit: string, near: string, way: string) => {

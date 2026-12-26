@@ -57,7 +57,7 @@ function NumberBox({ id, label, name = label, unit, tip, tag, value, own, step, 
       <div className="number">
         {arrow('down', '▼', -step)}
         {unit === '$' && <span aria-hidden="true">$</span>}
-        <input type="number" aria-label={unit ? `${name}, ${UNITS[unit]}` : name} step={step} min={min} max={max} value={shown} placeholder={placeholder ?? own}
+        <input type="number" aria-label={unit ? `${name}, ${UNITS[unit]}` : name} step="any" /* a step of 10 from 1 would make the browser call 200 wrong */ min={min} max={max} value={shown} placeholder={placeholder ?? own}
           onChange={(e) => {
             const s = e.target.value
             setText(s)
