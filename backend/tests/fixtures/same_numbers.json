@@ -174,7 +174,8 @@
     "folder_day_swing": 0.1,
     "steamer_energy_per_day": 2,
     "steamer_price": 200,
-    "steamers": 1
+    "steamers": 1,
+    "machine_slowest_rate_per_hr": 300
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -427,7 +428,8 @@
     "folder_day_swing": 0.1,
     "steamer_energy_per_day": 2,
     "steamer_price": 200,
-    "steamers": 1
+    "steamers": 1,
+    "machine_slowest_rate_per_hr": 300
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -551,7 +553,8 @@
     "folder_day_swing": 0.1,
     "steamer_energy_per_day": 2,
     "steamer_price": 200,
-    "steamers": 1
+    "steamers": 1,
+    "machine_slowest_rate_per_hr": 300
    },
    "expected_json": {
     "break_even_qty": 67.59000979649177,
@@ -672,7 +675,8 @@
     "folder_day_swing": 0.1,
     "steamer_energy_per_day": 2,
     "steamer_price": 200,
-    "steamers": 1
+    "steamers": 1,
+    "machine_slowest_rate_per_hr": 300
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,
@@ -796,7 +800,8 @@
     "folder_day_swing": 0.1,
     "steamer_energy_per_day": 2,
     "steamer_price": 200,
-    "steamers": 1
+    "steamers": 1,
+    "machine_slowest_rate_per_hr": 300
    },
    "expected_json": {
     "break_even_qty": 70.93422340496046,

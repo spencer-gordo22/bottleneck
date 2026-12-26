@@ -21,6 +21,7 @@
     "machine_listing_price": 600,
     "machine_duty_pct": 0.5,
     "machine_freight": 100,
+    "machine_slowest_rate_per_hr": 300,
     "machine_rate_per_hr": 1000,
     "machine_life_years": 1,
     "machine_setup_clean_hours_per_day": 1,

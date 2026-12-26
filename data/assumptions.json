@@ -143,8 +143,15 @@
     "value": 4800,
     "unit": "dumplings/hr",
     "kind": "sourced",
-    "source": "wenming wm-jz80 spec: 4800 pieces/h, https://wmmachinery.com/products/automatic-gyoza-machine, read 2026-12-26. the vendor's claim, not tested. it makes 35 g dumplings too, but the vendor doesn't say how fast",
+    "source": "wenming wm-jz80 spec: 4,800 pieces/h, https://wmmachinery.com/products/automatic-gyoza-machine, read 2026-12-26. the vendor's claim, not tested. it makes 35 g dumplings too, but the vendor doesn't say how fast",
     "note": "machine output per hour. the same page lists a 35 g dumpling, 90 x 45 mm, among the sizes it makes, but not the speed at that size. ours is about 37 g"
+  },
+  "machine_slowest_rate_per_hr": {
+    "value": 1500,
+    "unit": "dumplings/hr",
+    "kind": "sourced",
+    "source": "the slowest speed we found, on two listings: topp, 1,500 pieces an hour, https://toppmachine.en.made-in-china.com/product/oAzUjZeKhfpn/China-Automatic-Dumpling-Making-Machine-Gyoza-Making-Machine-Dumpling-Maker-Machine.html; tianyin, up to 1,500 an hour, https://tianyinbusiness.en.made-in-china.com/product/uwWTqsePHfat/China-Japanese-Handy-Gyoza-Dumpling-Making-Machine-Looking-for-Distributor-in-USA-Dumpling-Gyoza-Machine.html; read 2026-12-26. the vendors' claims, not tested",
+    "note": "only to compare with machine_rate_per_hr on the page, never in a cost. the listings give it for 17 to 30 g dumplings"
   },
   "machine_life_years": {
     "value": 5,
