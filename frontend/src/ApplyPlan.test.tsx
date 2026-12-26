@@ -40,6 +40,7 @@ it('buys the machine, then switches to making, each saved with why, and shows wh
   ])
   expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([expect.stringContaining('Fold'), expect.stringContaining('Ingredient supplier')])
   expect(says()).toBe("Your shop today: folds by machine. That's the best plan.") // and no button
+  expect(document.activeElement?.textContent).toBe(says()) // the button had the focus, and is gone
   rerender(button('owner', { ...MACHINE, mode: 'buy' })) // switched back since
   expect(screen.queryAllByRole('status')).toEqual([])
 })
