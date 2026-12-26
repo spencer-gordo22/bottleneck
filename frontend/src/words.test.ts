@@ -29,7 +29,7 @@ describe('plain words', () => {
 
   it('shows every value with its unit', () => {
     expect(showValue({ value: 12.5, unit: 'USD/hr' })).toBe('$12.50 an hour')
-    expect(showValue({ value: 0.25, unit: 'fraction' })).toBe('25%')
+    expect([0.25, 0.125, 0.7].map((value) => showValue({ value, unit: 'fraction' }))).toEqual(['25%', '12.5%', '70%'])
     expect(showValue({ value: 3, unit: 'g/dumpling' })).toBe('3 g per dumpling')
     expect(showValue({ value: [1, 2], unit: 'orders/hour, list' })).toBe('1, 2 orders an hour')
     expect([1, 2].map((value) => showValue({ value, unit: 'months' }))).toEqual(['1 month', '2 months'])

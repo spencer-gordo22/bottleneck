@@ -1,5 +1,5 @@
 // Plain-English words for the screen: setting names, units, roles, actions and the headline.
-import { cash, commas, decimals, money, pct, share, usd, whole } from './format'
+import { cash, commas, decimals, money, share, usd, whole } from './format'
 import type { ActionName, Assumption, Assumptions, ChangedObject, Choice, Config, Decision, LinkName, Method, ObjectProperty, ObjectType, OptimizeResult, Role, Station, Summary, SweepResult } from './types'
 import { signed } from './shocks'
 
@@ -218,7 +218,7 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   if (Array.isArray(v)) return `${v.join(', ')} ${UNIT_WORDS[unit] ?? unit}`
   if (typeof v === 'string') return v
   if (unit in MONEY_UNITS) return money(v) + MONEY_UNITS[unit]
-  if (unit === 'fraction') return pct(v)
+  if (unit === 'fraction') return shown(a) // 12.5%, not 13%
   const words = UNIT_WORDS[unit] ?? unit
   return `${v.toLocaleString('en-US')} ${v === 1 ? words.replace(/^(\w+)s\b/, '$1') : words}`.trim() // 1 hour a day
 }
