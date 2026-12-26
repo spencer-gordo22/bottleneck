@@ -95,9 +95,9 @@ describe('price shocks', () => {
 
   it('says what the shock does to the best plan', () => {
     const p = { best: 'machine', best_today: 'machine', full_hit_week: 6, headroom_pct: null } as OptimizeResult
-    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full effect in week 6.', 'No other plan wins, even at +200%.'])
-    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full effect right away.', 'Another plan wins at +35% on all six prices.'])
-    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe('Another plan wins at −20% on all six prices.')
+    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full effect in week 6.', "Today's best plan holds, even at +200%."])
+    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full effect right away.', "Today's best plan loses at +35% on all six prices."])
+    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe("Today's best plan loses at −20% on all six prices.")
     expect(shockLines({ ...p, full_hit_week: null })).toEqual([]) // no shock
   })
 

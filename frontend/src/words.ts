@@ -345,7 +345,7 @@ export function shockLines(p: OptimizeResult): string[] {
   return [
     p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
     p.full_hit_week === 1 ? 'Full effect right away.' : `Full effect in week ${p.full_hit_week}.`,
-    p.headroom_pct === null ? 'No other plan wins, even at +200%.' : `Another plan wins at ${signed(p.headroom_pct)} on all six prices.`,
+    p.headroom_pct === null ? "Today's best plan holds, even at +200%." : `Today's best plan loses at ${signed(p.headroom_pct)} on all six prices.`,
   ]
 }
 
