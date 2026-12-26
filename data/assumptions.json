@@ -395,6 +395,27 @@
     "source": "my choice: no source found",
     "note": "longest the first dumpling waits for a full steamer before a partial batch goes in"
   },
+  "steamers": {
+    "value": 1,
+    "unit": "count",
+    "kind": "my choice",
+    "source": "my choice: one, the fewest a kitchen can have",
+    "note": "steamers cooking at the same time, 1 to 3. the equipment in the setup costs already has the first one"
+  },
+  "steamer_price": {
+    "value": 462,
+    "unit": "USD",
+    "kind": "sourced",
+    "source": "the middle of three electric steamers that hold a batch of 50, from one los angeles dealer: $324, ten 20 inch trays, https://www.coolerdepotusa.com/products/details/101247/commercial--20--in--10pcs--dim--sum--steamer--st10; $462, fifteen 9 inch baskets, https://www.coolerdepotusa.com/products/details/100300/commercial--9--in-15pcs--dim--sum--steamer--st15; $746.79, five drawers, https://www.coolerdepotusa.com/products/details/106421/electric-5-layer-steam-buns-furnace-steamer--bw-401d-5; read 2026-12-26. the dealer says the first two aren't nsf certified, and california asks for certified new equipment, https://california.public.law/codes/health_and_safety_code_section_114130. the cheapest we found sold as nsf is $4,093, https://www.coolerdepotusa.com/products/details/103398/nsf-chinese-steamer-oven-cooking-cabinet-made-usa-c78-2",
+    "note": "one-time, for each steamer after the first. only in the setup costs, not in the cost per dumpling. delivery and wiring for 220 volts aren't in it"
+  },
+  "steamer_energy_per_day": {
+    "value": 8.77,
+    "unit": "USD/day",
+    "kind": "sourced",
+    "source": "3.2 kw, https://www.coolerdepotusa.com/products/details/100300/commercial--9--in-15pcs--dim--sum--steamer--st15, x 10 hours open x $0.2741 a kwh, what california businesses paid on average from january to october 2026, https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_b, read 2026-12-26. a careful upper limit: full power all day",
+    "note": "what running each steamer after the first costs. frozen dumplings are steamed too, so buying pays it as well. big closed steamers use 13 to 20% of full power over a day, https://www.osti.gov/etdeweb/servlets/purl/404139, which would make it $1.14 to $1.75"
+  },
   "serve_minutes_per_order": {
     "value": 1,
     "unit": "min/order",

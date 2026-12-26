@@ -105,7 +105,7 @@ HOME = {key: (t, i) for t, i, keys in [
                          "machine_price", "machine_listing_price", "machine_duty_pct", "machine_freight", "machine_rate_per_hr", "machine_life_years",
                          "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year", "operator_min_shift_hours",
                          "dough_mix_minutes", "filling_mix_minutes", "mix_batch_dumplings"]),
-    ("station", "steam", ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"]),
+    ("station", "steam", ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes", "steamers", "steamer_price", "steamer_energy_per_day"]),
     ("station", "serve", ["serve_minutes_per_order", "serve_cv"]),
 ] for key in keys}
 

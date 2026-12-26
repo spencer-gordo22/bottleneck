@@ -232,7 +232,7 @@ def test_every_station_shows_the_order_from_the_links_and_opens_without_one(clie
 
 def test_every_station_shows_its_own_numbers_with_a_source(client):
     for i, keys in {"fold": ["fold_rate_per_hr", "machine_rate_per_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day"],
-                    "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes"], "serve": ["serve_minutes_per_order"]}.items():
+                    "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes", "steamers", "steamer_price", "steamer_energy_per_day"], "serve": ["serve_minutes_per_order"]}.items():
         shown = {p["key"]: p for p in client.get(f"/api/objects/station/{i}").json["properties"]}
         assert all(shown[k]["source"] for k in keys)
 
