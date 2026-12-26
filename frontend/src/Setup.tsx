@@ -76,7 +76,7 @@ export function Setup({ plan, assumptions, config, from }: {
             <small className="muted">
               Dumpling profit is before shop rent and front staff.{payback !== null && ' So the real payback is longer, or never comes.'}
               {' '}Full shop lease: <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, paid either way. No cost per dumpling includes it.
-              {' '}Building work and equipment are the middle prices in a survey published in November 2018.
+              {' '}Building work and equipment: 2018 survey, adjusted for inflation to November 2026.
             </small>
           </>
         )

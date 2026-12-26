@@ -86,7 +86,7 @@ it('at a loss there is no payback', () => {
 it('says what the profit leaves out, and shows the lease as paid either way', () => {
   for (const way of ['machine', 'buy'] as const) {
     expect(text({ ...best, best: way })).toContain('Dumpling profit is before shop rent and front staff. So the real payback is longer, or never comes. ' +
-      'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment are the middle prices in a survey published in November 2018.|')
+      'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment: 2018 survey, adjusted for inflation to November 2026.|')
   }
   expect(html(best)).toContain('title="from shop_lease_per_month"')
 })

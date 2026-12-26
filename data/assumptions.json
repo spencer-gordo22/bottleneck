@@ -466,18 +466,18 @@
     "note": "one-time. comes back at the end of the lease"
   },
   "setup_buildout": {
-    "value": 130000,
+    "value": 173541,
     "unit": "USD",
     "kind": "sourced",
-    "source": "median construction cost for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; a california contractor says $150 to $300 a sq ft for quick service (may 2026), $180,000 to $360,000 at that size, https://www.mosaiccontracting.com/guides/restaurant-build-out-cost-california; read 2026-12-26",
-    "note": "one-time. the survey doesn't say where its shops are, and the file is from november 2018, so probably low for california today"
+    "source": "$130,000 x 337.196 / 252.594 = $173,541, a 2018 price in november 2026 dollars: the us consumer price index was 252.594 in november 2018 and 337.196 in november 2026, https://fred.stlouisfed.org/series/CPIAUCSL, read 2026-12-27; $130,000 is the median construction cost for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, published november 2018, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; a california contractor says $150 to $300 a sq ft for quick service (may 2026), $180,000 to $360,000 at that size, https://www.mosaiccontracting.com/guides/restaurant-build-out-cost-california; read 2026-12-26",
+    "note": "one-time. the survey doesn't say where its shops are, and building costs may have risen faster than other prices: this is still under the least the california contractor says"
   },
   "setup_equipment": {
-    "value": 70000,
+    "value": 93445,
     "unit": "USD",
     "kind": "sourced",
-    "source": "median kitchen and bar equipment for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; paik's noodle, quick service, also lists $70,000, furniture included (2026 filing), https://www.franchisepayback.com/franchise/paik-s-noodle; flame broiler, fast-casual bowls, a california chain, $42,605 to $52,943, furniture included (2024 filing), https://www.franchisepayback.com/franchise/the-flame-broiler; read 2026-12-26",
-    "note": "one-time, without the folding machine. the survey doesn't say where its shops are, and the file is from november 2018. a shop that only steams may need less. the survey's medians don't add up to its own total: its middle catering or takeout shop opened for $150,500 all in, half of them for $88,000 to $263,500"
+    "source": "$70,000 x 337.196 / 252.594 = $93,445, a 2018 price in november 2026 dollars: the us consumer price index was 252.594 in november 2018 and 337.196 in november 2026, https://fred.stlouisfed.org/series/CPIAUCSL, read 2026-12-27; $70,000 is the median kitchen and bar equipment for catering, take out and delivery, median shop 1,200 sq ft, restaurantowner.com startup cost survey, published november 2018, https://www.restaurantowner.com/public/CTOSurvey-SummaryReport.pdf; paik's noodle, quick service, lists $70,000, furniture included (2026 filing), https://www.franchisepayback.com/franchise/paik-s-noodle; flame broiler, fast-casual bowls, a california chain, $42,605 to $52,943, furniture included (2024 filing), https://www.franchisepayback.com/franchise/the-flame-broiler; read 2026-12-26",
+    "note": "one-time, without the folding machine. the survey doesn't say where its shops are. both chains list less, and a shop that only steams may need less. the survey's medians don't add up to its own total: its middle catering or takeout shop opened for $150,500 all in, half of them for $88,000 to $263,500, in 2018 dollars"
   },
   "setup_permits": {
     "value": 9760,
