@@ -17,19 +17,19 @@ def refused(path, body):
 
 @pytest.mark.parametrize("path,body,says", [
     ("cost/sweep", {"quantities": [1], "volume": 2}, "unknown field volume: use config, quantities"),
-    ("cost/sweep", {"quantities": [1], "config": {"wage": 2}}, "unknown config wage"),
-    ("scenario", {"shocks": {"fuel": 1}}, "unknown shock fuel"),  # what the optimizer calls gas
-    ("simulate", {"config": {"wage_hr": "20"}}, "config wage_hr must be a number"),
-    ("simulate", {"config": {"orders_per_hour": [2, "3"]}}, "each of config orders_per_hour must be a number"),
-    ("simulate", {"config": {"orders_per_hour": {"0": 2}}}, "config orders_per_hour must be a list"),
-    ("simulate", {"config": {"orders_per_hour": [0] * 25}}, "config orders_per_hour must be a list of at most 24"),
+    ("cost/sweep", {"quantities": [1], "config": {"wage": 2}}, "unknown field wage"),
+    ("scenario", {"shocks": {"fuel": 1}}, "unknown field fuel"),  # what the optimizer calls gas
+    ("simulate", {"config": {"wage_hr": "20"}}, "wage_hr must be a number"),
+    ("simulate", {"config": {"orders_per_hour": [2, "3"]}}, "orders_per_hour: each must be a number"),
+    ("simulate", {"config": {"orders_per_hour": {"0": 2}}}, "orders_per_hour must be a list"),
+    ("simulate", {"config": {"orders_per_hour": [0] * 25}}, "orders_per_hour must be a list of at most 24"),
     ("cost/sweep", {"quantities": [1] * 201}, "quantities must be a list of at most 200"),
-    ("simulate", {"config": {"labor_mode": ["hand"]}}, "config labor_mode must be 1 to 64 letters"),
+    ("simulate", {"config": {"labor_mode": ["hand"]}}, "labor_mode must be 1 to 64 letters"),
     ("simulate", {"mode": "h" * 65}, "mode must be 1 to 64 letters"),
     ("simulate", {"seed": True}, "seed must be a number"),
     ("simulate", {"seed": 10**400}, "seed must be a number"),
-    ("scenario", {"qty_per_day": 5e-324}, "qty_per_day must be a number up to 1,000,000,000, and at least 0.000000001 if"),
-    ("simulate", {"config": {"orders_per_hour": [1e-300]}}, "orders_per_hour must be a number"),  # one order every never
+    ("scenario", {"qty_per_day": 5e-324}, "qty_per_day must be a number up to 1,000,000,000 and not nearly 0"),
+    ("simulate", {"config": {"orders_per_hour": [1e-300]}}, "orders_per_hour: each must be a number"),  # one order every never
     ("simulate", {"fold_ahead": 1}, "fold_ahead must be true or false"),
     ("proposals/1/approve", {"role": ["owner"], "reason": "r"}, "role must be"),
     ("proposals/1/reject", {"role": "owner", "reason": 5}, "reason must be text"),
@@ -56,18 +56,18 @@ SHOCK = {"shocks": {"pork": 0.1}}
 
 
 @pytest.mark.parametrize("action,inputs,says", [
-    ("buy_machine", {"to": "make"}, "unknown input to: use nothing"),
+    ("buy_machine", {"to": "make"}, "unknown field to: use nothing"),
     ("switch_mode", ["make"], "inputs must be an object"),
-    ("order_supplies", {"ingredient": ["pork"], "lbs": 1}, "input ingredient must be 1 to 64 letters"),
-    ("change_recipe", {"pork_g": "12"}, "input pork_g must be a number"),
-    ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown input shock beef"),
-    ("respond_to_shock", {**SHOCK, "response": "absorb", "pork_g": 12}, "unknown input pork_g: use shocks, response"),
-    ("respond_to_shock", {**SHOCK, "response": {}}, "input response must be 1 to 64 letters"),
+    ("order_supplies", {"ingredient": ["pork"], "lbs": 1}, "ingredient must be 1 to 64 letters"),
+    ("change_recipe", {"pork_g": "12"}, "pork_g must be a number"),
+    ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown field beef"),
+    ("respond_to_shock", {**SHOCK, "response": "absorb", "pork_g": 12}, "unknown field pork_g: use shocks, response"),
+    ("respond_to_shock", {**SHOCK, "response": {}}, "response must be 1 to 64 letters"),
     ("respond_to_shock", {**SHOCK, "response": "panic"}, "response must be one of"),
-    ("propose_change", {"action": ["buy_machine"]}, "input action must be 1 to 64 letters"),
+    ("propose_change", {"action": ["buy_machine"]}, "action must be 1 to 64 letters"),
     ("propose_change", {"action": "nope", "inputs": {}}, "action must be one of"),
     ("propose_change", {"action": "propose_change", "inputs": {"action": "buy_machine"}}, "action must be one of"),
-    ("propose_change", {"action": "switch_mode", "inputs": {"to": "make", "x": 1}}, "unknown input input x: use to"),
+    ("propose_change", {"action": "switch_mode", "inputs": {"to": "make", "x": 1}}, "unknown field x: use to"),
     ("propose_change", {"action": "respond_to_shock", "inputs": {**SHOCK, "response": "switch_mode", "pork_g": 1}}, "pork_g: use"),
 ])
 def test_an_action_takes_only_its_own_inputs(action, inputs, says):

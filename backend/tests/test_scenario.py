@@ -155,7 +155,7 @@ def test_scenario_route():
     r = client.post("/api/scenario", json={"shocks": {"pork": 0.2}, "qty_per_day": 100, "config": C})
     assert r.status_code == 200 and r.json["ok"] and len(r.json["weeks"]) == 16
     r = client.post("/api/scenario", json={"shocks": {"beef": 1}, "qty_per_day": 100, "config": C})
-    assert r.status_code == 400 and "unknown shock" in r.json["error"]
+    assert r.status_code == 400 and "unknown field beef" in r.json["error"]
     r = client.post("/api/scenario", json={"shocks": {}, "config": C})
     assert r.status_code == 400 and "qty_per_day" in r.json["error"]
 

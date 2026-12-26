@@ -409,9 +409,9 @@ def test_reads_no_db(monkeypatch):
     ({"target_margin": 0.5}, "unknown"), ({"config": {**SHOP, "open_days_per_year": 367}}, "open_days_per_year must be a number above 0, up to 366"),
     ({"config": {**SHOP, "folders": 1.5}}, "staff must be a whole number"), ({"config": {**SHOP, "folders": 1_500_000}}, "staff must be"),
     ({"shocks": {"pork": -91}}, "shock pork must be"), ({"shocks": {"fuel": 301}}, "shock fuel must be"),
-    ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "shock pork"),
+    ({"qty_per_day": math.inf}, "qty_per_day"), ({"menu_price": 10**400}, "menu_price"), ({"shocks": {"pork": math.nan}}, "pork must be"),
     ({"config": {**SHOP, "wage_hr": math.nan}}, "wage_hr must be"), ({"config": {**SHOP, "inventory_pork_lbs": math.inf}}, "inventory_pork_lbs"),
-    ({"shocks": {"gas": 1}}, "unknown shock gas"), ({"shocks": [1]}, "shocks must be"), ({"config": [1]}, "config must be"),
+    ({"shocks": {"gas": 1}}, "unknown field gas"), ({"shocks": [1]}, "shocks must be"), ({"config": [1]}, "config must be"),
 ])
 def test_route_rejects_bad_input(bad, says):
     r = app.test_client().post("/api/optimize", data=json.dumps({"config": SHOP, **bad}), content_type="application/json")
@@ -447,8 +447,8 @@ def test_many_at_once_are_the_same_as_one_at_a_time():
 
 @pytest.mark.parametrize("bad,says", [
     ({"config": SHOP, "qty_per_day": 0}, "qty_per_day must be a number above 0"), ({"config": {**SHOP, "folders": 1.5}}, "staff must be"),
-    ({"config": SHOP, "menu_price": "2"}, "menu_price must be a number up to"), ({"config": {"wage": 1}}, "unknown config wage"),
-    ({"volume": 2}, "unknown field volume: use qty_per_day"), ({"prices": {}}, "unknown field prices"), ("x", "each of plans must be an object"),
+    ({"config": SHOP, "menu_price": "2"}, "menu_price must be a number up to"), ({"config": {"wage": 1}}, "unknown field wage"),
+    ({"volume": 2}, "unknown field volume: use qty_per_day"), ({"prices": {}}, "unknown field prices"), ("x", "plans: each must be an object"),
     (None, "missing assumptions: qty_per_day"), ({}, "missing assumptions: qty_per_day"),  # nothing given, and the file is all null in these tests
 ])
 def test_one_bad_plan_refuses_them_all_with_its_reason(bad, says):

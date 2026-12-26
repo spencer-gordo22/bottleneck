@@ -12,7 +12,7 @@ from errors import ApiError
 # one value: its json types, what else has to hold, and both in words
 # nan fails too. the models divide by some of these, and by next to nothing that is infinity
 NUMBER = ((int, float), lambda x: x == 0 or 1 / cost.MAX <= abs(x) <= cost.MAX,
-          f"a number up to {cost.MAX:,.0f}, and at least {1 / cost.MAX:.9f} if it isn't 0")
+          f"a number up to {cost.MAX:,.0f} and not nearly 0")
 FLAG = ((bool,), lambda x: True, "true or false")
 WORD = ((str,), re.compile(r"[A-Za-z0-9_-]{1,64}").fullmatch, "1 to 64 letters, digits, _ or -")  # an id, a choice or a month
 # counted as sent, spaces and all. sqlite can't hold half a surrogate pair, and its text functions stop at \0
@@ -53,17 +53,16 @@ def check(x, want, name=""):
     if isinstance(want, dict):
         if not isinstance(x, dict):
             raise ApiError(f"{name} must be an object")
-        one = "" if name.startswith("each of ") else name.removesuffix("s")  # shocks -> shock pork. a plan's fields go by their own names
         for k, v in x.items():
             if k not in want:
-                raise ApiError(f"unknown {one or 'field'} {k[:64]}: use {', '.join(want) or 'nothing'}")
-            check(v, want[k], f"{one} {k}".strip())
+                raise ApiError(f"unknown field {k[:64]}: use {', '.join(want) or 'nothing'}")
+            check(v, want[k], k)
     elif isinstance(want, list):
         each, most = want
         if not isinstance(x, list) or len(x) > most:
             raise ApiError(f"{name} must be a list of at most {most}")
         for v in x:
-            check(v, each, f"each of {name}")
+            check(v, each, f"{name}: each")
     else:
         types, fits, words = want
         if type(x) not in types or not fits(x):  # not isinstance: true is an int to python
