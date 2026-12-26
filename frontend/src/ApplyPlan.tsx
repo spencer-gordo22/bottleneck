@@ -1,12 +1,15 @@
-// One button that takes your shop to the best plan with the same actions as the decision buttons, each checked and logged.
+// What your shop does today and the best plan, with one button that switches to it: with the same actions as the decision buttons, each checked and logged.
 import { doAction } from './api'
-import { WhatChanged, WhyGrey } from './Decisions'
+import { WhatChanged } from './Decisions'
 import { money, whole } from './format'
 import { stepsTo } from './plan'
 import { sessionId } from './session'
 import type { ActionName, ActionRequest, ActionResult, Assumptions, Method, ObjectRef, OptimizeResult, Role, Summary } from './types'
 import { Problem } from './ui'
 import { blockedReason, movedPrices, PLAN, problem } from './words'
+
+const TODAY = { buy: 'buys frozen', hand: 'folds by hand', machine: 'folds by machine' }
+const WAY: Record<Method, string> = { buy: 'frozen', hand: 'hand', machine: 'machine', mixed: 'mixed' }
 
 /** one press of the button: still going, what it changed, what went wrong */
 export type Run = { busy: boolean; done: ActionResult[]; error: string | null }
@@ -18,10 +21,8 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
 }) {
   const { busy, done, error } = run
   const steps = stepsTo(plan.best, summary)
-  const why = plan.best === 'mixed' ? 'No button here sets the shop up to fold part by hand and part by machine.'
-    : steps === null ? 'You own a machine, and no action goes back to folding by hand.'
-    : steps.map((s) => blockedReason(s.action, role)).find((w) => w !== null) ?? null
-  const label = steps?.length === 0 ? 'On best plan' : 'Apply best plan'
+  const there = steps?.length === 0
+  const allowed = steps?.every((s) => blockedReason(s.action, role) === null)
   const prices = movedPrices(plan.shocks)
   const at = (m: Method) => `${PLAN[m]} at ${money(plan.costs[m] ?? NaN)}`
 
@@ -45,13 +46,17 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
   return (
     <div className="stack">
       <div className="row">
-        <button disabled={busy || waiting || why !== null || steps?.length === 0} onClick={apply}>{busy ? 'Applying…' : label}</button>
-        <WhyGrey buttons={[{ label, why }]} />
-        <span className="muted">Your shop now: {PLAN[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}.</span>
+        <span>
+          Your shop today: {TODAY[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}. {there ? "That's the best plan." : `Best plan: ${WAY[plan.best]}.`}
+          {steps === null && (plan.best === 'mixed' ? ' No button here sets up a mix.' : " You own a machine, so you can't switch back to hand.")}
+        </span>
+        {/* a press that's still going shows, even when the plan has changed since */}
+        {(busy || (steps !== null && !there)) && <button disabled={busy || waiting || !allowed} onClick={apply}>{busy ? 'Switching…' : `Switch to ${WAY[plan.best]}`}</button>}
+        {!busy && allowed === false && <span className="muted">Only the owner can switch</span>}
       </div>
-      {error && steps?.length !== 0 && <Problem what="apply the best plan" error={error} />}
+      {error && !there && <Problem what="switch" error={error} />}
       {/* gone once a later decision takes the shop off the plan */}
-      {(error || steps?.length === 0) && done.map((r) => <WhatChanged key={r.decision_id} r={r} assumptions={assumptions} onOpen={onOpen} />)}
+      {(error || there) && done.map((r) => <WhatChanged key={r.decision_id} r={r} assumptions={assumptions} onOpen={onOpen} />)}
     </div>
   )
 }

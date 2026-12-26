@@ -263,8 +263,7 @@ describe('start over', () => {
 })
 
 it('says in the summary that the shop is already on the best plan', () => {
-  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'On best plan' })
-  expect([button.disabled, button.closest('#summary') !== null]).toEqual([true, true])
+  expect(screen.getByText(/That's the best plan/).closest('#summary')).not.toBeNull()
 })
 
 /** saves a decision as the owner; the server's log then reads like this */
@@ -320,7 +319,7 @@ it('waits for the plan you typed before it can be applied', async () => {
   fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
   render(<App />)
   fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
-  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply best plan' })
+  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Switch to machine' })
   await waitFor(() => expect(apply.disabled).toBe(false))
   type('Dumplings a day', 50)
   expect(apply.disabled).toBe(true)
@@ -345,14 +344,14 @@ describe('applying the best plan', () => {
     })
     render(<App />)
     fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
-    await waitFor(() => expect(button('Apply best plan').disabled).toBe(false))
-    fireEvent.click(button('Apply best plan'))
+    await waitFor(() => expect(button('Switch to machine').disabled).toBe(false))
+    fireEvent.click(button('Switch to machine'))
   })
 
   const finishesOnce = async () => {
-    expect(button('Applying…').disabled).toBe(true)
+    expect(button('Switching…').disabled).toBe(true)
     finish()
-    await screen.findByRole('button', { name: 'On best plan' })
+    await screen.findByText(/That's the best plan/)
     expect([calls('/api/actions/buy_machine'), calls('/api/actions/switch_mode')]).toEqual([1, 1])
     expect(screen.queryByRole('alert')).toBeNull()
   }
@@ -385,7 +384,7 @@ it('says your copy was reset when the best plan is applied to one that is gone, 
   sent = fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
   render(<App />)
   fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
-  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply best plan' })
+  const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Switch to machine' })
   await waitFor(() => expect(apply.disabled).toBe(false))
   const before = sessionId()
 
@@ -430,7 +429,7 @@ it('can try again when the shop doesn’t load, without starting over', async ()
   await screen.findByText(/a made-up outage/i)
   down = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await screen.findByRole('button', { name: 'On best plan' })
+  await screen.findByText(/That's the best plan/)
   expect(new Set(sent.map(([, , session]) => session)).size).toBe(1) // still the same copy
 })
 
