@@ -44,12 +44,12 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
   await screen.findByText('Folded stock')
   expect(asked().fold_ahead).toBe(true)
   expect(screen.getByRole('button', { name: 'Fold ahead' }).getAttribute('aria-pressed')).toBe('true')
-  expect(rows()).toEqual(['Foldingdone before open: 7.1 h', 'Folded stock1,234 dumplings at open', expect.stringMatching(/^Steaming40%/), 'Serving20% used'])
+  expect(rows()).toEqual(['Foldingdone before opening: 7 hours', 'Folded stock1,234 dumplings at opening', 'Steaming40% busy busiest step', 'Serving20% busy'])
   expect(screen.getAllByRole('img')).toHaveLength(2)
-  expect(opened('7.1 h')).toBe('Hours of folding alone, for one person at the speed the cost uses. Nothing here checks that they fit in a morning, only in a folder\'s day.\ndumplings one person folds an hour')
-  expect(opened('1,234 dumplings')).toBe('Folded in the morning prep block (cost model); a buffer between stations (Potter).\ndumplings in an order')
-  expect(opened('20%')).toMatch(/\nminutes to plate and hand over an order$/)
-  expect(opened('All 9 orders')).toContain('folds exactly enough for each day')
+  expect(opened('7 hours')).toBe('One person folds 30 dumplings an hour. Nothing checks that it fits in the morning.\ndumplings one person folds an hour')
+  expect(opened('1,234 dumplings')).toBe('Folded in the morning, so no order waits for folding. Potter calls this stock a buffer.\ndumplings in an order')
+  expect(opened('20% busy')).toBe('What it serves in a day, out of the most it could.\nminutes to plate and hand over an order')
+  expect(opened('All 9 orders')).toContain('you fold exactly enough each day')
 })
 
 it('says how many folders it takes when prep and folding are longer than one can work in a day', async () => {
@@ -64,10 +64,10 @@ it('says how many folders it takes when prep and folding are longer than one can
   }
   folding(8.1)
   await screen.findByText('needs 2 folders')
-  expect(opened('needs 2 folders')).toBe('Prep and folding come to 9.1 h on average, too long for one folder\'s day.\ntime to make dough and filling and clean up: 1 hour a day. My choice: made up\nlongest a folder works in a day: 9 hours. My choice: made up')
+  expect(opened('needs 2 folders')).toBe('Prep and folding take longer than one folder can work in a day.\ntime to make dough and filling and clean up: 1 hour a day. My choice: made up\nlongest a folder works in a day: 9 hours. My choice: made up')
   press('Machine')
   await waitFor(() => expect(needs()).toBeUndefined())
-  expect(opened('8.1 h')).toContain('Nothing here checks that they fit in a morning.')
+  expect(opened('8 hours')).toMatch(/^The machine folds /)
   press('Hand')
   await screen.findByText('needs 2 folders')
   press('Fold to order')
@@ -78,30 +78,34 @@ it('counts everyone on shift: the hours are for all of them, and it only needs m
   const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(hours) } }), { folders: 2 })
   folding(8.4) // 16.8 hours of folding and one of prep, in two days of 9
   await screen.findByText('Folded stock')
-  expect(rows()[0]).toBe('Foldingdone before open: 8.4 h')
-  expect(opened('8.4 h')).toMatch(/^Hours of folding alone, for 2 people together at .*\ndumplings one person folds an hour\n.*: 2\. Set by a decision\.$/)
+  expect(rows()[0]).toBe('Foldingdone before opening: 8 hours')
+  expect(opened('8 hours')).toMatch(/^2 people fold together, each 30 dumplings an hour\. .*\ndumplings one person folds an hour\n.*: 2\. Set by a decision\.$/)
   cleanup()
   folding(8.6)
   await screen.findByText('needs 3 folders')
-  expect(opened('needs 3 folders')).toMatch(/^Prep and folding come to 18\.2 h on average, too long for 2 folders' day\.\n/)
+  expect(opened('needs 3 folders')).toMatch(/^Prep and folding take longer than 2 folders can work in a day\.\n/)
   press('Machine')
-  await waitFor(() => expect(rows()[0]).toBe('Foldingdone before open: 8.6 h'))
-  expect(opened('8.6 h')).toMatch(/for the machine at .*\ndumplings the machine folds an hour$/)
+  await waitFor(() => expect(rows()[0]).toBe('Foldingdone before opening: 9 hours'))
+  expect(opened('9 hours')).toMatch(/^The machine folds .*\ndumplings the machine folds an hour$/)
 })
 
 it('folds to order when asked: folding gets its bar and there is no stock', async () => {
   const asked = start()
   press('Fold to order')
-  await screen.findByRole('img', { name: /^Folding: 20%/ })
+  await screen.findByRole('img', { name: 'Folding: 20% busy' })
+  expect(rows()[0]).toBe('Folding20% busy')
+  expect(document.querySelector('.bar-row button')!.getAttribute('title')).toMatch(/^What it folds in a day, out of the most it could: 30 dumplings an hour\.\n/)
   expect(asked().fold_ahead).toBe(false)
   expect(screen.queryByText('Folded stock')).toBeNull()
   expect(opened('All 9 orders')).not.toContain('exactly enough')
 })
 
-it('never says folding took no time', async () => {
-  start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: { avg: 0.041, min: 0.03, max: 0.12 } } }))
-  await screen.findByRole('button', { name: '0.04 h' })
-  expect(rows()[0]).toBe('Foldingdone before open: 0.04 h 0.03–0.1 h')
+it('says how long folding took in whole hours, and a short time in minutes', async () => {
+  for (const [hours, said] of [[0.004, 'under a minute'], [0.02, '1 minute'], [0.041, '2 minutes'], [1.15, '69 minutes'], [1.99, '119 minutes'], [2, '2 hours'], [5.68, '6 hours']] as const) {
+    start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(hours) } }))
+    await screen.findByRole('button', { name: said })
+    cleanup()
+  }
 })
 
 it('draws the stations in the order the shop has them', async () => {
@@ -127,12 +131,12 @@ it("says how fast and steady the folder is, and that the cost keeps the new fold
   start()
   press('Fold to order')
   await screen.findByRole('button', { name: 'What practice changes' })
-  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour, and the time for each one varies by about 10%\. .* by week 16\. The cost above keeps the new.*\ndumplings one person folds an hour\nfold time saved .*\ndumplings folded before .*\nhow much an experienced folder's speed varies$/)
+  expect(opened('What practice changes')).toMatch(/^An experienced folder folds 30 dumplings an hour\. The time for each one varies by about 10%\. .* after 16 weeks .* The costs above use the new folder's speed\..*\ndumplings one person folds an hour\nfold time saved .*\ndumplings folded before .*\nhow much an experienced folder's speed varies$/)
   press('New')
-  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour, and the time for each one varies by about 40%\..*\ndumplings one person folds an hour\nhow much a new folder's speed varies$/))
+  await waitFor(() => expect(opened('What practice changes')).toMatch(/^A new folder folds 20 dumplings an hour\. The time for each one varies by about 40%\..*\ndumplings one person folds an hour\nhow much a new folder's speed varies$/))
 })
 
-it('shows the averages, with the lowest and highest day small next to them', async () => {
+it('shows the averages, and the calmest and busiest day on tap', async () => {
   start((req) => {
     const r = days(req)
     const steam = { ...r.stations.steam, utilization: { avg: 0.79, min: 0.71, max: 0.86 }, busy: { avg: 0.96, min: 0.9, max: 0.99 }, max_queue: { avg: 45, min: 30, max: 62 } }
@@ -140,26 +144,28 @@ it('shows the averages, with the lowest and highest day small next to them', asy
       stations: { ...r.stations, steam }, orders_ordered: { avg: 165.7, min: 145, max: 185 }, orders_unserved: { avg: 8.2, min: 3, max: 14 } }
   })
   await screen.findByText('Average of 2 simulated days.')
-  expect(rows()).toEqual(['Foldingdone before open: 5.7 h 5.0–6.3 h', 'Folded stock994 dumplings at open 870–1,110', 'Steaming79% used 71–86%, running 96% of the day busiest', 'Serving20% used'])
-  expect(screen.getByRole('img', { name: 'Steaming: 79% of what it can handle' })).toBeTruthy()
-  expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders unserved, 3–14 over 2 days')
-  expect(opened('8 of 166 orders')).toMatch(/over 2 simulated days\. .* just before closing .* always give the same 2 days\..* waiting for steaming at once in a day: 45 on average, 30–62 over the 2 days\.$/)
+  expect(rows()).toEqual(['Foldingdone before opening: 6 hours', 'Folded stock994 dumplings at opening', 'Steaming79% busy busiest step', 'Serving20% busy'])
+  expect(screen.getByRole('img', { name: 'Steaming: 79% busy' })).toBeTruthy()
+  expect(document.querySelector('p')!.textContent).toBe('8 of 166 orders not served')
+  expect(opened('6 hours')).toContain(' From 5 hours to 6 hours over the 2 days.')
+  expect(opened('994 dumplings')).toContain(' From 870 to 1,110 over the 2 days.')
+  expect(opened('79% busy')).toContain(' It runs 96% of the day, but a half-full steamer counts as half busy. From 71% to 86% over the 2 days.')
+  expect(opened('8 of 166 orders')).toMatch(/^Counted at closing time\. From 3 to 14 not served over the 2 days\. .* just before closing .* Most orders waiting for steaming at once: 45 on average\. From 30 to 62 over the 2 days\.$/)
 })
 
 it('calls two steps the busiest when they show the same percent', async () => {
   start((req) => ({ ...days(req), stations: { ...days(req).stations, serve: { ...days(req).stations.serve, utilization: same(0.396) } } }))
   await screen.findByText('Folded stock')
-  expect(rows().slice(2)).toEqual([expect.stringMatching(/^Steaming40%.*busiest$/), expect.stringMatching(/^Serving40%.*busiest$/)])
+  expect(rows().slice(2)).toEqual([expect.stringMatching(/^Steaming40%.*busiest step$/), expect.stringMatching(/^Serving40%.*busiest step$/)])
 })
 
-it('says "<1" when only some days missed an order, and "All" when none did', async () => {
-  start((req) => ({ ...days(req), orders_unserved: { avg: 0.6, min: 0, max: 2 } }))
-  await screen.findByText('<1 of 9 orders')
-  expect(document.querySelector('p')!.textContent).toBe('<1 of 9 orders unserved, 0–2 over 2 days')
-  cleanup()
-  start()
-  await screen.findByText('All 9 orders')
-  expect(document.querySelector('p')!.textContent).toBe('All 9 orders served')
+it('says "almost all" when it missed less than one order a day, and "all" when it missed none', async () => {
+  for (const [avg, max, orders, was] of [[0, 0, 'All 9 orders', 'served'], [0.6, 2, 'Almost all 9 orders', 'served'], [1, 2, '1 of 9 orders', 'not served']] as const) {
+    start((req) => ({ ...days(req), orders_unserved: { avg, min: 0, max } }))
+    await screen.findByText(orders)
+    expect(document.querySelector('p')!.textContent).toBe(`${orders} ${was}`)
+    cleanup()
+  }
 })
 
 it('follows the shop when it buys a machine, unless you picked a way yourself', async () => {

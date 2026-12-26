@@ -9,13 +9,13 @@ import { Loading, Problem } from './ui'
 import { useLoad, usePutBack, useSettled } from './useLoad'
 import { sourceOf, STATIONS } from './words'
 
-const hours1 = (h: number) => `${h.toFixed(h < 0.1 ? 2 : 1)} h`
-/** the lowest to the highest day, "71–86%"; empty when both show the same */
-const spread = ({ min, max }: Range, as: (n: number) => string) =>
-  as(min) === as(max) ? '' : `${as(min).replace(/%$| h$/, '')}–${as(max)}`
-/** the average of a count: 0 only when every day was */
-const count = ({ avg }: Range) => (avg > 0 && avg < 1 ? '<1' : whole(avg))
-const Small = ({ children }: { children: string }) => children && <small className="muted whole"> {children}</small>
+/** 69 minutes, 11 hours: whole, but a short time never becomes "0 hours" */
+const time = (h: number) => (h * 60 < 0.5 ? 'under a minute' : h * 60 < 1.5 ? '1 minute' : h < 2 ? `${whole(h * 60)} minutes` : `${whole(h)} hours`)
+/** the calmest and the busiest day in a sentence; empty when both show the same */
+const between = ({ min, max }: Range, as: (n: number) => string, days: number, what = '') =>
+  as(min) === as(max) ? '' : ` From ${as(min)} to ${as(max)}${what} over the ${days} days.`
+
+const DID: Record<Station, string> = { fold: 'folds', steam: 'steams', serve: 'serves' }
 
 /** the settings behind a step's numbers; by hand and to order, folding depends on the folder's practice */
 const from = (d: SimulationResult, step: Station) => ({
@@ -25,23 +25,22 @@ const from = (d: SimulationResult, step: Station) => ({
   serve: ['serve_minutes_per_order'],
 })[step]
 
-/** folding done before opening: no bar, only the hours it took and the dumplings it left for the next step */
-const FoldedAhead = ({ mode, at_open, hours, staff, prep, longest, speed, size, day }: Pick<SimulationResult, 'mode'> & NonNullable<SimulationResult['folded_stock']> & { /** people folding */ staff: number; /** hours a day */ prep: number; longest: number; /** where they come from */ speed: string; size: string; day: string }) => {
+/** folding done before opening: no bar, only the time it took and the dumplings it left for the next step */
+const FoldedAhead = ({ mode, fold_rate_per_hr, days, at_open, hours, staff, prep, longest, speed, size, day }: Pick<SimulationResult, 'mode' | 'fold_rate_per_hr' | 'days'> & NonNullable<SimulationResult['folded_stock']> & { /** people folding */ staff: number; /** hours a day */ prep: number; longest: number; /** where they come from */ speed: string; size: string; day: string }) => {
   const work = prep + hours.avg * staff // the hours are for all of them together
   const folders = mode === 'hand' ? Math.ceil(work / longest - 1e-9) : 1 // as in the cost: a hair over a full day isn't one more
   return <>
     <div className="bar-row">
       <strong>{STATIONS.fold}</strong>
       <span className="no-bar">
-        done before open:{' '}
-        <Source tip={`Hours of folding alone, for ${mode === 'machine' ? 'the machine' : staff > 1 ? `${staff} people together` : 'one person'} at the speed the cost uses. Nothing here checks that they fit in a morning${mode === 'hand' ? ", only in a folder's day" : ''}.\n${speed}`}>
-          {hours1(hours.avg)}
+        done before opening:{' '}
+        <Source tip={`${mode === 'machine' ? 'The machine folds' : staff > 1 ? `${staff} people fold together, each` : 'One person folds'} ${whole(fold_rate_per_hr)} dumplings an hour.${between(hours, time, days)} Nothing checks that it fits in the morning.\n${speed}`}>
+          {time(hours.avg)}
         </Source>
-        <Small>{spread(hours, hours1)}</Small>
         {folders > staff && (
           <>
             {', '}
-            <Source tip={`Prep and folding come to ${hours1(work)} on average, too long for ${staff > 1 ? `${staff} folders'` : "one folder's"} day.\n${day}`}>needs {folders} folders</Source>
+            <Source tip={`Prep and folding take longer than ${staff > 1 ? `${staff} folders` : 'one folder'} can work in a day.\n${day}`}>needs {folders} folders</Source>
           </>
         )}
       </span>
@@ -49,8 +48,7 @@ const FoldedAhead = ({ mode, at_open, hours, staff, prep, longest, speed, size, 
     <div className="bar-row">
       <strong>Folded stock</strong>
       <span className="no-bar">
-        <Source tip={`Folded in the morning prep block (cost model); a buffer between stations (Potter).\n${size}`}>{whole(at_open.avg)} dumplings</Source> at open
-        <Small>{spread(at_open, whole)}</Small>
+        <Source tip={`Folded in the morning, so no order waits for folding. Potter calls this stock a buffer.${between(at_open, whole, days)}\n${size}`}>{whole(at_open.avg)} dumplings</Source> at opening
       </span>
     </div>
   </>
@@ -84,9 +82,8 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
   const normal = base?.reduce((a, b) => a + b, 0) ?? null
   const each = hoursOf('dumplings_per_order')
   const busiest = d?.stations[d.bottleneck]
-  const queues = busiest && spread(busiest.max_queue, whole)
   const missed = d && d.orders_unserved.max > 0
-  const misses = d && spread(d.orders_unserved, whole)
+  const few = d && d.orders_unserved.avg < 1 // less than one order a day
 
   return (
     <Section id="kitchen" title="Slowest step (Potter ch. 6)"
@@ -143,7 +140,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
             {d?.practice && (
               <Source
                 label="What practice changes"
-                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour, and the time for each one varies by about ${pct(d.fold_cv)}. An experienced folder's speed is what the learning curve gives by week 16. The cost above keeps the new folder's speed: the shift is paid either way, until there's more work than fits in it.\n${sources(from(d, 'fold'))}`}
+                tip={`${d.practice === 'new' ? 'A new' : 'An experienced'} folder folds ${whole(d.fold_rate_per_hr)} dumplings an hour. The time for each one varies by about ${pct(d.fold_cv)}. Experienced means after 16 weeks of practice (Potter's learning curve, ch. 7). The costs above use the new folder's speed. A shift costs the same until it's full.\n${sources(from(d, 'fold'))}`}
               >
                 ?
               </Source>
@@ -158,26 +155,23 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
           <div className="stack" aria-busy={day.loading}>
             {d.order.map((s) => {
               const st = d.stations[s]
-              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} {...d.folded_stock} staff={staff} speed={behind(s)} size={sources(['dumplings_per_order'])}
+              if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} fold_rate_per_hr={d.fold_rate_per_hr} days={d.days} {...d.folded_stock} staff={staff} speed={behind(s)} size={sources(['dumplings_per_order'])}
                 prep={hoursOf('prep_hours_per_day')} longest={hoursOf('max_shift_hours')} day={sources(['prep_hours_per_day', 'max_shift_hours'])} />
               const slowest = busiest && pct(st.utilization.avg) === pct(busiest.utilization.avg) // a tie as shown is a tie
               return (
                 <div key={s} className={`bar-row${slowest ? ' bottleneck' : ''}`}>
                   <strong>{STATIONS[s]}</strong>
-                  <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization.avg)} of what it can handle`}>
+                  <div className="bar" role="img" aria-label={`${STATIONS[s]}: ${pct(st.utilization.avg)} busy`}>
                     <div style={{ width: pct(Math.min(1, st.utilization.avg)) }} />
                   </div>
                   <span>
-                    <Source tip={`How much of what it could ${s} in a day it does.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day; a half-full steamer counts as half used.` : ''}${st.utilization.min < st.utilization.max ? ` The small numbers are the lowest and highest of the ${d.days} days.` : ''}\n${behind(s)}`}>
-                      {pct(st.utilization.avg)}
-                    </Source>{' '}
-                    used
-                    <Small>{spread(st.utilization, pct)}</Small>
-                    {Math.abs(st.busy.avg - st.utilization.avg) > 0.05 && <span className="muted">, running {pct(st.busy.avg)} of the day</span>}
+                    <Source tip={`What it ${DID[s]} in a day, out of the most it could${s === 'fold' ? `: ${whole(d.fold_rate_per_hr)} dumplings an hour${staff > 1 ? ' each' : ''}` : ''}.${s === 'steam' ? ` It runs ${pct(st.busy.avg)} of the day, but a half-full steamer counts as half busy.` : ''}${between(st.utilization, pct, d.days)}\n${behind(s)}`}>
+                      {pct(st.utilization.avg)} busy
+                    </Source>
                     {slowest && (
                       <>
                         {' '}
-                        <span className="tag">busiest</span>
+                        <span className="tag">busiest step</span>
                       </>
                     )}
                   </span>
@@ -187,12 +181,11 @@ export function Kitchen({ config, qty, source, assumptions, laborMode }: { confi
           </div>
           <p aria-live="polite" aria-busy={day.loading}>
             <Source
-              tip={`Served or not by closing time, on average over ${d.days} simulated days. An order that comes in just before closing can't be done in time and counts as unserved. Orders come in at random times through each hour, and the same settings always give the same ${d.days} days.${d.fold_ahead ? ' Folding ahead assumes the shop folds exactly enough for each day.' : ''}${busiest ? ` The most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once in a day: ${count(busiest.max_queue)} on average${queues && `, ${queues} over the ${d.days} days`}.` : ''}`}
+              tip={`Counted at closing time.${between(d.orders_unserved, whole, d.days, ' not served')} An order just before closing comes too late, so it counts as not served. Orders come at random times, but the same settings always give the same days.${d.fold_ahead ? ' Folding ahead assumes you fold exactly enough each day.' : ''}${busiest ? ` Most ${busiest.queue_unit} waiting for ${STATIONS[d.bottleneck].toLowerCase()} at once: ${busiest.max_queue.avg > 0 && busiest.max_queue.avg < 1 ? 'under 1' : whole(busiest.max_queue.avg)} on average.${between(busiest.max_queue, whole, d.days)}` : ''}`}
             >
-              {`${missed ? `${count(d.orders_unserved)} of` : 'All'} ${whole(d.orders_ordered.avg)} orders`}
+              {`${!missed ? 'All' : few ? 'Almost all' : `${whole(d.orders_unserved.avg)} of`} ${whole(d.orders_ordered.avg)} orders`}
             </Source>{' '}
-            {missed ? 'unserved' : 'served'}
-            {misses && <small className="muted">, {misses} over {d.days} days</small>}
+            {few ? 'served' : 'not served'}
           </p>
           <small className="muted">Average of {d.days} simulated days.{normal !== null && each > 0 && ` Normal is ${whole(normal * each)} dumplings a day, whatever you type at the top.`}</small>
         </>
