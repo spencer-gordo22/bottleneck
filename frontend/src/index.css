@@ -826,6 +826,9 @@ input[type='range']::-moz-range-thumb {
     text-align: right;
   }
 }
+.number :focus-visible {
+  z-index: 1; /* its outline goes over what is beside it */
+}
 .number input::-webkit-inner-spin-button {
   appearance: none;
 }
