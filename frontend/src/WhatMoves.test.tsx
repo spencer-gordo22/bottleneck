@@ -39,6 +39,7 @@ it("draws the chart around the break-evens of what's typed, without the shocks",
   sent = fakeShop({ '/api/optimize': (body: OptimizeRequest) => ({ ...plan(body), break_even_qty: { hand: 300.5, machine: 70 } }) })
   show(null, { folders: 3 })
   await screen.findByText(/^The more you sell/)
+  expect(screen.getByRole('img', { name: 'Cost per dumpling as you sell more' })).toBeTruthy() // named by the title above it
   expect(sent[0].slice(0, 2)).toEqual(['/api/optimize', { config: { folders: 3 } }])
   const swept = sent.filter(([path]) => path === '/api/cost/sweep').map(([, body]) => body as { quantities: number[]; config: object })
   expect(swept.map((b) => b.config)).toEqual([{ folders: 3, labor_mode: 'hand' }, { folders: 3, labor_mode: 'machine' }])

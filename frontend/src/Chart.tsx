@@ -1,5 +1,5 @@
 // A plain inline-svg line chart: make in orange, buy in blue, optional labelled vertical markers.
-import { useSyncExternalStore } from 'react'
+import { useId, useSyncExternalStore } from 'react'
 import { linePath, ticks, type Point } from './scale'
 
 export type Series = { name: string; tone: 'make' | 'buy' | 'make dashed'; points: Point[] }
@@ -24,6 +24,7 @@ export function Chart(props: {
   yFormat: (y: number) => string
 }) {
   const { series, markers = [], xFormat, yFormat } = props
+  const title = useId()
   const W = useSyncExternalStore(onResize, width, () => 720)
   const xs = series.flatMap((s) => s.points.map((p) => p.x))
   const ys = series.flatMap((s) => s.points.flatMap((p) => (p.y === null ? [] : [p.y])))
@@ -39,6 +40,7 @@ export function Chart(props: {
 
   return (
     <div className="chart">
+      <p id={title}>{props.title}</p>
       <div className="row">
         {series.map((s) => (
           <span key={s.name} className={`tag ${s.tone}`}>
@@ -46,7 +48,7 @@ export function Chart(props: {
           </span>
         ))}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.title}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={title}>
         {yTicks.map((t) => (
           <g key={t}>
             <line className="grid" x1={PAD.left} x2={W - PAD.right} y1={sy(t)} y2={sy(t)} />
