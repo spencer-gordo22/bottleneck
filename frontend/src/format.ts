@@ -14,8 +14,6 @@ export const usd = (digits: number) => (n: number) => known(n, `${minus(n, at(n,
 export const money = usd(2)
 /** the same, but in whole dollars from $100 up */
 export const cash = (n: number) => usd(Math.abs(n) < 99.995 ? 2 : 0)(n)
-/** a part of a cost, to a tenth of a cent */
-export const money3 = usd(3)
 
 /** a profit, in whole dollars */
 export const dollars = usd(0)
@@ -27,10 +25,6 @@ export const share = (digits: number) => (fraction: number) =>
   known(fraction, `${minus(fraction, at(fraction * 100, digits))}${at(fraction * 100, digits)}%`)
 /** a share, e.g. a margin, in whole percents */
 export const pct = share(0)
-/** the same to one decimal, for when whole percents hide a difference */
-export const pct1 = share(1)
-/** one decimal only where there is one: 69.5%, 70% */
-export const pctShort = (fraction: number) => pct1(fraction).replace('.0%', '%')
 
 /** a count, e.g. dumplings a day, in whole ones */
 export const whole = (n: number) => known(n, minus(n, at(n, 0)) + at(n, 0))

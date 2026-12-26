@@ -24,7 +24,7 @@ export function Bars({ rows, line, show = money }: { rows: Bar[]; line?: { at: n
           <Source tip={r.tip}>{show(r.value)}</Source>
         </div>
       ))}
-      {line && <p className="key" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>{line.label}</p>}
+      {line && <p className="key">{line.label}</p>}
     </div>
   )
 }

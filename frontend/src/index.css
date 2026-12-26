@@ -653,6 +653,12 @@ input[type='range']::-moz-range-thumb {
   bottom: 0;
   border-left: 2px dashed var(--text);
 }
+/* the line's name, on its own under the last bar */
+.hbars .key {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .hbars .key::before {
   content: '';
   display: inline-block;
@@ -714,9 +720,6 @@ input[type='range']::-moz-range-thumb {
   }
   .tile:nth-child(5) {
     grid-column: span 3;
-  }
-  .tiles:has(.tile:nth-child(6)) .tile {
-    grid-column: span 2;
   }
 }
 /* all in one row when they fit: later when the side panel takes its 420px */
@@ -1143,17 +1146,9 @@ h2 .group {
   text-align: center;
 }
 
-/* setup cost: the total across and the other two under it, in a row when wider. its pieces have room for $130,000 */
-.three .tile:where(:first-child) {
-  grid-column: 1 / -1;
-}
+/* setup cost: its pieces have room for $130,000 */
 #setup .hbar {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px;
-}
-@media (min-width: 640px) {
-  .three .tile {
-    grid-column: span 2;
-  }
 }
 @media (max-width: 639px) {
   #setup .hbar {
