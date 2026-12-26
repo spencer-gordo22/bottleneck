@@ -1,13 +1,13 @@
-// What one dumpling costs each way: a bar a way, cut into what you pay for, and why the best one is the cheapest. Pieces the price shocks moved are striped.
+// What one dumpling costs each way: a bar a way, cut into what you pay for, and why the best one is the cheapest. Pieces a price change moved are striped.
 import type { ReactNode } from 'react'
-import { money, money3, pctShort } from './format'
-import { PIECES, whyBest, worth } from './pieces'
+import { money, pct } from './format'
+import { cents, PIECES, whyBest, worth } from './pieces'
 import { Section } from './Section'
 import { Source } from './Source'
 import type { Method, OptimizeResult } from './types'
-import { WAYS, workedOut, type weights } from './words'
+import { NAMES, WAYS, type weights } from './words'
 
-/** [the settings whose source is shown, the rest it's worked out from] */
+/** [the settings whose source is shown, the rest that count] */
 type From = [string[], string[]]
 const RECIPE = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g']
 const LB = ['cabbage_usd_per_lb', 'other_filling_usd_per_lb']
@@ -28,9 +28,9 @@ const STORES = ['ingredients', 'supplier', 'delivery'] // these follow the lates
 
 /** what the amount alone doesn't say */
 const note = (key: string, m: Method) =>
-  key === 'supplier' ? " Their labor, freezer and margin: what's left of the case price after the food inside, for enough frozen dumplings to match one of yours by weight."
-    : key === 'ingredients' && m === 'buy' ? ' The food inside, by your own recipe.'
-      : key === 'labor' && m !== 'machine' ? ' A folder is paid for a whole shift, however little there is to prep and fold.' : ''
+  key === 'supplier' ? " Their labor, freezer and profit: the case price minus the food inside, at equal weight."
+    : key === 'ingredients' && m === 'buy' ? ' The food inside, by your recipe.'
+      : key === 'labor' && m !== 'machine' ? ` A folder is paid a whole shift, busy or not.${m === 'mixed' ? " The machine's operator is paid too." : ''}` : ''
 
 /** children go under the bars. without a plan there's nothing to draw yet, or the summary says what's wrong */
 export function Costs({ plan, grams, source, children }: {
@@ -52,13 +52,13 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
     const pieces = PIECES.filter((p) => p.parts.some((k) => k in now)).map((p) => {
       const [value, before] = [worth(now, p.parts), worth(today, p.parts)]
       const moved = Math.abs(value - before) > 1e-9 // the same sum added up in another order is a hair off, not moved
-      const by = value / before - 1 // said too, as a small move can look the same to a tenth of a cent
-      const was = moved ? ` It was ${money3(before)} before the price shocks (${by > 0 ? '+' : ''}${pctShort(by)}).` : ''
+      const was = !moved ? '' : cents(value) === cents(before) ? ' The price change moved it under a cent.' : ` It was ${cents(before)} before the price change.`
       const parts = p.parts.filter((k) => k in now)
-      const split = parts.length > 1 ? `: ${parts.map((k) => `${k === 'folding' && m !== 'hand' ? 'folding, machine setup and cleaning' : k} ${money3(now[k])}`).join(', ')}` : ''
+      const split = parts.length > 1 ? `: ${parts.map((k) => `${k === 'folding' && m !== 'hand' ? 'folding, setup and cleaning' : k} ${cents(now[k])}`).join(', ')}` : ''
+      const share = value > 0 && value / total < 0.005 ? 'Under 1%' : pct(value / total)
       const [shown, rest] = FROM[p.key](m)
-      const tip = `${money3(value)} a dumpling, ${pctShort(value / total)} of the ${name.toLowerCase()} cost${split}.${note(p.key, m)}${was}\n` +
-        `${workedOut([...shown, ...rest], STORES.includes(p.key))}\n${shown.map(source).join('\n')}`
+      const also = [...rest.map((k) => NAMES[k]), ...(STORES.includes(p.key) ? ['the latest store prices'] : [])]
+      const tip = `${share} of the cost${split}.${note(p.key, m)}${was}\n${shown.map(source).join('\n')}\nAlso counted: ${also.join(', ')}.`
       return { ...p, value, tip, moved, look: `piece ${p.key}${moved ? ' moved' : ''}` }
     })
     return [{ m, name, total, pieces }]
@@ -66,6 +66,7 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
   const longest = Math.max(...rows.map((r) => r.total))
   const frozen = rows.find((r) => r.m === 'buy')
   const each = grams ? grams.ours / grams.theirs : 1 // frozen dumplings to one of yours; the delivery isn't by weight
+  const [yours, theirs] = [grams?.ours, grams?.theirs].map((g) => g?.toFixed(1))
   const trip = plan.breakdown.buy?.delivery ?? 0
   return (
     <>
@@ -75,27 +76,26 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
           <span className="total">{money(total)}</span>
           <div className="bar" aria-hidden="true">
             {/* the supplier's piece is what's left of the case price, so it can be under zero: then it isn't drawn */}
-            {pieces.filter((x) => x.value > 0).map((x) => <div key={x.key} className={x.look} style={{ width: `${(x.value / longest) * 100}%` }}><span>{money3(x.value)}</span></div>)}
+            {pieces.filter((x) => x.value > 0).map((x) => <div key={x.key} className={x.look} style={{ width: `${(x.value / longest) * 100}%` }}><span>{cents(x.value)}</span></div>)}
           </div>
           <div className="taps">
             {pieces.map((x) => (
-              <Source key={x.key} tip={x.tip} label={x.moved ? `${x.name} ${money3(x.value)}, moved` : undefined}>
+              <Source key={x.key} tip={x.tip} label={x.moved ? `${x.name} ${cents(x.value)}, moved` : undefined}>
                 <i className={`swatch ${x.look}`} />
-                {x.name} {money3(x.value)}
+                {x.name} {cents(x.value)}
               </Source>
             ))}
           </div>
         </div>
       ))}
       <p>{whyBest(plan)}</p>
-      {frozen && each.toFixed(1) !== '1.0' && (
+      {frozen && yours !== theirs && (
         <p className="muted">
-          Frozen is the price of{' '}
-          <Source tip={`Yours weighs ${Math.round(grams!.ours * 10) / 10} g, a frozen one ${grams!.theirs} g. A smaller dumpling is less food, so the cost is for the same weight.\n${source('buy_dumpling_g')}`}>{each.toFixed(1)} frozen dumplings</Source>
-          , as heavy as one of yours. One alone is {money((frozen.total - trip) / each + trip)}.
+          We compare equal weight:{' '}
+          <Source tip={`A smaller dumpling is less food. One frozen dumpling alone costs ${money((frozen.total - trip) / each + trip)}.\n${source('buy_dumpling_g')}`}>yours is {yours} g, a frozen one {theirs} g</Source>.
         </p>
       )}
-      {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price shocks.</p>}
+      {rows.some((r) => r.pieces.some((x) => x.moved)) && <p className="muted">Striped: moved by the price change.</p>}
       <p className="muted">
         <Source tip={`Machine numbers assume the vendor's claim, not tested. It makes 35 g dumplings too, but the vendor doesn't say how fast.\n${source('machine_rate_per_hr')}`}>
           Vendor claim: 4,800/hr
