@@ -6,6 +6,7 @@ import { afterEach, expect, it } from 'vitest'
 import { DecisionLog } from './DecisionLog'
 import { WhatChanged } from './Decisions'
 import { ObjectPanel } from './Shop'
+import { Source } from './Source'
 import type { ActionResult, Decision, ObjectDetail } from './types'
 
 afterEach(cleanup)
@@ -25,14 +26,10 @@ for (const text of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>',
     expect(box.querySelectorAll('script, img, a')).toHaveLength(0)
   }
 
-  it(`the log and its popover show ${text} as text`, async () => {
-    const { container } = render(<DecisionLog log={[decision(text)]} role="owner" onDone={nothing} />)
-    plain(container, 1) // what was suggested
-    const why = screen.getByRole('button', { name: 'Why? Decision #4' })
-    expect(why.title).toBe(text)
-    await userEvent.click(why)
-    expect(screen.getByRole('note').textContent).toBe(text)
-    plain(container, 2)
+  it(`the log shows ${text} as text`, () => {
+    const log = (reason: string) => render(<DecisionLog log={[{ ...decision(text), reason }]} role="owner" onDone={nothing} />).container
+    plain(log(text), 2) // what was suggested, and why
+    plain(log(`${text} ${'x'.repeat(200)}`), 3) // a long reason has its start on top too
   })
 
   it(`the side panel shows ${text} as text`, () => {
@@ -49,10 +46,10 @@ for (const text of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>',
   })
 }
 
-it('a reason can only link to a web page', async () => {
+it('a source can only link to a web page', async () => {
   const text = 'javascript://%0aalert(1) data://text/html,x https://a.test/"onclick="alert(1) <b>http://b.test</b>'
-  render(<DecisionLog log={[decision(text)]} role={null} onDone={nothing} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Why? Decision #4' }))
+  render(<Source tip={text}>1</Source>)
+  await userEvent.click(screen.getByRole('button'))
   expect(screen.getByRole('note').textContent).toBe(text)
   const links = screen.getAllByRole('link')
   expect(links.map((a) => a.getAttribute('href')!.split('test')[0])).toEqual(['https://a.', 'http://b.'])

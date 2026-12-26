@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // made-up values only
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DecisionLog } from './DecisionLog'
 import { fakeShop } from './fakeShop'
@@ -15,10 +15,26 @@ afterEach(() => {
 const row = (reason: string): Decision => ({ id: 4, action: 'switch_mode', role: 'owner', at: '2030-01-02 10:00:00', reason,
   status: 'applied', proposal_id: null, inputs_json: { to: 'buy' }, changes_json: {}, config_json: {}, prices_json: {},
   expected_json: { status: 'not_computed', missing: [] } })
-const html = (reason: string) => renderToStaticMarkup(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} />)
+const show = (reason: string) => render(<DecisionLog log={[row(reason)]} role={null} onDone={() => {}} />).container.querySelector('td:nth-child(4)')!
 
-it('opens the reason behind each decision', () => {
-  expect(html('the made up supplier raised prices')).toMatch(/aria-label="Why\? Decision #4"[^>]*title="the made up supplier raised prices">why\?</)
+it('shows the reason behind each decision, under its header', () => {
+  const said = 'applied best plan at 200 a day: made up words, about as long as the ones the page writes by itself' // 98 letters
+  const cell = show(said)
+  expect([cell.innerHTML, screen.getAllByRole('columnheader')[3].textContent]).toEqual([said, 'Why'])
+})
+
+it.each([
+  ['at a word', 'made up '.repeat(60).trim(), `${'made up '.repeat(15).trim()}…`],
+  ['anywhere in one long word', '🥟'.repeat(250), `${'🥟'.repeat(120)}…`],
+  ['at a line break', `${'x'.repeat(90)}\n${'y'.repeat(90)}`, `${'x'.repeat(90)}…`],
+])('cuts a long reason %s, and a click opens and closes the rest', async (_, reason, start) => {
+  const cell = show(reason)
+  const [fold, summary] = [cell.querySelector('details')!, cell.querySelector('summary')!]
+  expect([fold.open, summary.textContent, summary.nextSibling!.textContent]).toEqual([false, start, reason])
+  await userEvent.click(summary)
+  expect(fold.open).toBe(true)
+  await userEvent.click(summary)
+  expect(fold.open).toBe(false)
 })
 
 it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner, and goes in the name of the role that is picked', async (name, path) => {

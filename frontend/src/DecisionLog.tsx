@@ -61,6 +61,13 @@ function Answer({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (
   )
 }
 
+/** a long one is cut at a word, and a tap opens the rest: the same fold as a long cell of the writeup's tables (index.css) */
+function Reason({ text }: { text: string }) {
+  const letters = [...text.trim()] // whole emojis, so none is cut in half
+  if (letters.length <= 120) return text
+  return <details><summary><span>{letters.slice(0, 120).join('').replace(/\s+\S*$/, '')}…</span></summary>{text}</details>
+}
+
 function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: ActionResult | RejectResult) => void }) {
   return (
     <tr>
@@ -70,7 +77,7 @@ function Row({ d, role, onDone }: { d: Decision; role: Role | null; onDone: (r: 
         {what(d)}
         {d.proposal_status && <span className="muted"> · {STATUS[d.proposal_status]}</span>}
       </td>
-      <td><Source label={`Why? Decision #${d.id}`} tip={d.reason}>why?</Source></td>
+      <td><Reason text={d.reason} /></td>
       <td className="num">
         {d.proposal_status === 'proposed' && <div className="stack"><Answer d={d} role={role} onDone={onDone} /></div>}
       </td>
@@ -87,7 +94,7 @@ export function DecisionLog({ log, role, onDone }: { log: Decision[]; role: Role
           <th>When</th>
           <th>Who</th>
           <th>What</th>
-          <th aria-label="Why" />
+          <th>Why</th>
           <th aria-label="Answer" />
         </tr>
       </thead>

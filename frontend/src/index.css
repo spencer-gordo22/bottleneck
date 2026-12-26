@@ -106,17 +106,17 @@ p {
   overflow-wrap: anywhere;
 }
 /* a long cell of a table opens on a tap. open, the words under it start with the same ones, so those go */
-.doc summary {
+summary {
   min-height: 44px;
   cursor: pointer;
 }
-.doc [open] > summary > span {
+details[open] > summary > span {
   display: none;
 }
-.doc [open] > summary::after {
+details[open] > summary::after {
   content: 'less';
 }
-/* with room for a normal table it's all there, nothing to tap */
+/* in our files, with room for a normal table it's all there, nothing to tap */
 @media (min-width: 640px) {
   @supports selector(::details-content) {
     .doc summary {
@@ -969,6 +969,10 @@ h2 .group {
 .log .num > .stack {
   align-items: flex-end;
 }
+/* a reason can be one long word */
+.log td:nth-child(4) {
+  overflow-wrap: anywhere;
+}
 
 /* phones: nothing wider than the screen; a table too wide to fit scrolls in its own box */
 @media (max-width: 639px) {
@@ -1021,6 +1025,16 @@ h2 .group {
   }
   .log > tbody > tr > td:nth-child(3) {
     font-weight: 600;
+  }
+  /* what the header says on a wider screen */
+  .log > tbody > tr > td:nth-child(4)::before {
+    content: 'Why';
+    display: block;
+    margin-top: 8px;
+    font: 500 11px/1.4 var(--sans);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
   }
   .log .num > .stack {
     align-items: flex-start;
