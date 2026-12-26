@@ -7,7 +7,7 @@ import { Source } from './Source'
 import { Loading, Problem } from './ui'
 import { toFractions, type ShockPercents } from './shocks'
 import { useLoad } from './useLoad'
-import { breakEvenMove, INGREDIENTS, lagFor, note, shockLines, sourceOf, stockFor } from './words'
+import { breakEvenMove, INGREDIENTS, lagFor, note, origin, shockLines, sourceOf, stockFor } from './words'
 
 const RUN_OUT_ORDER: Ingredient[] = ['pork', 'flour', 'cabbage']
 const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: 'inventory_flour_lbs', cabbage: 'inventory_cabbage_lbs' }
@@ -79,7 +79,7 @@ export function WhatIf(props: {
             <Source
               tip={`Potter calls stock a buffer: you pay the old price until it runs out. Seasoning, fuel and kitchen costs change right away.\n${RUN_OUT_ORDER.map((ing) => {
                 const week = d.run_out[ing].run_out_week
-                return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${sourceOf(STOCK[ing], assumptions[STOCK[ing]])}`
+                return `${INGREDIENTS[ing]} ${week === null ? 'lasts past week 16' : `runs out in week ${week}`}. ${origin(STOCK[ing], assumptions, config, false)}`
               }).join('\n')}`}
             >
               {stockFor(Math.min(...RUN_OUT_ORDER.map((ing) => d.run_out[ing].weeks_of_stock ?? Infinity)))}
