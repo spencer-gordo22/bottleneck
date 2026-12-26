@@ -1107,23 +1107,14 @@ h2 .group {
   }
 }
 
-/* seconds in each step: the slowest of a column is dark and says so */
+/* how long each step takes: narrow enough for a phone, so it doesn't scroll there */
 .times {
-  display: table; /* narrow enough for a phone, so it doesn't scroll there */
+  display: table;
   table-layout: fixed;
 }
-.times td {
-  vertical-align: middle;
-}
-.times .bar {
-  height: 8px;
-  margin-top: 6px;
-}
-.times .slowest {
-  font-weight: 600;
-}
-.times .slowest .bar > div {
-  background: var(--text);
+/* one time for both ways sits between them */
+.times [colspan='2'] {
+  text-align: center;
 }
 
 /* setup cost: the total across and the other two under it, in a row when wider. its pieces have room for $130,000 */

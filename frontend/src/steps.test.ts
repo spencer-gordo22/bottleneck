@@ -1,37 +1,35 @@
 // made-up values only, worked out by hand
 import { expect, it } from 'vitest'
-import { PREP, share, stepTimes } from './steps'
+import { count, said, share, STEPS, total } from './steps'
 
 const SHOP: Record<string, number | null> = {
   dough_mix_minutes: 5, filling_mix_minutes: 8, mix_batch_dumplings: 60, fold_rate_per_hr: 120, machine_rate_per_hr: 1800,
-  machine_setup_clean_hours_per_day: 0.25, prep_hours_per_day: 2, steam_minutes: 10, steamer_capacity: 40,
+  machine_setup_clean_hours_per_day: 0.25, steam_minutes: 10, steamer_capacity: 40,
   serve_minutes_per_order: 2, dumplings_per_order: 8, qty_per_day: 100,
 }
-const times = (other: typeof SHOP = {}) => {
-  const steps = stepTimes((k) => ({ ...SHOP, ...other })[k] ?? null)
-  const column = (way: 'hand' | 'machine') => steps.map(({ [way]: t }) => (t === 'none' ? t : t.seconds))
-  const slowest = (way: 'hand' | 'machine') => steps.filter(({ [way]: t }) => t !== 'none' && t.slowest).map((s) => s.name)
-  return { steps, hand: column('hand'), machine: column('machine'), slowest: [slowest('hand'), slowest('machine')] }
-}
+const shop = (other: typeof SHOP = {}) => (k: string) => ({ ...SHOP, ...other })[k] ?? null
+const column = (way: 'hand' | 'machine', other?: typeof SHOP) => STEPS.map(({ per, [way]: t }) => (t === 'none' ? t : said(per, t, shop(other))))
 
-it('shares each step out over the dumplings made in it', () => {
-  const { steps, hand, machine, slowest } = times()
-  expect(steps.map((s) => s.name)).toEqual(['Mix dough', 'Mix filling', 'Roll wrappers', 'Fold', 'Set up and clean machine', 'Steam', 'Serve'])
-  // 300 s / 60, 480 s / 60, nobody timed it, 3600 s / 120, by hand there is no machine, 600 s / 40, 120 s / 8
-  expect(hand).toEqual([5, 8, null, 30, 'none', 15, 15])
-  expect(machine).toEqual([5, 8, null, 2, 9, 15, 15]) // 3600 s / 1800, 900 s / 100
-  expect(slowest).toEqual([['Fold'], ['Steam', 'Serve']]) // a tie marks both
-  expect(share(PREP, (k) => SHOP[k])).toBe(72) // 7200 s / 100
+it('says a batch and a day in minutes, the rest in seconds each', () => {
+  const [dough, filling, steam] = ['5 min per batch of 60', '8 min per batch of 60', '10 min per batch of 40']
+  expect(column('hand')).toEqual([dough, filling, 'not measured', '30 seconds each', 'none', steam, '15 seconds each'])
+  expect(column('machine')).toEqual([dough, filling, 'not measured', '2 seconds each', '15 min a day', steam, '15 seconds each'])
 })
 
-it('takes the machine setup for the slowest step on a slow day', () => {
-  const { machine, slowest } = times({ qty_per_day: 10 })
-  expect([machine[4], slowest[1]]).toEqual([90, ['Set up and clean machine']])
+it.each([[0.4, 'under 1 second'], [0.75, 'under 1 second'], [1, '1 second'], [1.4, '1 second'], [1.5, '2 seconds'], [20.6, '21 seconds'], [null, 'not measured']])(
+  'says %s seconds as %s', (n, words) => expect(count(n, 'second')).toBe(words))
+
+it('adds up a dumpling exactly', () => {
+  // 300 s / 60, 480 s / 60, 3600 s / 120, 600 s / 40, 120 s / 8
+  expect(total('hand', shop())).toBe(5 + 8 + 30 + 15 + 15)
+  expect(total('machine', shop())).toBe(5 + 8 + 2 + 9 + 15 + 15) // 3600 s / 1800, 900 s / 100
+  expect(share(['steam_minutes', 60, 'steamer_capacity'], shop({ steam_minutes: 7 }))).toBe(10.5) // not rounded
 })
 
-it('has no number for a step whose setting is missing, or with nothing to divide by', () => {
-  const { hand, machine } = times({ dough_mix_minutes: null, mix_batch_dumplings: 0, fold_rate_per_hr: 0, qty_per_day: null })
-  expect(hand).toEqual([null, null, null, null, 'none', 15, 15])
-  expect(machine).toEqual([null, null, null, 2, null, 15, 15])
-  expect(stepTimes(() => null).flatMap(({ hand, machine }) => [hand, machine]).filter((t) => t !== 'none' && (t.slowest || t.seconds !== null))).toEqual([])
+it('has no number for a step whose setting is missing, or with nothing to divide by, nor a total without it', () => {
+  const other = { dough_mix_minutes: null, mix_batch_dumplings: 0, fold_rate_per_hr: 0, qty_per_day: null }
+  const [no, steam] = ['not measured', '10 min per batch of 40']
+  expect(column('hand', other)).toEqual([no, no, no, no, 'none', steam, '15 seconds each'])
+  expect(column('machine', other)).toEqual([no, no, no, '2 seconds each', no, steam, '15 seconds each'])
+  expect([total('hand', shop(other)), total('hand', shop({ steam_minutes: null }))]).toEqual([null, null])
 })
