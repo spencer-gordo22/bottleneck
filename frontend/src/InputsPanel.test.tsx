@@ -122,6 +122,14 @@ it('takes a number pasted with a $ and commas, and leaves out what isn’t a num
   expect(price.value).toBe('2,000')
 })
 
+it('reads 1,10 as 1.10 where there are cents, and as 110 where there are none', async () => {
+  render(<Panel />)
+  await type('Menu price, dollars', '1,10')
+  expect(typed.menu_price_per_dumpling).toBe('1.10')
+  await type('Machine price, dollars', '4,41')
+  expect(typed.machine_price).toBe('441')
+})
+
 it('gives a phone keys with a minus only where a number can go under 0', () => {
   render(<Panel />)
   const keys = (name: string) => [box(name).type, box(name).inputMode, box(name).getAttribute('aria-valuemin')]

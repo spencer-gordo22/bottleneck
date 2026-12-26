@@ -63,7 +63,7 @@ export function NumberBox({ id, label, name = label, unit, tip, tag, value, own,
           aria-label={unit ? `${name}, ${UNITS[unit]}` : name} value={shown} placeholder={placeholder ?? commas(own)}
           onChange={(e) => {
             setText(e.target.value)
-            const s = plainNumber(e.target.value)
+            const s = plainNumber(step < 1 ? e.target.value.replace(/,(?=\d{0,2}$)/, '.') : e.target.value) // some phones only have a comma for the cents
             if (!s && e.target.value.trim()) return // a stray letter doesn't lose the number before it
             set(s && unit === '%' ? String(Math.round(within(Number(s)))) : s) // a percent is whole and within its limits. the server says what's wrong with the rest
           }}
