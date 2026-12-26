@@ -2,7 +2,7 @@
 // made-up values only
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { ASSUMPTIONS, fakeShop, plan } from './fakeShop'
+import { ASSUMPTIONS, fakeShop, plan, plansIn } from './fakeShop'
 import { MakeOrBuy } from './MakeOrBuy'
 import { NO_SHOCKS } from './shocks'
 import type { Assumptions, OptimizeRequest } from './types'
@@ -24,8 +24,7 @@ it('says what the menu price earns a day 10% either side, with the shocks and vo
   show(1)
   const row = (await screen.findByRole('button', { name: 'Menu price, profit' })).closest('tr')!
   expect(cells(row)).toEqual(['Menu price, profit with the shocks', '$0.90 → $66 profit', '$1.10 → $86 profit']) // (0.90 - 0.24) x 100, (1.10 - 0.24) x 100
-  const bodies = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => body).filter((b) => 'menu_price' in (b as object))
-  expect(bodies).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
+  expect(plansIn(sent).filter((b) => 'menu_price' in b)).toMatchObject([0.9, 1.1].map((menu_price) => ({ menu_price, qty_per_day: 100, shocks: { pork: 50 } })))
 })
 
 it('says the break-evens leave the price shocks out', async () => {
@@ -44,6 +43,22 @@ it("draws the chart around the break-evens of what's typed, without the shocks",
   const swept = sent.filter(([path]) => path === '/api/cost/sweep').map(([, body]) => body as { quantities: number[]; config: object })
   expect(swept.map((b) => b.config)).toEqual([{ folders: 3, labor_mode: 'hand' }, { folders: 3, labor_mode: 'machine' }])
   for (const { quantities } of swept) expect(quantities).toEqual(expect.arrayContaining([70, 300, 301]))
+})
+
+it('asks for the 14 best plans it shows in 3 requests', async () => {
+  show(1)
+  await screen.findByRole('button', { name: 'Menu price, profit' })
+  expect(plansIn(sent)).toHaveLength(14)
+  expect(sent.map(([path]) => path)).toEqual(['/api/optimize', '/api/cost/sweep', '/api/cost/sweep', '/api/optimize/many', '/api/optimize/many'])
+})
+
+it('says so, and shows no break-evens, when one of them is refused', async () => {
+  vi.unstubAllGlobals()
+  fakeShop({ '/api/optimize/many': ({ plans }: { plans: OptimizeRequest[] }) =>
+    (plans.length === 10 ? { ok: false, error: 'a made-up refusal' } : { ok: true, results: plans.map(plan) }) })
+  show(1)
+  expect((await screen.findByText(/a made-up refusal/)).textContent).toMatch(/what moves it/)
+  expect(screen.queryByRole('table')).toBeNull()
 })
 
 it('has a row for each input that moves the break-even, and no menu price row without a price', async () => {
@@ -65,9 +80,9 @@ it('gives the machine’s operator no minimum shift, then the hand folder’s', 
   const row = (await screen.findByRole('button', { name: 'Operator min. shift' })).closest('tr')!
   expect(cells(row)).toEqual(['Operator min. shift (no effect today)', 'none → 40', '3 hr → 40'])
   await within(row).findByTitle('Machine operator is existing staff paid by the minute (my choice). With the same 3-hour minimum as a hand folder, the machine still wins at 100/day.')
-  const asked = sent.filter(([path]) => path === '/api/optimize').map(([, body]) => (body as { config: object }).config)
+  const asked = plansIn(sent).map((b) => b.config)
   expect(asked).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(asked).toContainEqual({ passthrough_pct: 0.3 }) // the other rows: whichever way is cheaper
   // who wins is worked out with the sliders above, like the best plan
-  expect(sent.map(([, body]) => body)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
+  expect(plansIn(sent)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
 })

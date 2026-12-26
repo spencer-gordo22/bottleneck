@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ADDS, copies, fakeShop, plan } from './fakeShop'
+import { ADDS, copies, fakeShop, plan, plansIn } from './fakeShop'
 import { dollars, money, pct } from './format'
 import { sessionId, startOver } from './session'
 
@@ -160,8 +160,10 @@ it('asks no more for a step of the mix slider than for one of the price shocks',
   await new Promise((r) => setTimeout(r, 2500)) // longer than anything waits before it asks
   const after = sent.slice(before)
   const count = (path: string) => after.filter(([p]) => p === path).length
-  expect(['/api/optimize', '/api/cost/sweep', '/api/scenario', '/api/simulate'].map(count)).toEqual([5, 2, 1, 1]) // what backend/limits.py counts on
-  expect(after.every(([, body]) => (body as { config: object }).config && 'hand_share' in (body as { config: object }).config)).toBe(true)
+  expect([plansIn(after).length, ...['/api/cost/sweep', '/api/scenario', '/api/simulate'].map(count)]).toEqual([5, 2, 1, 1]) // what backend/limits.py counts on
+  expect(after.length).toBe(7) // three of the plans come in one request
+  expect([...plansIn(after), ...after.filter(([p]) => !p.startsWith('/api/optimize')).map(([, body]) => body as { config: object })]
+    .every(({ config }) => config && 'hand_share' in config)).toBe(true)
 })
 
 /** what the sidebar calls each section, and its title */

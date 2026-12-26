@@ -36,6 +36,7 @@ SIMULATE = {"config": CONFIG, "mode": WORD, "seed": NUMBER, "fold_ahead": FLAG, 
 SCENARIO = {"shocks": SHOCKS, "qty_per_day": NUMBER, "config": CONFIG}
 OPTIMIZE = {"qty_per_day": NUMBER, "menu_price": NUMBER,
             "shocks": dict.fromkeys(optimize.SHOCKS, NUMBER), "config": CONFIG}
+OPTIMIZE_MANY = {"plans": [OPTIMIZE, 12]}  # the page sends 10 at most
 
 
 def _named(table, name):
@@ -52,7 +53,7 @@ def check(x, want, name=""):
     if isinstance(want, dict):
         if not isinstance(x, dict):
             raise ApiError(f"{name} must be an object")
-        one = name.removesuffix("s")  # shocks -> shock pork
+        one = "" if name.startswith("each of ") else name.removesuffix("s")  # shocks -> shock pork. a plan's fields go by their own names
         for k, v in x.items():
             if k not in want:
                 raise ApiError(f"unknown {one or 'field'} {k[:64]}: use {', '.join(want) or 'nothing'}")

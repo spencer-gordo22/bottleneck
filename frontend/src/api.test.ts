@@ -91,6 +91,7 @@ describe('routes', () => {
     ['getSummary', api.getSummary, '/api/summary', undefined],
     ['getCompetitors', api.getCompetitors, '/api/competitors', undefined],
     ['optimize', () => api.optimize({ qty_per_day: 5 }), '/api/optimize', { qty_per_day: 5 }],
+    ['optimizeMany', () => api.optimizeMany([{ qty_per_day: 5 }, {}]), '/api/optimize/many', { plans: [{ qty_per_day: 5 }, {}] }],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
     ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],

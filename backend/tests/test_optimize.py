@@ -432,3 +432,32 @@ def test_route_uses_the_shops_values_for_anything_left_out():
     assert client.post("/api/optimize", json={"config": SHOP, "qty_per_day": 20, "shocks": {"pork": -90}}).json["qty_per_day"] == 20
     r = client.post("/api/optimize", json={"config": C})  # everything in the file is null in these tests
     assert r.status_code == 400 and "missing assumptions: qty_per_day" in r.json["error"]
+
+
+def test_many_at_once_are_the_same_as_one_at_a_time():
+    client = app.test_client()
+    plans = [{"config": SHOP}, {"config": SHOP, "qty_per_day": 35, "menu_price": 1.5}, {"config": SHOP, "shocks": {"pork": 50, "fuel": -20}},
+             {"config": {**SHOP, "hand_share": 0.3, "folders": 2}, "qty_per_day": 900}]
+    alone = [client.post("/api/optimize", json=p).json for p in plans]
+    r = client.post("/api/optimize/many", json={"plans": plans})
+    assert r.status_code == 200 and [{"ok": True, **one} for one in r.json["results"]] == alone
+    assert len({json.dumps(one) for one in alone}) == 4
+    assert client.post("/api/optimize/many", json={}).json == {"ok": True, "results": []}
+
+
+@pytest.mark.parametrize("bad,says", [
+    ({"config": SHOP, "qty_per_day": 0}, "qty_per_day must be a number > 0"), ({"config": {**SHOP, "folders": 1.5}}, "staff must be"),
+    ({"config": SHOP, "menu_price": "2"}, "menu_price must be a number up to"), ({"config": {"wage": 1}}, "unknown config wage"),
+    ({"volume": 2}, "unknown field volume: use qty_per_day"), ({"prices": {}}, "unknown field prices"), ("x", "each of plans must be an object"),
+    (None, "missing assumptions: qty_per_day"), ({}, "missing assumptions: qty_per_day"),  # nothing given, and the file is all null in these tests
+])
+def test_one_bad_plan_refuses_them_all_with_its_reason(bad, says):
+    r = app.test_client().post("/api/optimize/many", json={"plans": [{"config": SHOP}, bad]})
+    assert r.status_code == 400 and r.json["ok"] is False and r.json["error"].startswith(says)
+
+
+def test_a_dozen_plans_at_most():
+    c = app.test_client()
+    assert c.post("/api/optimize/many", json={"plans": [{"config": SHOP}] * 12}).status_code == 200
+    r = c.post("/api/optimize/many", json={"plans": [{"config": SHOP}] * 13})
+    assert r.status_code == 400 and r.json["error"] == "plans must be a list of at most 12"

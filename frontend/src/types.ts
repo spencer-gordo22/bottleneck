@@ -277,6 +277,11 @@ export interface OptimizeResult extends Ok {
   full_hit_week: number | null
 }
 
+/** POST /api/optimize/many: the answers in the order asked */
+export interface OptimizeManyResult extends Ok {
+  results: Omit<OptimizeResult, 'ok'>[]
+}
+
 // ---------- POST /api/simulate (30 service days) ----------
 
 export type Station = 'fold' | 'steam' | 'serve'

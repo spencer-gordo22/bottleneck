@@ -41,6 +41,20 @@ def test_a_refused_post_does_no_work(clock, monkeypatch):
     assert [ask(path="/api/optimize").status_code for _ in range(4)] == [200, 200, 429, 429] and len(ran) == 2
 
 
+def test_many_plans_in_one_request_count_one_by_one(clock, monkeypatch):
+    ran = []
+    monkeypatch.setattr(optimize, "run_many", lambda plans: ran.append(plans) or {})
+    monkeypatch.setitem(limits.POSTS, "post_optimize", 12)
+
+    def many(body):
+        return app.test_client().post("/api/optimize/many", json=body, headers={"Fly-Client-IP": "203.0.113.7"}).status_code
+    assert [many({"plans": [{}] * n}) for n in (10, 0)] == [200, 200]  # 10, and an empty one is still a request
+    assert ask(path="/api/optimize").status_code != 429  # the 12th, on the same count
+    assert [many({"plans": [{}]}), ask(path="/api/optimize").status_code, len(ran)] == [429, 429, 2]
+    clock[0] += 60
+    assert [many(odd) for odd in ({"plans": "x" * 50}, {"plans": 5}, [1], {}, None)] == [400, 400, 400, 200, 200]  # one each
+
+
 def test_one_address_has_one_request_worked_out_at_a_time(monkeypatch):
     started, finish = threading.Event(), threading.Event()
     monkeypatch.setattr(optimize, "run", lambda **k: started.set() or finish.wait(5) and {})

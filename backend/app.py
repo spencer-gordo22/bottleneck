@@ -67,8 +67,14 @@ def keep_the_seat(r):
 # before open_shop, so a refused call costs next to nothing
 @app.before_request
 def slow_down():
-    if request.method == "POST":
-        limits.count(limits.address(), request.endpoint, limits.POSTS.get(request.endpoint, limits.OTHER_POSTS), "requests")
+    if request.method != "POST":
+        return
+    what, n = request.endpoint, 1
+    if what == "post_optimize_many":  # each plan in it counts like one asked for on its own, or this would be a way around the limit
+        body = _json()
+        plans = body.get("plans") if isinstance(body, dict) else None
+        what, n = "post_optimize", len(plans) if plans and isinstance(plans, list) else 1
+    limits.count(limits.address(), what, limits.POSTS.get(what, limits.OTHER_POSTS), "requests", n)
 
 
 # every api call reads and writes the caller's own copy of the shop. no X-Session, e.g. from curl: a copy for that one call
@@ -251,6 +257,11 @@ def post_scenario():
 @app.post("/api/optimize")
 def post_optimize():
     return _call(optimize.run, bodies.OPTIMIZE)
+
+
+@app.post("/api/optimize/many")
+def post_optimize_many():
+    return _call(optimize.run_many, bodies.OPTIMIZE_MANY)
 
 
 @app.post("/api/reset")

@@ -78,6 +78,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     call("T.OptimizeResult", "post", "/api/optimize", {})
     call("T.OptimizeResult", "post", "/api/optimize", {"qty_per_day": 20, "shocks": {"pork": 50, "fuel": -20}})
     call("T.OptimizeResult", "post", "/api/optimize", {"config": {"hand_share": 0.3}})
+    call("T.OptimizeManyResult", "post", "/api/optimize/many", {"plans": [{}, {"qty_per_day": 20, "shocks": {"pork": 50}}]})
     for mode in ("hand", "machine"):
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "seed": 1})
         call("T.SimulationResult", "post", "/api/simulate", {"mode": mode, "fold_ahead": False})

@@ -80,9 +80,15 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
 /** the session ids the server has a copy for; clear it and the server has restarted */
 export const copies = new Set<string | null>()
 
+/** every best plan asked for, alone or many in one request */
+export const plansIn = (sent: [string, unknown, string | null][]) =>
+  sent.flatMap(([path, body]) => (path === '/api/optimize' ? [body] : path === '/api/optimize/many' ? (body as { plans: unknown[] }).plans : [])) as OptimizeRequest[]
+
 /** answers every route the page asks for, these ones your way; returns what was sent, as [path, body, session id] */
 export function fakeShop(yours: typeof ANSWERS = {}): [string, unknown, string | null][] {
   const sent: [string, unknown, string | null][] = []
+  const answers = { ...ANSWERS, ...yours }
+  answers['/api/optimize/many'] ??= ({ plans }: { plans: never[] }) => ({ ok: true, results: plans.map(answers['/api/optimize']) })
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : {}
     const headers = new Headers(init?.headers)
@@ -91,7 +97,7 @@ export function fakeShop(yours: typeof ANSWERS = {}): [string, unknown, string |
     if (headers.has('X-Session-Known') && !copies.has(session))
       return Response.json({ ok: false, error: 'Your copy was reset when the server restarted.', unknown_session: true }, { status: 404 })
     copies.add(session)
-    return Response.json(await (yours[path] ?? ANSWERS[path])(body as never))
+    return Response.json(await answers[path](body as never))
   })
   return sent
 }

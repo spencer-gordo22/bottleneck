@@ -140,7 +140,7 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     }
 
 
-def run(qty_per_day=None, menu_price=None, shocks=None, config=None):
+def run(qty_per_day=None, menu_price=None, shocks=None, config=None, prices=None):
     """The route: anything left out is the shop's own value."""
     cfg = cost._filled(config)
 
@@ -148,5 +148,11 @@ def run(qty_per_day=None, menu_price=None, shocks=None, config=None):
         if x is None:
             cost._require_all(cfg, [key])
         return cfg[key] if x is None else x
-    return optimize(cfg, cost.load_prices(), given(qty_per_day, "qty_per_day"),
+    return optimize(cfg, prices or cost.load_prices(), given(qty_per_day, "qty_per_day"),
                     given(menu_price, "menu_price_per_dumpling"), shocks)
+
+
+def run_many(plans=None):
+    """The route for several at once, in order. One that can't be worked out refuses them all: the page shows them together."""
+    prices = cost.load_prices()  # once: reading them is about a third of the work of a plan
+    return {"results": [run(**(p or {}), prices=prices) for p in plans or []]}

@@ -1,5 +1,5 @@
 // Fixed costs vs volume: cost per dumpling at each volume, make vs buy, with the break-even marked.
-import { costSweep, optimize } from './api'
+import { costSweep, optimize, optimizeMany } from './api'
 import { Chart, type Marker } from './Chart'
 import { dollars, money, whole } from './format'
 import type { Assumptions, Config, SweepPoint, SweepResult } from './types'
@@ -28,25 +28,25 @@ function makeAt(points: SweepPoint[], x: number): number | undefined {
 function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
   const value = (k: string) => Number(config[k] ?? assumptions[k]?.value)
   const shift = value('min_shift_hours')
-  const staffed = useLoad(
-    () => optimize({ ...planRequest({}, shocks), qty_per_day: qty ?? undefined, config: { ...config, operator_min_shift_hours: shift } }),
-    JSON.stringify([config, qty, shift, shocks]),
-  )
-  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), shift, staffed.data)
-  const run = useLoad(
-    () => Promise.all(inputs.map(async (m) => ({
-      name: m.name,
-      at: await Promise.all(m.settings.map(async ([, change]) =>
-        lowest((await optimize({ config: { ...config, ...change } })).break_even_qty, change.labor_mode === 'machine'))),
-    }))),
-    // ten requests, so it waits longer: a minute of typing at the top stays under the server's limit. mixing moves none of them
-    useSettled(JSON.stringify([{ ...config, hand_share: undefined }, inputs.map((m) => m.settings)]), 1500),
-  )
   const shocked = Object.values(shocks).some((x) => x !== 0)
   const prices = price === null || qty === null ? [] : pricesAround(price)
+  const asked = { ...planRequest({}, shocks), qty_per_day: qty ?? undefined }
   const earn = useLoad(
-    () => Promise.all(prices.map((menu_price) => optimize({ ...planRequest({}, shocks), menu_price, qty_per_day: qty ?? undefined, config }))),
-    JSON.stringify([config, prices, qty, shocks]),
+    () => optimizeMany([{ ...asked, config: { ...config, operator_min_shift_hours: shift } }, ...prices.map((menu_price) => ({ ...asked, menu_price, config }))]),
+    JSON.stringify([config, shift, prices, qty, shocks]),
+  )
+  const [staffed = null, ...earned] = earn.data ?? []
+  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), shift, staffed)
+  const run = useLoad(
+    async () => {
+      const plans = await optimizeMany(inputs.flatMap((m) => m.settings.map(([, change]) => ({ config: { ...config, ...change } }))))
+      return inputs.map((m, i) => ({
+        name: m.name,
+        at: m.settings.map(([, change], j) => lowest(plans[2 * i + j].break_even_qty, change.labor_mode === 'machine')), // two settings a row
+      }))
+    },
+    // ten plans, and the server counts each one, so it waits longer: a minute of typing at the top stays under its limit. mixing moves none of them
+    useSettled(JSON.stringify([{ ...config, hand_share: undefined }, inputs.map((m) => m.settings)]), 1500),
   )
   return (
     <div className="card stack">
@@ -78,13 +78,13 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
                 ))}
               </tr>
             ))}
-            {earn.data?.length === 2 && (
+            {earned.length === 2 && (
               <tr>
                 <td>
                   <Source tip="What you'd earn a day with the menu price 10% lower and 10% higher, selling as many. The break-even doesn't depend on it.">Menu price, profit</Source>
                   {shocked && ' with the shocks'}
                 </td>
-                {earn.data.map((p, i) => (
+                {earned.map((p, i) => (
                   <td key={i}>
                     <span className="muted">{money(p.menu_price)} →</span> {dollars(p.profit_per_day)} profit
                   </td>

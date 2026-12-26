@@ -11,6 +11,7 @@ import type {
   ObjectList,
   ObjectType,
   ObjectTypes,
+  OptimizeManyResult,
   OptimizeRequest,
   OptimizeResult,
   PriceSeries,
@@ -92,6 +93,8 @@ export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/swe
 export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
 /** the best plan: buy, by hand or by machine. anything left out is the shop's own value */
 export const optimize = (req: OptimizeRequest) => post<OptimizeResult>('/api/optimize', req)
+/** up to 12 best plans in one request, in order. one that can't be worked out refuses them all */
+export const optimizeMany = async (plans: OptimizeRequest[]) => (await post<OptimizeManyResult>('/api/optimize/many', { plans })).results
 export const runScenario = (req: ScenarioRequest) => post<ScenarioResult>('/api/scenario', req)
 
 // actions (role-checked and appended to the decision log on the server)

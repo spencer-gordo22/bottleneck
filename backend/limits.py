@@ -9,9 +9,9 @@ from collections import Counter
 from flask import request
 from werkzeug.exceptions import TooManyRequests
 
-# posts a minute to one route. the page waits 0.35 s for a slider to rest (useSettled), so it sees at most 171 changes a
-# minute. each asks optimize 5 times, sweep twice at most, scenario or simulate once; loading the page and opening everything
-# on it asks 15, 2, 1 and 1 more
+# posts a minute to one route; for optimize, best plans a minute, alone or many in one post. the page waits 0.35 s for a
+# slider to rest (useSettled), so it sees at most 171 changes a minute. each asks for 5 best plans, sweep twice at most,
+# scenario or simulate once; loading the page and opening everything on it asks for 15, 2, 1 and 1 more
 POSTS = {"post_optimize": 870, "post_cost_sweep": 350, "post_scenario": 180, "post_simulate": 180}
 OTHER_POSTS = 60
 clock = time.monotonic
@@ -63,7 +63,7 @@ def work():
     return _working
 
 
-def count(who, what, most, words):
+def count(who, what, most, words, n=1):
     """Clock minutes: right around the turn of one, twice as many can get through."""
     global _minute
     with _lock:
@@ -71,7 +71,7 @@ def count(who, what, most, words):
         if now // 60 != _minute:
             _counts.clear()
             _minute = now // 60
-        _counts[who, what] += 1
+        _counts[who, what] += n
         if _counts[who, what] > most:
             left = math.ceil(60 - now % 60)
             raise TooManyRequests(f"Too many {words} from your network this minute. Wait {left} s and try again.", retry_after=left)
