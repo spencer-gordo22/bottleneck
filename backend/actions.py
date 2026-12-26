@@ -154,10 +154,12 @@ RESPONSE_HANDLERS = {"absorb": lambda st, cfg, inputs: {}, "raise_menu_price": _
 
 
 def _respond_to_shock(st, cfg, inputs):
-    scenario._shocks(inputs.get("shocks"))  # validated here; the 16-week run goes in the expected result
+    shocks = scenario._shocks(inputs.get("shocks"))  # validated here; the 16-week run goes in the expected result
     response = inputs.get("response")
     if response not in RESPONSES:
         raise ActionError(f"response must be one of {', '.join(RESPONSES)}, got {response!r}")
+    if response == "absorb" and not any(shocks.values()):  # a new menu price or recipe is still a change without one
+        raise ActionError("nothing to respond to: move a price slider first")
     return RESPONSE_HANDLERS[response](st, cfg, inputs)
 
 
