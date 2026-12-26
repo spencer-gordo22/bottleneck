@@ -378,7 +378,7 @@ describe('applying the best plan', () => {
 
   it('carries on when the plan fails to load and comes back', async () => {
     type('Dumplings a day', -1)
-    await screen.findByText(/a made-up refusal/i)
+    await screen.findByText(/^Couldn't work out the best plan.*a made-up refusal/i)
     type('Dumplings a day', '')
     await screen.findByText(/^Best plan/)
     await finishesOnce()

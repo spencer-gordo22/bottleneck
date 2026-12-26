@@ -39,7 +39,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   const shops = competitors.competitors.filter((c) => c.dumpling === 'jiaozi') // not the soup dumplings: the median leaves them out too
   return (
       <Section id="summary" title="Summary">
-          {plan.error && <p className="muted">This shows once there's a best plan.</p>}
+          {plan.error && <p className="muted">This shows once there's a best plan. {plan.error}</p>}
           {!p && plan.loading && <Loading what="the best plan" />}
           {p && cost !== null && (
             <p className="big" aria-live="polite">

@@ -86,7 +86,7 @@ describe('Summary', () => {
 
   it('waits for a plan instead of showing a number', () => {
     const failed = renderToStaticMarkup(<Summary plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
-    expect(failed).toContain("This shows once there&#x27;s a best plan.") // the inputs say why
+    expect(failed).toContain("This shows once there&#x27;s a best plan. fill in the wage") // the inputs say it too, but they can be closed
     expect(failed).not.toContain('tile')
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('median price') // nothing to compare with
   })
