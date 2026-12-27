@@ -14,7 +14,7 @@ const STOCK: Record<Ingredient, string> = { pork: 'inventory_pork_lbs', flour: '
 /** what the second and third line at the top mean */
 const SHOCK_TIPS = [
   'The first week every cost has changed. Pork, flour and cabbage wait until your stock runs out. Frozen waits until the supplier changes its price. The rest changes right away.',
-  'All six prices move together, 5% at a time, from −50% to +200%. This is where another plan first costs less than today’s best.',
+  'All six prices move together, 5% at a time, from −50% to +200%. This is where another plan first costs less than today’s cheapest.',
 ]
 
 export function WhatIf(props: {
