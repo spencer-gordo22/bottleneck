@@ -530,7 +530,8 @@ def test_selling_80_takes_the_day_of_making_100(way, bad, sold):
 def test_bad_dumplings_are_held_from_0_to_half():
     each = lambda bad: make_cost({**CFG, "hand_scrap_pct": bad}, 100)["per_dumpling"]  # noqa: E731
     assert (each(-0.1), each(0.9)) == (each(0), each(0.5)) and each(0.5) == pytest.approx(2 * make_cost(CFG, 200)["per_dumpling"])
-    assert [cost.staff({**CFG, "hand_scrap_pct": bad}, 500)["needed"] for bad in (0, 0.5)] == [1, 2]  # 500 or 1000 to fold, 800 each
+    # 800 folded a day each, half of them good
+    assert [cost.staff({**CFG, "hand_scrap_pct": 0.5}, q) for q in (400, 401)] == [{"folders": 1, "most_per_day": 400, "needed": n} for n in (1, 2)]
     for bad in ("0.1", True):
         with pytest.raises(CostError, match="hand_scrap_pct must be a number from 0 to 0.5"):
             each(bad)

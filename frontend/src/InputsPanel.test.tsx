@@ -60,7 +60,7 @@ it('says how many the staff can fold, and how many people more than that takes',
   expect(line(1, 2)).toBe('One person can fold up to 1,225 a day. 1,500 a day needs 2.')
   expect(html()).not.toContain('can fold')
   const tip = html({}, {}, plan({})).match(/title="(Prep and folding[^"]*)"/)![1]
-  expect(tip.split('\n').slice(1).map((s) => s.split(':')[0])).toEqual(['People folding', 'Longest shift', 'Folding speed', 'Prep cleanup', 'Mixing dough', 'Mixing filling', 'Mix size'])
+  expect(tip.split('\n').slice(1).map((s) => s.split(':')[0])).toEqual(['People folding', 'Longest shift', 'Folding speed', 'Prep cleanup', 'Mixing dough', 'Mixing filling', 'Mix size', 'Bad dumplings by hand'])
 })
 
 it('says on each price where 0% comes from, and that only making needs the extra kitchen', () => {

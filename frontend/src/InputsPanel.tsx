@@ -143,7 +143,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
         {plan && (
           <p className="muted wide" aria-live="polite">
             {plan.staff.folders === 1 ? 'One person' : `${whole(plan.staff.folders)} people`} can fold up to{' '}
-            <Source tip={`Prep and folding, each working the longest day. More dumplings take more prep too.\n${['folders', 'max_shift_hours', 'fold_rate_per_hr', ...PREP].map(from).join('\n')}`}>
+            <Source tip={`Prep and folding, each working the longest day. More dumplings take more prep too.\n${['folders', 'max_shift_hours', 'fold_rate_per_hr', ...PREP, 'hand_scrap_pct'].map(from).join('\n')}`}>
               {whole(plan.staff.most_per_day)}
             </Source>{' '}
             a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}

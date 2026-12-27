@@ -200,10 +200,11 @@ def _folders(v, hours):
 
 
 def staff(v, qty):
-    """The shop's own folders: the whole dumplings a day they can prep for and fold working max_shift_hours each, and how
-    many people this volume takes, the bad ones too."""
-    made = qty * per_good(v, "hand")
-    most = (v["folders"] * v["max_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"])
+    """The shop's own folders: the whole good dumplings a day they can prep for and fold working max_shift_hours each, and
+    how many people this volume takes. Both count the time the bad ones take."""
+    good = per_good(v, "hand")
+    made = qty * good
+    most = (v["folders"] * v["max_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"]) / good
     return {"folders": v["folders"], "most_per_day": max(0, math.floor(most * (1 + 1e-12))),  # as in _folders: a hair is rounding
             "needed": _folders(v, prep_hours(v, made) + made / v["fold_rate_per_hr"])}
 

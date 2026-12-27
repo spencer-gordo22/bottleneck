@@ -218,3 +218,10 @@ def test_machine_rate_does_not_learn():
     r = run({}, 100, {**C, "labor_mode": "machine", "learning_rate": 0.2, "first_batch": 500})
     assert r["learning"]["status"] == "not_applicable"
     assert len({round(w["make_per_dumpling"], 12) for w in r["weeks"]}) == 1
+
+
+def test_bad_dumplings_are_practice_too():
+    c = {**C, "learning_rate": 0.2, "first_batch": 500}
+    sold, made = run({}, 800, {**c, "hand_scrap_pct": 0.2})["learning"], run({}, 1000, c)["learning"]  # 1000 made is 800 sold
+    assert sold["week_16"]["fold_rate_per_hr"] == pytest.approx(made["week_16"]["fold_rate_per_hr"])
+    assert sold["week_16"]["hand_labor_per_dumpling"] * 800 == pytest.approx(made["week_16"]["hand_labor_per_dumpling"] * 1000)

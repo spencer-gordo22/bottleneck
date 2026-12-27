@@ -93,14 +93,15 @@ def _learning(cfg, v, q):
         return (lambda w: None), {"status": "not_applicable", "note": note}
     gaps = cost.missing(cfg, cost._assumptions(), cost.LEARNING_KEYS)
     lv = {} if gaps else cost._values(cfg, cost.LEARNING_KEYS)
+    made = q * cost.per_good(v, mode)  # the bad ones take time and are practice too
 
     def rate(w):
         if gaps:
             return v["fold_rate_per_hr"]  # null learning values: no learning, never guessed
-        return cost.fold_rate_in_week({**v, **lv}, q, w)
+        return cost.fold_rate_in_week({**v, **lv}, made, w)
 
     def labor(w):  # faster folding saves nothing while the minimum shift isn't full
-        return v["wage_hr"] * cost.hand_hours(v, q * cost.per_good(v, mode), rate(w)) / q
+        return v["wage_hr"] * cost.hand_hours(v, made, rate(w)) / q
 
     def week(w):
         return {"fold_rate_per_hr": rate(w), "hand_labor_per_dumpling": labor(w)}
