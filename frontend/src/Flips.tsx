@@ -1,5 +1,6 @@
 // One line under the machine: what would have to change for another plan to win. Each part is a button that tries it.
 import { Fragment } from 'react'
+import { whole } from './format'
 import type { Typed } from './plan'
 import { Source } from './Source'
 import type { Method, OptimizeResult } from './types'
@@ -19,7 +20,7 @@ export function Flips({ p, shift, onTry }: {
     why: "A slower machine keeps its operator folding too long. Its speed is the vendor's claim, not tested." })
   if (hours !== null && hours < shift) parts.push({ to: p.runner_up, key: 'operator_min_shift_hours', value: shift, text: `operator on ${shift}-hr minimum`,
     why: `Paid at least ${shift} hours a day, the operator costs too much.` })
-  if (fewer) parts.push({ to: fewer.to, key: 'qty_per_day', value: Math.ceil(fewer.qty) - 1, text: `${under(Math.ceil(fewer.qty) - 1)}/day`,
+  if (fewer) parts.push({ to: fewer.to, key: 'qty_per_day', value: Math.ceil(fewer.qty) - 1, text: `under ${whole(fewer.qty)}/day`, // rounded like the break-even everywhere else
     why: `With fewer dumplings to share the daily costs, ${INSTEAD[p.best]} costs too much.` })
   if (!parts.length) return null
   return (
