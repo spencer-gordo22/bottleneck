@@ -26,6 +26,14 @@ export function share([time, unit, made]: Share, value: Value): number | null {
   return much === null || !many ? null : (much * unit) / many
 }
 
+/** the settings of the prep a day: the minutes that never change, then the mixing */
+export const PREP = ['prep_cleanup_minutes_per_day', 'dough_mix_minutes', 'filling_mix_minutes', 'mix_batch_dumplings']
+/** minutes of prep for this many dumplings a day, as in the cost: a part batch counts for its share */
+export function prepMinutes(value: Value, qty: number | null): number | null {
+  const [cleanup, dough, filling, batch] = PREP.map(value)
+  return cleanup === null || dough === null || filling === null || !batch || qty === null ? null : cleanup + (qty * (dough + filling)) / batch
+}
+
 const NOT = 'not measured'
 /** in whole ones: 10 min, 21 s, 1 second, 2 seconds */
 export const count = (n: number | null, unit: 'min' | 's' | 'second') =>

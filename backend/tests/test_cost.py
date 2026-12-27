@@ -15,7 +15,8 @@ from cost import (BUY_KEYS, GRAMS_PER_LB as G, CostError, buy_cost, crossings, m
 CFG = {
     "pork_g": 10, "cabbage_g": 10, "wrapper_g": 10, "other_filling_g": 10,
     "cabbage_usd_per_lb": 1, "other_filling_usd_per_lb": 1,
-    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "max_shift_hours": 8, "prep_hours_per_day": 0, "folders": 1,  # no minimum or prep unless a test sets one
+    "fold_rate_per_hr": 100, "wage_hr": 20, "min_shift_hours": 0, "max_shift_hours": 8, "folders": 1,  # no minimum or prep unless a test sets one
+    "prep_cleanup_minutes_per_day": 0, "dough_mix_minutes": 0, "filling_mix_minutes": 0, "mix_batch_dumplings": 50,
     "machine_price": 1000, "machine_rate_per_hr": 500, "machine_life_years": 1, "open_days_per_year": 100,
     "machine_setup_clean_hours_per_day": 0, "machine_maintenance_pct_per_year": 0, "operator_min_shift_hours": 0,
     "hand_share": 0, "waste_pct": 0.1, "rent_energy_per_day": 50,
@@ -104,24 +105,47 @@ def test_shift_minimum_kicks_in_at_low_volume():
 
 
 def test_prep_fits_in_the_hand_shift_until_it_is_full():
-    c = {**CFG, "min_shift_hours": 4, "prep_hours_per_day": 1}  # 3 hours left to fold 300 in, at 100/hr
+    c = {**CFG, "min_shift_hours": 4, "prep_cleanup_minutes_per_day": 60}  # 3 hours left to fold 300 in, at 100/hr
     labor = lambda q, **more: make_cost({**c, **more}, q)["breakdown"]["labor"] * q  # noqa: E731
-    assert labor(200) == labor(200, prep_hours_per_day=0) == pytest.approx(labor(300)) == pytest.approx(4 * 20)
+    assert labor(200) == labor(200, prep_cleanup_minutes_per_day=0) == pytest.approx(labor(300)) == pytest.approx(4 * 20)
     assert labor(301) == pytest.approx(4.01 * 20) and labor(400) == pytest.approx(5 * 20)
     assert cost.labor_bends(c) == [300] and cost.labor_bends({**c, "folders": 2}) == [700]  # one prep, however many fold
     assert labor(800, folders=2) == pytest.approx(9 * 20)
-    assert labor(100, prep_hours_per_day=5) == pytest.approx(6 * 20)  # prep alone is longer than the shift
-    assert cost.labor_bends({**c, "prep_hours_per_day": 5}) == []
+    assert labor(100, prep_cleanup_minutes_per_day=300) == pytest.approx(6 * 20)  # prep alone is longer than the shift
+    assert cost.labor_bends({**c, "prep_cleanup_minutes_per_day": 300}) == []
 
 
 def test_prep_is_extra_for_the_machines_operator():
     c = {**CFG, "labor_mode": "machine"}
     for q in (50, 200):
-        rise = make_cost({**c, "prep_hours_per_day": 1}, q)["per_dumpling"] - make_cost(c, q)["per_dumpling"]
+        rise = make_cost({**c, "prep_cleanup_minutes_per_day": 60}, q)["per_dumpling"] - make_cost(c, q)["per_dumpling"]
         assert rise == pytest.approx(20 / q)  # paid by the minute: an hour's wage over the day
-    c = {**c, "prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5, "operator_min_shift_hours": 3}
+    c = {**c, "prep_cleanup_minutes_per_day": 60, "machine_setup_clean_hours_per_day": 0.5, "operator_min_shift_hours": 3}
     assert cost.labor_bends(c) == pytest.approx([1.5 * 500])
     assert make_cost(c, 100)["labor_hours_per_day"] == 3 and make_cost(c, 1000)["labor_hours_per_day"] == 3.5
+
+
+# made-up: half an hour of cleanup, and 24 minutes of mixing for every 60. that's 1/150 of an hour each: a folder at 100 an hour gets
+# 60 done with their mixing, the machine at 500 gets 1500 / 13
+MIXING = {"prep_cleanup_minutes_per_day": 30, "dough_mix_minutes": 10, "filling_mix_minutes": 14, "mix_batch_dumplings": 60}
+
+
+def test_mixing_takes_longer_the_more_you_make_and_the_cleanup_doesnt():
+    v = {**CFG, **MIXING}
+    assert [cost.prep_hours(v, q) * 60 for q in (0, 60, 90, 120)] == pytest.approx([30, 54, 66, 78])  # half a batch, half the time
+    for mode, rate in (("hand", 100), ("machine", 500)):
+        r = make_cost({**v, "labor_mode": mode}, 120)
+        assert r["labor_hours_per_day"] == pytest.approx(1.3 + 120 / rate)
+
+
+def test_bends_and_the_most_a_day_with_mixing_worked_out_by_hand():
+    c = {**CFG, **MIXING, "min_shift_hours": 4, "machine_setup_clean_hours_per_day": 0.5, "operator_min_shift_hours": 3}
+    assert cost.labor_bends(c) == pytest.approx([3.5 * 60]) and cost.labor_bends({**c, "folders": 2}) == pytest.approx([7.5 * 60])
+    assert cost.labor_bends({**c, "labor_mode": "machine"}) == pytest.approx([2 * 1500 / 13])
+    assert [cost.staff({**c, "folders": n}, 1)["most_per_day"] for n in (1, 2)] == [450, 930]  # 7.5 and 15.5 hours
+    assert [cost.staff(c, q)["needed"] for q in (450, 451, 930, 931)] == [1, 2, 2, 3]
+    # 40% by hand. the folders mix for all of them: 0.4 / 100 + 1 / 150 of an hour each. the machine has 0.6 / 500 and no mixing
+    assert cost.labor_bends({**c, "labor_mode": "mixed", "hand_share": 0.4}) == pytest.approx([3.5 / (0.8 / 75), 2.5 / 0.0012])
 
 
 def test_every_folder_is_paid():
@@ -133,7 +157,7 @@ def test_every_folder_is_paid():
 
 @pytest.mark.parametrize("shift", [4, 6, 8, 10])
 def test_a_day_too_long_for_one_folder_takes_more(shift):
-    c = {**CFG, "min_shift_hours": shift, "prep_hours_per_day": 1}
+    c = {**CFG, "min_shift_hours": shift, "prep_cleanup_minutes_per_day": 60}
     for qty, folders in [(700, 1), (701, 2), (1500, 2), (2000, 3)]:  # 100 an hour, 8 hours a day at most
         work = 1 + qty / 100
         r = make_cost(c, qty)
@@ -145,7 +169,7 @@ def test_a_day_too_long_for_one_folder_takes_more(shift):
 @pytest.mark.parametrize("folders", [1, 2, 3])
 def test_more_folders_cost_no_more_when_a_shift_is_at_most_half_a_day(folders):
     # n folders are needed only past n - 1 full days, and that's already n shifts of 4 hours
-    v = {**CFG, "min_shift_hours": 4, "prep_hours_per_day": 1, "folders": folders}
+    v = {**CFG, "min_shift_hours": 4, "prep_cleanup_minutes_per_day": 60, "folders": folders}
     assert all(cost.hand_hours(v, q) == max(folders * 4, 1 + q / 100) for q in range(1, 10_000))
     assert cost.labor_bends(v) == [(folders * 4 - 1) * 100]
 
@@ -153,10 +177,11 @@ def test_more_folders_cost_no_more_when_a_shift_is_at_most_half_a_day(folders):
 def test_labor_bends_at_every_full_shift_and_jumps_at_every_folder_more():
     c = {**CFG, "min_shift_hours": 6}  # the 4th folder's 6 hours are full from the start
     assert cost.labor_bends(c) == pytest.approx([600, 800, 800, 1200, 1600, 1600, 1800])
-    v = {**CFG, "fold_rate_per_hr": 218, "prep_hours_per_day": 0.1, "min_shift_hours": 8}
-    before, after = cost.labor_bends(v)[::2], cost.labor_bends(v)[1::2]
-    assert [cost.hand_hours(v, q) / 8 for q in before] == pytest.approx(range(1, 51))  # rounding doesn't add a folder
-    assert [cost.hand_hours(v, q) / 8 for q in after] == pytest.approx(range(2, 52))  # so it ends, though the steps don't
+    for prep in ({"prep_cleanup_minutes_per_day": 6}, MIXING):
+        v = {**CFG, "fold_rate_per_hr": 218, "min_shift_hours": 8, **prep}
+        before, after = cost.labor_bends(v)[::2], cost.labor_bends(v)[1::2]
+        assert [cost.hand_hours(v, q) / 8 for q in before] == pytest.approx(range(1, 51))  # rounding doesn't add a folder
+        assert [cost.hand_hours(v, q) / 8 for q in after] == pytest.approx(range(2, 52))  # so it ends, though the steps don't
 
 
 def test_machine_spreads_its_price_over_life_and_volume():
@@ -185,7 +210,7 @@ def test_an_operator_with_a_minimum_shift_is_paid_all_of_it():
 
 
 # made-up: 40% by hand. an hour of prep, half an hour of setup, and the machine is 11 a day with its upkeep
-MIXED = {**MACHINE, "labor_mode": "mixed", "hand_share": 0.4, "prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5,
+MIXED = {**MACHINE, "labor_mode": "mixed", "hand_share": 0.4, "prep_cleanup_minutes_per_day": 60, "machine_setup_clean_hours_per_day": 0.5,
          "min_shift_hours": 3}
 
 
@@ -200,6 +225,8 @@ def test_making_with_both_worked_out_by_hand():
     assert day(100, operator_min_shift_hours=2) == pytest.approx((5, 111))
     # 2000: 800 by hand take 9 hours, too long for one, so two shifts of 7. 1200 by machine take 2.9
     assert day(2000, min_shift_hours=7) == pytest.approx((16.9, 349))
+    # the folders mix for all 1000, 400 minutes, and clean up for 30: 4 + 43 / 6 hours next to the machine's 1.7
+    assert day(1000, **MIXING) == pytest.approx((5.7 + 43 / 6, 20 * (5.7 + 43 / 6) + 11))
     both = make_cost(MIXED, 100)
     machine = make_cost({**MIXED, "labor_mode": "machine"}, 100)
     assert {k: x for k, x in both["breakdown"].items() if k != "labor"} == {k: x for k, x in machine["breakdown"].items() if k != "labor"}
@@ -240,7 +267,7 @@ def test_the_share_by_hand_is_from_0_to_1(share):
 # shifts cost less a day (0-20) than the machine (31), and prep takes as long either way
 @pytest.mark.parametrize("shift,folders,prep", [(0, 1, 0), (1, 1, 0), (0.5, 2, 0), (1, 1, 0.5), (0, 1, 2)])
 def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders, prep):
-    c = {**MACHINE, "min_shift_hours": shift, "folders": folders, "prep_hours_per_day": prep}
+    c = {**MACHINE, "min_shift_hours": shift, "folders": folders, "prep_cleanup_minutes_per_day": 60 * prep}
     by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
     q = cost.machine_payback(c)["qty"]
     assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
@@ -256,10 +283,36 @@ def test_payback_counts_the_operators_whole_shift():
     assert make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] == pytest.approx(make_cost(c, q)["per_dumpling"])
     assert cost.machine_payback({**c, "min_shift_hours": 3})["qty"] > 0  # not cheaper than a hand shift of 60 a day
     assert cost.machine_payback({**c, "min_shift_hours": 4})["qty"] == 0
-    c = {**c, "prep_hours_per_day": 1}  # inside the operator's shift, on top of the folder's time
+    c = {**c, "prep_cleanup_minutes_per_day": 60}  # inside the operator's shift, on top of the folder's time
     q = cost.machine_payback(c)["qty"]
     assert q == pytest.approx((71 - 20) / 0.2)
     assert make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] == pytest.approx(make_cost(c, q)["per_dumpling"])
+
+
+def test_payback_with_mixing_worked_out_by_hand():
+    assert cost.machine_payback({**MACHINE, **MIXING})["qty"] == pytest.approx(31 / (20 / 100 - 20 / 500))  # mixing takes as long either way
+    # 11 + 5 hours of pay = 111 a day for the machine, by hand 10 of cleanup and 20 an hour for every 60
+    assert cost.machine_payback({**MACHINE, **MIXING, "operator_min_shift_hours": 5})["qty"] == pytest.approx((111 - 10) / 20 * 60)
+
+
+@pytest.mark.parametrize("shop", [
+    {}, {"min_shift_hours": 4, "operator_min_shift_hours": 5}, {"min_shift_hours": 7, "folders": 2, "machine_price": 18_000},
+    {"min_shift_hours": 8, "machine_price": 18_000, "operator_min_shift_hours": 6, "prep_cleanup_minutes_per_day": 0},
+    {"min_shift_hours": 10, "machine_rate_per_hr": 80, "machine_price": 12_000}, {"mix_batch_dumplings": 7, "min_shift_hours": 6, "machine_price": 9000},
+])
+def test_bends_the_most_a_day_and_payback_match_trying_every_volume(shop):
+    c = {**MACHINE, **MIXING, "hand_share": 0.4, **shop}
+    hours = {"hand": cost.hand_hours, "machine": cost.machine_hours, "mixed": cost.mixed_hours}
+    day = {m: [f(c, q) for q in range(2000)] for m, f in hours.items()}
+    for mode, h in day.items():
+        bends = cost.labor_bends({**c, "labor_mode": mode})
+        bent = [q for q in range(1, 1999) if abs(h[q - 1] + h[q + 1] - 2 * h[q]) > 1e-9]
+        assert all(any(abs(q - x) <= 1 for x in bends) for q in bent)  # none is missed, and none is made up
+        assert all(any(abs(q - x) <= 1 for q in bent) for x in bends if 1 < x < 1998)
+    most = cost.staff(c, 1)["most_per_day"]
+    assert [cost.staff(c, q)["needed"] - c["folders"] for q in (most, most + 1)] == [0, 1]
+    cheaper = next(q for q in range(2000) if cost._machine_fixed(c) + 20 * day["machine"][q] < 20 * day["hand"][q])
+    assert cheaper - 1 <= cost.machine_payback(c)["qty"] <= cheaper
 
 
 def test_payback_isnt_zero_when_a_free_machine_only_ties():
@@ -403,7 +456,7 @@ def test_every_key_is_in_assumptions_json():
 
 
 @pytest.mark.parametrize("fn,bad", [
-    (make_cost, {"wage_hr": -1}), (make_cost, {"truck_mpg": 0}), (make_cost, {"pork_g": "10"}),
+    (make_cost, {"wage_hr": -1}), (make_cost, {"truck_mpg": 0}), (make_cost, {"mix_batch_dumplings": 0}), (make_cost, {"pork_g": "10"}),
     (make_cost, {"labor_mode": "robot"}), (buy_cost, {"buy_case_price_date": "2025-13"}),
     (buy_cost, {"buy_case_price_date": "1999-12"}), (buy_cost, {"buy_case_price_date": "٢٠٢٥-٠١"}),
     (buy_cost, {"buy_case_price_date": 202508}), (buy_cost, {"passthrough_lag_months": 1.5}),

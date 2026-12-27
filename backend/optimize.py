@@ -106,7 +106,7 @@ def _machine_flips(cfg, q, gap):
     v = cost._values(cfg, cost.LABOR_KEYS["machine"])
     # never divides by 0: with unpaid work hand costs no more than the machine, which then isn't best
     hours = cost.machine_hours(v, q) + gap * q / v["wage_hr"]
-    return hours, q / (hours - v["prep_hours_per_day"] - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
+    return hours, q / (hours - cost.prep_hours(v, q) - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
 
 
 def _setup(cfg, costs, best, q, per_month):

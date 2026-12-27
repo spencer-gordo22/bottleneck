@@ -9,7 +9,7 @@ describe('what moves this answer', () => {
       [{}, { buy_dumpling_g: 12 }],
       [{ passthrough_pct: 0.3 }, { passthrough_pct: 0.9 }],
       [{ labor_mode: 'machine', operator_min_shift_hours: 0 }, { labor_mode: 'machine', operator_min_shift_hours: 3 }],
-      [{ labor_mode: 'machine', prep_hours_per_day: 0 }, { labor_mode: 'machine', prep_hours_per_day: 2 }],
+      [{ labor_mode: 'machine', prep_cleanup_minutes_per_day: 0 }, { labor_mode: 'machine', prep_cleanup_minutes_per_day: 60 }],
     ])
   })
 

@@ -46,7 +46,7 @@ ACTIONS = {
         "inputs": "the action, and whatever that action needs", "rules": "only the owner can approve it or turn it down"},
 }
 # the work, in order: what each step does, what goes in, what comes out, the station it's done at and the settings that
-# time it, which that station holds. dough and filling are done at the folding station, in its prep hour
+# time it, which that station holds. dough and filling are done at the folding station, before the folding
 STEPS = {
     "order": {
         "name": "Order and receive", "description": "gets the ingredients in, or the frozen dumplings when you buy",
@@ -55,12 +55,12 @@ STEPS = {
     "dough": {
         "name": "Make dough", "description": "mixes flour and water into dough for the wrappers",
         "in": [("ingredient", "flour")], "out": [("material", "dough")],
-        "station": "fold", "times": ["dough_mix_minutes", "mix_batch_dumplings", "prep_hours_per_day"]},
+        "station": "fold", "times": ["dough_mix_minutes", "mix_batch_dumplings", "prep_cleanup_minutes_per_day"]},
     "filling": {
         "name": "Prep filling", "description": "mixes the pork, the cabbage and the other filling",
         "in": [("ingredient", "pork"), ("ingredient", "cabbage"), ("ingredient", "other_filling")],
         "out": [("material", "filling")],
-        "station": "fold", "times": ["filling_mix_minutes", "mix_batch_dumplings", "prep_hours_per_day"]},
+        "station": "fold", "times": ["filling_mix_minutes", "mix_batch_dumplings", "prep_cleanup_minutes_per_day"]},
     "fold": {
         "name": "Fold", "description": "wraps the filling in the dough, by hand or by machine",
         "in": [("material", "dough"), ("material", "filling")], "out": [("dumpling", "house")],
@@ -102,7 +102,7 @@ HOME = {key: (t, i) for t, i, keys in [
                             "passthrough_pct", "passthrough_lag_months"]),
     ("supplier", "ingredients", ["make_deliveries_per_week"]),
     ("dumpling", "frozen", ["buy_dumpling_g"]),
-    ("station", "fold", ["fold_rate_per_hr", "folder_day_swing", "wage_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day", "folders", "hand_share", "learning_rate", "first_batch", "fold_cv_new", "fold_cv_hand", "fold_cv_machine",
+    ("station", "fold", ["fold_rate_per_hr", "folder_day_swing", "wage_hr", "min_shift_hours", "max_shift_hours", "prep_cleanup_minutes_per_day", "folders", "hand_share", "learning_rate", "first_batch", "fold_cv_new", "fold_cv_hand", "fold_cv_machine",
                          "machine_price", "machine_listing_price", "machine_duty_pct", "machine_freight", "machine_rate_per_hr", "machine_slowest_rate_per_hr", "machine_life_years",
                          "machine_setup_clean_hours_per_day", "machine_maintenance_pct_per_year", "operator_min_shift_hours",
                          "dough_mix_minutes", "filling_mix_minutes", "mix_batch_dumplings"]),

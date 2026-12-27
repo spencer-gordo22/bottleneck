@@ -45,7 +45,7 @@ it('tells on a tap what a piece is made of, its share, and where it comes from',
     '[pork_g]\n[wrapper_g]\n[cabbage_g]\n[other_filling_g]\nAlso counted: cabbage price, seasoning price, food wasted, the latest store prices.')
   expect(tap('Frozen', /^Ingredients/)).toMatch(/^20% of the cost\. The food inside, by your recipe\.\n/)
   expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and profit: .*at equal weight\.\n\[buy_case_price\]\n\[buy_dumpling_g\]\nAlso counted: /)
-  expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.45, prep \$0\.01\. A folder is paid a whole shift, busy or not\.\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]\nAlso counted: [^\[]*, dumplings a day\.$/)
+  expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.45, prep \$0\.01\. A folder is paid a whole shift, busy or not\.\n\[min_shift_hours\]\n\[prep_cleanup_minutes_per_day\]\n\[wage_hr\]\nAlso counted: mixing dough, mixing filling, mix size, longest shift, folding speed, people folding, dumplings a day\.$/)
   expect(tap('Machine', /^Labor/)).not.toContain('whole shift')
   expect(tap('Machine', /^Labor/)).toMatch(/: folding, setup and cleaning \$0\.03, prep \$0\.01\./)
 })
@@ -96,7 +96,7 @@ it('shows hand and machine mixed only when it has a cost, with where both kinds 
   const mixed = { ...p.breakdown.machine, folding: 0.2 }
   show({ costs: { ...p.costs, mixed: 0.37 }, breakdown: { ...p.breakdown, mixed }, breakdown_today: { ...p.breakdown_today, mixed } })
   expect(row('Mixed').querySelector('.total')!.textContent).toBe('$0.37')
-  expect(tap('Mixed', /^Labor/)).toMatch(/ The machine's operator is paid too\.\n\[hand_share\]\n\[min_shift_hours\]\n\[prep_hours_per_day\]\n\[wage_hr\]\n\[machine_setup_clean_hours_per_day\]\n/)
+  expect(tap('Mixed', /^Labor/)).toMatch(/ The machine's operator is paid too\.\n\[hand_share\]\n\[min_shift_hours\]\n\[prep_cleanup_minutes_per_day\]\n\[wage_hr\]\n\[machine_setup_clean_hours_per_day\]\n/)
 })
 
 it('draws nothing for a supplier under zero, and still says what it is', () => {

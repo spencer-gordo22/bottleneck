@@ -4,6 +4,7 @@ import { money, pct } from './format'
 import { cents, PIECES, whyBest, worth } from './pieces'
 import { Section } from './Section'
 import { Source } from './Source'
+import { PREP } from './steps'
 import type { Method, OptimizeResult } from './types'
 import { NAMES, WAYS, type weights } from './words'
 
@@ -11,8 +12,9 @@ import { NAMES, WAYS, type weights } from './words'
 type From = [string[], string[]]
 const RECIPE = ['pork_g', 'wrapper_g', 'cabbage_g', 'other_filling_g']
 const LB = ['cabbage_usd_per_lb', 'other_filling_usd_per_lb']
-const HAND: From = [['min_shift_hours', 'prep_hours_per_day', 'wage_hr'], ['max_shift_hours', 'fold_rate_per_hr', 'folders', 'qty_per_day']]
-const MACHINE: From = [['machine_setup_clean_hours_per_day', 'prep_hours_per_day', 'wage_hr'], ['machine_rate_per_hr', 'operator_min_shift_hours', 'qty_per_day']]
+const MIXING = PREP.slice(1)
+const HAND: From = [['min_shift_hours', 'prep_cleanup_minutes_per_day', 'wage_hr'], [...MIXING, 'max_shift_hours', 'fold_rate_per_hr', 'folders', 'qty_per_day']]
+const MACHINE: From = [['machine_setup_clean_hours_per_day', 'prep_cleanup_minutes_per_day', 'wage_hr'], [...MIXING, 'machine_rate_per_hr', 'operator_min_shift_hours', 'qty_per_day']]
 const both = (i: 0 | 1) => [...new Set([...HAND[i], ...MACHINE[i]])]
 const LABOR: Record<Method, From> = { buy: [[], []], hand: HAND, machine: MACHINE, mixed: [['hand_share', ...both(0)], both(1)] }
 

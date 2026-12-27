@@ -231,7 +231,7 @@ def test_every_station_shows_the_order_from_the_links_and_opens_without_one(clie
 
 
 def test_every_station_shows_its_own_numbers_with_a_source(client):
-    for i, keys in {"fold": ["fold_rate_per_hr", "machine_rate_per_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day"],
+    for i, keys in {"fold": ["fold_rate_per_hr", "machine_rate_per_hr", "min_shift_hours", "max_shift_hours", "prep_cleanup_minutes_per_day"],
                     "steam": ["steamer_capacity", "steam_minutes", "steam_max_wait_minutes", "steamers", "steamer_price", "steamer_energy_per_day"], "serve": ["serve_minutes_per_order"]}.items():
         shown = {p["key"]: p for p in client.get(f"/api/objects/station/{i}").json["properties"]}
         assert all(shown[k]["source"] for k in keys)
@@ -266,7 +266,7 @@ def test_a_step_is_timed_by_the_settings_of_its_station(client, fake):
     def shown(i):
         return {p["key"]: p["value"] for p in client.get(f"/api/objects/step/{i}").json["properties"]}
     assert shown("order")["time"] == "not modeled"
-    for step, key in {"dough": "prep_hours_per_day", "filling": "prep_hours_per_day", "fold": "fold_rate_per_hr",
+    for step, key in {"dough": "prep_cleanup_minutes_per_day", "filling": "prep_cleanup_minutes_per_day", "fold": "fold_rate_per_hr",
                       "steam": "steam_minutes", "serve": "serve_minutes_per_order"}.items():
         assert shown(step)[key] == fake[key]["value"]
     for i, p in rows("SELECT to_id, properties FROM links WHERE link_name = 'runs_at'"):

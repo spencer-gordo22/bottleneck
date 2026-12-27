@@ -8,6 +8,7 @@ import { MOST } from './plan'
 import type { Assumptions, Config, Range, SimulationResult, Station } from './types'
 import { Section } from './Section'
 import { Source } from './Source'
+import { PREP, prepMinutes } from './steps'
 import { Loading, Problem } from './ui'
 import { useLoad, usePutBack, useSettled } from './useLoad'
 import { shown, STATIONS } from './words'
@@ -199,7 +200,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
             {d.order.map((s) => {
               const st = d.stations[s]
               if (!st) return d.folded_stock && <FoldedAhead key={s} mode={d.mode} fold_rate_per_hr={d.fold_rate_per_hr} days={d.days} {...d.folded_stock} staff={staff} speed={behind(s)} size={sources(['dumplings_per_order'])}
-                prep={hoursOf('prep_hours_per_day')} longest={hoursOf('max_shift_hours')} day={sources(['prep_hours_per_day', 'max_shift_hours'])} />
+                prep={(prepMinutes(hoursOf, d.folded_stock.at_open.avg) ?? NaN) / 60} longest={hoursOf('max_shift_hours')} day={sources([...PREP, 'max_shift_hours'])} />
               const slow = slowest(d).includes(s)
               return (
                 <div key={s} className={`bar-row${slow ? ' bottleneck' : ''}`}>

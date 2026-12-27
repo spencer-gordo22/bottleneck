@@ -62,9 +62,9 @@ it('folds ahead at first: the hours it took and the stock it left, with no bar f
 })
 
 it('says how many folders it takes when prep and folding are longer than one can work in a day', async () => {
-  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: { avg: hours, min: 6, max: 20 } } }))
+  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(2000), hours: { avg: hours, min: 6, max: 20 } } }))
   const needs = () => rows()[0]!.match(/needs .*/)?.[0]
-  // 9 hours a day at most, one of them prep
+  // 9 hours a day at most, one of them prep: 5 mixes of 10 minutes and the cleanup
   for (const [hours, said] of [[7.9, undefined], [8, undefined], [8.1, 'needs 2 folders'], [17, 'needs 2 folders'], [17.1, 'needs 3 folders']] as const) {
     folding(hours)
     await screen.findByText('Folded stock')
@@ -73,7 +73,7 @@ it('says how many folders it takes when prep and folding are longer than one can
   }
   folding(8.1)
   await screen.findByText('needs 2 folders')
-  expect(opened('needs 2 folders')).toBe('Prep and folding take longer than one folder can work in a day.\nPrep time: 1 hour a day. My choice: made up\nLongest shift: 9 hours. My choice: made up')
+  expect(opened('needs 2 folders')).toBe('Prep and folding take longer than one folder can work in a day.\nPrep cleanup: 10 minutes a day. My choice: made up\nMixing dough: 4 minutes a batch. My choice: made up\nMixing filling: 6 minutes a batch. My choice: made up\nMix size: 400 dumplings. My choice: made up\nLongest shift: 9 hours. My choice: made up')
   press('Machine')
   await waitFor(() => expect(needs()).toBeUndefined())
   expect(opened('8 hours')).toMatch(/^The machine folds /)
@@ -84,7 +84,7 @@ it('says how many folders it takes when prep and folding are longer than one can
 })
 
 it('counts everyone on shift: the hours are for all of them, and it only needs more when their days are full', async () => {
-  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(3), hours: same(hours) } }), { folders: 2 })
+  const folding = (hours: number) => start((req) => ({ ...days(req), folded_stock: { at_open: same(2000), hours: same(hours) } }), { folders: 2 })
   folding(8.4) // 16.8 hours of folding and one of prep, in two days of 9
   await screen.findByText('Folded stock')
   expect(rows()[0]).toBe('Foldingdone before opening: 8 hours')

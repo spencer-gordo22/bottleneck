@@ -66,14 +66,14 @@ it('has a row for each input that moves the break-even, and no menu price row wi
   show(null)
   const table = await screen.findByRole('table')
   expect(within(table).getAllByRole('row').slice(1).map((r) => cells(r)[0])).toEqual(
-    ['Kitchen costs', 'Equal weight', 'Share passed on', 'Operator pay', 'Prep time'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
+    ['Kitchen costs', 'Equal weight', 'Share passed on', 'Operator pay', 'Prep cleanup'].map((name) => `${name} (no effect today)`)) // the made-up server always says the same
 })
 
-it('works out the machine’s break-even without prep and with two hours of it', async () => {
+it('works out the machine’s break-even without the prep cleanup and with an hour of it', async () => {
   vi.unstubAllGlobals()
-  fakeShop({ '/api/optimize': (body: OptimizeRequest) => ({ ...plan(body), break_even_qty: { hand: 1, machine: 50 + 30 * Number(body.config?.prep_hours_per_day) } }) })
+  fakeShop({ '/api/optimize': (body: OptimizeRequest) => ({ ...plan(body), break_even_qty: { hand: 1, machine: 50 + Number(body.config?.prep_cleanup_minutes_per_day) } }) })
   show(null)
-  expect(cells((await screen.findByRole('button', { name: 'Prep time' })).closest('tr')!)).toEqual(['Prep time', 'none → 50', '2 hours → 110'])
+  expect(cells((await screen.findByRole('button', { name: 'Prep cleanup' })).closest('tr')!)).toEqual(['Prep cleanup', 'none → 50', '60 min → 110'])
 })
 
 it('gives the machine’s operator no minimum shift, then the hand folder’s', async () => {

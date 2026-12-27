@@ -8,6 +8,7 @@ import { MOST, usable, type Typed } from './plan'
 import { Section } from './Section'
 import { SLIDER, type ShockPercents } from './shocks'
 import { Source } from './Source'
+import { PREP } from './steps'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
 import { Problem } from './ui'
 import { capital, INGREDIENTS, LABELS, speedNote } from './words'
@@ -140,7 +141,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
         {plan && (
           <p className="muted wide" aria-live="polite">
             {plan.staff.folders === 1 ? 'One person' : `${whole(plan.staff.folders)} people`} can fold up to{' '}
-            <Source tip={`Prep and folding, each working the longest day.\n${['folders', 'max_shift_hours', 'prep_hours_per_day', 'fold_rate_per_hr'].map(from).join('\n')}`}>
+            <Source tip={`Prep and folding, each working the longest day. More dumplings take more prep too.\n${['folders', 'max_shift_hours', 'fold_rate_per_hr', ...PREP].map(from).join('\n')}`}>
               {whole(plan.staff.most_per_day)}
             </Source>{' '}
             a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}

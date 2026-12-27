@@ -28,7 +28,7 @@ const a = (value: number, unit: string, source: string) => ({ value, unit, kind:
 const assumptions: Assumptions = {
   qty_per_day: a(90, 'dumplings/day', 'a made-up guess'), menu_price_per_dumpling: a(0.8, 'USD/dumpling', 'a made-up menu'),
   open_days_per_year: a(100, 'days/year', 'made up'),
-  wage_hr: a(2, 'USD/hr', 'a made-up wage'), prep_hours_per_day: a(0.45, 'hours/day', 'a made-up hour'),
+  wage_hr: a(2, 'USD/hr', 'a made-up wage'),
   steamers: a(1, 'count', 'made up'),
   machine_rate_per_hr: { ...a(600, 'dumplings/hr', 'a made-up listing'), kind: 'sourced' },
 }

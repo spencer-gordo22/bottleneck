@@ -11,7 +11,7 @@
     "wage_hr": 10,
     "min_shift_hours": 2,
     "max_shift_hours": 8,
-    "prep_hours_per_day": 0,
+    "prep_cleanup_minutes_per_day": 0,
     "dough_mix_minutes": 8,
     "filling_mix_minutes": 5,
     "mix_batch_dumplings": 40,

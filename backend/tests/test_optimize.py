@@ -12,7 +12,7 @@ import optimize as opt  # noqa: E402
 import scenario  # noqa: E402
 from app import app  # noqa: E402
 from cost import GRAMS_PER_LB as G, CostError, buy_cost, make_cost  # noqa: E402
-from test_cost import sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
+from test_cost import MIXING, sandbox  # noqa: E402,F401  made-up prices; the autouse db fixture
 from test_scenario import C  # noqa: E402  made-up values
 
 NONE = dict.fromkeys(opt.SHOCKS, 0)
@@ -39,7 +39,7 @@ def test_ranking_and_costs_match_the_cost_model_with_no_shock(qty, share, ways):
 def test_more_staff_folds_more_and_costs_more():
     # 100 an hour, 8 hours a day at most and an hour of prep between them: one folds 700 a day, two 1500
     # paid at least 4 hours each at 20 an hour, so at 200 a day one costs 80 and two 160
-    c = {"min_shift_hours": 4, "prep_hours_per_day": 1}
+    c = {"min_shift_hours": 4, "prep_cleanup_minutes_per_day": 60}
     one, two = best(200, **c), best(200, **c, folders=2)
     assert one["staff"] == {"folders": 1, "cost": one["costs"]["hand"], "most_per_day": 700, "needed": 1}
     assert two["staff"] == {"folders": 2, "cost": two["costs"]["hand"], "most_per_day": 1500, "needed": 2}
@@ -49,8 +49,9 @@ def test_more_staff_folds_more_and_costs_more():
 
 
 @pytest.mark.parametrize("folders", [1, 2, 7])
-def test_the_most_a_day_is_where_the_cost_takes_one_folder_more(folders):
-    c = {"fold_rate_per_hr": 218, "prep_hours_per_day": 0.1, "folders": folders}
+@pytest.mark.parametrize("prep", [{"prep_cleanup_minutes_per_day": 6}, MIXING])
+def test_the_most_a_day_is_where_the_cost_takes_one_folder_more(prep, folders):
+    c = {"fold_rate_per_hr": 218, **prep, "folders": folders}
     most = best(**c)["staff"]["most_per_day"]
     assert [best(q, **c)["staff"]["needed"] for q in (most, most + 1)] == [folders, folders + 1]
     assert best(**c, max_shift_hours=0.01)["staff"]["most_per_day"] == 0  # prep takes the whole day
@@ -176,6 +177,7 @@ BY_HAND = {**FRONT, "machine_price": 1e6, "buy_case_price": 200}
     ({**BY_HAND, "min_shift_hours": 4}, 1, 310),  # before the bend at 400: 310 - 80 - 50. 288 if the shift weren't paid in full
     ({**BY_HAND, "min_shift_hours": 7.5, "shop_lease_per_month": 13_000 / 3}, 1, 788),  # 520 + 60 a day, between a full shift at 750 and a 2nd folder over 800
     ({**FRONT, "shop_lease_per_month": 0, "wage_hr": 0, "rent_energy_per_day": 0, "machine_price": 0}, 1, 1),
+    ({**FRONT, **MIXING}, 1, 303),  # mixing 24 minutes for every 60 is 2 / 15 each, and the cleanup 10 a day: 302.4
     (FRONT, 0.065, 9600),  # 0.025 x 9600 - 60
     (FRONT, 0.063, None),  # 10,435
     (FRONT, 0.03, None),  # each one loses money
@@ -241,7 +243,7 @@ SHIFTS = {"min_shift_hours": 3, "operator_min_shift_hours": 0.5, "machine_setup_
 @pytest.mark.parametrize("shocks", [None, dict.fromkeys(opt.SHOCKS, 50),
                                     {"pork": 50, "flour": 20, "cabbage": -10, "seasoning": 40, "fuel": 100, "rent_energy": 30}])
 def test_the_parts_add_up_to_each_cost(qty, shocks):
-    shop = {**SHIFTS, "hand_share": 0.4, "prep_hours_per_day": 0.5}
+    shop = {**SHIFTS, "hand_share": 0.4, **MIXING}
     r, today = best(qty, shocks=shocks, **shop), best(qty, **shop)
     assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
     assert r["breakdown_today"] == today["breakdown_today"] == today["breakdown"]
@@ -251,9 +253,9 @@ def test_the_parts_match_a_hand_calculation():
     # 10 g of each: pork 4, the rest 1 a pound, 10% waste. pork +50% is 6, and the supplier passes on half the rise
     food = {"pork": 60 / G * 1.1, "flour": 10 / G * 1.1, "cabbage": 10 / G * 1.1, "seasoning": 10 / G * 1.1}
     r = best(100, shocks={"pork": 50}, machine_setup_clean_hours_per_day=1, machine_maintenance_pct_per_year=0.1,
-             prep_hours_per_day=0.5, min_shift_hours=2)
+             prep_cleanup_minutes_per_day=10, dough_mix_minutes=6, filling_mix_minutes=4, mix_batch_dumplings=50, min_shift_hours=2)
     gas = 4 * 10 / 20 / 500  # one run a week, over 500 dumplings
-    assert r["breakdown"]["hand"] == pytest.approx({  # 2 hours are paid: half an hour of prep, the rest is folding
+    assert r["breakdown"]["hand"] == pytest.approx({  # 2 hours are paid: half an hour of prep (2 mixes and the cleanup), the rest is folding
         **food, "folding": 20 * 1.5 / 100, "prep": 20 * 0.5 / 100, "rent_energy": 50 / 100, "delivery": gas})
     assert r["breakdown"]["machine"] == pytest.approx({
         **food, "folding": 20 * (1 + 100 / 500) / 100, "prep": 20 * 0.5 / 100, "rent_energy": 50 / 100, "delivery": gas,
@@ -348,7 +350,7 @@ def test_hand_break_even_counts_the_whole_shift():
 
 
 @pytest.mark.parametrize("changed", [
-    {"buy_case_price": 38}, {"buy_case_price": 36, "prep_hours_per_day": 1}, {"buy_case_price": 42, "min_shift_hours": 10},
+    {"buy_case_price": 38}, {"buy_case_price": 36, "prep_cleanup_minutes_per_day": 60}, {"buy_case_price": 42, "min_shift_hours": 10},
     {"rent_energy_per_day": 0, "buy_case_price": 25, "buy_deliveries_per_week": 800},  # by hand wins up to 2 folders
 ])
 def test_hand_break_even_with_several_folders_is_the_first_place_the_costs_meet(changed):
@@ -357,6 +359,20 @@ def test_hand_break_even_with_several_folders_is_the_first_place_the_costs_meet(
     be = best(**c)["break_even_qty"]["hand"]
     assert be > 800 and gap(be * (1 - 1e-6)) * gap(be * (1 + 1e-6)) < 0
     assert all(gap(be * i / 100) * gap(1) > 0 for i in range(1, 100))
+
+
+@pytest.mark.parametrize("way", cost.LABOR_KEYS)
+@pytest.mark.parametrize("changed", [
+    {}, {"min_shift_hours": 4, "operator_min_shift_hours": 3}, {"min_shift_hours": 8, "buy_case_price": 60}, {"min_shift_hours": 7, "buy_case_price": 80, "folders": 2},
+    {"buy_case_price": 20},  # never
+])
+def test_break_evens_with_mixing_match_trying_every_volume(way, changed):
+    c, prices = {**C, **MIXING, "hand_share": 0.4, **changed, "labor_mode": way}, cost.load_prices()
+    first = next((q for q in range(1, 5000) if make_cost(c, q, prices)["per_dumpling"] < buy_cost(c, q, prices)["per_dumpling"]), None)
+    be = scenario.run({}, 200, c)["break_even_qty"]["before"]
+    assert (be is None) == (first is None) == (changed == {"buy_case_price": 20}) and (first is None or first - 1 <= be <= first)
+    if way != "mixed":
+        assert best(**{**c, "hand_share": 0})["break_even_qty"][way] == be
 
 
 def test_machine_break_even_counts_the_operators_whole_shift():
@@ -377,8 +393,9 @@ def around(x):
     (200, None, {}, "buy"),
     (1000, None, {}, "hand"),
     (400, {"pork": 50, "rent_energy": 40}, {"min_shift_hours": 8}, "buy"),  # at the shocked prices
-    (1000, None, {"prep_hours_per_day": 1, "machine_setup_clean_hours_per_day": 0.5}, "hand"),
+    (1000, None, {"prep_cleanup_minutes_per_day": 60, "machine_setup_clean_hours_per_day": 0.5}, "hand"),
     (1000, None, {"operator_min_shift_hours": 3}, "hand"),  # paid longer than it takes to fold
+    (1000, None, {**MIXING, "buy_case_price": 100}, "hand"), (300, None, {**MIXING, "buy_case_price": 100, "operator_min_shift_hours": 4}, "hand"),
     (200, None, {"buy_case_price_date": "2025-10"}, "hand"),  # buying's cost is blank
     (200, None, {"hand_share": 0.3}, "buy"),  # mixing would be third
 ])
@@ -438,7 +455,7 @@ def test_none_or_all_by_hand_is_no_mix(share, qty):
 
 
 @pytest.mark.parametrize("share", [0.01, 0.3, 0.5, 0.9, 0.99])
-@pytest.mark.parametrize("changed", [{}, {"min_shift_hours": 8, "prep_hours_per_day": 1}, {"machine_rate_per_hr": 101, "min_shift_hours": 8},
+@pytest.mark.parametrize("changed", [{}, {"min_shift_hours": 8, "prep_cleanup_minutes_per_day": 60}, {"machine_rate_per_hr": 101, "min_shift_hours": 8},
                                      {"operator_min_shift_hours": 4, "min_shift_hours": 4}])
 def test_mixing_never_beats_a_machine_that_folds_faster_than_a_person(share, changed):
     # each dumpling moved to a folder takes longer, and the operator, setup and machine are paid all the same
@@ -468,6 +485,7 @@ def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     {"buy_case_price_date": "2025-10", "min_shift_hours": 3}, {"machine_price": 9000, "rent_energy_per_day": 0, "min_shift_hours": 1},
     {"min_shift_hours": 8, "machine_price": 1e6}, {"min_shift_hours": 7, "machine_price": 1e5, "buy_case_price": 25},  # a folder more every 800
     SLOW, {**SLOW, "hand_share": 0.5, "operator_min_shift_hours": 2}, {**SLOW, "buy_case_price": 100, "machine_price": 100},
+    MIXING, {**MIXING, "min_shift_hours": 7, "buy_case_price": 70, "machine_price": 1e5}, {**MIXING, **SLOW, "buy_case_price": 70},
 ])
 @pytest.mark.parametrize("qty", [0.5, 1, 30, 200, 450, 1000, 5000])
 def test_the_flip_volume_is_the_nearest_one_below(qty, changed):

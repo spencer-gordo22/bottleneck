@@ -29,9 +29,10 @@ LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by han
 RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_usd_per_lb", "other_filling_usd_per_lb"]
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
 STEAM_KEYS = ["steamers", "steamer_energy_per_day"]
-LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", "prep_hours_per_day", "folders"],
+PREP_KEYS = ["prep_cleanup_minutes_per_day", "dough_mix_minutes", "filling_mix_minutes", "mix_batch_dumplings"]
+LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", *PREP_KEYS, "folders"],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
-                          "machine_setup_clean_hours_per_day", "prep_hours_per_day", "machine_maintenance_pct_per_year",
+                          "machine_setup_clean_hours_per_day", *PREP_KEYS, "machine_maintenance_pct_per_year",
                           "operator_min_shift_hours"]}
 LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["machine"], "hand_share"]))
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
@@ -40,7 +41,7 @@ BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_ca
 SETUP_KEYS = ["setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]  # paid once, in no cost here
 LEAN = {k: f"{k}_lean" for k in SETUP_KEYS}  # the least a shop like this opens with
 POSITIVE = {"fold_rate_per_hr", "folders", "max_shift_hours", "machine_rate_per_hr", "machine_life_years", "open_days_per_year",
-            "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg"}  # divisors
+            "open_days_per_week", "buy_case_count", "buy_dumpling_g", "truck_mpg", "mix_batch_dumplings"}  # divisors
 
 
 def make_keys(mode="hand"):
@@ -174,6 +175,18 @@ def fold_rate_in_week(v, qty, week):
     return learned_fold_rate(v["fold_rate_per_hr"], folded, v["first_batch"], v["learning_rate"])
 
 
+def prep_hours(v, qty):
+    """Hours of prep a day: mixing dough and filling for this many dumplings, and a cleanup that takes as long whatever you
+    make. A part batch counts for its share: no jump at each batch, so a day's cost stays a straight line between its bends."""
+    mixing = qty * (v["dough_mix_minutes"] + v["filling_mix_minutes"]) / v["mix_batch_dumplings"]
+    return (v["prep_cleanup_minutes_per_day"] + mixing) / 60
+
+
+def _with_mixing(v, rate):
+    """Dumplings an hour when mixing their dough and filling counts too, on top of folding them at this rate."""
+    return rate / (1 + prep_hours({**v, "prep_cleanup_minutes_per_day": 0}, rate))
+
+
 def _folders(v, hours):
     """People it takes to do this many hours of work in a day, at least the shop's own folders."""
     # a hair over a full day is rounding, not work for one more
@@ -183,15 +196,15 @@ def _folders(v, hours):
 def staff(v, qty):
     """The shop's own folders: the whole dumplings a day they can prep for and fold working max_shift_hours each, and how
     many people this volume takes."""
-    most = (v["folders"] * v["max_shift_hours"] - v["prep_hours_per_day"]) * v["fold_rate_per_hr"]
+    most = (v["folders"] * v["max_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"])
     return {"folders": v["folders"], "most_per_day": max(0, math.floor(most * (1 + 1e-12))),  # as in _folders: a hair is rounding
-            "needed": _folders(v, v["prep_hours_per_day"] + qty / v["fold_rate_per_hr"])}
+            "needed": _folders(v, prep_hours(v, qty) + qty / v["fold_rate_per_hr"])}
 
 
 def hand_hours(v, qty, rate=None):
     """Hours of prep and hand folding paid a day, all folders together. Both are done ahead in one block, and each folder
     is paid a shift: at least min_shift_hours, however little there is to do. Nobody works past max_shift_hours."""
-    hours = v["prep_hours_per_day"] + qty / (rate or v["fold_rate_per_hr"])
+    hours = prep_hours(v, qty) + qty / (rate or v["fold_rate_per_hr"])
     return max(_folders(v, hours) * v["min_shift_hours"], hours)
 
 
@@ -199,7 +212,7 @@ def _hand_bends(v):
     """Hours of work by hand where the hours paid bend: every folder's shift is full, or it takes one more folder. That can
     add pay all at once, so it's two, a hair apart: the straight line between them is the jump."""
     shift, day = v["min_shift_hours"], v["max_shift_hours"]
-    first, bends = math.floor(_folders(v, v["prep_hours_per_day"])), []
+    first, bends = math.floor(_folders(v, prep_hours(v, 0))), []
     # shortcut: after 50 more folders the steps are taken for one straight line; look further if a shop ever gets there
     for n in range(first, first + 50):
         full, most = max(n, v["folders"]) * shift, n * day
@@ -215,13 +228,14 @@ def machine_hours(v, qty):
     """Hours of the machine's operator paid a day: prep, setup and cleaning, then as long as it takes to fold, or
     operator_min_shift_hours if that's longer."""
     return max(v["operator_min_shift_hours"],
-               v["prep_hours_per_day"] + v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"])
+               prep_hours(v, qty) + v["machine_setup_clean_hours_per_day"] + qty / v["machine_rate_per_hr"])
 
 
 def _split(v, qty):
-    """What the folders do and what the machine does when both fold: (values, dumplings a day) for each. The prep is the
-    folders'."""
-    return (v, qty * v["hand_share"]), ({**v, "prep_hours_per_day": 0}, qty * (1 - v["hand_share"]))
+    """What the folders do and what the machine does when both fold: (values, dumplings a day) for each. All the prep is the
+    folders': only their share of each batch they mix is left for them to fold."""
+    return (({**v, "mix_batch_dumplings": v["mix_batch_dumplings"] * v["hand_share"]}, qty * v["hand_share"]),
+            ({**v, **dict.fromkeys(PREP_KEYS[:3], 0)}, qty * (1 - v["hand_share"])))
 
 
 def mixed_hours(v, qty):
@@ -242,7 +256,7 @@ def labor_bends(cfg):
         hours, rate = [v["operator_min_shift_hours"] - v["machine_setup_clean_hours_per_day"]], v["machine_rate_per_hr"]
     else:
         hours, rate = _hand_bends(v), v["fold_rate_per_hr"]
-    return sorted({qty for h in hours if (qty := (h - v["prep_hours_per_day"]) * rate) > 0})
+    return sorted({qty for h in hours if (qty := (h - prep_hours(v, 0)) * _with_mixing(v, rate)) > 0})
 
 
 def _machine_fixed(v):
@@ -267,12 +281,11 @@ def machine_payback(config):
     wins = [x for x in labor_bends({**v, "labor_mode": "hand"})
             if fixed + wage * machine_hours(v, x) < wage * hand_hours(v, x)]
     # past the full shift each dumpling costs fold time by hand and machine time by machine
-    by_hand = wage / v["fold_rate_per_hr"]
-    saved = by_hand - wage / v["machine_rate_per_hr"]
+    saved = wage / v["fold_rate_per_hr"] - wage / v["machine_rate_per_hr"]
     if saved > 0:
-        # it has to beat both what the operator's work costs and their minimum shift; prep takes as long either way
+        # it has to beat both what the operator's work costs, where prep takes as long either way, and their minimum shift
         wins.append(max((fixed + wage * v["machine_setup_clean_hours_per_day"]) / saved,
-                        (fixed + wage * (v["operator_min_shift_hours"] - v["prep_hours_per_day"])) / by_hand))
+                        (fixed / wage + v["operator_min_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"])))
     return {"qty": min(wins, default=None), "missing": []}
 
 

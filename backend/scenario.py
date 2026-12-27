@@ -156,7 +156,7 @@ def long_run_parts(cfg, shocks, prices):
     def make_at(qty):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
         machine = {"machine": cost._machine_fixed(v) / qty} if cost._mode(cfg) != "hand" else {}
-        prep = v["wage_hr"] * v["prep_hours_per_day"] / qty
+        prep = v["wage_hr"] * cost.prep_hours(v, qty) / qty
         return {**alone, "folding": b["labor"] - prep - sum(machine.values()), "prep": prep,
                 "rent_energy": b["rent_energy"] * rent, "delivery": b["delivery"] * gas, **machine}
 
