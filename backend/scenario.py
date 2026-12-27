@@ -100,7 +100,7 @@ def _learning(cfg, v, q):
         return cost.fold_rate_in_week({**v, **lv}, q, w)
 
     def labor(w):  # faster folding saves nothing while the minimum shift isn't full
-        return v["wage_hr"] * cost.hand_hours(v, q, rate(w)) / q
+        return v["wage_hr"] * cost.hand_hours(v, q, rate(w)) / q * cost.per_good(v, mode)
 
     def week(w):
         return {"fold_rate_per_hr": rate(w), "hand_labor_per_dumpling": labor(w)}
@@ -123,11 +123,12 @@ def _shocked(cfg, v, s, prices):
     rent = 1 + s["rent_energy"]  # the kitchen is ours, steamers too: the supplier has nothing to pass on
     ing_old, ing_new = _ingredients(v, old), _ingredients(v, new)
     extra = v["passthrough_pct"] * (ing_new - ing_old)
+    food = (1 + v["waste_pct"]) * cost.per_good(v, cost._mode(cfg))  # what a sold one of ours takes; the rest has its bad ones in it already
 
     def make_at(qty, ing=ing_old, gas_mult=1, rent_mult=1, labor=None):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
         labor = b["labor"] if labor is None else labor
-        return ing * (1 + v["waste_pct"]) + labor + b["rent_energy"] * rent_mult + b["delivery"] * gas_mult
+        return ing * food + labor + b["rent_energy"] * rent_mult + b["delivery"] * gas_mult
 
     def buy_at(qty, add=0, gas_mult=1, rent_mult=1):
         r = cost.buy_cost(cfg, qty, prices)
@@ -150,13 +151,14 @@ def long_run_parts(cfg, shocks, prices):
     cost, and buy gives None when that's blank."""
     v = _inputs(cfg)
     old, new, gas, rent, extra, *_ = _shocked(cfg, v, _shocks(shocks), prices)
-    alone = {k: _ingredients(v, {**dict.fromkeys(new, 0), k: p}) * (1 + v["waste_pct"]) for k, p in new.items()}
+    good = cost.per_good(v, cost._mode(cfg))
+    alone = {k: _ingredients(v, {**dict.fromkeys(new, 0), k: p}) * (1 + v["waste_pct"]) * good for k, p in new.items()}
     basket = _ingredients(v, old)
 
     def make_at(qty):
         b = cost.make_cost(cfg, qty, prices)["breakdown"]
-        machine = {"machine": cost._machine_fixed(v) / qty} if cost._mode(cfg) != "hand" else {}
-        prep = v["wage_hr"] * cost.prep_hours(v, qty) / qty
+        machine = {"machine": cost._machine_fixed(v) / qty * good} if cost._mode(cfg) != "hand" else {}
+        prep = v["wage_hr"] * cost.prep_hours(v, qty) / qty * good
         return {**alone, "folding": b["labor"] - prep - sum(machine.values()), "prep": prep,
                 "rent_energy": b["rent_energy"] * rent, "delivery": b["delivery"] * gas, **machine}
 

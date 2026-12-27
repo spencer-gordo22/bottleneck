@@ -22,6 +22,7 @@ GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model 
 MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
 MOST = {"open_days_per_year": 366}
 MOST_STEAMERS = 3
+MOST_SCRAP = 0.5
 PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "APUS49A74714"
 BASKET = (PORK, FLOUR, CABBAGE)
 LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by hand_share
@@ -30,10 +31,11 @@ RECIPE_KEYS = ["pork_g", "cabbage_g", "wrapper_g", "other_filling_g", "cabbage_u
 DELIVERY_KEYS = ["delivery_miles", "truck_mpg", "open_days_per_week"]
 STEAM_KEYS = ["steamers", "steamer_energy_per_day"]
 PREP_KEYS = ["prep_cleanup_minutes_per_day", "dough_mix_minutes", "filling_mix_minutes", "mix_batch_dumplings"]
-LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", *PREP_KEYS, "folders"],
+SCRAP = {"hand": "hand_scrap_pct", "machine": "machine_scrap_pct"}  # the share that comes out bad
+LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_shift_hours", *PREP_KEYS, "folders", SCRAP["hand"]],
               "machine": ["machine_price", "machine_rate_per_hr", "machine_life_years", "open_days_per_year", "wage_hr",
                           "machine_setup_clean_hours_per_day", *PREP_KEYS, "machine_maintenance_pct_per_year",
-                          "operator_min_shift_hours"]}
+                          "operator_min_shift_hours", SCRAP["machine"]]}
 LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["machine"], "hand_share"]))
 BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "dough_water_share",
                                                        "buy_case_price_date",
@@ -105,6 +107,10 @@ def _values(cfg, keys):
         elif k == "hand_share":
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
                 raise CostError(f"hand_share must be a number from 0 to 1 (0.3 = 30% by hand), got {v!r}")
+        elif k in SCRAP.values():
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise CostError(f"{k} must be a number from 0 to {MOST_SCRAP} (0.1 = 10% bad), got {v!r}")
+            v = min(MOST_SCRAP, max(0, v))
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= MOST.get(k, MAX) or (k in POSITIVE and v == 0):
             raise CostError(f"{k} must be a number {'above 0, up to' if k in POSITIVE else 'from 0 to'} {MOST.get(k, MAX):,.0f}")
         out[k] = v
@@ -259,6 +265,16 @@ def labor_bends(cfg):
     return sorted({qty for h in hours if (qty := (h - prep_hours(v, 0)) * _with_mixing(v, rate)) > 0})
 
 
+def per_good(v, mode):
+    """What a dumpling made this way costs is multiplied by this for one you can sell: the bad ones are paid for too."""
+    # shortcut: this raises the day's fixed costs too, a little more than they'd really rise; price q / (1 - bad) made a day if that matters
+    if mode == "mixed":
+        bad = v["hand_share"] * v[SCRAP["hand"]] + (1 - v["hand_share"]) * v[SCRAP["machine"]]
+    else:
+        bad = v[SCRAP[mode]]
+    return 1 / (1 - bad)
+
+
 def _machine_fixed(v):
     """USD a day the machine costs before it folds anything: its price over its life, plus upkeep."""
     return (v["machine_price"] / (v["machine_life_years"] * v["open_days_per_year"])
@@ -297,13 +313,16 @@ def make_cost(config, qty, prices=None):
         "waste": ingredients * v["waste_pct"],
         "delivery": _delivery(v, gas, v["make_deliveries_per_week"], q),
     }
+    good = per_good(v, mode)
+    breakdown = {k: x * good for k, x in breakdown.items()}
     return {"qty": q, "labor_mode": mode, "per_dumpling": sum(breakdown.values()), "breakdown": breakdown,
             "labor_hours_per_day": hours, "prices_as_of": {"pork": pork_date, "flour": flour_date, "gas": gas_date}}
 
 
 def machine_payback(config, prices=None):
     """Dumplings a day where folding by machine starts to cost less than by hand. qty is 0 when it does from the first
-    dumpling and None when it never does; until is where by hand costs less again and for good; missing lists the null values it needs."""
+    dumpling and None when it never does; until is where by hand costs less again and for good, which takes many bad
+    ones by machine; missing lists the null values it needs."""
     cfg = config or {}
     gaps = missing(cfg, _assumptions(), list(dict.fromkeys(make_keys("hand") + make_keys("machine"))))
     if gaps:

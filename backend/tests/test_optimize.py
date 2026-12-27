@@ -17,6 +17,7 @@ from test_scenario import C  # noqa: E402  made-up values
 
 NONE = dict.fromkeys(opt.SHOCKS, 0)
 SHOP = {**C, "qty_per_day": 200, "menu_price_per_dumpling": 2}  # made-up
+BAD = {"hand_scrap_pct": 0.05, "machine_scrap_pct": 0.1}
 
 
 def best(qty=200, price=2, shocks=None, **changed):
@@ -364,7 +365,7 @@ def test_hand_break_even_with_several_folders_is_the_first_place_the_costs_meet(
 @pytest.mark.parametrize("way", cost.LABOR_KEYS)
 @pytest.mark.parametrize("changed", [
     {}, {"min_shift_hours": 4, "operator_min_shift_hours": 3}, {"min_shift_hours": 8, "buy_case_price": 60}, {"min_shift_hours": 7, "buy_case_price": 80, "folders": 2},
-    {"buy_case_price": 20},  # never
+    {"min_shift_hours": 4, "buy_case_price": 60, **BAD}, {"buy_case_price": 20},  # never
 ])
 def test_break_evens_with_mixing_match_trying_every_volume(way, changed):
     c, prices = {**C, **MIXING, "hand_share": 0.4, **changed, "labor_mode": way}, cost.load_prices()
@@ -485,7 +486,7 @@ def test_only_the_machine_has_an_operator_and_a_speed_to_flip_on():
     {"buy_case_price_date": "2025-10", "min_shift_hours": 3}, {"machine_price": 9000, "rent_energy_per_day": 0, "min_shift_hours": 1},
     {"min_shift_hours": 8, "machine_price": 1e6}, {"min_shift_hours": 7, "machine_price": 1e5, "buy_case_price": 25},  # a folder more every 800
     SLOW, {**SLOW, "hand_share": 0.5, "operator_min_shift_hours": 2}, {**SLOW, "buy_case_price": 100, "machine_price": 100},
-    MIXING, {**MIXING, "min_shift_hours": 7, "buy_case_price": 70, "machine_price": 1e5}, {**MIXING, **SLOW, "buy_case_price": 70},
+    MIXING, {**MIXING, "min_shift_hours": 7, "buy_case_price": 70, "machine_price": 1e5}, {**MIXING, **SLOW, "buy_case_price": 70}, {**SLOW, **BAD},
 ])
 @pytest.mark.parametrize("qty", [0.5, 1, 30, 200, 450, 1000, 5000])
 def test_the_flip_volume_is_the_nearest_one_below(qty, changed):
@@ -499,6 +500,28 @@ def test_the_flip_volume_is_the_nearest_one_below(qty, changed):
         under, over = around(flip["qty"])
         assert (best(under, **changed)["best"], best(over, **changed)["best"]) == (flip["to"], r["best"])
         assert {best(x, **changed)["best"] for x in steps if x > flip["qty"]} <= {r["best"]}
+
+
+def test_bad_dumplings_are_in_every_cost_that_is_shown():
+    shop = {**MIXING, **BAD, "hand_share": 0.4, "learning_rate": 0.2, "first_batch": 500}
+    for shocks in (None, {"pork": 50, "fuel": 20, "rent_energy": 30}):
+        r = best(shocks=shocks, **shop)
+        assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
+    # each piece of a good one's cost is its share of the bad ones' too
+    one, none = (best(**{**shop, "machine_scrap_pct": x})["breakdown"]["machine"] for x in (0.1, 0))
+    assert one == pytest.approx({k: x / 0.9 for k, x in none.items()})
+    now = best(**shop)["costs"]
+    for way in cost.LABOR_KEYS:
+        c = {**C, **shop, "labor_mode": way}
+        week = scenario.run({}, 200, c)["weeks"][0]["make_per_dumpling"]
+        assert now[way] == pytest.approx(week) == pytest.approx(make_cost(c, 200)["per_dumpling"])
+
+
+def test_the_operator_and_speed_that_flip_it_count_the_machines_bad_dumplings():
+    r = best(1000, machine_scrap_pct=0.1)
+    (short, long), (slow, fast) = around(r["flips"]["operator_hours"]), around(r["flips"]["machine_rate_per_hr"])
+    assert [best(1000, machine_scrap_pct=0.1, operator_min_shift_hours=h)["best"] for h in (short, long)] == ["machine", r["runner_up"]]
+    assert [best(1000, machine_scrap_pct=0.1, machine_rate_per_hr=x)["best"] for x in (slow, fast)] == [r["runner_up"], "machine"]
 
 
 def test_the_flip_volume_is_at_the_shocked_prices():
