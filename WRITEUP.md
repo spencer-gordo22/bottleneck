@@ -30,7 +30,7 @@ Reality check: most small dumpling shops fold by hand, and it's part of what the
 - **A copy of the shop per visitor, in SQLite.** Strangers can't break the demo for each other, but changes disappear on reload and it only works on one server. At scale I'd move to Postgres.
 - **Operator paid by the minute, folder paid a full shift.** It matches how a shop would actually staff it. The site shows both and the headline shows this caveat at the top.
 - **Comparing equal weight, not equal count.** A frozen dumpling is half the size of mine, so per piece frozen looks cheaper than it is.
-- **The simulator folds ahead by default.** It assumes the stock is exactly what sells, so it can't show stockouts or spoilage.
+- **The simulator folds ahead by default.** It assumes the stock is exactly what gets ordered, so it can't show stockouts or spoilage. Orders it doesn't serve were still in the kitchen at closing.
 
 ## Assumptions
 
