@@ -174,6 +174,14 @@ it('counts the steamers you type in what the summary says they can cook', async 
   await waitFor(() => expect(said()).toBe('Your 2 steamers cook at most 120 a day. We count all 121 as sold.'))
 })
 
+it('works out the time each step takes, and the prep, for what you typed', async () => {
+  await openVolume()
+  type('Dumplings a day', 120)
+  type('Machine speed, per hour', 1800)
+  await waitFor(() => expect(document.querySelector('#time p')!.textContent).toMatch(/^Paid prep at 120 a day: 13 min\./)) // 10 of cleanup and 0.3 of a 10 minute mix
+  expect(document.querySelector('#time small')!.textContent).toMatch(/, 2 s by machine\.$/)
+})
+
 it('asks no more for a change of the mix than for one of the price changes', async () => {
   await openVolume()
   openWeeks()

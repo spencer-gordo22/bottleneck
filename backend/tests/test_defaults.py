@@ -149,3 +149,20 @@ def test_at_1000_a_day_the_runner_up_is_not_who_wins_under_the_flip_volume():
     r = optimize.run(qty_per_day=1000)
     assert (r["best"], r["runner_up"]) == ("machine", "hand")
     assert r["flips"]["under_qty"] == {"qty": pytest.approx(124.26, abs=0.005), "to": "buy"}
+
+
+def test_the_link_preview_says_the_answer_with_nothing_changed():
+    dbmod.build()
+    r = optimize.run()
+    page = (Path(__file__).resolve().parents[2] / "frontend" / "index.html").read_text()
+    assert r["best"] == "machine" and page.count(f"Cheapest plan: make with a machine. ${r['costs']['machine']:.2f} a dumpling, {r['margin']:.0%} margin.") == 2
+
+
+def test_only_the_gas_price_is_from_los_angeles():
+    dbmod.build()
+    conn = dbmod.get_db()
+    try:
+        where = {s: source.rsplit(", ", 1)[1] for s, source in conn.execute("SELECT object_id, source FROM object_properties WHERE key = 'latest_price'")}
+    finally:
+        conn.close()
+    assert where.pop(cost.GAS) == "los angeles" and set(where.values()) == {"national"}
