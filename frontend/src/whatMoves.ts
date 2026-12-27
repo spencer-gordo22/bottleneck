@@ -6,7 +6,7 @@ import { LABELS } from './words'
 const WINS: Record<Method, string> = { buy: 'frozen wins', hand: 'folding by hand wins', machine: 'the machine still wins', mixed: 'mixed wins' }
 
 /** each input with what it means and its two settings; ours = the weight of one of your dumplings, which switches the
- *  adjustment off, shift = the hours a hand folder is paid at least, staffed = the best plan with the operator paid them too */
+ *  adjustment off, shift = the hours a hand folder is paid at least, staffed = the cheapest plan with the operator paid them too */
 export const movers = (ours: number, shift: number, staffed: Pick<OptimizeResult, 'best' | 'qty_per_day'> | null): { name: string; about: string; settings: [string, Config][] }[] => [
   { name: 'Kitchen costs', about: LABELS.rent_energy_per_day, settings: [['$20', { rent_energy_per_day: 20 }], ['$45', { rent_energy_per_day: 45 }]] },
   { name: 'Equal weight', about: 'a frozen dumpling is lighter than yours, so we compare the same weight of food. Without that, one frozen dumpling counts as one of yours', settings: [['yes', {}], ['no', { buy_dumpling_g: ours }]] },

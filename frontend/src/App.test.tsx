@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// the whole page against a made-up server: what you move or type reaches the best plan and its tiles
+// the whole page against a made-up server: what you move or type reaches the cheapest plan and its tiles
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -37,7 +37,7 @@ beforeEach(async () => {
   startOver() // each test is a new visitor
   sent = fakeShop({ '/api/decisions': () => log })
   render(<App />)
-  await screen.findByText('Best plan: make with a machine.')
+  await screen.findByText('Cheapest plan: make with a machine.')
 })
 afterEach(() => {
   cleanup()
@@ -128,14 +128,14 @@ it('works out every section with the staff and the machine you type, and never c
   expect(document.body.innerHTML).not.toContain('Set by a decision')
 })
 
-it('says under the best plan what the operator’s pay does to it, the same whichever way it is paid', async () => {
+it('says under the cheapest plan what the operator’s pay does to it, the same whichever way it is paid', async () => {
   cleanup()
   sent = fakeShop({ '/api/optimize': (r: OptimizeRequest) => ({ ...plan(r), best: r.config?.operator_min_shift_hours ? 'buy' : 'machine' }) })
   render(<App />)
   const line = 'Machine wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, buy frozen.'
-  expect((await screen.findByText('Best plan: make with a machine.')).nextElementSibling!.textContent).toBe(line)
+  expect((await screen.findByText('Cheapest plan: make with a machine.')).nextElementSibling!.textContent).toBe(line)
   fireEvent.click(screen.getByRole('button', { name: '3-hour minimum' }))
-  expect((await screen.findByText('Best plan: buy frozen.')).nextElementSibling!.textContent).toBe(line)
+  expect((await screen.findByText('Cheapest plan: buy frozen.')).nextElementSibling!.textContent).toBe(line)
 })
 
 it('tries what another plan wins at from the line under the machine, and moves the focus to the reset that undoes it', async () => {
@@ -287,8 +287,8 @@ describe('start over', () => {
   })
 })
 
-it('says in the summary that the shop is already on the best plan', () => {
-  expect(screen.getByText(/That's the best plan/).closest('#summary')).not.toBeNull()
+it('says in the summary that the shop is already on the cheapest plan', () => {
+  expect(screen.getByText(/That's the cheapest plan/).closest('#summary')).not.toBeNull()
 })
 
 /** saves a decision as the owner; the server's log then reads like this */
@@ -304,7 +304,7 @@ async function decide(next: object[]) {
 const saved = (at: string, changes_json: object = {}) => ({ id: 1, action: 'order_supplies', role: 'owner', at, reason: 'made up', status: 'applied', proposal_id: null,
   inputs_json: { ingredient: 'pork', lbs: 1 }, changes_json, config_json: {}, prices_json: {}, expected_json: { status: 'not_computed', missing: [] } })
 
-it('works out the best plan again after a decision', async () => {
+it('works out the cheapest plan again after a decision', async () => {
   const before = asked().length
   await decide([saved('2030-01-02 10:00:00')])
   await waitFor(() => expect(asked()).toHaveLength(before + 1))
@@ -357,7 +357,7 @@ it('waits for the plan you typed before it can be applied', async () => {
   await waitFor(() => expect(apply.disabled).toBe(false))
 })
 
-describe('applying the best plan', () => {
+describe('applying the cheapest plan', () => {
   const calls = (path: string) => sent.filter(([p]) => p === path).length
   const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
   const result = (decision_id: number) => ({ ok: true, decision_id, status: 'applied', changes: {}, changed: [], expected: { status: 'not_computed', missing: [] } })
@@ -381,7 +381,7 @@ describe('applying the best plan', () => {
   const finishesOnce = async () => {
     expect(button('Switching…').disabled).toBe(true)
     finish()
-    await screen.findByText(/That's the best plan/)
+    await screen.findByText(/That's the cheapest plan/)
     expect(calls('/api/actions/buy_machine')).toBe(1)
     expect(screen.queryByRole('alert')).toBeNull()
   }
@@ -394,9 +394,9 @@ describe('applying the best plan', () => {
 
   it('carries on when the plan fails to load and comes back', async () => {
     type('Dumplings a day', -1)
-    await screen.findByText(/^Couldn't work out the best plan.*a made-up refusal/i)
+    await screen.findByText(/^Couldn't work out the cheapest plan.*a made-up refusal/i)
     type('Dumplings a day', '')
-    await screen.findByText(/^Best plan/)
+    await screen.findByText(/^Cheapest plan/)
     await finishesOnce()
   })
 
@@ -409,7 +409,7 @@ describe('applying the best plan', () => {
   })
 })
 
-it('says your copy was reset when the best plan is applied to one that is gone, until you start over', async () => {
+it('says your copy was reset when the cheapest plan is applied to one that is gone, until you start over', async () => {
   cleanup()
   sent = fakeShop({ '/api/summary': () => ({ ok: true, mode: 'buy', labor_mode: 'hand', break_even_qty: 40, hand: { break_even_qty: 120 } }) })
   render(<App />)
@@ -422,7 +422,7 @@ it('says your copy was reset when the best plan is applied to one that is gone, 
   fireEvent.click(apply)
   const notice = await screen.findByText('Your copy was reset when the server restarted.')
   expect(document.activeElement).toBe(notice) // so it is read out, and what you were typing presses nothing
-  await screen.findByText(/^Best plan: make with a machine/)
+  await screen.findByText(/^Cheapest plan: make with a machine/)
   expect(sent.filter(([path]) => path.startsWith('/api/actions')).map(([path, , session]) => [path, session])).toEqual([['/api/actions/buy_machine', before]])
   expect(sent.at(-1)![2]).not.toBe(before)
   expect(screen.getByRole('combobox', { name: 'Who are you?' })).toHaveProperty('value', 'owner') // still you
@@ -445,7 +445,7 @@ it.each(['Switch to buying', 'Approve', 'Turn down'])('says your copy was reset 
   fireEvent.click(screen.getByRole('button', { name }))
   await screen.findByText('Your copy was reset when the server restarted.')
   expect(sent[asks]).toEqual(['/api/decisions', {}, before])
-  await screen.findByText(/^Best plan: make with a machine/)
+  await screen.findByText(/^Cheapest plan: make with a machine/)
   screen.getByText('No decisions yet. Each one is saved here, with its reason.')
   expect(sent.at(-1)![2]).not.toBe(before)
   expect(sent.filter(([path]) => /actions|proposals/.test(path))).toEqual([])
@@ -459,7 +459,7 @@ it('can try again when the shop doesn’t load, without starting over', async ()
   await screen.findByText(/a made-up outage/i)
   down = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await screen.findByText(/That's the best plan/)
+  await screen.findByText(/That's the cheapest plan/)
   expect(new Set(sent.map(([, , session]) => session)).size).toBe(1) // still the same copy
 })
 
@@ -506,7 +506,7 @@ describe('a connection that drops while saving', () => {
     expect([why.isConnected, (why as HTMLInputElement).value, box('Menu price, dollars').value]).toEqual([true, 'a made-up reason', '3'])
     SECTIONS.forEach(title) // every section is still there, with the plan and the ontology in it
     await new Promise((r) => setTimeout(r, 50))
-    expect(screen.getByText(/^Best plan:/)).toBeTruthy()
+    expect(screen.getByText(/^Cheapest plan:/)).toBeTruthy()
     expect(screen.queryByText(/Couldn't load your shop/)).not.toBeNull()
     expect(document.querySelectorAll('#shop-body .group').length).toBeGreaterThan(0)
     line.down = false

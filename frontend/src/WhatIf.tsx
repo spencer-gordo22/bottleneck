@@ -1,4 +1,4 @@
-// Price changes: what the prices you moved do to the best plan, and 16 weeks of make vs buy: when stock runs out and when the supplier follows.
+// Price changes: what the prices you moved do to the cheapest plan, and 16 weeks of make vs buy: when stock runs out and when the supplier follows.
 import { runScenario } from './api'
 import { Chart, type Marker } from './Chart'
 import { money, pct } from './format'

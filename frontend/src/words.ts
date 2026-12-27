@@ -217,7 +217,7 @@ export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding b
 /** the names beside the bars, in the order they're drawn */
 export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine'], ['mixed', 'Mixed']] as const
 
-/** under the best plan: how much of it hangs on what the machine's operator is paid */
+/** under the cheapest plan: how much of it hangs on what the machine's operator is paid */
 export function operatorNote({ by_minute: cheap, on_shift: dear, shift_hours: hours }: OptimizeResult['operator']): string {
   const wins = `${WAYS.find(([way]) => way === cheap)![1]} wins`
   const minimum = `${/^(8|1[18])/.test(String(hours)) ? 'an' : 'a'} ${hours}-hour minimum like the folder`
@@ -365,13 +365,13 @@ export function note(n: string): string {
   return plain(n, NAMES)
 }
 
-/** what a price change does to the best plan, one short line each; none without one */
+/** what a price change does to the cheapest plan, one short line each; none without one */
 export function shockLines(p: OptimizeResult): string[] {
   if (p.full_hit_week === null) return []
   return [
-    p.best === p.best_today ? `Best plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
+    p.best === p.best_today ? `Cheapest plan stays: ${PLAN[p.best]}.` : `Switch to: ${PLAN[p.best]}.`,
     p.full_hit_week === 1 ? 'Full effect right away.' : `Full effect in week ${p.full_hit_week}.`,
-    p.headroom_pct === null ? "Today's best plan holds, even at +200%." : `Today's best plan loses at ${signed(p.headroom_pct)} on all six prices.`,
+    p.headroom_pct === null ? "Today's cheapest plan holds, even at +200%." : `Today's cheapest plan loses at ${signed(p.headroom_pct)} on all six prices.`,
   ]
 }
 

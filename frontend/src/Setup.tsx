@@ -15,7 +15,7 @@ export function Setup({ plan, assumptions, config, from }: {
   const [listing, duty, freight] = ['machine_listing_price', 'machine_duty_pct', 'machine_freight'].map(value)
   return (
     <Section id="setup" title="Setup cost">
-      {!plan && <p className="muted">This shows once there's a best plan.</p>}
+      {!plan && <p className="muted">This shows once there's a cheapest plan.</p>}
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
         const { items, total, payback_months: payback, lean, machine: { vs, saves_per_day: saves, payback_days: days } } = s
@@ -63,7 +63,7 @@ export function Setup({ plan, assumptions, config, from }: {
                 <Source tip={['machine_slowest_rate_per_hr', 'machine_rate_per_hr'].map(from).join('\n')}>Machine speed</Source>: {speed}
               </p>
             )}
-            {!('machine_price' in items) && <p className="muted">No folding machine here: the best plan doesn&apos;t use one.</p>}
+            {!('machine_price' in items) && <p className="muted">No folding machine here: the cheapest plan doesn&apos;t use one.</p>}
             <p>
               {days === null ? (
                 <Source tip={`At ${whole(plan.qty_per_day)} dumplings a day it costs ${money(-saves)} a day more than ${INSTEAD[vs]}.`}>The machine doesn&apos;t pay for itself.</Source>

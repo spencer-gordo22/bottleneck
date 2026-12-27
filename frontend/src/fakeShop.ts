@@ -83,7 +83,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
 /** the session ids the server has a copy for; clear it and the server has restarted */
 export const copies = new Set<string | null>()
 
-/** every best plan asked for, alone or many in one request */
+/** every cheapest plan asked for, alone or many in one request */
 export const plansIn = (sent: [string, unknown, string | null][]) =>
   sent.flatMap(([path, body]) => (path === '/api/optimize' ? [body] : path === '/api/optimize/many' ? (body as { plans: unknown[] }).plans : [])) as OptimizeRequest[]
 

@@ -91,9 +91,9 @@ export const getObject = (type: ObjectType, id: string, role?: Role) =>
 export const costSweep = (req: SweepRequest) => post<SweepResult>('/api/cost/sweep', req)
 /** 30 service days, through the stations in the shop's order */
 export const simulate = (req: SimulateRequest) => post<SimulationResult>('/api/simulate', req)
-/** the best plan: buy, by hand or by machine. anything left out is the shop's own value */
+/** the cheapest plan: buy, by hand or by machine. anything left out is the shop's own value */
 export const optimize = (req: OptimizeRequest) => post<OptimizeResult>('/api/optimize', req)
-/** up to 12 best plans in one request, in order. one that can't be worked out refuses them all */
+/** up to 12 cheapest plans in one request, in order. one that can't be worked out refuses them all */
 export const optimizeMany = async (plans: OptimizeRequest[]) => (await post<OptimizeManyResult>('/api/optimize/many', { plans })).results
 export const runScenario = (req: ScenarioRequest) => post<ScenarioResult>('/api/scenario', req)
 

@@ -1,4 +1,4 @@
-// One page: what you can change, the best plan and what a dumpling costs, then the details.
+// One page: what you can change, the cheapest plan and what a dumpling costs, then the details.
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import predictions from '../../predictions.md?raw'
@@ -90,7 +90,7 @@ function Page({ role, setRole, restarted }: { role: Role | null; setRole: (r: Ro
     setTyped({ ...typed, menu_price_per_dumpling: undefined }) // a price you save replaces the one you were trying
   }
   const asked = useSettled(typed)
-  const shocked = useSettled(shocks) // one set of price changes for the 16-week chart and the best plan
+  const shocked = useSettled(shocks) // one set of price changes for the 16-week chart and the cheapest plan
   const decisions = page.data?.[2].length ?? 0 // the plan is only asked for again once the shop did change: one that got lost would take it off the page
   const plan = useLoad(() => optimize(planRequest(asked, shocked)), JSON.stringify([asked, shocked, decisions]))
   const [run, setRun] = useState<Run>({ busy: false, done: null, error: null }) // here, so a plan that fails to load halfway doesn't lose it

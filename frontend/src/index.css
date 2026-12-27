@@ -698,7 +698,7 @@ input[type='range']::-moz-range-thumb {
   font: 600 24px/1.2 var(--heading);
 }
 
-/* the best plan in numbers: big number, small label. 2 to a row, and a fifth across; 3 + 2 or 3 + 3 on wider pages */
+/* the cheapest plan in numbers: big number, small label. 2 to a row, and a fifth across; 3 + 2 or 3 + 3 on wider pages */
 .tiles {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -39,8 +39,8 @@ const html = (p: Partial<OptimizeResult> = {}, config: Config = {}, others = com
 const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
 
 describe('Summary', () => {
-  it('is the best plan in one line and five numbers', () => {
-    expect(text()).toBe('|Summary|Best plan: make with a machine.' +
+  it('is the cheapest plan in one line and five numbers', () => {
+    expect(text()).toBe('|Summary|Cheapest plan: make with a machine.' +
       '|Machine wins only if the operator is existing staff paid by the minute. On a 5-hour minimum like the folder, make by hand.' +
       '|$0.20|cost each|75%|profit margin|$54|dumpling profit a day|$5,400|dumpling profit a year|−$0.10|vs median price|' + // 0.80 - 0.90
       "Before shop rent and front staff.| To cover rent and one front worker, you'd need about |1,234| a day at this price.|")
@@ -66,9 +66,9 @@ describe('Summary', () => {
 
   it('names each plan in plain words, and says a loss is a loss', () => {
     const paid = (by_minute: Method, on_shift = by_minute) => ({ operator: { by_minute, on_shift, shift_hours: 5 } })
-    expect(text({ best: 'buy', margin: 0.475, ...paid('buy') })).toContain("Best plan: buy frozen.|Frozen wins however the machine's operator is paid.|$0.42|cost each|48%|profit margin|")
-    expect(text({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 }, ...paid('mixed') })).toContain('Best plan: mix hand and machine.|Mixed wins even with the operator on a 5-hour minimum like the folder.|$0.10|cost each|')
-    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|Machine wins only if the operator is existing staff paid by the minute. On a 5-hour minimum like the folder, make by hand.|$0.50|cost each|')
+    expect(text({ best: 'buy', margin: 0.475, ...paid('buy') })).toContain("Cheapest plan: buy frozen.|Frozen wins however the machine's operator is paid.|$0.42|cost each|48%|profit margin|")
+    expect(text({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 }, ...paid('mixed') })).toContain('Cheapest plan: mix hand and machine.|Mixed wins even with the operator on a 5-hour minimum like the folder.|$0.10|cost each|')
+    expect(text({ best: 'hand' })).toContain('Cheapest plan: make by hand.|Machine wins only if the operator is existing staff paid by the minute. On a 5-hour minimum like the folder, make by hand.|$0.50|cost each|')
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|dumpling profit a day|')
   })
 
@@ -88,7 +88,7 @@ describe('Summary', () => {
 
   it('waits for a plan instead of showing a number', () => {
     const failed = renderToStaticMarkup(<Summary plan={{ data: null, error: 'fill in the wage', loading: false }} assumptions={{}} config={{}} from={String} competitors={competitors} />)
-    expect(failed).toContain("This shows once there&#x27;s a best plan. fill in the wage") // the inputs say it too, but they can be closed
+    expect(failed).toContain("This shows once there&#x27;s a cheapest plan. fill in the wage") // the inputs say it too, but they can be closed
     expect(failed).not.toContain('tile')
     expect(text({}, {}, { ...competitors, median_per_piece: null })).not.toContain('median price') // nothing to compare with
   })

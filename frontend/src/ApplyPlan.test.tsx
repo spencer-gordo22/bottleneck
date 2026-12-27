@@ -32,10 +32,10 @@ it('buys the machine and switches to making as one decision, saved with why, and
   expect([shown().textContent, shown().disabled]).toEqual(['Switching…', true]) // no second press while it runs
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   rerender(button('owner', MACHINE))
-  const reason = 'applied best plan at 100 a day: make with a machine at $0.20 vs buy frozen at $0.50'
+  const reason = 'applied cheapest plan at 100 a day: make with a machine at $0.20 vs buy frozen at $0.50'
   expect(sent.map(([path, body]) => [path, body])).toEqual([['/api/actions/buy_machine', { role: 'owner', reason, inputs: { also_make: true } }]])
   expect(screen.getByRole('status').textContent).toContain('Fold')
-  expect(says()).toBe("Your shop today: folds by machine. That's the best plan.") // and no button
+  expect(says()).toBe("Your shop today: folds by machine. That's the cheapest plan.") // and no button
   expect(document.activeElement?.textContent).toBe(says()) // the button had the focus, and is gone
   rerender(button('owner', { ...MACHINE, mode: 'buy' })) // switched back since
   expect(screen.queryAllByRole('status')).toEqual([])
@@ -47,18 +47,18 @@ it('saves which prices were moved, and how much', async () => {
   render(<Kept plan={{ ...best, shocks: { ...best.shocks, pork: -15, fuel: 50 } }} summary={FROZEN} role="owner" assumptions={{}} onChanged={onChanged} onOpen={() => {}} />)
   fireEvent.click(shown())
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0][1]).toMatchObject({ reason: expect.stringMatching(/^applied best plan at 100 a day with pork [−-]15%, fuel \+50%: make with/) })
+  expect(sent[0][1]).toMatchObject({ reason: expect.stringMatching(/^applied cheapest plan at 100 a day with pork [−-]15%, fuel \+50%: make with/) })
 })
 
-it('says what the shop does today, the best plan, and what the button does', () => {
+it('says what the shop does today, the cheapest plan, and what the button does', () => {
   const HAND = { mode: 'make', labor_mode: 'hand' } as const
   const row = (...args: Parameters<typeof button>) => (cleanup(), render(button(...args)), says())
-  expect(row('owner', FROZEN)).toBe('Your shop today: buys frozen. Best plan: machine.Switch to machine')
+  expect(row('owner', FROZEN)).toBe('Your shop today: buys frozen. Cheapest plan: machine.Switch to machine')
   expect(shown().disabled).toBe(false)
-  expect(row('owner', MACHINE, 'buy')).toBe('Your shop today: folds by machine. Best plan: frozen.Switch to frozen')
-  expect(row('owner', FROZEN, 'hand')).toBe('Your shop today: buys frozen. Best plan: hand.Switch to hand')
-  expect(row('owner', HAND, 'hand')).toBe("Your shop today: folds by hand. That's the best plan.")
-  expect(row(null, FROZEN, 'buy')).toBe("Your shop today: buys frozen. That's the best plan.") // nothing to switch, so nothing about who can
+  expect(row('owner', MACHINE, 'buy')).toBe('Your shop today: folds by machine. Cheapest plan: frozen.Switch to frozen')
+  expect(row('owner', FROZEN, 'hand')).toBe('Your shop today: buys frozen. Cheapest plan: hand.Switch to hand')
+  expect(row('owner', HAND, 'hand')).toBe("Your shop today: folds by hand. That's the cheapest plan.")
+  expect(row(null, FROZEN, 'buy')).toBe("Your shop today: buys frozen. That's the cheapest plan.") // nothing to switch, so nothing about who can
 })
 
 it('says a machine you own is not used while you buy frozen, and its button only switches to making', async () => {
@@ -71,15 +71,15 @@ it('says a machine you own is not used while you buy frozen, and its button only
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   expect(sent.map(([path, body]) => [path, (body as { inputs: unknown }).inputs])).toEqual([['/api/actions/switch_mode', { to: 'make' }]])
   rerender(button('owner', UNUSED, 'buy')) // making would cost more: no advice to switch
-  expect(says()).toBe("Your shop today: buys frozen. That's the best plan.")
+  expect(says()).toBe("Your shop today: buys frozen. That's the cheapest plan.")
   rerender(button('owner', UNUSED, 'hand'))
-  expect(says()).toBe("Your shop today: buys frozen. Best plan: hand. You own a machine, so you can't switch back to hand.")
+  expect(says()).toBe("Your shop today: buys frozen. Cheapest plan: hand. You own a machine, so you can't switch back to hand.")
 })
 
 it('only the owner can press it, and it says so beside it', () => {
   for (const role of [null, 'kitchen_manager', 'prep_cook'] as const) {
     render(button(role, FROZEN))
-    expect([says(), shown().disabled]).toEqual(['Your shop today: buys frozen. Best plan: machine.Switch to machineOnly the owner can switch', true])
+    expect([says(), shown().disabled]).toEqual(['Your shop today: buys frozen. Cheapest plan: machine.Switch to machineOnly the owner can switch', true])
     cleanup()
   }
 })
@@ -87,15 +87,15 @@ it('only the owner can press it, and it says so beside it', () => {
 it('has no button for a plan no action gets to, and says why', () => {
   for (const role of ['owner', null] as const) {
     render(button(role, MACHINE, 'hand'))
-    expect(says()).toBe("Your shop today: folds by machine. Best plan: hand. You own a machine, so you can't switch back to hand.")
+    expect(says()).toBe("Your shop today: folds by machine. Cheapest plan: hand. You own a machine, so you can't switch back to hand.")
     cleanup()
     render(button(role, FROZEN, 'mixed'))
-    expect(says()).toBe('Your shop today: buys frozen. Best plan: mixed. No button here sets up a mix.')
+    expect(says()).toBe('Your shop today: buys frozen. Cheapest plan: mixed. No button here sets up a mix.')
     cleanup()
   }
 })
 
-it('shows a press that is still going, even when the best plan has changed since', () => {
+it('shows a press that is still going, even when the cheapest plan has changed since', () => {
   for (const best of ['buy', 'mixed'] as const) {
     render(<ApplyPlan plan={{ ...plan({}), best }} summary={FROZEN} role="owner" assumptions={{}} run={{ busy: true, done: null, error: null }} onRun={() => {}} onChanged={onChanged} onOpen={() => {}} />)
     expect([shown().textContent, shown().disabled]).toEqual(['Switching…', true])
@@ -113,5 +113,5 @@ it('says what the server refused until the shop is on the plan, and still reload
   expect(paths).toEqual(['/api/actions/buy_machine'])
   expect([onChanged.mock.calls.length, shown().disabled]).toEqual([1, false])
   rerender(button('owner', MACHINE)) // got there with the decision buttons
-  expect([says(), screen.queryByText(/already has a machine/i)]).toEqual(["Your shop today: folds by machine. That's the best plan.", null])
+  expect([says(), screen.queryByText(/already has a machine/i)]).toEqual(["Your shop today: folds by machine. That's the cheapest plan.", null])
 })

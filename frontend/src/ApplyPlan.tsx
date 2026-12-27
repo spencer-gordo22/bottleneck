@@ -1,4 +1,4 @@
-// What your shop does today and the best plan, with one button that switches to it: with the same action as the decision buttons, checked and logged.
+// What your shop does today and the cheapest plan, with one button that switches to it: with the same action as the decision buttons, checked and logged.
 import { doAction } from './api'
 import { WhatChanged } from './Decisions'
 import { money, whole } from './format'
@@ -30,7 +30,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
     onRun({ busy: true, done: null, error: null })
     const { action, inputs } = step as Step // the button is only there with one
     try {
-      const req = { role, reason: `applied best plan at ${whole(plan.qty_per_day)} a day${prices && ` with ${prices}`}: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
+      const req = { role, reason: `applied cheapest plan at ${whole(plan.qty_per_day)} a day${prices && ` with ${prices}`}: ${at(plan.best)} vs ${at(plan.runner_up)}`, inputs } as ActionRequest<ActionName>
       onRun({ busy: false, done: await doAction(action, req), error: null })
     } catch (e) {
       onRun({ busy: false, done: null, error: problem(e) })
@@ -43,7 +43,7 @@ export function ApplyPlan({ plan, summary, role, assumptions, waiting, run, onRu
       <div className="row">
         <span tabIndex={-1}>
           {unused ? 'You own a machine but still buy frozen. Switch to making to use it.'
-            : `Your shop today: ${TODAY[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}. ${there ? "That's the best plan." : `Best plan: ${WAY[plan.best]}.`}`}
+            : `Your shop today: ${TODAY[summary.mode === 'buy' ? 'buy' : summary.labor_mode]}. ${there ? "That's the cheapest plan." : `Cheapest plan: ${WAY[plan.best]}.`}`}
           {step === null && (plan.best === 'mixed' ? ' No button here sets up a mix.' : " You own a machine, so you can't switch back to hand.")}
         </span>
         {/* a press that's still going shows, even when the plan has changed since. the button goes away after, so the focus moves to the line that says what the shop does now */}

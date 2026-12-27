@@ -76,7 +76,7 @@ describe('plain words', () => {
     ['mixed', 'mixed', 'Mixed wins even with the operator on a 3-hour minimum like the folder.'],
     ['buy', 'buy', "Frozen wins however the machine's operator is paid."],
     ['hand', 'hand', "Hand wins however the machine's operator is paid."], // frozen or by hand never loses to a dearer operator
-  ] as const)("says what the operator's pay does to the best plan: %s, then %s on a shift", (by_minute, on_shift, says) => {
+  ] as const)("says what the operator's pay does to the cheapest plan: %s, then %s on a shift", (by_minute, on_shift, says) => {
     expect(operatorNote({ by_minute, on_shift, shift_hours: 3 })).toBe(says)
     expect(operatorNote({ by_minute, on_shift, shift_hours: 8 })).toBe(says.replace('a 3-hour', 'an 8-hour'))
   })
@@ -126,11 +126,11 @@ describe('price shocks', () => {
     expect(breakEvenMove('hand', { before: 120.4, after: 120.4 }, false)).toBe('Hand break-even: 120 a day')
   })
 
-  it('says what the shock does to the best plan', () => {
+  it('says what the shock does to the cheapest plan', () => {
     const p = { best: 'machine', best_today: 'machine', full_hit_week: 6, headroom_pct: null } as OptimizeResult
-    expect(shockLines(p)).toEqual(['Best plan stays: make with a machine.', 'Full effect in week 6.', "Today's best plan holds, even at +200%."])
-    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full effect right away.', "Today's best plan loses at +35% on all six prices."])
-    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe("Today's best plan loses at −20% on all six prices.")
+    expect(shockLines(p)).toEqual(['Cheapest plan stays: make with a machine.', 'Full effect in week 6.', "Today's cheapest plan holds, even at +200%."])
+    expect(shockLines({ ...p, best: 'buy', full_hit_week: 1, headroom_pct: 35 })).toEqual(['Switch to: buy frozen.', 'Full effect right away.', "Today's cheapest plan loses at +35% on all six prices."])
+    expect(shockLines({ ...p, headroom_pct: -20 })[2]).toBe("Today's cheapest plan loses at −20% on all six prices.")
     expect(shockLines({ ...p, full_hit_week: null })).toEqual([]) // no shock
   })
 

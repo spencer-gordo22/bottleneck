@@ -167,7 +167,7 @@ export type Learning =
 
 export type ScenarioResult = Ok & Scenario
 
-// ---------- POST /api/optimize (the best plan) ----------
+// ---------- POST /api/optimize (the cheapest plan) ----------
 
 /** buy frozen, make by hand, make with a machine, make with both */
 export type Method = 'buy' | 'hand' | 'machine' | 'mixed'
@@ -213,7 +213,7 @@ export interface Breakdown {
 
 /** what opening the shop costs and how the profit pays it back */
 export interface Opening {
-  /** USD by setting: the setup_ ones, machine_price when the best plan uses the machine, and steamer_price for all the
+  /** USD by setting: the setup_ ones, machine_price when the cheapest plan uses the machine, and steamer_price for all the
    *  steamers after the first when there are any */
   items: Record<string, number>
   total: number
@@ -241,10 +241,10 @@ export interface OptimizeResult extends Ok {
   /** the same with no shock */
   breakdown_today: Breakdown
   best: Method
-  /** the best plan with no shock */
+  /** the cheapest plan with no shock */
   best_today: Method
   runner_up: Method
-  /** what the best plan saves a dumpling over the runner-up, in USD and as a share of the runner-up's cost */
+  /** what the cheapest plan saves a dumpling over the runner-up, in USD and as a share of the runner-up's cost */
   gap: { usd: number; share: number }
   /** a fraction of the menu price, before shop rent and front staff */
   margin: number
@@ -259,12 +259,12 @@ export interface OptimizeResult extends Ok {
      *  and then payback_days is null */
     machine: { vs: 'buy' | 'hand'; saves_per_day: number; payback_days: number | null }
   } | null
-  /** the volume from which the best plan's profit pays the shop's lease and one front worker, all the hours it's open.
+  /** the volume from which the cheapest plan's profit pays the shop's lease and one front worker, all the hours it's open.
    *  qty is null when none up to 10,000 a day does; all of it is when the lease or the hours are blank */
   cover: { qty: number | null; lease_per_day: number; worker_per_day: number } | null
   /** dumplings a day where each way of making costs the same as buying; null if never */
   break_even_qty: { hand: number | null; machine: number | null }
-  /** where the best plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the
+  /** where the cheapest plan changes, the rest staying as it is; null = it doesn't. The first two are null too when the
    *  runner-up is mixed: they'd make that dearer as well */
   flips: {
     /** machine best only: the operator's paid hours a day from which the runner-up wins */
@@ -274,10 +274,10 @@ export interface OptimizeResult extends Ok {
     /** the nearest volume below this one where another plan wins, and which */
     under_qty: { qty: number; to: Method } | null
   }
-  /** the best plan with the machine's operator paid by the minute, and paid shift_hours a day at least, like a folder;
+  /** the cheapest plan with the machine's operator paid by the minute, and paid shift_hours a day at least, like a folder;
    *  the same whichever of the two the plan itself was asked with */
   operator: { by_minute: Method; on_shift: Method; shift_hours: number }
-  /** smallest rise in every price together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
+  /** smallest rise in every price together that changes today's cheapest plan, in %; negative = a drop does; null = none from -50 to 200 */
   headroom_pct: number | null
   /** first week every cost is at the shocked price; null with no shock */
   full_hit_week: number | null

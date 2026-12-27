@@ -1,4 +1,4 @@
-// The best plan and what it earns, under the inputs.
+// The cheapest plan and what it earns, under the inputs.
 import type { ReactNode } from 'react'
 import { change, dollars, money, pct, whole } from './format'
 import type { Assumptions, Competitors, Config, OptimizeResult } from './types'
@@ -39,11 +39,11 @@ export function Summary({ plan, assumptions, config, from, competitors, children
   const shops = competitors.competitors.filter((c) => c.dumpling === 'jiaozi') // not the soup dumplings: the median leaves them out too
   return (
       <Section id="summary" title="Summary">
-          {plan.error && <p className="muted">This shows once there's a best plan. {plan.error}</p>}
-          {!p && plan.loading && <Loading what="the best plan" />}
+          {plan.error && <p className="muted">This shows once there's a cheapest plan. {plan.error}</p>}
+          {!p && plan.loading && <Loading what="the cheapest plan" />}
           {p && cost !== null && (
             <p className="big" aria-live="polite">
-              {`Best plan: ${PLAN[p.best]}.`}
+              {`Cheapest plan: ${PLAN[p.best]}.`}
             </p>
           )}
           {p && cost !== null && <p aria-live="polite">{operatorNote(p.operator)}</p>}

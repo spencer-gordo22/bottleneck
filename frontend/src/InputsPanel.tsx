@@ -147,7 +147,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
             a day.{plan.staff.needed > plan.staff.folders && ` ${whole(plan.qty_per_day)} a day needs ${whole(plan.staff.needed)}.`}
           </p>
         )}
-        {error && <div className="wide"><Problem what="work out the best plan" error={error} /></div>}
+        {error && <div className="wide"><Problem what="work out the cheapest plan" error={error} /></div>}
       </div>
       <div>
         <span className="label">Price changes</span>

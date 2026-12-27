@@ -38,7 +38,7 @@ it('lists the pieces, longest first, each sourced or my choice', () => {
   expect(html(best)).toContain('title="from setup_buildout\nNote: a made-up note\nfrom setup_buildout_lean\nNote: a made-up low one"')
   expect(text(best)).not.toContain('No folding machine')
   const { machine_price: _, ...items } = setup.items
-  expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain("|$600|No folding machine here: the best plan doesn't use one.|")
+  expect(text({ ...best, best: 'hand', setup: { ...setup, items } })).toContain("|$600|No folding machine here: the cheapest plan doesn't use one.|")
 })
 
 it('has a row for the steamers after the first', () => {
@@ -104,6 +104,6 @@ it('says what the profit leaves out and the payback does not, and shows the leas
 })
 
 it('waits for the numbers it needs', () => {
-  expect(text(null)).toBe("|Setup cost|This shows once there's a best plan.|")
+  expect(text(null)).toBe("|Setup cost|This shows once there's a cheapest plan.|")
   expect(text({ ...best, setup: null })).toBe('|Setup cost|Fill in what opening the shop costs first.|')
 })

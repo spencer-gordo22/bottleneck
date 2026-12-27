@@ -87,7 +87,7 @@ it('steps each box by its own amount, up and down, from wherever it is', async (
 })
 
 it('says under the boxes why a number can’t be used', () => {
-  expect(html({}, {}, null, 'fill in the wage')).toContain("Couldn&#x27;t work out the best plan. fill in the wage")
+  expect(html({}, {}, null, 'fill in the wage')).toContain("Couldn&#x27;t work out the cheapest plan. fill in the wage")
   expect(html()).not.toContain('role="alert"')
 })
 

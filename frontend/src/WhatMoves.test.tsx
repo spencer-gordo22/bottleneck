@@ -46,7 +46,7 @@ it("draws the chart around the break-evens of what's typed, without the shocks",
   for (const { quantities } of swept) expect(quantities).toEqual(expect.arrayContaining([70, 300, 301]))
 })
 
-it('asks for the 14 best plans it shows in 3 requests', async () => {
+it('asks for the 14 cheapest plans it shows in 3 requests', async () => {
   show(1)
   await screen.findByRole('button', { name: 'Menu price' })
   expect(plansIn(sent)).toHaveLength(14)
@@ -85,6 +85,6 @@ it('gives the machine’s operator no minimum shift, then the hand folder’s', 
   expect(asked).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(asked).toContainEqual({ passthrough_pct: 0.3 }) // the other rows: whichever way is cheaper
   expect(asked).toContainEqual({ buy_dumpling_g: 11 }) // equal weight switched off: 4 + 3 + 2 of flour with half its weight in water + 1
-  // who wins is worked out with the prices set above, like the best plan
+  // who wins is worked out with the prices set above, like the cheapest plan
   expect(plansIn(sent)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
 })

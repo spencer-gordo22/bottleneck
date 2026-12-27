@@ -7,7 +7,7 @@ import { INSTEAD, losingSpeed, under, WAYS } from './words'
 
 const NAMES = Object.fromEntries(WAYS) as Record<Method, string>
 
-/** where the best plan changes. dumplings and speeds are whole here, and each button sets the nearest one the other plan
+/** where the cheapest plan changes. dumplings and speeds are whole here, and each button sets the nearest one the other plan
  *  really wins at; where the shop's own number comes from is on its box. the operator's part shows only when paying a folder's shortest shift is enough to change the plan */
 export function Flips({ p, shift, onTry }: {
   p: OptimizeResult; /** a folder's shortest shift, in hours */ shift: number; onTry: (key: keyof Typed, value: string) => void
