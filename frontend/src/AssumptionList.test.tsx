@@ -24,8 +24,8 @@ it('lists every number the server sent once opened, as the page uses it now, eac
   expect([rows(), sent]).toEqual([[], []]) // the store prices aren't asked for until it's opened
   fireEvent.click(screen.getByRole('button', { name: 'Assumptions' }))
   await screen.findByText(/^Pork price/)
-  expect(screen.getByText(/^Where the numbers come from:/).textContent).toBe('Where the numbers come from: Wages are national, the menu price is from Denver, ' +
-    "other shops are in San Francisco and Santa Monica, lease and permits are LA County. Each is the best source I found; it isn't one real city.")
+  expect(screen.getByText(/^Where the numbers come from:/).textContent).toBe('Where the numbers come from: Los Angeles for pay, rent, permits, gas, the menu price and the other shops. ' +
+    "Ingredient prices and the frozen supplier are national. The survey behind building work and equipment doesn't say where its shops are. Each is the best source I found.")
   expect(rows()).toEqual([
     ['Pork each: 5 g', 'my choice'], // changed, so no longer the sourced one
     ['Hourly pay: $10.00 per hour', 'sourced'],
