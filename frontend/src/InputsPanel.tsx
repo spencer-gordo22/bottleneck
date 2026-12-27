@@ -123,6 +123,9 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
     document.getElementById(k)?.querySelector<HTMLElement>('.reset, [aria-pressed]')?.focus({ preventScroll: true })
   }
   const percent = (share: unknown) => String(Math.round(Number(share) * 100))
+  /** what a box for a share needs: it's a percent there */
+  const shared = (k: 'hand_share' | 'hand_scrap_pct' | 'machine_scrap_pct') => ({ unit: '%', tip: from(k), value: percent(typed[k] ?? shops(k)), own: percent(shops(k)), min: 0,
+    onChange: (v: string | undefined) => set(k)(v && String(Number(v) / 100)) }) as const
 
   return (
     <Section id="inputs" title="Inputs">
@@ -131,8 +134,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
           const own = unit === '$' && shops(k) !== '' ? Number(shops(k)).toFixed(2) : String(shops(k)) // $1.10, not 1.1
           return <NumberBox key={k} id={k} label={label} unit={unit} tip={from(k)} value={typed[k] ?? own} own={own} step={step} min={min} max={MOST[k]} onChange={set(k)} />
         })}
-        <NumberBox label="Share by hand" unit="%" tip={from('hand_share')} value={percent(typed.hand_share ?? shops('hand_share'))} own={percent(shops('hand_share'))}
-          step={10} min={0} max={100} onChange={(v) => set('hand_share')(v && String(Number(v) / 100))} />
+        <NumberBox label="Share by hand" step={10} max={100} {...shared('hand_share')} />
         <Choices {...folder} label="Folder's day" options={[[day(1 - swing), 'Bad'], [folder.own, 'Normal'], [day(1 + swing), 'Good']]}
           tag={<> <Kind a={assumptions.folder_day_swing} value={swing} /></>}
           tip={`People have good and bad days. Costs move only once the shift is full: a whole one is paid either way.\n${['folder_day_swing', 'fold_rate_per_hr'].map(from).join('\n')}`}>
@@ -160,6 +162,14 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
               onChange={(v) => onShocks({ ...shocks, [k]: Number(v ?? 0) })} />
           ))}
         </div>
+      </div>
+      <div>
+        <span className="label">Bad dumplings</span>
+        <div className="controls">
+          <NumberBox label="By hand" name="Bad dumplings, by hand" step={1} max={50} {...shared('hand_scrap_pct')} />
+          <NumberBox label="By machine" name="Bad dumplings, by machine" step={1} max={50} {...shared('machine_scrap_pct')} />
+        </div>
+        <small className="muted">Dumplings that tear or come out wrong. You pay for them but can&apos;t sell them. The Slowest step section doesn&apos;t count them.</small>
       </div>
       <div>
         <span className="label">Machine</span>

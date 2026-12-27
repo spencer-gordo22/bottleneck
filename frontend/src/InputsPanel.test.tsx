@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it } from 'vitest'
 import { plan } from './fakeShop'
 import { InputsPanel } from './InputsPanel'
-import { usable, type Typed } from './plan'
+import { planRequest, usable, type Typed } from './plan'
 import { NO_SHOCKS, type ShockPercents } from './shocks'
 import type { Assumptions, Config, OptimizeResult } from './types'
 import { INGREDIENTS, origin } from './words'
@@ -84,6 +84,18 @@ it('steps each box by its own amount, up and down, from wherever it is', async (
   expect(typed.qty_per_day).toBe('213')
   await userEvent.type(box('Dumplings a day'), '{ArrowDown}{ArrowDown}') // the keys do the same
   expect(box('Dumplings a day').value).toBe('193')
+})
+
+it('takes the bad dumplings of each way in percent, half of them at most, and says what they are', async () => {
+  render(<Panel />)
+  expect([box('Bad dumplings, by hand, percent').value, box('Bad dumplings, by machine, percent').value]).toEqual(['0', '0'])
+  await press('Bad dumplings, by hand up')
+  await type('Bad dumplings, by machine, percent', '70')
+  expect(typed).toEqual({ hand_scrap_pct: '0.01', machine_scrap_pct: '0.5' })
+  expect(planRequest(typed).config).toEqual({ hand_scrap_pct: 0.01, machine_scrap_pct: 0.5 })
+  screen.getByText("Dumplings that tear or come out wrong. You pay for them but can't sell them. The Slowest step section doesn't count them.")
+  await press('Reset Bad dumplings, by machine')
+  expect(typed.machine_scrap_pct).toBeUndefined()
 })
 
 it('says under the boxes why a number can’t be used', () => {

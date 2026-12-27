@@ -4,6 +4,7 @@ import type { ActionInputs, Method, OptimizeRequest, Summary } from './types'
 
 /** as typed, by the setting's name. not there yet or cleared = the shop's own number */
 export type Typed = { qty_per_day?: string; menu_price_per_dumpling?: string; folders?: string; open_days_per_year?: string; /** 0 to 1 */ hand_share?: string
+  /** 0 to 0.5 */ hand_scrap_pct?: string; machine_scrap_pct?: string
   machine_price?: string; machine_rate_per_hr?: string; /** 0 = paid by the minute */ operator_min_shift_hours?: string; /** the folder's day */ fold_rate_per_hr?: string
   /** 1 to 3, whole: its box keeps it so */ steamers?: string }
 
@@ -23,8 +24,8 @@ export function planRequest(typed: Typed, { gas, ...food }: ShockPercents = NO_S
 /** the server's own limits (backend/cost.py) */
 export const MOST: { [k in keyof Typed]?: number } = { open_days_per_year: 366, folders: 10_000, steamers: 3 }
 
-/** 0 is a choice here: none by hand, no minimum shift, a machine for free */
-const FROM_0 = ['hand_share', 'operator_min_shift_hours', 'machine_price']
+/** 0 is a choice here: none by hand, none bad, no minimum shift, a machine for free */
+const FROM_0 = ['hand_share', 'hand_scrap_pct', 'machine_scrap_pct', 'operator_min_shift_hours', 'machine_price']
 
 /** the same for the sections further down: one that can't be used is left out, so the shop's number goes in */
 export const usable = (typed: Typed): ReturnType<typeof numbers> => Object.fromEntries(Object.entries(numbers(typed)).filter(([k, n]) => (n > 0 && n <= (MOST[k as keyof Typed] ?? Infinity)) || (n === 0 && FROM_0.includes(k))))
