@@ -152,7 +152,7 @@ it('shows the averages, and the calmest and busiest day on tap', async () => {
     return { ...r, folded_stock: { at_open: { avg: 994.4, min: 870, max: 1110 }, hours: { avg: 5.68, min: 4.97, max: 6.34 } },
       stations: { ...r.stations, steam }, orders_ordered: { avg: 165.7, min: 145, max: 185 }, orders_unserved: { avg: 8.2, min: 3, max: 14 } }
   })
-  await screen.findByText('Orders not served came in too close to closing to steam and serve. Average of 2 simulated days.')
+  await screen.findByText('Orders not served were still in the kitchen at closing. Average of 2 simulated days.')
   expect(rows()).toEqual(['Foldingdone before opening: 6 hours', 'Folded stock994 dumplings at opening', 'Steaming79% busy busiest step', 'Serving20% busy'])
   expect(screen.getByRole('img', { name: 'Steaming: 79% busy' })).toBeTruthy()
   expect([...document.querySelectorAll('p')].at(-1)!.textContent).toBe('8 of 166 orders not served')
@@ -173,9 +173,8 @@ it('says "almost all" when it missed less than one order a day, and "all" when i
     start((req) => ({ ...days(req), orders_unserved: { avg, min: 0, max } }))
     await screen.findByText(orders)
     expect([...document.querySelectorAll('p')].at(-1)!.textContent).toBe(`${orders} ${was}`)
-    const why = () => screen.queryByText(/^Orders not served came in too close to closing/)
+    const why = () => screen.queryByText(/^Orders not served were still in the kitchen at closing\./)
     expect(why() !== null).toBe(max > 0)
-    if (avg === 1) await waitFor(() => (press('Fold to order'), expect(why()).toBeNull())) // folding can hold them up there
     cleanup()
   }
 })
