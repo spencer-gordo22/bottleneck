@@ -23,7 +23,7 @@ CFG = {
     "delivery_miles": 10, "truck_mpg": 20, "open_days_per_week": 5,
     "steamers": 1, "steamer_price": 300, "steamer_energy_per_day": 7,
     "make_deliveries_per_week": 1, "buy_deliveries_per_week": 2,
-    "buy_case_price": 50, "buy_case_count": 100, "buy_dumpling_g": 40, "wrapper_dough_g": 10,
+    "buy_case_price": 50, "buy_case_count": 100, "buy_dumpling_g": 40, "dough_water_share": 0,
     "buy_case_price_date": "2025-08",
     "passthrough_pct": 0.5, "passthrough_lag_months": 1,
 }
@@ -441,13 +441,17 @@ def test_key_lists_match_what_the_model_reads(fn, keys):
 
 
 def test_dough_water_counts_in_our_weight_but_costs_nothing():
-    wet = {**CFG, "wrapper_dough_g": 30}  # 60 g finished instead of 40, the flour unchanged
+    wet = {**CFG, "dough_water_share": 2}  # 20 g of water on the 10 g of flour: 60 g finished instead of 40
     assert buy_cost(wet, 100)["breakdown"]["case"] == pytest.approx(1.5 * buy_cost(CFG, 100)["breakdown"]["case"])
     assert make_cost(wet, 100) == make_cost(CFG, 100)
-    assert "wrapper_dough_g" not in make_keys("hand") + make_keys("machine")
-    dry = {**CFG, "wrapper_g": 20}  # more flour: dearer to make, the finished weight doesn't move
-    assert make_cost(dry, 100)["per_dumpling"] > make_cost(CFG, 100)["per_dumpling"]
-    assert buy_cost(dry, 100)["breakdown"]["case"] == buy_cost(CFG, 100)["breakdown"]["case"]
+    assert "dough_water_share" not in make_keys("hand") + make_keys("machine")
+
+
+@pytest.mark.parametrize("change,grams", [({"wrapper_g": 14}, 6), ({"cabbage_g": 14}, 4), ({"pork_g": 14}, 4), ({"other_filling_g": 14}, 4)])
+def test_a_heavier_recipe_takes_more_frozen_food_to_match(change, grams):
+    c = {**CFG, "dough_water_share": 0.5}  # 10 g each and 5 g of water: 45 g. more flour brings half its weight in water
+    before, after = (buy_cost(x, 100)["breakdown"]["case"] for x in (c, {**c, **change}))
+    assert (before, after) == pytest.approx((0.5 * 45 / 40, 0.5 * (45 + grams) / 40))
 
 
 def test_every_key_is_in_assumptions_json():

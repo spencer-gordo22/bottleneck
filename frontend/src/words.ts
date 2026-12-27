@@ -8,7 +8,7 @@ export const LABELS: Record<string, string> = {
   pork_g: 'pork in each dumpling',
   cabbage_g: 'cabbage in each dumpling',
   wrapper_g: 'flour in each wrapper',
-  wrapper_dough_g: 'dough in each wrapper, flour and water',
+  dough_water_share: 'water in the dough, as a share of its flour',
   other_filling_g: 'seasoning: soy, sesame oil, wine, hoisin, ginger, scallion',
   fold_rate_per_hr: 'dumplings one person folds an hour',
   folder_day_swing: "how much a good or bad day changes a folder's speed",
@@ -87,7 +87,7 @@ export const NAMES: Record<string, string> = {
   pork_g: 'pork each',
   cabbage_g: 'cabbage each',
   wrapper_g: 'flour each',
-  wrapper_dough_g: 'dough each',
+  dough_water_share: 'water in the dough',
   other_filling_g: 'seasoning each',
   fold_rate_per_hr: 'folding speed',
   folder_day_swing: 'good or bad day',
@@ -169,14 +169,15 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const storePrice = (series: string) =>
   `latest saved ${series === 'APUS49A74714' ? 'Los Angeles' : 'national'} store price. Source: https://fred.stlouisfed.org/series/${series}`
 
-/** what one of your dumplings weighs, water in the dough included */
-export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']
+/** grams of one of your dumplings, with the water in its dough, as in the cost (finished_g in backend/cost.py) */
+export const finished = (value: (key: string) => number) =>
+  value('pork_g') + value('cabbage_g') + value('wrapper_g') * (1 + value('dough_water_share')) + value('other_filling_g')
 
 /** grams in one of your dumplings and in a frozen one; null when one of them isn't filled in */
 export function weights(config: Config, assumptions: Assumptions): { ours: number; theirs: number } | null {
-  const grams = (k: string) => (config[k] ?? assumptions[k]?.value ?? null) as number | null
-  const [theirs, ...parts] = ['buy_dumpling_g', ...FINISHED].map(grams)
-  return !theirs || parts.includes(null) ? null : { theirs, ours: (parts as number[]).reduce((a, b) => a + b, 0) }
+  const value = (k: string) => Number(config[k] ?? assumptions[k]?.value ?? NaN)
+  const [ours, theirs] = [finished(value), value('buy_dumpling_g')]
+  return theirs && ours ? { ours, theirs } : null // NaN is none
 }
 
 /** swap setting names inside a server message for plain words, the ontology's unless given others; web addresses stay as they are */

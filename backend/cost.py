@@ -35,7 +35,7 @@ LABOR_KEYS = {"hand": ["fold_rate_per_hr", "wage_hr", "min_shift_hours", "max_sh
                           "machine_setup_clean_hours_per_day", *PREP_KEYS, "machine_maintenance_pct_per_year",
                           "operator_min_shift_hours"]}
 LABOR_KEYS["mixed"] = list(dict.fromkeys([*LABOR_KEYS["hand"], *LABOR_KEYS["machine"], "hand_share"]))
-BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "wrapper_dough_g",
+BUY_KEYS = RECIPE_KEYS + DELIVERY_KEYS + STEAM_KEYS + ["buy_case_price", "buy_case_count", "buy_dumpling_g", "dough_water_share",
                                                        "buy_case_price_date",
                                                        "buy_deliveries_per_week", "passthrough_pct", "passthrough_lag_months"]
 SETUP_KEYS = ["setup_lease_deposit", "setup_buildout", "setup_equipment", "setup_permits", "setup_opening_inventory"]  # paid once, in no cost here
@@ -358,15 +358,18 @@ def passthrough_move(v, prices):
     return b1 - b0, start, end, notes
 
 
+def finished_g(v):
+    """Grams of one of our dumplings, with the water in its dough."""
+    return v["pork_g"] + v["cabbage_g"] + v["wrapper_g"] * (1 + v["dough_water_share"]) + v["other_filling_g"]
+
+
 def buy_cost(config, qty, prices=None):
     cfg = config or {}
     q = _qty(qty)
     v = _values(cfg, BUY_KEYS)
     prices = prices or load_prices()
     # bought dumplings are priced by weight, scaled to one of ours: a 2x heavier dumpling of ours needs 2 of theirs
-    # shortcut: the dough weight doesn't follow a change to wrapper_g (dry flour); update both if the wrapper changes
-    ours_g = v["pork_g"] + v["cabbage_g"] + v["wrapper_dough_g"] + v["other_filling_g"]
-    case = v["buy_case_price"] / v["buy_case_count"] * ours_g / v["buy_dumpling_g"]
+    case = v["buy_case_price"] / v["buy_case_count"] * finished_g(v) / v["buy_dumpling_g"]
     move, start, end, notes = passthrough_move(v, prices)
     breakdown = {
         "case": case,

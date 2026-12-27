@@ -9,7 +9,7 @@ import { planRequest } from './plan'
 import { volumes } from './scale'
 import type { ShockPercents } from './shocks'
 import { useLoad, useSettled } from './useLoad'
-import { FINISHED, payback } from './words'
+import { finished, payback } from './words'
 import { breakEven as inWords, lowest, movers, pricesAround } from './whatMoves'
 
 type Props = {
@@ -36,7 +36,7 @@ function WhatMoves({ config, assumptions, qty, price, shocks }: Props) {
     JSON.stringify([config, shift, prices, qty, shocks]),
   )
   const [staffed = null, ...earned] = earn.data ?? []
-  const inputs = movers(FINISHED.reduce((sum, k) => sum + value(k), 0), shift, staffed)
+  const inputs = movers(finished(value), shift, staffed)
   const run = useLoad(
     async () => {
       const plans = await optimizeMany(inputs.flatMap((m) => m.settings.map(([, change]) => ({ config: { ...config, ...change } }))))

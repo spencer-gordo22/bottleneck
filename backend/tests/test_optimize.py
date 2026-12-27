@@ -66,7 +66,7 @@ def test_money_at_the_menu_price():
     assert best(200, 0.01)["profit_per_day"] < 0  # sold under cost is a loss, not an error
 
 
-# made-up: opening costs 9000. dough weighs something but costs nothing, so there's no food or gas to add up. 200 a day:
+# made-up: opening costs 9000. the filling weighs something but costs nothing, so there's no food or gas to add up. 200 a day:
 #   frozen      0.50 each, 100 a day
 #   by hand     2 hours x 20 + 50 of rent = 90, 0.45 each
 #   by machine  0.4 hours x 20 + 10 of machine + 50 of rent = 68, 0.34 each
@@ -74,7 +74,7 @@ OPENING = {"setup_lease_deposit": 1000, "setup_buildout": 5000, "setup_equipment
 LEAN = {"setup_lease_deposit": 500, "setup_buildout": 2000, "setup_equipment": 1000, "setup_permits": 300, "setup_opening_inventory": 200}  # 4000
 # the payback is after 100 a month of rent, 12 on each of the 100 days open, and a worker at 20 for the one hour: 32 a day
 OPEN = {**OPENING, **{f"{k}_lean": x for k, x in LEAN.items()}, "shop_lease_per_month": 100, "orders_per_hour": [5],
-        "pork_g": 0, "cabbage_g": 0, "wrapper_g": 0, "other_filling_g": 0, "wrapper_dough_g": 40, "delivery_miles": 0}
+        "pork_g": 0, "cabbage_g": 0, "wrapper_g": 0, "other_filling_g": 40, "other_filling_usd_per_lb": 0, "delivery_miles": 0}
 
 
 def test_setup_cost_and_when_it_pays_back_worked_out_by_hand():
@@ -328,8 +328,8 @@ FOODS = {"pork": "pork_g", "flour": "wrapper_g", "cabbage": "cabbage_g", "season
 @pytest.mark.parametrize("food", FOODS)
 def test_headroom_moves_every_food(food):
     # nothing passed on, no rent and one food in it: only that food getting dearer can bring buying in, as dearer fuel
-    # costs it more. a paid shift keeps folding by hand out of it
-    c = {"passthrough_pct": 0, "rent_energy_per_day": 0, "min_shift_hours": 4, **{g: 0 for f, g in FOODS.items() if f != food}}
+    # costs it more. a paid shift keeps folding by hand out of it, and 10 g of ours is half a frozen one
+    c = {"passthrough_pct": 0, "rent_energy_per_day": 0, "min_shift_hours": 4, "buy_dumpling_g": 20, **{g: 0 for f, g in FOODS.items() if f != food}}
     q = best(**c)["break_even_qty"]["machine"] + 0.5
     r = best(q, **c)
     assert r["best"] == "machine" and r["headroom_pct"] > 0

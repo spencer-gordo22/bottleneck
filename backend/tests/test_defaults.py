@@ -45,6 +45,13 @@ def test_each_way_and_what_an_hour_of_prep_adds():
         assert optimize.run(qty_per_day=q)["breakdown"]["machine"]["prep"] * q == pytest.approx(19.12 * minutes / 60)
 
 
+def test_what_one_of_ours_weighs():
+    dbmod.build()
+    v = cost._values({}, cost.BUY_KEYS)
+    assert v["wrapper_g"] * (1 + v["dough_water_share"]) == pytest.approx((354 + 236) / 40, abs=0.001)  # the recipe's flour and water for 40
+    assert cost.finished_g(v) == pytest.approx(36.9, abs=0.05)
+
+
 def test_what_one_and_two_folders_cost_and_can_fold():
     dbmod.build()
     one, two = optimize.run()["staff"], optimize.run(config={"folders": 2})["staff"]

@@ -84,6 +84,7 @@ it('gives the machine’s operator no minimum shift, then the hand folder’s', 
   const asked = plansIn(sent).map((b) => b.config)
   expect(asked).toEqual(expect.arrayContaining([0, 3].map((h) => ({ labor_mode: 'machine', operator_min_shift_hours: h }))))
   expect(asked).toContainEqual({ passthrough_pct: 0.3 }) // the other rows: whichever way is cheaper
+  expect(asked).toContainEqual({ buy_dumpling_g: 11 }) // equal weight switched off: 4 + 3 + 2 of flour with half its weight in water + 1
   // who wins is worked out with the prices set above, like the best plan
   expect(plansIn(sent)).toContainEqual({ qty_per_day: 100, shocks: { pork: 50, flour: 0, cabbage: 0, seasoning: 0, fuel: 0, rent_energy: 0 }, config: { operator_min_shift_hours: 3 } })
 })

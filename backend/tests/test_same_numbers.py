@@ -25,7 +25,8 @@ then how much a good or bad day changes a folder's speed, in the shop's config (
 then more than one steamer in the shop's config (no number moved),
 then the slowest machine the listings sell, in the shop's config (no number moved),
 then the least pork share, now of all the filling, in the shop's config (made-up 0.5 -> 0.4 so 12 g still passes, no number moved),
-then prep that grows with the dumplings: the time to mix dough and filling is paid, and the minutes to clean up replace the prep hours."""
+then prep that grows with the dumplings: the time to mix dough and filling is paid, and the minutes to clean up replace the prep hours,
+then the weight of the dough from the flour and its water, in the shop's config (no number moved)."""
 import json
 import sys
 from pathlib import Path

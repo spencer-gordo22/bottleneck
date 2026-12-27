@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Costs } from './Costs'
 import { plan } from './fakeShop'
 import type { OptimizeResult } from './types'
+import { weights } from './words'
 
 afterEach(cleanup)
 
@@ -44,7 +45,7 @@ it('tells on a tap what a piece is made of, its share, and where it comes from',
   expect(tap('Machine', /^Ingredients/)).toBe('40% of the cost: pork $0.03, flour $0.02, cabbage $0.01, seasoning $0.02.\n' +
     '[pork_g]\n[wrapper_g]\n[cabbage_g]\n[other_filling_g]\nAlso counted: cabbage price, seasoning price, food wasted, the latest store prices.')
   expect(tap('Frozen', /^Ingredients/)).toMatch(/^20% of the cost\. The food inside, by your recipe\.\n/)
-  expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and profit: .*at equal weight\.\n\[buy_case_price\]\n\[buy_dumpling_g\]\nAlso counted: /)
+  expect(tap('Frozen', /^Supplier/)).toMatch(/Their labor, freezer and profit: .*at equal weight\.\n\[buy_case_price\]\n\[buy_dumpling_g\]\nAlso counted: .*, water in the dough, .*, flour each, /)
   expect(tap('Hand', /^Labor/)).toMatch(/: folding \$0\.45, prep \$0\.01\. A folder is paid a whole shift, busy or not\.\n\[min_shift_hours\]\n\[prep_cleanup_minutes_per_day\]\n\[wage_hr\]\nAlso counted: mixing dough, mixing filling, mix size, longest shift, folding speed, people folding, dumplings a day\.$/)
   expect(tap('Machine', /^Labor/)).not.toContain('whole shift')
   expect(tap('Machine', /^Labor/)).toMatch(/: folding, setup and cleaning \$0\.03, prep \$0\.01\./)
@@ -79,6 +80,14 @@ it('says the weights it compares, and what one frozen dumpling alone costs', () 
   cleanup()
   show({}, { ours: 15.04, theirs: 15 })
   expect(document.body.textContent).not.toContain('equal weight')
+})
+
+it('weighs one of your dumplings from the recipe, the water in its dough too', () => {
+  const list = Object.fromEntries(Object.entries({ pork_g: 5, cabbage_g: 4, wrapper_g: 10, dough_water_share: 0.5, other_filling_g: 1, buy_dumpling_g: 12 })
+    .map(([k, value]) => [k, { value, unit: '', kind: 'assumed' as const, source: '', note: '' }]))
+  expect(weights({}, list)).toEqual({ ours: 25, theirs: 12 })
+  expect([{ wrapper_g: 12 }, { cabbage_g: 6 }, { pork_g: 7 }].map((config) => weights(config, list)!.ours)).toEqual([28, 27, 27]) // 2 g more flour takes 1 g of water
+  expect([weights({}, { ...list, dough_water_share: { ...list.pork_g, value: null } }), weights({}, {})]).toEqual([null, null])
 })
 
 it('leaves frozen out when its cost is blank', () => {

@@ -24,7 +24,7 @@ const FROM: Record<(typeof PIECES)[number]['key'], (m: Method, extra: boolean) =
   labor: (m) => LABOR[m],
   machine: () => [['machine_price'], ['machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
   rent: (m, extra) => [[...(m === 'buy' ? [] : ['rent_energy_per_day']), ...(extra ? ['steamer_energy_per_day'] : [])], [...(extra ? ['steamers'] : []), 'qty_per_day']],
-  supplier: () => [['buy_case_price', 'buy_dumpling_g'], ['buy_case_count', 'buy_case_price_date', 'wrapper_dough_g', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
+  supplier: () => [['buy_case_price', 'buy_dumpling_g'], ['buy_case_count', 'buy_case_price_date', 'dough_water_share', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
   delivery: (m) => [['delivery_miles'], ['truck_mpg', m === 'buy' ? 'buy_deliveries_per_week' : 'make_deliveries_per_week', 'open_days_per_week', 'qty_per_day']],
 }
 const STORES = ['ingredients', 'supplier', 'delivery'] // these follow the latest store prices too
