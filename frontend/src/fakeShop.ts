@@ -73,7 +73,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/competitors': () => ({ ok: true, competitors: [], median_per_piece: null, menu_price: 1, rank: 1, of: 1 }),
   '/api/objects': () => ({ ok: true, types: [] }),
   '/api/optimize': plan,
-  '/api/cost/sweep': ({ quantities }: { quantities: number[] }) => ({ ok: true, notes: [], break_even_qty: [40], machine_payback: { qty: 0, missing: [] },
+  '/api/cost/sweep': ({ quantities }: { quantities: number[] }) => ({ ok: true, notes: [], break_even_qty: [40], machine_payback: { qty: 0, until: null, missing: [] },
     points: quantities.map((qty) => ({ qty, make_per_dumpling: 20 / qty, buy_per_dumpling: 0.5, cheaper: 'make' })) }),
   '/api/scenario': () => ({ ok: true, notes: [], weeks: [1, 2].map((week) => ({ week, make_per_dumpling: 0.2, buy_per_dumpling: 0.5 })),
     run_out: { pork: run_out, flour: run_out, cabbage: run_out }, buy_price_change_week: 2, break_even_qty: { before: 40, after: 40 } }),

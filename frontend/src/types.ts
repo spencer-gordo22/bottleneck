@@ -116,7 +116,7 @@ export interface SweepResult extends Ok {
   break_even_qty: number[]
   /** dumplings a day where folding by machine starts to cost less than by hand: 0 = from the first one, null = never
    *  (or some values are missing) */
-  machine_payback: { qty: number | null; missing: string[] }
+  machine_payback: { qty: number | null; /** where by hand costs less again, for good */ until: number | null; missing: string[] }
   notes: string[]
 }
 

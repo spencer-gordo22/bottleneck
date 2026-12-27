@@ -265,30 +265,6 @@ def _machine_fixed(v):
             + v["machine_price"] * v["machine_maintenance_pct_per_year"] / v["open_days_per_year"])
 
 
-def machine_payback(config):
-    """Dumplings a day where folding by machine starts to cost less than by hand. qty is 0 when it does from the first
-    dumpling and None when it never does; missing lists the null values it needs."""
-    cfg = config or {}
-    keys = list(dict.fromkeys(LABOR_KEYS["hand"] + LABOR_KEYS["machine"]))
-    gaps = missing(cfg, _assumptions(), keys)
-    if gaps:
-        return {"qty": None, "missing": gaps}
-    v = _values(cfg, keys)
-    fixed, wage = _machine_fixed(v), v["wage_hr"]
-    if fixed + wage * machine_hours(v, 0) < wage * hand_hours(v, 0):  # a machine day costs less than the hand shifts
-        return {"qty": 0, "missing": []}
-    # one folder more can be paid a whole shift for little work, and the machine can win right there
-    wins = [x for x in labor_bends({**v, "labor_mode": "hand"})
-            if fixed + wage * machine_hours(v, x) < wage * hand_hours(v, x)]
-    # past the full shift each dumpling costs fold time by hand and machine time by machine
-    saved = wage / v["fold_rate_per_hr"] - wage / v["machine_rate_per_hr"]
-    if saved > 0:
-        # it has to beat both what the operator's work costs, where prep takes as long either way, and their minimum shift
-        wins.append(max((fixed + wage * v["machine_setup_clean_hours_per_day"]) / saved,
-                        (fixed / wage + v["operator_min_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"])))
-    return {"qty": min(wins, default=None), "missing": []}
-
-
 def _delivery(v, gas, per_week, qty):
     return gas * v["delivery_miles"] / v["truck_mpg"] * per_week / (qty * v["open_days_per_week"])
 
@@ -323,6 +299,22 @@ def make_cost(config, qty, prices=None):
     }
     return {"qty": q, "labor_mode": mode, "per_dumpling": sum(breakdown.values()), "breakdown": breakdown,
             "labor_hours_per_day": hours, "prices_as_of": {"pork": pork_date, "flour": flour_date, "gas": gas_date}}
+
+
+def machine_payback(config, prices=None):
+    """Dumplings a day where folding by machine starts to cost less than by hand. qty is 0 when it does from the first
+    dumpling and None when it never does; until is where by hand costs less again and for good; missing lists the null values it needs."""
+    cfg = config or {}
+    gaps = missing(cfg, _assumptions(), list(dict.fromkeys(make_keys("hand") + make_keys("machine"))))
+    if gaps:
+        return {"qty": None, "until": None, "missing": gaps}
+    prices = prices or load_prices()
+    hand, machine = ({**cfg, "labor_mode": way} for way in LABOR_MODES)
+    # a whole day's costs are straight lines between the bends, so where the two cross is exact. a hair over 0 is rounding
+    points = [(q, q * (make_cost(machine, q, prices)["per_dumpling"] - make_cost(hand, q, prices)["per_dumpling"]) + 1e-9)
+              for q in sorted({1e-6, *labor_bends(hand), *labor_bends(machine), MAX})]
+    turns = [*([0] if points[0][1] < 0 else []), *crossings(points)]
+    return {"qty": turns[0] if turns else None, "until": turns[-1] if turns and points[-1][1] > 0 else None, "missing": []}
 
 
 def passthrough_move(v, prices):
@@ -414,5 +406,5 @@ def sweep(config=None, quantities=()):
         cheaper = None if bp is None else "make" if mp < bp else "buy" if bp < mp else "tie"
         points.append({"qty": q, "make_per_dumpling": mp, "buy_per_dumpling": bp, "cheaper": cheaper})
     diffs = [(p["qty"], p["make_per_dumpling"] - p["buy_per_dumpling"]) for p in points if p["buy_per_dumpling"] is not None]
-    return {"points": points, "break_even_qty": crossings(diffs), "machine_payback": machine_payback(cfg),
+    return {"points": points, "break_even_qty": crossings(diffs), "machine_payback": machine_payback(cfg, prices),
             "notes": notes}

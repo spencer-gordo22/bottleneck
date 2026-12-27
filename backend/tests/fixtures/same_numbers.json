@@ -1522,7 +1522,8 @@
   ],
   "machine_payback": {
    "missing": [],
-   "qty": 0
+   "qty": 0,
+   "until": null
   },
   "notes": [
    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"

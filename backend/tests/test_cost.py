@@ -273,7 +273,7 @@ def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders, prep):
     assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
     assert by("machine", q) == pytest.approx(by("hand", q))
     assert by("machine", q - 1) > by("hand", q - 1) and by("machine", q + 1) < by("hand", q + 1)
-    assert sweep(c, [100])["machine_payback"] == {"qty": q, "missing": []}
+    assert sweep(c, [100])["machine_payback"] == {"qty": q, "until": None, "missing": []}
 
 
 def test_payback_counts_the_operators_whole_shift():
@@ -333,8 +333,8 @@ def test_payback_at_any_volume_never_and_missing():
     c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
     assert cost.machine_payback(c)["qty"] == cost.machine_payback({**c, "min_shift_hours": 1, "folders": 2})["qty"] == 0
     assert all(make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] < make_cost(c, q)["per_dumpling"] for q in (1, 200, 5000))
-    assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "missing": []}  # no faster than hand
-    assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "missing": ["machine_price"]}
+    assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "until": None, "missing": []}  # no faster than hand
+    assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "until": None, "missing": ["machine_price"]}
 
 
 def test_buy_case_delivery_and_passthrough():
@@ -501,3 +501,12 @@ def test_folding_can_not_get_faster_than_any_real_input():
     for lr, folded in ((0.9999999, 1e12), (0.99, 1e6)):  # one too big for a float, one only past MAX
         with pytest.raises(CostError, match="too fast to be real"):
             cost.learned_fold_rate(100, folded, 1e-9, lr)
+
+
+def test_payback_says_where_hand_costs_less_again_for_good():
+    # the machine saves an 8 hour shift, but folds no faster than half a folder: 31 a day and 0.4 each, by hand 160 and later 0.2
+    c = {**MACHINE, "min_shift_hours": 8, "machine_rate_per_hr": 50}
+    by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
+    wins = [q for q in range(1, 2000) if by("machine", q) < by("hand", q)]
+    got = cost.machine_payback(c)
+    assert got["qty"] == 0 and wins[0] == 1 and wins[-1] <= got["until"] <= wins[-1] + 1
