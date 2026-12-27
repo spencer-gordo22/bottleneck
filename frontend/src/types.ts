@@ -376,7 +376,7 @@ export interface ExpectedComputed {
   cheaper: Choice | 'tie' | null
   break_even_qty: number | null
   notes: string[]
-  /** respond_to_shock only */
+  /** respond_to_shock only, or a suggestion of it */
   scenario?: Scenario | NotComputed
 }
 
@@ -394,10 +394,11 @@ export interface Decision {
   inputs_json: Record<string, unknown>
   /** shop state this decision changed */
   changes_json: Record<string, unknown>
-  /** every value used, after the change */
+  /** every value used, after the change; for a suggestion, the shop as it was */
   config_json: Record<string, number | number[] | string | null>
   /** latest saved csv price per series at that moment */
   prices_json: Record<string, PricePoint>
+  /** what the decision leads to; for a suggestion, what approving it right then would */
   expected_json: Expected
   /** propose_change rows only */
   proposal_status?: 'proposed' | 'approved' | 'rejected'

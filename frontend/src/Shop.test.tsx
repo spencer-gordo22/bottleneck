@@ -159,11 +159,15 @@ describe('ObjectPanel', () => {
     expect(html).toContain('<h2>#8 Suggest change</h2>')
     expect(html).toContain('Suggest: buy machine · waiting for the owner')
     expect(html).toMatch(/Prep cook, [^<]*: “hands hurt”/)
-    const costs = (config: Decision['config_json'], buy: number | null) => renderToStaticMarkup(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} role="owner" onOpen={() => {}} onAct={() => {}}
+    const costs = (config: Decision['config_json'], buy: number | null, was: Partial<Decision> = {}) => renderToStaticMarkup(<ObjectPanel now={{ mode: 'make', labor_mode: 'hand' }} role="owner" onOpen={() => {}} onAct={() => {}}
       d={{ ...PORK, type: 'decision', id: '8', name: '#8', properties: [], links_in: [], links_out: [], actions: [], history: [] }}
-      log={LOG.map((x) => ({ ...x, config_json: config, expected_json: { status: 'computed' as const, qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: buy, cheaper: null, break_even_qty: null, notes: [] } }))} />)
-    expect(costs({}, 0.5)).toContain('A dumpling then, at 1,200 a day before any price shocks: $0.30 to make by hand, $0.50 to buy.')
-    expect(costs({ labor_mode: 'machine' }, null)).toContain('$0.30 to make by machine.')
+      log={LOG.map((x) => ({ ...x, ...was, config_json: config, expected_json: { status: 'computed' as const, qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: buy, cheaper: null, break_even_qty: null, notes: [] } }))} />)
+    const done = { action: 'order_supplies', proposal_status: undefined } as const
+    expect(costs({}, 0.5, done)).toContain('A dumpling then, at 1,200 a day before any price shocks: $0.30 to make by hand, $0.50 to buy.')
+    expect(costs({ labor_mode: 'machine' }, null, done)).toContain('$0.30 to make by machine.')
+    // a suggestion's costs are with the change: a suggested machine's are by machine, though the shop still folds by hand
+    expect(costs({}, 0.5)).toContain('A dumpling with this change, worked out when it was suggested, at 1,200 a day before any price shocks: $0.30 to make by machine, $0.50 to buy.')
+    expect(costs({}, null, { inputs_json: { action: 'change_recipe', inputs: { pork_g: 7 } } })).toContain('$0.30 to make by hand.')
     expect(html).not.toContain('Numbers')
     expect(html).not.toContain('Decisions about it')
   })

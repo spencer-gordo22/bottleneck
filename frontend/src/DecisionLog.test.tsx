@@ -87,6 +87,22 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
   expect(sent.at(-1)!.slice(0, 2)).toEqual([`/api/proposals/4/${path}`, { role: 'owner', reason: 'fine', request_id: expect.stringMatching(/^[0-9a-f]{32}$/) }])
 })
 
+it.each<[string, Decision['expected_json'], string]>([
+  ['both costs', { status: 'computed', qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: 0.5, cheaper: 'make', break_even_qty: 90, notes: [] },
+    'If you approve: making costs $0.30 each, frozen $0.50. Worked out when it was suggested.'],
+  ['no frozen cost', { status: 'computed', qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: null, cheaper: null, break_even_qty: null, notes: [] },
+    'If you approve: making costs $0.30 each. Worked out when it was suggested.'],
+  ['nothing worked out', { status: 'not_computed', missing: ['wage_hr'] }, ''],
+])('shows the owner what the suggestion was worked out to cost, while they answer it: %s', (_, expected_json, line) => {
+  fakeShop({})
+  const { container } = render(<DecisionLog log={[{ ...row('made up'), action: 'propose_change', proposal_status: 'proposed', inputs_json: { action: 'buy_machine' }, expected_json }]} role="owner" onDone={() => {}} onRefused={() => {}} />)
+  for (const name of ['Approve', 'Turn down']) {
+    fireEvent.click(screen.getByRole('button', { name }))
+    expect(container.querySelector('form p')?.textContent ?? '').toBe(line)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  }
+})
+
 it('keeps the reason for an answer when the connection drops, and sends the same request again', async () => {
   let down = true
   const sent = fakeShop({ '/api/proposals/4/approve': () => { if (down) throw new TypeError('a made-up drop'); return { ok: true } } })

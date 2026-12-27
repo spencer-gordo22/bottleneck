@@ -89,6 +89,7 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
   }))
   const decision = d.type === 'decision' ? log.find((x) => String(x.id) === d.id) : undefined
   const then = decision?.expected_json
+  const suggested = decision?.action === 'propose_change' // its costs are with the change, but its config is the shop without it
   return (
     <div className="stack">
       <div>
@@ -115,7 +116,7 @@ export function ObjectPanel({ d, log, role, now, onOpen, onAct, children }: {
             <>
               <br />
               <span className="muted">
-                A dumpling then, at {whole(then.qty_per_day)} a day before any price shocks: {money(then.make_per_dumpling)} to make by {decision.config_json.labor_mode ?? 'hand'}{then.buy_per_dumpling !== null && `, ${money(then.buy_per_dumpling)} to buy`}.
+                A dumpling {suggested ? 'with this change, worked out when it was suggested' : 'then'}, at {whole(then.qty_per_day)} a day before any price shocks: {money(then.make_per_dumpling)} to make by {suggested && decision.inputs_json.action === 'buy_machine' ? 'machine' : decision.config_json.labor_mode ?? 'hand'}{then.buy_per_dumpling !== null && `, ${money(then.buy_per_dumpling)} to buy`}.
               </span>
             </>
           )}

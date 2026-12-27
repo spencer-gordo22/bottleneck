@@ -969,9 +969,10 @@ h2 .group {
 .log .num > .stack {
   align-items: flex-end;
 }
-/* as wide as the two buttons it replaces */
+/* as wide as the two buttons it replaces, and its text wraps before it squeezes the other columns */
 .log form {
   min-width: 200px;
+  max-width: 260px;
   text-align: left;
 }
 /* a reason can be one long word */

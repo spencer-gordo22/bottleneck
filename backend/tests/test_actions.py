@@ -232,6 +232,32 @@ def test_proposal_approve():
     assert e.value.status == 409
 
 
+@pytest.mark.parametrize("action,inputs,moves", [
+    ("buy_machine", {}, True),
+    ("buy_machine", {"also_make": True}, True),
+    ("switch_mode", {"to": "make"}, False),  # each way costs the same whichever the shop uses
+    ("change_recipe", {"pork_g": 11}, True),
+    ("order_supplies", {"ingredient": "pork", "lbs": 5}, False),
+    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "raise_menu_price", "menu_price_per_dumpling": 2}, False),
+    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 11}, True),
+])
+def test_a_suggestion_saves_the_forecast_of_the_owners_own_action(action, inputs, moves):
+    own = act(action, "owner", "r", inputs)["expected"]
+    dbmod.build()  # a new shop, as it was before that
+    set_prices()
+    before = objects(ontology.config)
+    today = actions.expected(before)
+    p = act("propose_change", "prep_cook", "r", {"action": action, "inputs": inputs})
+    (row,) = rows()
+    forecast = json.loads(row["expected_json"])
+    assert forecast == p["expected"] == own and (forecast["make_per_dumpling"] != today["make_per_dumpling"]) == moves
+    assert ("scenario" in forecast) == (action == "respond_to_shock")
+    # and nothing else is different until the owner approves
+    assert json.loads(row["changes_json"]) == p["changes"] == current_state() == {}
+    assert json.loads(row["config_json"]) == objects(ontology.config) == before and actions.expected(before) == today
+    assert approve(p["decision_id"], "owner", "r")["expected"] == json.loads(rows()[-1]["expected_json"]) == forecast
+
+
 def test_proposal_reject_and_failed_approval():
     p = act("propose_change", "prep_cook", "buy a machine", {"action": "buy_machine"})
     act("change_recipe", "owner", "more pork", {"pork_g": 12})

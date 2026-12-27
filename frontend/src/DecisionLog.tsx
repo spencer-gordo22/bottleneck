@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { approveProposal, getDecisions, rejectProposal } from './api'
+import { money, whole } from './format'
 import type { ActionResult, Decision, RejectResult, Role } from './types'
 import { Source } from './Source'
 import { random } from './session'
@@ -30,6 +31,8 @@ function Answer({ d, role, onDone, onRefused }: Answering & { d: Decision }) {
   const [error, setError] = useState<string | null>(null)
   const [request_id, setId] = useState('') // one form, one decision, however often it's sent
   const why = blockedReason('approve', role)
+  const then = d.expected_json
+  const tip = then.status === 'computed' ? `With this change, at ${whole(then.qty_per_day)} a day before any price shocks.` : ''
   const pick = (c: 'approve' | 'reject') => {
     setChoice(c)
     setId(random())
@@ -57,6 +60,12 @@ function Answer({ d, role, onDone, onRefused }: Answering & { d: Decision }) {
     )
   return (
     <form ref={passFocus} className="stack" onSubmit={submit}>
+      {then.status === 'computed' && (
+        <p className="muted">
+          If you approve: making costs <Source tip={tip}>{money(then.make_per_dumpling)}</Source> each
+          {then.buy_per_dumpling !== null && <>, frozen <Source tip={tip}>{money(then.buy_per_dumpling)}</Source></>}. Worked out when it was suggested.
+        </p>
+      )}
       <input autoFocus aria-label="Why?" maxLength={500} placeholder={choice === 'approve' ? 'Why approve?' : 'Why turn it down?'} value={reason} onChange={(e) => setReason(e.target.value)} required />
       {error && <p className="error" role="alert">{error}</p>}
       <span className="row">

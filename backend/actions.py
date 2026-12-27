@@ -1,5 +1,5 @@
 """Shop actions. Each is role-checked and appended to the decision log with its inputs, the full config, the
-latest csv prices and the cost model's expected result at that moment. The log is never edited (db triggers).
+latest csv prices and the cost model's expected result at that moment (a suggestion's: if it were approved). The log is never edited (db triggers).
 Shop state (mode, machine, recipe, inventory, menu price) lives in the objects, which each action writes
 (ontology.record); replaying the log gives the same state (state(), checked in the tests)."""
 import json
@@ -221,7 +221,11 @@ def _perform(db, action, role, reason, inputs, proposal_id=None):
     base = _base_config(db)
     changes = HANDLERS[action](base, base, inputs)  # base holds mode and labor_mode once decided
     cfg = {**base, **changes}  # the config the decision leads to
-    exp = expected(cfg, (inputs.get("shocks") or {}) if action == "respond_to_shock" else None)
+    does, given, then = action, inputs, cfg
+    if action == "propose_change":  # its forecast is the one the owner's own action would save now; cfg stays the shop as it is
+        does, given = inputs["action"], inputs.get("inputs", {})
+        then = {**base, **HANDLERS[does](base, base, given)}
+    exp = expected(then, (given.get("shocks") or {}) if does == "respond_to_shock" else None)
     status = "proposed" if action == "propose_change" else "applied"
     decision_id = _append(db, action, role, reason, status, inputs, changes, cfg, exp, proposal_id)
     changed = ontology.record(db, decision_id, action, inputs, changes, base)
