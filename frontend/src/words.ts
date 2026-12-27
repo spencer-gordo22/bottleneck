@@ -454,12 +454,12 @@ export function oldToNew(o: ChangedObject, assumptions: Assumptions): string {
 }
 
 /** when a folding machine beats folding by hand */
-export function payback({ qty, until, missing }: SweepResult['machine_payback']): string {
+export function payback({ qty, until, again, missing }: SweepResult['machine_payback']): string {
   if (missing.length) return `Fill in ${missing.map((k) => NAMES[k] ?? k).join(', ')} to see when the machine pays off.`
   if (qty === null) return 'The machine never gets cheaper than folding by hand.'
-  const again = until === null ? '' : ` From ${whole(until)} a day, folding by hand is cheaper again.`
-  if (qty === 0) return `The machine is cheaper than folding by hand from the first dumpling.${again}`
-  return `The machine pays off from ${whole(qty)} dumplings a day. Below that, folding by hand is cheaper.${again}`
+  const hand = until === null ? '' : ` From ${whole(until)}${again === null ? '' : ` to ${whole(again)}`} a day, folding by hand is cheaper.`
+  if (qty === 0) return `The machine is cheaper than folding by hand from the first dumpling.${hand}`
+  return `The machine pays off from ${whole(qty)} dumplings a day. Below that, folding by hand is cheaper.${hand}`
 }
 
 /** the fastest whole speed another plan still wins at; null = none does */

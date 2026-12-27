@@ -1531,9 +1531,10 @@
    82.96232699159674
   ],
   "machine_payback": {
+   "again": 151.85185186296323,
    "missing": [],
    "qty": 0,
-   "until": null
+   "until": 98.701298685714
   },
   "notes": [
    "2025-10: no fred data for APU0000FD4101, APU0000701111, skipped (not filled)"

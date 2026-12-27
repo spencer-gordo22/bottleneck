@@ -267,7 +267,7 @@ def labor_bends(cfg):
 
 def per_good(v, mode):
     """What a dumpling made this way costs is multiplied by this for one you can sell: the bad ones are paid for too."""
-    # shortcut: this raises the day's fixed costs too, a little more than they'd really rise; price q / (1 - bad) made a day if that matters
+    # shortcut: this raises the day's fixed costs too, and by hand they'd hardly rise while the shift isn't full; price q / (1 - bad) made a day instead
     if mode == "mixed":
         bad = v["hand_share"] * v[SCRAP["hand"]] + (1 - v["hand_share"]) * v[SCRAP["machine"]]
     else:
@@ -321,19 +321,20 @@ def make_cost(config, qty, prices=None):
 
 def machine_payback(config, prices=None):
     """Dumplings a day where folding by machine starts to cost less than by hand. qty is 0 when it does from the first
-    dumpling and None when it never does; until is where by hand costs less again and for good, which takes many bad
-    ones by machine; missing lists the null values it needs."""
+    dumpling and None when it never does. Many bad ones by machine can make by hand cost less again, from until to again
+    (None = for good); missing lists the null values it needs."""
     cfg = config or {}
     gaps = missing(cfg, _assumptions(), list(dict.fromkeys(make_keys("hand") + make_keys("machine"))))
     if gaps:
-        return {"qty": None, "until": None, "missing": gaps}
+        return {"qty": None, "until": None, "again": None, "missing": gaps}
     prices = prices or load_prices()
     hand, machine = ({**cfg, "labor_mode": way} for way in LABOR_MODES)
     # a whole day's costs are straight lines between the bends, so where the two cross is exact. a hair over 0 is rounding
     points = [(q, q * (make_cost(machine, q, prices)["per_dumpling"] - make_cost(hand, q, prices)["per_dumpling"]) + 1e-9)
-              for q in sorted({1e-6, *labor_bends(hand), *labor_bends(machine), MAX})]
-    turns = [*([0] if points[0][1] < 0 else []), *crossings(points)]
-    return {"qty": turns[0] if turns else None, "until": turns[-1] if turns and points[-1][1] > 0 else None, "missing": []}
+              for q in sorted({1e-6, *(x for x in (*labor_bends(hand), *labor_bends(machine)) if x < MAX), MAX})]
+    # shortcut: who wins can turn more than three times with more folders; list every turn if that ever shows
+    qty, until, again = [*([0] if points[0][1] < 0 else []), *crossings(points), None, None, None][:3]
+    return {"qty": qty, "until": until, "again": again, "missing": []}
 
 
 def passthrough_move(v, prices):

@@ -144,11 +144,12 @@ describe('price shocks', () => {
 
 describe('payback', () => {
   it('says when a folding machine beats folding by hand', () => {
-    expect(payback({ qty: 193.75, until: null, missing: [] })).toBe('The machine pays off from 194 dumplings a day. Below that, folding by hand is cheaper.')
-    expect(payback({ qty: 0, until: null, missing: [] })).toMatch(/cheaper than folding by hand from the first dumpling/)
-    expect(payback({ qty: 0, until: 1234.5, missing: [] })).toMatch(/first dumpling\. From 1,235 a day, folding by hand is cheaper again\.$/)
-    expect(payback({ qty: null, until: null, missing: [] })).toMatch(/never gets cheaper/)
-    expect(payback({ qty: null, until: null, missing: ['machine_price'] })).toBe('Fill in machine price to see when the machine pays off.')
+    expect(payback({ qty: 193.75, until: null, again: null, missing: [] })).toBe('The machine pays off from 194 dumplings a day. Below that, folding by hand is cheaper.')
+    expect(payback({ qty: 0, until: null, again: null, missing: [] })).toMatch(/cheaper than folding by hand from the first dumpling/)
+    expect(payback({ qty: 0, until: 1234.5, again: null, missing: [] })).toMatch(/first dumpling\. From 1,235 a day, folding by hand is cheaper\.$/)
+    expect(payback({ qty: 50, until: 239, again: 1306.6, missing: [] })).toMatch(/Below that, folding by hand is cheaper\. From 239 to 1,307 a day, folding by hand is cheaper\.$/)
+    expect(payback({ qty: null, until: null, again: null, missing: [] })).toMatch(/never gets cheaper/)
+    expect(payback({ qty: null, until: null, again: null, missing: ['machine_price'] })).toBe('Fill in machine price to see when the machine pays off.')
   })
 })
 

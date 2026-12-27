@@ -273,7 +273,7 @@ def test_payback_is_where_hand_and_machine_cost_the_same(shift, folders, prep):
     assert q == pytest.approx(31 / (20 / 100 - 20 / 500))
     assert by("machine", q) == pytest.approx(by("hand", q))
     assert by("machine", q - 1) > by("hand", q - 1) and by("machine", q + 1) < by("hand", q + 1)
-    assert sweep(c, [100])["machine_payback"] == {"qty": q, "until": None, "missing": []}
+    assert sweep(c, [100])["machine_payback"] == {"qty": q, "until": None, "again": None, "missing": []}
 
 
 def test_payback_counts_the_operators_whole_shift():
@@ -333,8 +333,8 @@ def test_payback_at_any_volume_never_and_missing():
     c = {**MACHINE, "min_shift_hours": 2}  # a hand shift is 40 a day, the machine 31
     assert cost.machine_payback(c)["qty"] == cost.machine_payback({**c, "min_shift_hours": 1, "folders": 2})["qty"] == 0
     assert all(make_cost({**c, "labor_mode": "machine"}, q)["per_dumpling"] < make_cost(c, q)["per_dumpling"] for q in (1, 200, 5000))
-    assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "until": None, "missing": []}  # no faster than hand
-    assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "until": None, "missing": ["machine_price"]}
+    assert cost.machine_payback({**MACHINE, "machine_rate_per_hr": 100}) == {"qty": None, "until": None, "again": None, "missing": []}  # no faster than hand
+    assert cost.machine_payback({**MACHINE, "machine_price": None}) == {"qty": None, "until": None, "again": None, "missing": ["machine_price"]}
 
 
 def test_buy_case_delivery_and_passthrough():
@@ -532,10 +532,18 @@ def test_bad_dumplings_are_held_from_0_to_half():
             each(bad)
 
 
-def test_payback_with_bad_dumplings_matches_trying_every_volume():
-    c = {**MACHINE, "min_shift_hours": 8, "machine_scrap_pct": 0.5}  # the machine saves a shift, then its bad ones cost more than that
+@pytest.mark.parametrize("bad,turns", [(0, 1), (0.35, 3), (0.5, 2)])  # the machine wins, then by hand, then the machine again or not
+def test_payback_with_bad_dumplings_matches_trying_every_volume(bad, turns):
+    c = {**MACHINE, "min_shift_hours": 8, "max_shift_hours": 16, "machine_scrap_pct": bad, "machine_price": 100}
     by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731
-    wins = [q for q in range(1, 2000) if by("machine", q) < by("hand", q)]
+    wins = [by("machine", q) < by("hand", q) for q in range(1, 3000)]
     got = cost.machine_payback(c)
-    assert got["qty"] == 0 and wins[0] == 1 and wins[-1] <= got["until"] <= wins[-1] + 1
-    assert cost.machine_payback({**c, "hand_scrap_pct": 0.5})["until"] is None  # as many bad ones by hand
+    tried = [0, *(q + 1 for q in range(1, len(wins)) if wins[q] != wins[q - 1])]  # the first volume of each stretch
+    assert wins[0] and len(tried) == turns
+    assert [x is None or t - 1 <= x <= t for x, t in zip((got["qty"], got["until"], got["again"]), [*tried, None, None])] == [True] * 3 and got["qty"] == 0
+    assert [x is None for x in (got["until"], got["again"])] == [turns < 2, turns < 3]
+
+
+def test_a_bend_past_the_most_a_day_is_left_out():
+    c = {**MACHINE, "machine_rate_per_hr": 1e9, "operator_min_shift_hours": 3}  # the operator's shift is full at 3 billion a day
+    assert cost.machine_payback(c)["qty"] > 0
