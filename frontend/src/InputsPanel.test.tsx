@@ -93,7 +93,7 @@ it('takes the bad dumplings of each way in percent, half of them at most, and sa
   await type('Bad dumplings, by machine, percent', '70')
   expect(typed).toEqual({ hand_scrap_pct: '0.01', machine_scrap_pct: '0.5' })
   expect(planRequest(typed).config).toEqual({ hand_scrap_pct: 0.01, machine_scrap_pct: 0.5 })
-  screen.getByText("Dumplings that tear or come out wrong. You pay for them but can't sell them. The Slowest step section doesn't count them.")
+  screen.getByText("Dumplings that tear or come out wrong. You pay for them but can't sell them. Slowest step, stock and staff don't count them.")
   await press('Reset Bad dumplings, by machine')
   expect(typed.machine_scrap_pct).toBeUndefined()
 })
