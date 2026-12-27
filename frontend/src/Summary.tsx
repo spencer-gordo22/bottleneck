@@ -19,6 +19,9 @@ function Tile({ label, tip, tone = '', children }: { label: string; tip: string;
   )
 }
 
+const HANDMADE = "My own view, not a count. A busy shop that does use a machine: Nom Wah Tea Parlor in New York's Chinatown, 50 dumplings a minute, and its pleated ones are still made by hand. Read 2026-12-27.\n" +
+  'https://www.thomasnet.com/insights/the-technology-pumping-out-50-dumplings-a-minute-at-chinatown-s-oldest-restaurant-a-byte-out-of-the-big-apple/'
+
 /** children (the button that applies the plan) go under the numbers */
 export function Summary({ plan, assumptions, config, from, competitors, children }: {
   plan: Load<OptimizeResult>; assumptions: Assumptions; config: Config
@@ -47,6 +50,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
             </p>
           )}
           {p && cost !== null && <p aria-live="polite">{operatorNote(p.operator)}</p>}
+          {p && cost !== null && <p className="muted">Cost only. Quality and &apos;handmade&apos; aren&apos;t priced; <Source tip={HANDMADE}>most small shops fold by hand</Source>.</p>}
           {p && cost !== null && (
             <div className="tiles" aria-live="polite" aria-busy={plan.loading}>
               <Tile label="cost each" tone={p.best === 'buy' ? 'buy' : 'make'}
