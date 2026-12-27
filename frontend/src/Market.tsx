@@ -1,4 +1,4 @@
-// California prices: what other places charge for one dumpling, next to your menu price.
+// Los Angeles prices: what other places charge for one dumpling, next to your menu price.
 import { money } from './format'
 import type { Competitors } from './types'
 import { Section } from './Section'
@@ -17,9 +17,9 @@ export function Market({ data, price, from }: {
   if (price !== null) rows.push({ name: 'You', value: price, tag: 'dumpling', best: true, tip: from })
   rows.sort((a, b) => a.value - b.value)
   return (
-    <Section id="market" title="CA prices">
+    <Section id="market" title="LA prices">
       <Bars rows={rows} line={median === null ? undefined : { at: median, label: (
-        <strong>Median: <Source tip="The middle price. Soup dumplings and your shop aren't counted.">{money(median)}</Source> ({shops} {shops === 1 ? 'shop' : 'shops'})</strong>
+        <strong>Median: <Source tip="The middle price, from online menus. Soup dumplings and your shop aren't counted.">{money(median)}</Source> ({shops} {shops === 1 ? 'shop' : 'shops'})</strong>
       ) }} />
     </Section>
   )

@@ -1,28 +1,75 @@
 [
   {
-    "name": "Kingdom of Dumpling",
-    "city": "San Francisco",
-    "item": "pork & green chive dumplings",
-    "pieces": 12,
-    "price": 13.95,
-    "per_piece": 1.16,
+    "name": "Peking Tavern",
+    "city": "Los Angeles",
+    "item": "pork & napa dumplings",
+    "pieces": 10,
+    "price": 18.80,
+    "per_piece": 1.88,
     "dumpling": "jiaozi",
     "kind": "sourced",
-    "url": "https://menupages.com/kingdom-of-dumpling/1713-taraval-st-san-francisco",
-    "read": "2026-12-24",
-    "status": "listing showed closed 2026-12-24, unclear"
+    "url": "https://www.pekingtavern.com/s/order",
+    "read": "2026-12-27"
   },
   {
-    "name": "Lazy Susan",
-    "city": "San Francisco",
-    "item": "pork & veggie dumplings",
-    "pieces": 8,
-    "price": 9.95,
-    "per_piece": 1.24,
+    "name": "Hui Tou Xiang",
+    "city": "San Gabriel",
+    "item": "pork potstickers",
+    "pieces": 10,
+    "price": 13.00,
+    "per_piece": 1.30,
     "dumpling": "jiaozi",
     "kind": "sourced",
-    "url": "https://www.toasttab.com/local/san-francisco-ca-restaurants/dish/pork-dumplings",
-    "read": "2026-12-24"
+    "url": "https://menupages.com/hui-tou-xiang/704-w-las-tunas-dr-san-gabriel",
+    "read": "2026-12-27"
+  },
+  {
+    "name": "Northern Cafe",
+    "city": "Los Angeles",
+    "item": "cabbage & pork dumplings",
+    "pieces": 10,
+    "price": 13.99,
+    "per_piece": 1.40,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://pos.chowbus.com/online-ordering/store/NORTHERN-CAFE/21054",
+    "read": "2026-12-27"
+  },
+  {
+    "name": "Mama Lu's Dumpling House",
+    "city": "Monterey Park",
+    "item": "napa & pork dumplings",
+    "pieces": 8,
+    "price": 9.99,
+    "per_piece": 1.25,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://togo.dylish.com/restaurant/mamas-lu-dumpling-house/home",
+    "read": "2026-12-27"
+  },
+  {
+    "name": "Auntie Qiu Kitchen",
+    "city": "Arcadia",
+    "item": "pork potstickers",
+    "pieces": 4,
+    "price": 7.50,
+    "per_piece": 1.88,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://pos.chowbus.com/online-ordering/store/Auntie-Qiu-Kitchen-2/21790",
+    "read": "2026-12-27"
+  },
+  {
+    "name": "Dumpling House",
+    "city": "Los Angeles",
+    "item": "boiled pork dumplings",
+    "pieces": 8,
+    "price": 12.99,
+    "per_piece": 1.62,
+    "dumpling": "jiaozi",
+    "kind": "sourced",
+    "url": "https://www.beyondmenu.com/60767/los-angeles/dumpling-house-los-angeles-90020.aspx",
+    "read": "2026-12-27"
   },
   {
     "name": "Din Tai Fung",
@@ -34,18 +81,6 @@
     "dumpling": "soup dumpling",
     "kind": "sourced",
     "url": "https://www.trycaviar.com/en/store/din-tai-fung-santa-monica-33451481",
-    "read": "2026-12-24"
-  },
-  {
-    "name": "Dumpling Home",
-    "city": "San Francisco",
-    "item": "juicy pork bao",
-    "pieces": 6,
-    "price": 15.95,
-    "per_piece": 2.66,
-    "dumpling": "soup dumpling",
-    "kind": "sourced",
-    "url": "https://order.toasttab.com/online/dumpling-home",
-    "read": "2026-12-24"
+    "read": "2026-12-27"
   }
 ]

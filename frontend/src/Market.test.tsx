@@ -38,7 +38,7 @@ it('ends with the median and how many shops it is of, and draws it', () => {
   const words = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '')
   expect(words(1.2)).toMatch(/\$4\.00Median: \$1\.50 \(2 shops\)$/) // after the dearest
   expect(words(null, { ...data, of: 2 })).toMatch(/Median: \$1\.50 \(1 shop\)$/)
-  expect(html(1.2)).toContain("title=\"The middle price. Soup dumplings and your shop aren&#x27;t counted.\"")
+  expect(html(1.2)).toContain("title=\"The middle price, from online menus. Soup dumplings and your shop aren&#x27;t counted.\"")
   expect(html(1.2)).not.toMatch(/jiaozi/)
   expect(html(1.2)).toContain('left:37.5%') // 1.50 of 4.00
   expect(html(1.2, { ...data, median_per_piece: null })).not.toMatch(/median/i)

@@ -35,7 +35,7 @@ const SECTIONS = [
   ['shop', 'Ontology'],
   ['kitchen', 'Slowest step'],
   ['history', 'Past prices'],
-  ['market', 'CA prices'],
+  ['market', 'LA prices'],
   ['decisions', 'Decisions'],
 ] as const
 const EVERY = ['inputs', 'summary', ...SECTIONS.map(([id]) => id)]

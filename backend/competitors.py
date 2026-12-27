@@ -1,4 +1,4 @@
-"""Menu prices at other California dumpling places, per piece, from data/competitors.json."""
+"""Menu prices at other Los Angeles dumpling places, per piece, from data/competitors.json."""
 import json
 from pathlib import Path
 from statistics import median

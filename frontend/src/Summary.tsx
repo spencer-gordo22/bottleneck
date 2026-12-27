@@ -64,7 +64,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               </Tile>
               {median !== null && (
                 <Tile label="vs median price"
-                  tip={`The middle California price for one dumpling is ${money(median)}.\n` +
+                  tip={`The middle Los Angeles price for one dumpling is ${money(median)}.\n` +
                     shops.map((c) => `${c.name}: ${money(c.per_piece)}, read ${c.read}. ${c.url}`).join('\n')}
                 >
                   {change(median, p.menu_price)}

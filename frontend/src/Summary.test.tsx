@@ -82,7 +82,7 @@ describe('Summary', () => {
     expect(tips).toMatch(/title="\(\$0\.80 − \$0\.20\) \/ \$0\.80\.\nMenu price: \$0\.80 each\. My choice: a made-up menu">75%</)
     expect(tips).toMatch(/title="\$0\.60 each, 90 a day\.\n[^"]*a made-up guess">\$54</)
     expect(tips).toMatch(/title="\$54 on each day open\.\nDays open a year: 100\. My choice: made up">\$5,400</)
-    expect(tips).toMatch(/title="The middle California price for one dumpling is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
+    expect(tips).toMatch(/title="The middle Los Angeles price for one dumpling is \$0\.90\.\na: \$0\.90, read 2030-01-02\. https:\/\/a\.test">−\$0\.10</) // not b, a soup dumpling
     expect(html({}, { menu_price_per_dumpling: 1.5 })).toContain('Menu price: $1.50 each. Set by a decision."')
   })
 
