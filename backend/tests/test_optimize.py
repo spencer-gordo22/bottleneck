@@ -524,6 +524,11 @@ def test_the_operator_and_speed_that_flip_it_count_the_machines_bad_dumplings():
     assert [best(1000, machine_scrap_pct=0.1, machine_rate_per_hr=x)["best"] for x in (slow, fast)] == [r["runner_up"], "machine"]
 
 
+def test_unpaid_work_has_no_hours_or_speed_that_flip_it():
+    r = best(1000, wage_hr=0, hand_scrap_pct=0.5, machine_price=1)
+    assert r["best"] == "machine" and (r["flips"]["operator_hours"], r["flips"]["machine_rate_per_hr"]) == (None, None)
+
+
 def test_the_flip_volume_is_at_the_shocked_prices():
     pork = {"pork": 50}
     flip = best(450, shocks=pork)["flips"]["under_qty"]

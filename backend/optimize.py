@@ -104,7 +104,8 @@ def _cover(cfg, sides, price, bends):
 def _machine_flips(cfg, q, gap):
     """The operator's paid hours a day and the machine's dumplings an hour that use up its lead of gap USD a dumpling."""
     v = cost._values(cfg, cost.LABOR_KEYS["machine"])
-    # never divides by 0: with unpaid work hand costs no more than the machine, which then isn't best
+    if not v["wage_hr"]:  # unpaid, so no hours use it up
+        return None, None
     hours = cost.machine_hours(v, q) + gap * q / (v["wage_hr"] * cost.per_good(v, "machine"))
     return hours, q / (hours - cost.prep_hours(v, q) - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
 
