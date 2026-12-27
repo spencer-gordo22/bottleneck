@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Summary } from './Summary'
-import type { Assumptions, Breakdown, Competitor, Competitors, Config, OptimizeResult } from './types'
+import type { Assumptions, Breakdown, Competitor, Competitors, Config, Method, OptimizeResult } from './types'
 import { origin } from './words'
 
 const breakdown: Breakdown = {
@@ -16,7 +16,7 @@ const plan: OptimizeResult = {
   costs: { buy: 0.42, hand: 0.5, machine: 0.2, mixed: null }, staff: { folders: 1, cost: 0.5, most_per_day: 240, needed: 1 }, breakdown, breakdown_today: breakdown, best: 'machine', best_today: 'machine', runner_up: 'buy',
   gap: { usd: 0.22, share: 0.52 }, margin: 0.75, keep_per_dumpling: 0.6, profit_per_day: 54, profit_per_year: 5400, setup: null,
   cover: { qty: 1234, lease_per_day: 100.4, worker_per_day: 20 },
-  flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null }, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
+  flips: { operator_hours: null, machine_rate_per_hr: null, under_qty: null }, operator: { by_minute: 'machine', on_shift: 'hand', shift_hours: 5 }, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: null,
 }
 const place = (name: string, per_piece: number, dumpling: Competitor['dumpling']): Competitor => ({
   name, city: 'Nowhere', item: 'made-up dumplings', pieces: 1, price: per_piece, per_piece, dumpling, kind: 'sourced', url: `https://${name}.test`, read: '2030-01-02',
@@ -41,6 +41,7 @@ const text = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+
 describe('Summary', () => {
   it('is the best plan in one line and five numbers', () => {
     expect(text()).toBe('|Summary|Best plan: make with a machine.' +
+      '|Machine wins only if the operator is existing staff paid by the minute. On a 5-hour minimum like the folder, make by hand.' +
       '|$0.20|cost each|75%|profit margin|$54|dumpling profit a day|$5,400|dumpling profit a year|−$0.10|vs median price|' + // 0.80 - 0.90
       "Before shop rent and front staff.| To cover rent and one front worker, you'd need about |1,234| a day at this price.|")
   })
@@ -64,9 +65,10 @@ describe('Summary', () => {
   })
 
   it('names each plan in plain words, and says a loss is a loss', () => {
-    expect(text({ best: 'buy', margin: 0.475 })).toContain('Best plan: buy frozen.|$0.42|cost each|48%|profit margin|')
-    expect(text({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 } })).toContain('Best plan: mix hand and machine.|$0.10|cost each|')
-    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|$0.50|cost each|')
+    const paid = (by_minute: Method, on_shift = by_minute) => ({ operator: { by_minute, on_shift, shift_hours: 5 } })
+    expect(text({ best: 'buy', margin: 0.475, ...paid('buy') })).toContain("Best plan: buy frozen.|Frozen wins however the machine's operator is paid.|$0.42|cost each|48%|profit margin|")
+    expect(text({ best: 'mixed', costs: { ...plan.costs, mixed: 0.1 }, ...paid('mixed') })).toContain('Best plan: mix hand and machine.|Mixed wins even with the operator on a 5-hour minimum like the folder.|$0.10|cost each|')
+    expect(text({ best: 'hand' })).toContain('Best plan: make by hand.|Machine wins only if the operator is existing staff paid by the minute. On a 5-hour minimum like the folder, make by hand.|$0.50|cost each|')
     expect(text({ profit_per_day: -12.4 })).toContain('|−$12|dumpling profit a day|')
   })
 

@@ -6,6 +6,7 @@ import App from './App'
 import { ADDS, ASSUMPTIONS, copies, fakeShop, plan, plansIn } from './fakeShop'
 import { dollars, money, pct } from './format'
 import { sessionId, startOver } from './session'
+import type { OptimizeRequest } from './types'
 import { INGREDIENTS } from './words'
 
 let sent: ReturnType<typeof fakeShop>
@@ -125,6 +126,16 @@ it('works out every section with the staff and the machine you type, and never c
   })
   expect((await screen.findByTitle(/^3 people fold together/)).title).toMatch(/\nPeople folding: you changed this\. Your shop's own is 1\. My choice: made up$/)
   expect(document.body.innerHTML).not.toContain('Set by a decision')
+})
+
+it('says under the best plan what the operator’s pay does to it, the same whichever way it is paid', async () => {
+  cleanup()
+  sent = fakeShop({ '/api/optimize': (r: OptimizeRequest) => ({ ...plan(r), best: r.config?.operator_min_shift_hours ? 'buy' : 'machine' }) })
+  render(<App />)
+  const line = 'Machine wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, buy frozen.'
+  expect((await screen.findByText('Best plan: make with a machine.')).nextElementSibling!.textContent).toBe(line)
+  fireEvent.click(screen.getByRole('button', { name: '3-hour minimum' }))
+  expect((await screen.findByText('Best plan: buy frozen.')).nextElementSibling!.textContent).toBe(line)
 })
 
 it('tries what another plan wins at from the line under the machine, and moves the focus to the reset that undoes it', async () => {

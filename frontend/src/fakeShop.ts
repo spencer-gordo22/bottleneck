@@ -37,7 +37,7 @@ export function plan({ qty_per_day = 100, menu_price = 1, shocks = {} }: Optimiz
       lean: { items: { setup_buildout: 400, machine_price: 200 }, total: 600, payback_months: 600 / (keep * qty_per_day * 25) },
       machine: { vs: 'buy', saves_per_day: saves, payback_days: 200 / saves } },
     cover: { qty: 350, lease_per_day: 80, worker_per_day: 200 }, flips: { operator_hours: 5.21, machine_rate_per_hr: 31.9, under_qty: { qty: 40, to: 'buy' } },
-    break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
+    operator: { by_minute: 'machine', on_shift: 'buy', shift_hours: 3 }, break_even_qty: { hand: 120, machine: 40 }, headroom_pct: null, full_hit_week: Object.values(all).some((x) => x !== 0) ? 3 : null,
   }
 }
 

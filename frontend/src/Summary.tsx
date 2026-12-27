@@ -6,7 +6,7 @@ import { Section } from './Section'
 import { Source } from './Source'
 import { Loading } from './ui'
 import type { Load } from './useLoad'
-import { PLAN, WAYS } from './words'
+import { operatorNote, PLAN, WAYS } from './words'
 
 function Tile({ label, tip, tone = '', children }: { label: string; tip: string; tone?: string; children: ReactNode }) {
   return (
@@ -46,6 +46,7 @@ export function Summary({ plan, assumptions, config, from, competitors, children
               {`Best plan: ${PLAN[p.best]}.`}
             </p>
           )}
+          {p && cost !== null && <p aria-live="polite">{operatorNote(p.operator)}</p>}
           {p && cost !== null && (
             <div className="tiles" aria-live="polite" aria-busy={plan.loading}>
               <Tile label="cost each" tone={p.best === 'buy' ? 'buy' : 'make'}

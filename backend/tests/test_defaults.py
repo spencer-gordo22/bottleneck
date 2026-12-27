@@ -107,6 +107,13 @@ def test_the_machine_loses_when_its_operator_is_paid_a_folders_shift():
     assert shift["best"] == "buy" and shift["break_even_qty"]["machine"] == pytest.approx(216, abs=1)
 
 
+@pytest.mark.parametrize("qty,by_minute,on_shift", [(50, "buy", "buy"), (200, "machine", "buy"), (1000, "machine", "machine")])
+def test_the_best_plan_with_the_operator_paid_each_way(qty, by_minute, on_shift):
+    dbmod.build()
+    for toggle in (0, 4):
+        assert optimize.run(qty_per_day=qty, config={"operator_min_shift_hours": toggle})["operator"] == {"by_minute": by_minute, "on_shift": on_shift, "shift_hours": 4}
+
+
 def test_where_the_machine_stops_winning():
     dbmod.build()
     r = optimize.run()

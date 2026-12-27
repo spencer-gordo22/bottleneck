@@ -140,8 +140,11 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     shocks = _shocks(shocks)
     days = cost._values(cfg, ["open_days_per_year"])["open_days_per_year"]
 
+    def best_of(cfg, shocks):
+        return _ranked({m: f(q) for m, f in _long_run(cfg, prices, shocks).items()})[0]
+
     def best_at(pct):  # every price moved together
-        return _ranked({m: f(q) for m, f in _long_run(cfg, prices, dict.fromkeys(SHOCKS, pct)).items()})[0]
+        return best_of(cfg, dict.fromkeys(SHOCKS, pct))
 
     def parts_at(shocks):
         return {m: f(q) for m, f in _long_run(cfg, prices, shocks, scenario.long_run_parts).items()}
@@ -153,6 +156,10 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
     # a dearer operator or a slower machine makes mixing dearer too, so the lead over it isn't what they'd use up
     hours, speed = _machine_flips(cfg, q, gap) if best == "machine" and runner_up != "mixed" else (None, None)
+    shift = cost._values(cfg, ["min_shift_hours"])["min_shift_hours"]
+
+    def best_paid(hours):  # the machine's operator, at least this long a day. the plan itself is one of them mostly
+        return best if hours == cfg.get("operator_min_shift_hours") else best_of({**cfg, "operator_min_shift_hours": hours}, shocks)
     return {
         "qty_per_day": q, "menu_price": price, "shocks": shocks,
         "costs": costs,
@@ -172,6 +179,8 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},
+        # the best plan with the machine's operator paid by the minute, and paid a folder's shortest shift
+        "operator": {"by_minute": best_paid(0), "on_shift": best_paid(shift), "shift_hours": shift},
         # the smallest rise in every price together that changes today's best plan, else the smallest drop, else None
         "headroom_pct": next((x for x in SWEEP if best_at(x) != best_today), None),
         "full_hit_week": scenario.full_hit_week(cfg, _fractions(shocks), q),

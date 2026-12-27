@@ -391,6 +391,23 @@ def test_making_with_both_is_the_best_plan_when_it_costs_less():
     assert [best(900, shocks=dict.fromkeys(opt.SHOCKS, x), **SLOW)["best"] for x in (pct - 5, pct)] == ["mixed", "buy"]
 
 
+@pytest.mark.parametrize("qty,shocks,shop,by_minute,on_shift", [
+    (200, None, {"min_shift_hours": 4}, "machine", "buy"),
+    (1000, None, {"min_shift_hours": 4}, "machine", "machine"),
+    (20, None, {"min_shift_hours": 4}, "buy", "buy"),
+    (200, {"rent_energy": 50}, {"min_shift_hours": 4}, "buy", "buy"),  # at the shocked prices
+    (200, None, {"min_shift_hours": 4, "buy_case_price": 100}, "machine", "hand"),
+    (200, None, {"buy_case_price": 1000, "machine_price": 1e6, "min_shift_hours": 1}, "hand", "hand"),
+    (900, None, SLOW, "mixed", "buy"),
+    (900, None, {**SLOW, "buy_case_price": 100}, "mixed", "hand"),
+])
+def test_the_best_plan_with_the_operator_paid_by_the_minute_and_a_folders_shift(qty, shocks, shop, by_minute, on_shift):
+    shift = shop["min_shift_hours"]
+    for toggle in (0, shift, 0.3):  # it says both, whichever the plan was asked with
+        assert best(qty, shocks=shocks, **shop, operator_min_shift_hours=toggle)["operator"] == {"by_minute": by_minute, "on_shift": on_shift, "shift_hours": shift}
+    assert [best(qty, shocks=shocks, **shop, operator_min_shift_hours=h)["best"] for h in (0, shift)] == [by_minute, on_shift]
+
+
 @pytest.mark.parametrize("share", [0, 1])
 @pytest.mark.parametrize("qty", [50, 900])
 def test_none_or_all_by_hand_is_no_mix(share, qty):

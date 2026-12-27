@@ -211,6 +211,14 @@ export const INSTEAD: Record<Method, string> = { buy: 'frozen', hand: 'folding b
 /** the names beside the bars, in the order they're drawn */
 export const WAYS = [['buy', 'Frozen'], ['hand', 'Hand'], ['machine', 'Machine'], ['mixed', 'Mixed']] as const
 
+/** under the best plan: how much of it hangs on what the machine's operator is paid */
+export function operatorNote({ by_minute: cheap, on_shift: dear, shift_hours: hours }: OptimizeResult['operator']): string {
+  const wins = `${WAYS.find(([way]) => way === cheap)![1]} wins`
+  const minimum = `${/^(8|1[18])/.test(String(hours)) ? 'an' : 'a'} ${hours}-hour minimum like the folder`
+  if (cheap !== dear) return `${wins} only if the operator is existing staff paid by the minute. On ${minimum}, ${PLAN[dear]}.`
+  return cheap === 'machine' || cheap === 'mixed' ? `${wins} even with the operator on ${minimum}.` : `${wins} however the machine's operator is paid.`
+}
+
 /** one assumption's value with its unit, exact, for the ontology, e.g. "$16.45 an hour", "70%", "8.5 g per dumpling" */
 export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   const { value: v, unit } = a

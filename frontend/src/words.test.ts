@@ -1,7 +1,7 @@
 // made-up values only
 import { describe, expect, it } from 'vitest'
 import { linePath, ticks, volumes } from './scale'
-import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, speedNote, stockFor, what, whereFrom } from './words'
+import { blockedReason, breakEvenMove, LABELS, lagFor, movedPrices, NAMES, note, operatorNote, origin, payback, phrase, plain, problem, shockLines, shown, showValue, sourceOf, speedNote, stockFor, what, whereFrom } from './words'
 import { ApiError } from './api'
 import type { Decision, Method, OptimizeResult } from './types'
 import assumptions from '../../data/assumptions.json'
@@ -63,6 +63,22 @@ describe('plain words', () => {
     expect([says(null), says(0.5), speedNote(speeds, {}, null)]).toEqual([listings, listings, listings]) // nothing to lose to, or no plan yet
     expect(says(40.2, 'buy', { machine_rate_per_hr: 1500.5 })).toBe('listings say 1,100 to 3,000 an hour; you set 1,500.5. Frozen only wins under 41 an hour, so even the slowest listing wins easily.')
     expect([speedNote({}, {}, null), speedNote({ ...speeds, machine_slowest_rate_per_hr: { ...speeds.machine_rate_per_hr, value: null } }, {}, null)]).toEqual(['', ''])
+  })
+
+  it.each([
+    ['machine', 'buy', 'Machine wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, buy frozen.'],
+    ['machine', 'hand', 'Machine wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, make by hand.'],
+    ['machine', 'mixed', 'Machine wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, mix hand and machine.'],
+    ['mixed', 'buy', 'Mixed wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, buy frozen.'],
+    ['mixed', 'hand', 'Mixed wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, make by hand.'],
+    ['mixed', 'machine', 'Mixed wins only if the operator is existing staff paid by the minute. On a 3-hour minimum like the folder, make with a machine.'],
+    ['machine', 'machine', 'Machine wins even with the operator on a 3-hour minimum like the folder.'],
+    ['mixed', 'mixed', 'Mixed wins even with the operator on a 3-hour minimum like the folder.'],
+    ['buy', 'buy', "Frozen wins however the machine's operator is paid."],
+    ['hand', 'hand', "Hand wins however the machine's operator is paid."], // frozen or by hand never loses to a dearer operator
+  ] as const)("says what the operator's pay does to the best plan: %s, then %s on a shift", (by_minute, on_shift, says) => {
+    expect(operatorNote({ by_minute, on_shift, shift_hours: 3 })).toBe(says)
+    expect(operatorNote({ by_minute, on_shift, shift_hours: 8 })).toBe(says.replace('a 3-hour', 'an 8-hour'))
   })
 
   it('writes what you order with commas', () => {

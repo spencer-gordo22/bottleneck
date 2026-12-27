@@ -274,6 +274,9 @@ export interface OptimizeResult extends Ok {
     /** the nearest volume below this one where another plan wins, and which */
     under_qty: { qty: number; to: Method } | null
   }
+  /** the best plan with the machine's operator paid by the minute, and paid shift_hours a day at least, like a folder;
+   *  the same whichever of the two the plan itself was asked with */
+  operator: { by_minute: Method; on_shift: Method; shift_hours: number }
   /** smallest rise in every price together that changes today's best plan, in %; negative = a drop does; null = none from -50 to 200 */
   headroom_pct: number | null
   /** first week every cost is at the shocked price; null with no shock */
