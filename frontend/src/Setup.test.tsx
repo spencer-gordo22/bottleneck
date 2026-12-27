@@ -87,9 +87,11 @@ it('says how soon the machine pays for itself, or that it does not, and why', ()
   expect(html({ ...best, setup: dear })).toContain(`it costs $3.00 a day more than ${INSTEAD.hand}.`)
 })
 
-it('never pays back while the profit is under the rent and a front worker, and says which costs it does cover', () => {
+it('never pays back while the profit is under the rent and a front worker, and says how many a day would cover them', () => {
   const never = (p: Partial<OptimizeResult>) => ({ ...best, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } }, ...p })
-  expect(text(never({ profit_per_day: 29 }))).toContain('|(lean: $3,500)|Never at this volume|payback|covers its own costs, not rent and a front worker|Building work')
+  const short = (qty: number | null) => text(never({ profit_per_day: 29, qty_per_day: 1000, cover: { ...best.cover!, qty } }))
+  expect(short(1234)).toContain("|(lean: $3,500)|Never at this volume|payback|At 1,000 a day, dumpling profit doesn't cover rent and a front worker. You need about 1,234 a day.|Building work")
+  expect(short(null)).toContain("rent and a front worker. No volume does at this price.|")
   expect(html(never({ profit_per_day: 29 }))).toContain('title="$29.00 profit a day − $20.00 rent − $10.00 for one front worker = −$1.00 a day, so nothing pays it back.\nfrom qty_per_day\n')
   for (const profit_per_day of [0, -5]) expect(text(never({ profit_per_day }))).toContain("|Never at this volume|payback|doesn't even cover its own costs|")
   expect(html(never({ profit_per_day: -5 }))).toContain('title="−$5.00 profit a day − $20.00 rent − $10.00 for one front worker = −$35.00 a day, so')

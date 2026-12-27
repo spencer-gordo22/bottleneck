@@ -24,7 +24,8 @@ export function Setup({ plan, assumptions, config, from }: {
         const left = cover ? profit - cover.lease_per_day - cover.worker_per_day : 0
         const month = (left * value('open_days_per_year')) / 12
         const sum = cover && `${money(profit)} profit a day − ${money(cover.lease_per_day)} rent − ${money(cover.worker_per_day)} for one front worker = ${money(left)} a day`
-        const never = !cover ? "needs the shop's rent and opening hours" : profit > 0 ? 'covers its own costs, not rent and a front worker' : "doesn't even cover its own costs"
+        const never = !cover ? "needs the shop's rent and opening hours" : profit <= 0 ? "doesn't even cover its own costs"
+          : `At ${whole(plan.qty_per_day)} a day, dumpling profit doesn't cover rent and a front worker. ${cover.qty === null ? 'No volume does at this price.' : `You need about ${whole(cover.qty)} a day.`}`
         const far = payback !== null && payback > 240 // over 20 years is as good as never
         // "about 2" beside "about 5 years": the unit isn't said twice
         const leaner = (low: string, number: string) => (low === number ? '' : `(lean: ${low.replace(/ (months|years)$/, (unit) => (number.endsWith(unit) ? '' : unit))})`)
