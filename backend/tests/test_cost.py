@@ -514,11 +514,14 @@ def test_payback_says_where_hand_costs_less_again_for_good():
 
 @pytest.mark.parametrize("way,bad", [("hand", {"hand_scrap_pct": 0.2}), ("machine", {"machine_scrap_pct": 0.2}),
                                      ("mixed", {"hand_scrap_pct": 0.35, "machine_scrap_pct": 0.1})])  # 0.4 x 0.35 + 0.6 x 0.1 = 0.2
-def test_a_good_dumpling_pays_for_the_bad_ones_of_its_own_way(way, bad):
+@pytest.mark.parametrize("sold", [100, 2000])  # inside the shifts, and well past them
+def test_selling_80_takes_the_day_of_making_100(way, bad, sold):
     c = {**MIXED, "labor_mode": way}
-    good, made = make_cost({**c, **bad}, 100), make_cost(c, 100)
-    assert good["per_dumpling"] == pytest.approx(made["per_dumpling"] / 0.8) == pytest.approx(sum(good["breakdown"].values()))
-    assert good["labor_hours_per_day"] == made["labor_hours_per_day"]
+    good, made = make_cost({**c, **bad}, sold), make_cost(c, sold / 0.8)
+    assert good["per_dumpling"] * sold == pytest.approx(made["per_dumpling"] * sold / 0.8) == pytest.approx(sum(good["breakdown"].values()) * sold)
+    assert good["labor_hours_per_day"] == pytest.approx(made["labor_hours_per_day"])
+    for daily in ("rent_energy", "delivery"):  # no more of it for the bad ones
+        assert good["breakdown"][daily] == make_cost(c, sold)["breakdown"][daily]
     other = {"hand": "machine", "machine": "hand"}.get(way)
     assert other is None or make_cost({**c, **bad, "labor_mode": other}, 100) == make_cost({**c, "labor_mode": other}, 100)
     assert buy_cost({**c, **bad}, 100) == buy_cost(c, 100)
@@ -526,13 +529,14 @@ def test_a_good_dumpling_pays_for_the_bad_ones_of_its_own_way(way, bad):
 
 def test_bad_dumplings_are_held_from_0_to_half():
     each = lambda bad: make_cost({**CFG, "hand_scrap_pct": bad}, 100)["per_dumpling"]  # noqa: E731
-    assert (each(-0.1), each(0.9)) == (each(0), each(0.5)) and each(0.5) == pytest.approx(2 * each(0))
+    assert (each(-0.1), each(0.9)) == (each(0), each(0.5)) and each(0.5) == pytest.approx(2 * make_cost(CFG, 200)["per_dumpling"])
+    assert [cost.staff({**CFG, "hand_scrap_pct": bad}, 500)["needed"] for bad in (0, 0.5)] == [1, 2]  # 500 or 1000 to fold, 800 each
     for bad in ("0.1", True):
         with pytest.raises(CostError, match="hand_scrap_pct must be a number from 0 to 0.5"):
             each(bad)
 
 
-@pytest.mark.parametrize("bad,turns", [(0, 1), (0.35, 3), (0.5, 2)])  # the machine wins, then by hand, then the machine again or not
+@pytest.mark.parametrize("bad,turns", [(0, 1), (0.4, 3), (0.5, 2)])  # the machine wins, then by hand, then the machine again or not
 def test_payback_with_bad_dumplings_matches_trying_every_volume(bad, turns):
     c = {**MACHINE, "min_shift_hours": 8, "max_shift_hours": 16, "machine_scrap_pct": bad, "machine_price": 100}
     by = lambda mode, q: make_cost({**c, "labor_mode": mode}, q)["per_dumpling"]  # noqa: E731

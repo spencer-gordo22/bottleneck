@@ -173,7 +173,7 @@ def test_what_10_percent_bad_dumplings_do():
     none, machine, hand = (optimize.run(config=c) for c in ({}, {"machine_scrap_pct": 0.1}, {"hand_scrap_pct": 0.1}))
     assert optimize.run(config={"hand_scrap_pct": 0, "machine_scrap_pct": 0}) == none  # the shop starts with none
     assert [round(none["break_even_qty"][w]) for w in ("machine", "hand")] == [124, 226] and round(none["costs"]["machine"], 2) == 0.44
-    assert (machine["costs"]["machine"], machine["break_even_qty"]["machine"]) == (pytest.approx(0.44099 / 0.9, abs=1e-4), pytest.approx(145.6, abs=0.1))
-    assert (hand["costs"]["hand"], hand["break_even_qty"]["hand"]) == (pytest.approx(0.65775 / 0.9, abs=1e-4), pytest.approx(258.6, abs=0.1))
+    assert (machine["costs"]["machine"], machine["break_even_qty"]["machine"]) == (pytest.approx(0.4613, abs=1e-4), pytest.approx(130.8, abs=0.1))  # 222 made: food, folding and mixing for them all
+    assert (hand["costs"]["hand"], hand["break_even_qty"]["hand"]) == (pytest.approx(0.6705, abs=1e-4), pytest.approx(232.5, abs=0.1))  # only more food: they fit in the shift
     for r, way in ((machine, "machine"), (hand, "hand")):  # only its own way moves
         assert {k: x for k, x in r["costs"].items() if k != way} == {k: x for k, x in none["costs"].items() if k != way}

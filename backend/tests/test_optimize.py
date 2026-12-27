@@ -507,9 +507,10 @@ def test_bad_dumplings_are_in_every_cost_that_is_shown():
     for shocks in (None, {"pork": 50, "fuel": 20, "rent_energy": 30}):
         r = best(shocks=shocks, **shop)
         assert {m: sum(parts.values()) for m, parts in r["breakdown"].items()} == pytest.approx(r["costs"])
-    # each piece of a good one's cost is its share of the bad ones' too
-    one, none = (best(**{**shop, "machine_scrap_pct": x})["breakdown"]["machine"] for x in (0.1, 0))
-    assert one == pytest.approx({k: x / 0.9 for k, x in none.items()})
+    # 200 sold is 222 made: more food and work each, the same rent, trips and machine a day
+    one = best(**{**shop, "machine_scrap_pct": 0.1})["breakdown"]["machine"]
+    sold, made = (best(q, **{**shop, "machine_scrap_pct": 0})["breakdown"]["machine"] for q in (200, 200 / 0.9))
+    assert one == pytest.approx({k: sold[k] if k in ("rent_energy", "delivery", "machine") else made[k] / 0.9 for k in sold})
     now = best(**shop)["costs"]
     for way in cost.LABOR_KEYS:
         c = {**C, **shop, "labor_mode": way}

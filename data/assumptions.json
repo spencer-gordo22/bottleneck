@@ -193,7 +193,7 @@
     "unit": "fraction",
     "kind": "my choice",
     "source": "my choice: none, until someone counts them",
-    "note": "share of the dumplings folded by hand that tear or come out wrong, 0.1 = 10%, 0.5 at most. a good one costs what one made costs / (1 - this). the simulator, the stock and the staff don't count them"
+    "note": "share of the dumplings folded by hand that tear or come out wrong, 0.1 = 10%, 0.5 at most. 1 / (1 - this) are made for each one sold: food and work for all of them, while rent, cleanup and the machine cost the same a day. the times, the stock and the simulator don't count them"
   },
   "machine_scrap_pct": {
     "value": 0,

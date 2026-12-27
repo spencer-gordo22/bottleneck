@@ -201,10 +201,11 @@ def _folders(v, hours):
 
 def staff(v, qty):
     """The shop's own folders: the whole dumplings a day they can prep for and fold working max_shift_hours each, and how
-    many people this volume takes."""
+    many people this volume takes, the bad ones too."""
+    made = qty * per_good(v, "hand")
     most = (v["folders"] * v["max_shift_hours"] - prep_hours(v, 0)) * _with_mixing(v, v["fold_rate_per_hr"])
     return {"folders": v["folders"], "most_per_day": max(0, math.floor(most * (1 + 1e-12))),  # as in _folders: a hair is rounding
-            "needed": _folders(v, prep_hours(v, qty) + qty / v["fold_rate_per_hr"])}
+            "needed": _folders(v, prep_hours(v, made) + made / v["fold_rate_per_hr"])}
 
 
 def hand_hours(v, qty, rate=None):
@@ -251,23 +252,23 @@ def mixed_hours(v, qty):
 
 
 def labor_bends(cfg):
-    """Volumes where the labor cost bends, lowest first; between them a whole day of it is a straight line. It bends where
+    """Volumes sold where the labor cost bends, lowest first; between them a whole day of it is a straight line. It bends where
     the minimum shift is full, unless the work before folding already takes that long, and by hand at each folder more."""
     mode = _mode(cfg)
     v = _values(cfg, LABOR_KEYS[mode])
+    good = per_good(v, mode)
     if mode == "mixed":  # where either one's does, at the whole volume that gives it that much. none past MAX: no day is that big
-        return sorted({x / part for way, (of, part) in zip(LABOR_MODES, _split(v, 1))
-                       for x in labor_bends({**of, "labor_mode": way}) if x / part <= MAX / 2})
+        return sorted({x / part / good for way, (of, part) in zip(LABOR_MODES, _split(v, 1))
+                       for x in labor_bends({**of, **dict.fromkeys(SCRAP.values(), 0), "labor_mode": way}) if x / part <= MAX / 2})
     if mode == "machine":
         hours, rate = [v["operator_min_shift_hours"] - v["machine_setup_clean_hours_per_day"]], v["machine_rate_per_hr"]
     else:
         hours, rate = _hand_bends(v), v["fold_rate_per_hr"]
-    return sorted({qty for h in hours if (qty := (h - prep_hours(v, 0)) * _with_mixing(v, rate)) > 0})
+    return sorted({made / good for h in hours if (made := (h - prep_hours(v, 0)) * _with_mixing(v, rate)) > 0})
 
 
 def per_good(v, mode):
-    """What a dumpling made this way costs is multiplied by this for one you can sell: the bad ones are paid for too."""
-    # shortcut: this raises the day's fixed costs too, and by hand they'd hardly rise while the shift isn't full; price q / (1 - bad) made a day instead
+    """Dumplings to make this way for each one you can sell. The bad ones take food and work, but no more rent or machine."""
     if mode == "mixed":
         bad = v["hand_share"] * v[SCRAP["hand"]] + (1 - v["hand_share"]) * v[SCRAP["machine"]]
     else:
@@ -303,8 +304,9 @@ def make_cost(config, qty, prices=None):
     v = _values(cfg, make_keys(mode))
     prices = prices or load_prices()
     (pork_date, pork), (flour_date, flour), (gas_date, gas) = (_latest(prices, s) for s in (PORK, FLOUR, GAS))
-    ingredients = _ingredients(v, pork, flour, 1)
-    hours = {"hand": hand_hours, "machine": machine_hours, "mixed": mixed_hours}[mode](v, q)
+    good = per_good(v, mode)
+    ingredients = _ingredients(v, pork, flour, 1) * good
+    hours = {"hand": hand_hours, "machine": machine_hours, "mixed": mixed_hours}[mode](v, q * good)
     labor = (v["wage_hr"] * hours + (0 if mode == "hand" else _machine_fixed(v))) / q
     breakdown = {
         "ingredients": ingredients,
@@ -313,8 +315,6 @@ def make_cost(config, qty, prices=None):
         "waste": ingredients * v["waste_pct"],
         "delivery": _delivery(v, gas, v["make_deliveries_per_week"], q),
     }
-    good = per_good(v, mode)
-    breakdown = {k: x * good for k, x in breakdown.items()}
     return {"qty": q, "labor_mode": mode, "per_dumpling": sum(breakdown.values()), "breakdown": breakdown,
             "labor_hours_per_day": hours, "prices_as_of": {"pork": pork_date, "flour": flour_date, "gas": gas_date}}
 

@@ -18,13 +18,13 @@ const MACHINE: From = [['machine_setup_clean_hours_per_day', 'prep_cleanup_minut
 const both = (i: 0 | 1) => [...new Set([...HAND[i], ...MACHINE[i]])]
 const LABOR: Record<Method, From> = { buy: [[], []], hand: HAND, machine: MACHINE, mixed: [['hand_share', ...both(0)], both(1)] }
 
-/** what a bad dumpling costs is in every piece of a good one's cost */
+/** the bad ones take food and work too */
 const BAD: Record<Method, string[]> = { buy: [], hand: ['hand_scrap_pct'], machine: ['machine_scrap_pct'], mixed: ['hand_scrap_pct', 'machine_scrap_pct'] }
 
 /** extra = there's more than one steamer */
 const FROM: Record<(typeof PIECES)[number]['key'], (m: Method, extra: boolean) => From> = {
-  ingredients: (m) => [RECIPE, [...LB, m === 'buy' ? 'passthrough_pct' : 'waste_pct']],
-  labor: (m) => LABOR[m],
+  ingredients: (m) => [RECIPE, [...LB, m === 'buy' ? 'passthrough_pct' : 'waste_pct', ...BAD[m]]],
+  labor: (m) => [LABOR[m][0], [...LABOR[m][1], ...BAD[m]]],
   machine: () => [['machine_price'], ['machine_life_years', 'open_days_per_year', 'machine_maintenance_pct_per_year', 'qty_per_day']],
   rent: (m, extra) => [[...(m === 'buy' ? [] : ['rent_energy_per_day']), ...(extra ? ['steamer_energy_per_day'] : [])], [...(extra ? ['steamers'] : []), 'qty_per_day']],
   supplier: () => [['buy_case_price', 'buy_dumpling_g'], ['buy_case_count', 'buy_case_price_date', 'dough_water_share', 'passthrough_lag_months', ...RECIPE, ...LB, 'passthrough_pct']],
@@ -65,7 +65,7 @@ function Ways({ plan, grams, source }: { plan: OptimizeResult; grams: ReturnType
       const split = parts.length > 1 ? `: ${parts.map((k) => `${k === 'folding' && m !== 'hand' ? 'folding, setup and cleaning' : k} ${cents(now[k])}`).join(', ')}` : ''
       const share = value > 0 && value / total < 0.005 ? 'Under 1%' : pct(value / total)
       const [shown, rest] = FROM[p.key](m, steaming > 0)
-      const also = [...[...rest, ...BAD[m]].map((k) => NAMES[k] ?? k), ...(STORES.includes(p.key) ? ['the latest store prices'] : [])]
+      const also = [...rest.map((k) => NAMES[k] ?? k), ...(STORES.includes(p.key) ? ['the latest store prices'] : [])]
       const tip = `${share} of the cost${split}.${note(p.key, m)}${was}\n${shown.map(source).join('\n')}\nAlso counted: ${also.join(', ')}.`
       return { ...p, value, tip, moved, look: `piece ${p.key}${moved ? ' moved' : ''}` }
     })
