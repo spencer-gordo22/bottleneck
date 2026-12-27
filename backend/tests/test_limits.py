@@ -17,6 +17,11 @@ def clock(monkeypatch):
     return now
 
 
+@pytest.fixture(autouse=True)
+def no_seats_yet():
+    limits._seats.clear()  # one made by the test before can still be in memory, with that test's AT_ONCE
+
+
 def ask(ip="203.0.113.7", path="/api/reset"):
     return app.test_client().post(path, headers={"Fly-Client-IP": ip}, buffered=True)  # reads all of the answer
 
