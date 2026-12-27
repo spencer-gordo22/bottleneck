@@ -32,7 +32,7 @@ function Answer({ d, role, onDone, onRefused }: Answering & { d: Decision }) {
   const [request_id, setId] = useState('') // one form, one decision, however often it's sent
   const why = blockedReason('approve', role)
   const then = d.expected_json
-  const tip = then.status === 'computed' ? `With this change, at ${whole(then.qty_per_day)} a day before any price shocks.` : ''
+  const tip = then.status === 'computed' ? `With this change, at ${whole(then.qty_per_day)} a day.` : ''
   const pick = (c: 'approve' | 'reject') => {
     setChoice(c)
     setId(random())
@@ -63,7 +63,7 @@ function Answer({ d, role, onDone, onRefused }: Answering & { d: Decision }) {
       {then.status === 'computed' && (
         <p className="muted">
           If you approve: making costs <Source tip={tip}>{money(then.make_per_dumpling)}</Source> each
-          {then.buy_per_dumpling !== null && <>, frozen <Source tip={tip}>{money(then.buy_per_dumpling)}</Source></>}. Worked out when it was suggested.
+          {then.buy_per_dumpling !== null && <>, frozen <Source tip={tip}>{money(then.buy_per_dumpling)}</Source></>}, before any price shocks. Worked out when it was suggested.
         </p>
       )}
       <input autoFocus aria-label="Why?" maxLength={500} placeholder={choice === 'approve' ? 'Why approve?' : 'Why turn it down?'} value={reason} onChange={(e) => setReason(e.target.value)} required />

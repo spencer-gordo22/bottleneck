@@ -89,9 +89,9 @@ it.each([['Approve', 'approve'], ['Turn down', 'reject']])('%s is for the owner,
 
 it.each<[string, Decision['expected_json'], string]>([
   ['both costs', { status: 'computed', qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: 0.5, cheaper: 'make', break_even_qty: 90, notes: [] },
-    'If you approve: making costs $0.30 each, frozen $0.50. Worked out when it was suggested.'],
+    'If you approve: making costs $0.30 each, frozen $0.50, before any price shocks. Worked out when it was suggested.'],
   ['no frozen cost', { status: 'computed', qty_per_day: 1200, make_per_dumpling: 0.3, buy_per_dumpling: null, cheaper: null, break_even_qty: null, notes: [] },
-    'If you approve: making costs $0.30 each. Worked out when it was suggested.'],
+    'If you approve: making costs $0.30 each, before any price shocks. Worked out when it was suggested.'],
   ['nothing worked out', { status: 'not_computed', missing: ['wage_hr'] }, ''],
 ])('shows the owner what the suggestion was worked out to cost, while they answer it: %s', (_, expected_json, line) => {
   fakeShop({})
