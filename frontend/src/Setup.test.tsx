@@ -31,6 +31,8 @@ it('says the unit once, and leaves out a lean payback that reads the same', () =
   expect(waits(14, 1)).toBe('about 14 months|to pay back|(lean: about 1 month)')
   expect(waits(38, 34)).toBe('about 3 years|to pay back')
   expect(waits(0.3, 0.1)).toBe('under a month|to pay back')
+  expect(waits(240, 100)).toBe('about 20 years|to pay back|(lean: about 8)')
+  expect(waits(240.1, 100)).toBe('Never at this volume|payback|it would take over 20 years') // the tap still has the sum
 })
 
 it('lists the pieces, longest first, each sourced or my choice', () => {

@@ -25,12 +25,13 @@ export function Setup({ plan, assumptions, config, from }: {
         const month = (left * value('open_days_per_year')) / 12
         const sum = cover && `${money(profit)} profit a day − ${money(cover.lease_per_day)} rent − ${money(cover.worker_per_day)} for one front worker = ${money(left)} a day`
         const never = !cover ? "needs the shop's rent and opening hours" : profit > 0 ? 'covers its own costs, not rent and a front worker' : "doesn't even cover its own costs"
+        const far = payback !== null && payback > 240 // over 20 years is as good as never
         // "about 2" beside "about 5 years": the unit isn't said twice
         const leaner = (low: string, number: string) => (low === number ? '' : `(lean: ${low.replace(/ (months|years)$/, (unit) => (number.endsWith(unit) ? '' : unit))})`)
         const tiles = [
           [thousands(total), leaner(thousands(lean.total), thousands(total)), 'to open', `${dollars(total)}: the usual price of each piece below, added up.\nLean, the low price of each: ${dollars(lean.total)}.`],
           payback === null ? [cover ? 'Never at this volume' : 'Not known', never, 'payback', `${cover ? `${sum}, so nothing pays it back` : "It's worked out after rent and one front worker"}.\n${inputs}`]
-            : [about(payback), leaner(about(lean.payback_months), about(payback)), 'to pay back', `${sum}.\n${money(left)} x ${whole(value('open_days_per_year'))} days open / 12 = ${cash(month)} a month.\n` +
+            : [far ? 'Never at this volume' : about(payback), far ? 'it would take over 20 years' : leaner(about(lean.payback_months), about(payback)), far ? 'payback' : 'to pay back', `${sum}.\n${money(left)} x ${whole(value('open_days_per_year'))} days open / 12 = ${cash(month)} a month.\n` +
               `${dollars(total)} to open / ${cash(month)} a month = ${months(payback)}.\nLean: ${months(lean.payback_months)}.\n${inputs}`],
         ]
         return (
