@@ -66,7 +66,9 @@ it('says how many the staff can fold, and how many people more than that takes',
 it('says on each price where 0% comes from, and that only making needs the extra kitchen', () => {
   expect(html()).toMatch(new RegExp(`title="Kitchen costs[^"]*">${INGREDIENTS.rent_energy}<`))
   expect(html()).toMatch(/title="Cabbage price[^"]*">Cabbage</)
-  for (const name of ['Pork', 'Flour', 'Fuel']) expect(html()).toMatch(new RegExp(`title="0% is the latest saved store price\\. Source: https://fred[^"]*">${name}<`))
+  for (const [name, place] of [['Pork', 'national'], ['Flour', 'national'], ['Fuel', 'Los Angeles']]) {
+    expect(html()).toMatch(new RegExp(`title="0% is the latest saved ${place} store price\\. Source: https://fred[^"]*">${name}<`))
+  }
 })
 
 it('steps each box by its own amount, up and down, from wherever it is', async () => {

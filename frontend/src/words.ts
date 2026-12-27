@@ -165,6 +165,10 @@ export const NAMES: Record<string, string> = {
 }
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** where the latest price of a saved series is from: gas has a city, the others are national */
+export const storePrice = (series: string) =>
+  `latest saved ${series === 'APUS49A74714' ? 'Los Angeles' : 'national'} store price. Source: https://fred.stlouisfed.org/series/${series}`
+
 /** what one of your dumplings weighs, water in the dough included */
 export const FINISHED = ['pork_g', 'cabbage_g', 'wrapper_dough_g', 'other_filling_g']
 

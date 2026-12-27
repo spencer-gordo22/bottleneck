@@ -4,7 +4,7 @@ import { Source } from './Source'
 import type { Assumption, Assumptions, Config } from './types'
 import { Loading, More, Problem } from './ui'
 import { useLoad } from './useLoad'
-import { capital, LABELS, month, NAMES, shown } from './words'
+import { capital, LABELS, month, NAMES, shown, storePrice } from './words'
 
 const STORE = [['Pork price', 'APU0000FD4101'], ['Flour price', 'APU0000701111'], ['Fuel price', 'APUS49A74714']] as const
 
@@ -18,7 +18,7 @@ function StorePrices() {
     return last && (
       <li key={series}>
         <span>
-          {STORE[i][0]}, {month(last.date.slice(0, 7))}: <Source tip={`The latest saved store price. Source: https://fred.stlouisfed.org/series/${series}`}>{shown({ value: last.value, unit })}</Source>
+          {STORE[i][0]}, {month(last.date.slice(0, 7))}: <Source tip={`The ${storePrice(series)}`}>{shown({ value: last.value, unit })}</Source>
         </span>
         <span className="tag kind-sourced">sourced</span>
       </li>

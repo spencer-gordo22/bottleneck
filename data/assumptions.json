@@ -206,14 +206,14 @@
     "value": 54.99,
     "unit": "USD/case",
     "kind": "sourced",
-    "source": "webstaurantstore passport cuisine pork gyoza 7.6 lb case, regular price $54.99/case (no quantity tiers; plus member price $46.04 not used), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "a national online supplier that ships, not a los angeles one: webstaurantstore passport cuisine pork gyoza 7.6 lb case, regular price $54.99/case (no quantity tiers; plus member price $46.04 not used), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "price of one case of frozen dumplings on buy_case_price_date"
   },
   "buy_case_count": {
     "value": 190,
     "unit": "dumplings/case",
     "kind": "sourced",
-    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~14.6 cases, matched by weight), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
+    "source": "same webstaurantstore listing: 184-196 dumplings per case; 190 is the midpoint (weekly need at 200/day ~15 cases, matched by weight), read 2026-12-26; https://www.webstaurantstore.com/passport-cuisine-6-6-lb-pork-gyoza-dumplings-case/878PORKDMP6.html",
     "note": "dumplings in one case"
   },
   "buy_dumpling_g": {
@@ -290,14 +290,14 @@
     "value": 0.286,
     "unit": "USD/lb",
     "kind": "sourced",
-    "source": "USDA farm price 2025 $28.60/cwt; a floor, restaurants pay more, read 2026-12-26; https://ycharts.com/indicators/us_cabbage_fresh_market_price_received",
-    "note": "cabbage price at the latest month; fred WPU01130211 is an index, used only for price moves"
+    "source": "USDA national farm price 2025 $28.60/cwt; a floor, restaurants pay more, read 2026-12-26; https://ycharts.com/indicators/us_cabbage_fresh_market_price_received",
+    "note": "cabbage price at the latest month; fred WPU01130211 is a national index, used only for price moves"
   },
   "other_filling_usd_per_lb": {
     "value": 2.64,
     "unit": "USD/lb",
     "kind": "sourced",
-    "source": "$0.97 for one batch's 166 g, the recipe in seasoning. prices as first read, checked again 2026-12-26. the same: soy $30.49 a 4 gal case, https://www.webstaurantstore.com/1-gallon-soy-sauce-case/125SCE191535.html; hoisin $13.49 for 5 lb, https://www.webstaurantstore.com/lee-kum-kee-5-lb-hoisin-sauce/999LKK0109.html. moved, old price kept: vegetable oil $8.52 a gallon, now $8.78, https://www.walmart.com/ip/Great-Value-Vegetable-Oil-1-Gallon/10451011; shaoxing wine $13.99 a liter, now $12.72 on sale, https://www.walmart.com/ip/2036708752; scallions $0.50 a bunch of about 6, now $0.62, https://www.foodomarket.com/en-us/products/fresh-fruits-and-vegetables/green-onions-scallion; ginger $35 for 30 lb, now $33 to $36, https://www.ams.usda.gov/mnreports/na_fv020.pdf. no page found any more: toasted sesame oil $0.29 a fl oz. salt + white pepper $0.01 is my choice",
+    "source": "$0.97 for one batch's 166 g, the recipe in seasoning. online prices, not los angeles ones. prices as first read, checked again 2026-12-26. the same: soy $30.49 a 4 gal case, https://www.webstaurantstore.com/1-gallon-soy-sauce-case/125SCE191535.html; hoisin $13.49 for 5 lb, https://www.webstaurantstore.com/lee-kum-kee-5-lb-hoisin-sauce/999LKK0109.html. moved, old price kept: vegetable oil $8.52 a gallon, now $8.78, https://www.walmart.com/ip/Great-Value-Vegetable-Oil-1-Gallon/10451011; shaoxing wine $13.99 a liter, now $12.72 on sale, https://www.walmart.com/ip/2036708752; scallions $0.50 a bunch of about 6, now $0.62, https://www.foodomarket.com/en-us/products/fresh-fruits-and-vegetables/green-onions-scallion; ginger $35 for 30 lb, now $33 to $36, https://www.ams.usda.gov/mnreports/na_fv020.pdf. no page found any more: toasted sesame oil $0.29 a fl oz. salt + white pepper $0.01 is my choice",
     "note": "price of other filling; no fred series, held flat"
   },
   "min_pork_share": {

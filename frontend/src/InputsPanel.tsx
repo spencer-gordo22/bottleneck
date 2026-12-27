@@ -11,7 +11,7 @@ import { Source } from './Source'
 import { PREP } from './steps'
 import type { Assumptions, Config, OptimizeResult, ShockInput } from './types'
 import { Problem } from './ui'
-import { capital, INGREDIENTS, LABELS, speedNote } from './words'
+import { capital, INGREDIENTS, LABELS, speedNote, storePrice } from './words'
 
 /** [the setting, its label, a press of an arrow, the least the arrows go to, its unit] */
 const BOXES = [
@@ -156,7 +156,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
             onChange={(v) => setAll(() => Number(v ?? 0))} onStep={(by) => setAll((v) => Math.min(SLIDER.max, Math.max(SLIDER.min, v + by)))} />
           {(Object.keys(INGREDIENTS) as ShockInput[]).map((k) => (
             <NumberBox key={k} label={INGREDIENTS[k]} name={`${INGREDIENTS[k]} price change`} unit="%" {...SLIDER} value={String(shocks[k])} own="0"
-              tip={PRICES[k] in LABELS ? from(PRICES[k]) : `0% is the latest saved store price. Source: https://fred.stlouisfed.org/series/${PRICES[k]}`}
+              tip={PRICES[k] in LABELS ? from(PRICES[k]) : `0% is the ${storePrice(PRICES[k])}`}
               onChange={(v) => onShocks({ ...shocks, [k]: Number(v ?? 0) })} />
           ))}
         </div>

@@ -129,7 +129,7 @@ def seed(db):
         r = db.execute("SELECT date, value FROM price_series WHERE series = ? ORDER BY date DESC LIMIT 1", (s,)).fetchone()
         if r:
             props.append(("price_series", s, "latest_price", json.dumps(r[1]), unit,
-                          f"saved fred csv data/prices/{s}.csv, {r[0]}", "sourced"))
+                          f"saved fred csv data/prices/{s}.csv, {r[0]}, {'los angeles' if s == cost.GAS else 'national'}", "sourced"))
     props += [("supplier", i, "active", json.dumps(i == "frozen"), "yes/no", "how the shop starts, before any decision", "my choice")
               for i in NAMES["supplier"]]
     props += [("action", act, k, json.dumps(x[k]), "", "built into the app", "rule")
