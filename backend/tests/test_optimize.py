@@ -71,14 +71,16 @@ def test_money_at_the_menu_price():
 #   by machine  0.4 hours x 20 + 10 of machine + 50 of rent = 68, 0.34 each
 OPENING = {"setup_lease_deposit": 1000, "setup_buildout": 5000, "setup_equipment": 2000, "setup_permits": 400, "setup_opening_inventory": 600}
 LEAN = {"setup_lease_deposit": 500, "setup_buildout": 2000, "setup_equipment": 1000, "setup_permits": 300, "setup_opening_inventory": 200}  # 4000
-OPEN = {**OPENING, **{f"{k}_lean": x for k, x in LEAN.items()}, "pork_g": 0, "cabbage_g": 0, "wrapper_g": 0, "other_filling_g": 0, "wrapper_dough_g": 40, "delivery_miles": 0}
+# the payback is after 100 a month of rent, 12 on each of the 100 days open, and a worker at 20 for the one hour: 32 a day
+OPEN = {**OPENING, **{f"{k}_lean": x for k, x in LEAN.items()}, "shop_lease_per_month": 100, "orders_per_hour": [5],
+        "pork_g": 0, "cabbage_g": 0, "wrapper_g": 0, "other_filling_g": 0, "wrapper_dough_g": 40, "delivery_miles": 0}
 
 
 def test_setup_cost_and_when_it_pays_back_worked_out_by_hand():
-    # sold at 1: 0.66 x 200 = 132 a day, 13,200 in 100 days. the machine's 1000 makes it 10,000 to open
+    # sold at 1: 0.66 x 200 = 132 a day. 100 after rent and the worker, 10,000 in 100 days. the machine's 1000 makes it 10,000 to open
     assert best(price=1, **OPEN)["setup"] == {
-        "items": {**OPENING, "machine_price": 1000}, "total": 10_000, "payback_months": pytest.approx(10_000 / 1100),
-        "lean": {"items": {**LEAN, "machine_price": 1000}, "total": 5000, "payback_months": pytest.approx(5000 / 1100)},
+        "items": {**OPENING, "machine_price": 1000}, "total": 10_000, "payback_months": pytest.approx(12),
+        "lean": {"items": {**LEAN, "machine_price": 1000}, "total": 5000, "payback_months": pytest.approx(6)},
         "machine": {"vs": "hand", "saves_per_day": pytest.approx(90 - 68), "payback_days": pytest.approx(1000 / 22)}}
     # frozen at 0.40 is the next best: 80 a day
     machine = best(price=1, **OPEN, buy_case_price=40)["setup"]["machine"]
@@ -87,11 +89,11 @@ def test_setup_cost_and_when_it_pays_back_worked_out_by_hand():
 
 
 def test_setup_without_the_machine_and_when_nothing_pays_back():
-    # a 100,000 machine is 1000 a day: by hand wins, 0.55 x 200 x 100 = 11,000 a year on 9000
+    # a 100,000 machine is 1000 a day: by hand wins, 0.55 x 200 - 32 = 78 a day, 7800 a year on 9000
     r = best(price=1, **OPEN, machine_price=100_000)
     assert r["best"] == "hand" and r["setup"] == {
-        "items": OPENING, "total": 9000, "payback_months": pytest.approx(9000 / 11_000 * 12),
-        "lean": {"items": LEAN, "total": 4000, "payback_months": pytest.approx(4000 / 11_000 * 12)},
+        "items": OPENING, "total": 9000, "payback_months": pytest.approx(9000 / 7800 * 12),
+        "lean": {"items": LEAN, "total": 4000, "payback_months": pytest.approx(4000 / 7800 * 12)},
         "machine": {"vs": "hand", "saves_per_day": pytest.approx(90 - 1058), "payback_days": None}}
     loses = best(price=0.3, **OPEN)["setup"]  # 0.04 under what it costs
     assert loses["payback_months"] is None
@@ -109,11 +111,11 @@ def test_everything_you_can_try_moves_the_payback(change):
 
 
 def test_more_steamers_in_the_setup_worked_out_by_hand():
-    # as above with two more steamers, 300 each and 7 a day each to run: 132 - 14 = 118 a day, 11,800 a year
+    # as above with two more steamers, 300 each and 7 a day each to run: 100 - 14 = 86 a day, 8600 a year
     r = best(price=1, **OPEN, steamers=3)["setup"]
     assert r == {
-        "items": {**OPENING, "machine_price": 1000, "steamer_price": 600}, "total": 10_600, "payback_months": pytest.approx(10_600 / 11_800 * 12),
-        "lean": {"items": {**LEAN, "machine_price": 1000, "steamer_price": 600}, "total": 5600, "payback_months": pytest.approx(5600 / 11_800 * 12)},
+        "items": {**OPENING, "machine_price": 1000, "steamer_price": 600}, "total": 10_600, "payback_months": pytest.approx(10_600 / 8600 * 12),
+        "lean": {"items": {**LEAN, "machine_price": 1000, "steamer_price": 600}, "total": 5600, "payback_months": pytest.approx(5600 / 8600 * 12)},
         "machine": pytest.approx(best(price=1, **OPEN)["setup"]["machine"])}
     frozen = best(price=1, **OPEN, steamers=2, buy_case_price=10)
     assert frozen["best"] == "buy" and frozen["setup"]["items"] == {**OPENING, "steamer_price": 300}
@@ -148,7 +150,8 @@ def test_more_steamers_cost_every_plan_the_same_and_move_no_choice(steamers, qty
 
 def test_setup_costs_move_nothing_else():
     r, dear = best(**OPEN), best(**{**OPEN, **dict.fromkeys(OPENING, 1e6)})
-    assert best(**OPEN, shop_lease_per_month=1e6) == r  # paid either way
+    rent = best(**{**OPEN, "shop_lease_per_month": 1e6})  # paid either way: only what covers it and the payback move
+    assert {k for k in r if r[k] != rent[k]} == {"cover", "setup"} and rent["setup"]["machine"] == r["setup"]["machine"]
     blank, half = best(**{**OPEN, "setup_permits": None}), best(**{**OPEN, "setup_permits_lean": None})
     assert blank.pop("setup") is half.pop("setup") is None and dear.pop("setup")["total"] == 5_001_000 and r.pop("setup")
     assert r == dear == blank == half
@@ -196,7 +199,25 @@ def test_the_first_volume_that_covers_it_counts_though_one_more_folder_undoes_it
 @pytest.mark.parametrize("blank", [{"shop_lease_per_month": None}, {"orders_per_hour": None}, {"orders_per_hour": []}])
 def test_no_volume_to_cover_when_the_lease_or_the_hours_are_blank(blank):
     r, full = best(**{**FRONT, **blank}), best(**FRONT)
+    for opening, known in ((r["setup"], full["setup"]), (r["setup"]["lean"], full["setup"]["lean"])):
+        assert opening.pop("payback_months") is None and known.pop("payback_months")  # not without what comes off the profit
     assert r.pop("cover") is None and full.pop("cover") and r == full  # it moves nothing else
+
+
+@pytest.mark.parametrize("qty,price,left", [
+    (1000, 1, 720),  # 0.96 x 1000 - 60, minus the 180 of rent and worker
+    (251, 1, 0.96),
+    (250, 1, None),  # just covers them: nothing left
+    (249, 1, None),
+    (20, 1, None),  # frozen is best, at 0.50: earns 10
+    (200, 0.3, None),  # sold under what it costs
+])
+def test_the_shop_pays_back_only_from_what_is_left_after_rent_and_a_front_worker(qty, price, left):
+    r = best(qty, price, **FRONT)
+    s, total = r["setup"], {"machine": 10_000, "buy": 9000}[r["best"]]
+    assert s["total"] == total and s["lean"]["total"] == total - 5000
+    months = [x["payback_months"] for x in (s, s["lean"])]
+    assert months == ([None, None] if left is None else pytest.approx([x / (left * 100 / 12) for x in (total, total - 5000)]))
 
 
 def test_shocked_costs_are_the_scenario_once_it_has_fully_hit():

@@ -217,7 +217,7 @@ export interface Opening {
    *  steamers after the first when there are any */
   items: Record<string, number>
   total: number
-  /** null when it earns nothing */
+  /** from the profit left after shop rent and one front worker (cover); null when nothing is, or cover is null */
   payback_months: number | null
 }
 

@@ -1,5 +1,5 @@
 // What opening the shop costs, once, and how soon the profit pays it back. The machine's price on its own too.
-import { about, dollars, money, months, thousands, whole } from './format'
+import { about, cash, dollars, money, months, thousands, whole } from './format'
 import { Section } from './Section'
 import { Source } from './Source'
 import type { Assumptions, Config, OptimizeResult } from './types'
@@ -19,23 +19,28 @@ export function Setup({ plan, assumptions, config, from }: {
       {plan && !s && <p className="muted">Fill in what opening the shop costs first.</p>}
       {plan && s && (() => {
         const { items, total, payback_months: payback, lean, machine: { vs, saves_per_day: saves, payback_days: days } } = s
-        const year = plan.profit_per_year
-        const inputs = ['qty_per_day', 'menu_price_per_dumpling', 'open_days_per_year'].map(from).join('\n')
+        const { profit_per_day: profit, cover } = plan
+        const inputs = ['qty_per_day', 'menu_price_per_dumpling', 'open_days_per_year', 'shop_lease_per_month', 'wage_hr', 'orders_per_hour'].map(from).join('\n')
+        const left = cover ? profit - cover.lease_per_day - cover.worker_per_day : 0
+        const month = (left * value('open_days_per_year')) / 12
+        const sum = cover && `${money(profit)} profit a day − ${money(cover.lease_per_day)} rent − ${money(cover.worker_per_day)} for one front worker = ${money(left)} a day`
+        const never = !cover ? "needs the shop's rent and opening hours" : profit > 0 ? 'covers its own costs, not rent and a front worker' : "doesn't even cover its own costs"
+        // "about 2" beside "about 5 years": the unit isn't said twice
+        const leaner = (low: string, number: string) => (low === number ? '' : `(lean: ${low.replace(/ (months|years)$/, (unit) => (number.endsWith(unit) ? '' : unit))})`)
         const tiles = [
-          [thousands(total), thousands(lean.total), 'to open', `${dollars(total)}: the usual price of each piece below, added up.\nLean, the low price of each: ${dollars(lean.total)}.`],
-          [about(payback), about(lean.payback_months), payback === null ? 'pays back' : 'to pay back',
-            payback === null ? `A year ${year < 0 ? `loses ${dollars(-year)}` : 'earns nothing'}, so nothing pays it back.\n${inputs}`
-              : `${dollars(total)} to open / ${dollars(year / 12)} profit a month = ${months(payback)}.\nLean: ${months(lean.payback_months)}.\n${inputs}`],
+          [thousands(total), leaner(thousands(lean.total), thousands(total)), 'to open', `${dollars(total)}: the usual price of each piece below, added up.\nLean, the low price of each: ${dollars(lean.total)}.`],
+          payback === null ? [cover ? 'Never at this volume' : 'Not known', never, 'payback', `${cover ? `${sum}, so nothing pays it back` : "It's worked out after rent and one front worker"}.\n${inputs}`]
+            : [about(payback), leaner(about(lean.payback_months), about(payback)), 'to pay back', `${sum}.\n${money(left)} x ${whole(value('open_days_per_year'))} days open / 12 = ${cash(month)} a month.\n` +
+              `${dollars(total)} to open / ${cash(month)} a month = ${months(payback)}.\nLean: ${months(lean.payback_months)}.\n${inputs}`],
         ]
         return (
           <>
             <div className="tiles">
-              {tiles.map(([number, low, label, tip]) => (
+              {tiles.map(([number, note, label, tip]) => (
                 <div key={label} className="card tile">
                   <p className="big"><Source tip={tip}>{number}</Source></p>
                   <span className="label">{label}</span>
-                  {/* "about 2" beside "about 5 years": the unit isn't said twice */}
-                  {low !== number && <small className="muted">(lean: {low.replace(/ (months|years)$/, (unit) => (number.endsWith(unit) ? '' : unit))})</small>}
+                  {note && <small className="muted">{note}</small>}
                 </div>
               ))}
             </div>
@@ -74,7 +79,7 @@ export function Setup({ plan, assumptions, config, from }: {
               )}
             </p>
             <small className="muted">
-              Dumpling profit is before shop rent and front staff.{payback !== null && ' So the real payback is longer, or never comes.'}
+              Dumpling profit is before shop rent and front staff. The shop&apos;s payback is after rent and one front worker.
               {' '}Full shop lease: <Source tip={from('shop_lease_per_month')}>{dollars(value('shop_lease_per_month'))} a month</Source>, paid either way. No cost per dumpling includes it.
               {' '}Building work and equipment: 2018 survey, adjusted for inflation to November 2026.
             </small>

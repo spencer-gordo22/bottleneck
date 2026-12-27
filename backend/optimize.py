@@ -109,9 +109,9 @@ def _machine_flips(cfg, q, gap):
     return hours, q / (hours - v["prep_hours_per_day"] - v["machine_setup_clean_hours_per_day"])  # speed only changes the folding
 
 
-def _setup(cfg, costs, best, q, per_year):
-    """What it costs to open the shop and how soon a year's profit pays that back, and the machine's price on its own
-    against the cheapest way without it. None when a setup cost is blank."""
+def _setup(cfg, costs, best, q, per_month):
+    """What it costs to open the shop and how soon the profit left after rent and a front worker pays that back, and the
+    machine's price on its own against the cheapest way without it. None when a setup cost is blank."""
     if cost.missing(cfg, {}, [*cost.SETUP_KEYS, *cost.LEAN.values(), "steamer_price"]):
         return None
     machine = cost._values(cfg, ["machine_price"])["machine_price"]
@@ -123,7 +123,7 @@ def _setup(cfg, costs, best, q, per_year):
     def opening(items):
         total = sum(items.values())
         return {"items": items, "total": total,
-                "payback_months": total / (per_year / 12) if per_year > 0 else None}
+                "payback_months": total / per_month if per_month > 1e-9 else None}  # as in _covers: a hair over 0 is rounding
     lean = cost._values(cfg, list(cost.LEAN.values()))
     vs = min((m for m in ("buy", "hand") if costs[m] is not None), key=costs.get)
     # the machine's cost has a day's share of its price in it already, so it really pays back a little sooner than this
@@ -154,6 +154,8 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
     best_today = best_at(0)
     bends = {w: cost.labor_bends({**cfg, "labor_mode": w}) for w in _ways(cfg)}
     c, gap, keep = costs[best], costs[runner_up] - costs[best], price - costs[best]
+    cover = _cover(cfg, sides, price, bends)
+    left = keep * q - cover["lease_per_day"] - cover["worker_per_day"] if cover else 0  # a day. not known without the lease and hours
     # a dearer operator or a slower machine makes mixing dearer too, so the lead over it isn't what they'd use up
     hours, speed = _machine_flips(cfg, q, gap) if best == "machine" and runner_up != "mixed" else (None, None)
     shift = cost._values(cfg, ["min_shift_hours"])["min_shift_hours"]
@@ -174,8 +176,8 @@ def optimize(cfg, prices, qty_per_day, menu_price, shocks):
         "keep_per_dumpling": keep,
         "profit_per_day": keep * q,
         "profit_per_year": keep * q * days,
-        "setup": _setup(cfg, costs, best, q, keep * q * days),
-        "cover": _cover(cfg, sides, price, bends),
+        "setup": _setup(cfg, costs, best, q, left * days / 12),
+        "cover": cover,
         "break_even_qty": {w: scenario.break_even(sides[w], sides["buy"], bends[w]) for w in cost.LABOR_MODES},
         # where the best plan changes, the rest staying as it is; None = it doesn't
         "flips": {"operator_hours": hours, "machine_rate_per_hr": speed, "under_qty": _under(sides, best, q, sum(bends.values(), []))},

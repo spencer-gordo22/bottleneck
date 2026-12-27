@@ -8,18 +8,20 @@ import { INSTEAD } from './words'
 
 const a = (value: number, kind: string, note = '') => ({ value, unit: 'USD', kind, source: 'made up, read 2030-01-02, https://a.test', note })
 const assumptions = {
-  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), machine_listing_price: a(200, 'sourced'), machine_duty_pct: a(0.5, 'sourced'), machine_freight: a(100, 'sourced'), shop_lease_per_month: a(700, 'sourced'), steamer_price: a(250, 'sourced', 'a made-up steamer'),
+  setup_buildout: a(9000, 'sourced', 'a made-up note'), setup_permits: a(600, 'my choice'), setup_buildout_lean: a(3000, 'sourced', 'a made-up low one'), setup_permits_lean: a(100, 'sourced'), machine_price: a(400, 'assumed'), machine_listing_price: a(200, 'sourced'), machine_duty_pct: a(0.5, 'sourced'), machine_freight: a(100, 'sourced'), shop_lease_per_month: a(700, 'sourced'), open_days_per_year: a(300, 'sourced'), steamer_price: a(250, 'sourced', 'a made-up steamer'),
 } as unknown as Assumptions
 const setup = { items: { setup_permits: 600, setup_buildout: 9000, machine_price: 400 }, total: 10000, payback_months: 40,
   lean: { items: { setup_permits: 100, setup_buildout: 3000, machine_price: 400 }, total: 3500, payback_months: 14 }, machine: { vs: 'buy' as const, saves_per_day: 12.5, payback_days: 32 } }
-const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_year: 3000, setup }
+// 40 a day leaves 10 after the rent and the worker: 250 a month, of 300 days a year
+const best: OptimizeResult = { ...plan({}), best: 'machine', profit_per_day: 40, cover: { qty: 75, lease_per_day: 20, worker_per_day: 10 }, setup }
 const html = (p: OptimizeResult | null) => renderToStaticMarkup(<Setup plan={p} assumptions={assumptions} config={{}} from={(k) => `from ${k}`} />)
 const text = (p: OptimizeResult | null) => html(p).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/&#x27;/g, "'")
 
 it('says what opening costs and how long that takes to pay back, with the lean shop beside it and how each is worked out', () => {
   expect(text(best)).toContain('|$10k|to open|(lean: $3,500)|about 3 years|to pay back|(lean: about 14 months)|')
   expect(html(best)).toContain('title="$10,000: the usual price of each piece below, added up.\nLean, the low price of each: $3,500."')
-  expect(html(best)).toContain('title="$10,000 to open / $250 profit a month = 40 months.\nLean: 14 months.\nfrom qty_per_day\nfrom menu_price_per_dumpling\nfrom open_days_per_year"')
+  expect(html(best)).toContain('title="$40.00 profit a day − $20.00 rent − $10.00 for one front worker = $10.00 a day.\n$10.00 x 300 days open / 12 = $250 a month.\n' +
+    '$10,000 to open / $250 a month = 40 months.\nLean: 14 months.\nfrom qty_per_day\nfrom menu_price_per_dumpling\nfrom open_days_per_year\nfrom shop_lease_per_month\nfrom wage_hr\nfrom orders_per_hour"')
 })
 
 it('says the unit once, and leaves out a lean payback that reads the same', () => {
@@ -83,17 +85,19 @@ it('says how soon the machine pays for itself, or that it does not, and why', ()
   expect(html({ ...best, setup: dear })).toContain(`it costs $3.00 a day more than ${INSTEAD.hand}.`)
 })
 
-it('at a loss there is no payback', () => {
-  const loss = { ...best, profit_per_year: -500, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } } }
-  expect(text(loss)).toMatch(/\|never\|pays back\|(?!\(lean)/)
-  expect(html(loss)).toContain('title="A year loses $500, so nothing pays it back.')
-  expect(text(loss)).toContain('before shop rent and front staff. Full shop lease')
-  expect(html({ ...loss, profit_per_year: 0 })).toContain('title="A year earns nothing, so')
+it('never pays back while the profit is under the rent and a front worker, and says which costs it does cover', () => {
+  const never = (p: Partial<OptimizeResult>) => ({ ...best, setup: { ...setup, payback_months: null, lean: { ...setup.lean, payback_months: null } }, ...p })
+  expect(text(never({ profit_per_day: 29 }))).toContain('|(lean: $3,500)|Never at this volume|payback|covers its own costs, not rent and a front worker|Building work')
+  expect(html(never({ profit_per_day: 29 }))).toContain('title="$29.00 profit a day − $20.00 rent − $10.00 for one front worker = −$1.00 a day, so nothing pays it back.\nfrom qty_per_day\n')
+  for (const profit_per_day of [0, -5]) expect(text(never({ profit_per_day }))).toContain("|Never at this volume|payback|doesn't even cover its own costs|")
+  expect(html(never({ profit_per_day: -5 }))).toContain('title="−$5.00 profit a day − $20.00 rent − $10.00 for one front worker = −$35.00 a day, so')
+  expect(text(never({ cover: null }))).toContain("|Not known|payback|needs the shop's rent and opening hours|")
+  expect(html(never({ cover: null }))).toMatch(/title="It&#x27;s worked out after rent and one front worker\.\nfrom qty_per_day\n[^"]*from orders_per_hour"/)
 })
 
-it('says what the profit leaves out, and shows the lease as paid either way', () => {
+it('says what the profit leaves out and the payback does not, and shows the lease as paid either way', () => {
   for (const way of ['machine', 'buy'] as const) {
-    expect(text({ ...best, best: way })).toContain('Dumpling profit is before shop rent and front staff. So the real payback is longer, or never comes. ' +
+    expect(text({ ...best, best: way })).toContain("Dumpling profit is before shop rent and front staff. The shop's payback is after rent and one front worker. " +
       'Full shop lease: |$700 a month|, paid either way. No cost per dumpling includes it. Building work and equipment: 2018 survey, adjusted for inflation to November 2026.|')
   }
   expect(html(best)).toContain('title="from shop_lease_per_month"')
