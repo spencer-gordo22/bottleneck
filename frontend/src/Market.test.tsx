@@ -36,8 +36,8 @@ it('says when a place may be closed, by its name and in its source', () => {
 
 it('ends with the median and how many shops it is of, and draws it', () => {
   const words = (...args: Parameters<typeof html>) => html(...args).replace(/<[^>]+>/g, '')
-  expect(words(1.2)).toMatch(/\$4\.00Median: \$1\.50 \(2 shops\)$/) // after the dearest
-  expect(words(null, { ...data, of: 2 })).toMatch(/Median: \$1\.50 \(1 shop\)$/)
+  expect(words(1.2)).toMatch(/\$4\.00Median: \$1\.50 \(2 shops\)Not in the median: dear\. Soup dumplings are a different product\.$/) // after the dearest
+  expect(words(null, { ...data, competitors: data.competitors.slice(1), of: 2 })).toMatch(/Median: \$1\.50 \(1 shop\)$/) // no soup dumplings, no note
   expect(html(1.2)).toContain("title=\"The middle price, from online menus. Soup dumplings and your shop aren&#x27;t counted.\"")
   expect(html(1.2)).not.toMatch(/jiaozi/)
   expect(html(1.2)).toContain('left:37.5%') // 1.50 of 4.00
