@@ -169,7 +169,7 @@ export function InputsPanel({ plan, error, typed, onType, shocks, onShocks, assu
           <NumberBox label="By hand" name="Bad dumplings, by hand" step={1} max={50} {...shared('hand_scrap_pct')} />
           <NumberBox label="By machine" name="Bad dumplings, by machine" step={1} max={50} {...shared('machine_scrap_pct')} />
         </div>
-        <small className="muted">Dumplings that tear or come out wrong. You pay for them but can&apos;t sell them. Slowest step, stock and staff don&apos;t count them.</small>
+        <small className="muted">Dumplings that tear or come out wrong. You pay for them but can&apos;t sell them. Time per step, stock and Slowest step don&apos;t count them.</small>
       </div>
       <div>
         <span className="label">Machine</span>
