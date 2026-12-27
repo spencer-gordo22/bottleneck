@@ -23,7 +23,8 @@ then the least it takes to open the shop, in the shop's config (no number moved)
 then what the machine's price is made of, in the shop's config (no number moved),
 then how much a good or bad day changes a folder's speed, in the shop's config (no number moved),
 then more than one steamer in the shop's config (no number moved),
-then the slowest machine the listings sell, in the shop's config (no number moved)."""
+then the slowest machine the listings sell, in the shop's config (no number moved),
+then the least pork share, now of all the filling, in the shop's config (made-up 0.5 -> 0.4 so 12 g still passes, no number moved)."""
 import json
 import sys
 from pathlib import Path

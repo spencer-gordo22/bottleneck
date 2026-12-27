@@ -33,7 +33,7 @@ ACTIONS = {
         "can_change": ["recipe", "ingredient"],
         "description": "changes how much goes into each dumpling",
         "inputs": "new grams of pork, cabbage, flour or other filling",
-        "rules": "pork can't go below the least pork share on the recipe, and at least one amount has to change"},
+        "rules": "pork can't go below the least pork share on the recipe, counted in all the filling by weight, and at least one amount has to change"},
     "order_supplies": {
         "name": "Order supplies", "roles": ["kitchen_manager", "owner"],
         "can_change": ["ingredient"],

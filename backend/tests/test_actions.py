@@ -26,13 +26,13 @@ ALLOWED = {
     "propose_change": {"owner", "kitchen_manager", "prep_cook"},
 }
 # made-up shop values on top of the made-up cost config; 300/day is where make is cheaper
-VALUES = {**CFG, "qty_per_day": 300, "min_pork_share": 0.5,
+VALUES = {**CFG, "qty_per_day": 300, "min_pork_share": 0.3,
           "inventory_pork_lbs": 20, "inventory_flour_lbs": 20, "inventory_cabbage_lbs": 20}
 VALID = {
     "buy_machine": {},
     "switch_mode": {"to": "make"},  # a new shop buys
     "respond_to_shock": {"shocks": {"pork": 0.2}, "response": "absorb"},
-    "change_recipe": {"pork_g": 12},  # 12 / 22 = 0.545 >= 0.5
+    "change_recipe": {"pork_g": 12},  # 12 / 32 = 0.375 >= 0.3
     "order_supplies": {"ingredient": "pork", "lbs": 5},
     "propose_change": {"action": "order_supplies", "inputs": {"ingredient": "flour", "lbs": 5}},  # fine after any of the others
 }
@@ -131,15 +131,33 @@ def test_reason_required(reason):
 
 
 def test_recipe_rejected_below_min_pork_share(assume):
-    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
-        act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 15 = 0.333
-    act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 11, "cabbage_g": 11})
-    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
-        act("change_recipe", "owner", "more cabbage", {"cabbage_g": 12})  # checked against the current recipe
+    with pytest.raises(ActionError, match=r"that filling is \d+% pork, and you allow 30% at least"):
+        act("change_recipe", "kitchen_manager", "cheaper", {"pork_g": 5})  # 5 / 25 = 0.2
+    act("change_recipe", "kitchen_manager", "exactly the minimum", {"pork_g": 12, "cabbage_g": 18})
+    with pytest.raises(ActionError, match=r"that filling is \d+% pork, and you allow 30% at least"):
+        act("change_recipe", "owner", "more cabbage", {"cabbage_g": 19})  # checked against the current recipe
     assume({**VALUES, "min_pork_share": None})
     with pytest.raises(ActionError, match="min_pork_share"):
-        act("change_recipe", "owner", "r", {"pork_g": 12})  # null rule: rejected, never guessed
+        act("change_recipe", "owner", "r", {"pork_g": 13})  # null rule: rejected, never guessed
+    assume({**VALUES, "other_filling_g": None})
+    with pytest.raises(ActionError, match="other_filling_g"):
+        act("change_recipe", "owner", "r", {"pork_g": 13})
     assert len(rows()) == 1
+
+
+def test_more_seasoning_is_no_way_around_the_pork_rule():
+    low = {"other_filling_g": 20}  # 10 / 20 of the pork and cabbage as before, but 10 / 40 = 25% of all the filling
+    shocked = {"shocks": {"pork": 0.2}, "response": "change_recipe", **low}
+    for action, inputs in [("change_recipe", low), ("respond_to_shock", shocked), ("propose_change", {"action": "change_recipe", "inputs": low}),
+                           ("propose_change", {"action": "respond_to_shock", "inputs": shocked})]:
+        with pytest.raises(ActionError, match="that filling is 25% pork, and you allow 30% at least"):
+            act(action, "owner", "r", inputs)
+    assert rows() == []
+    p = act("propose_change", "prep_cook", "r", {"action": "change_recipe", "inputs": {"other_filling_g": 13}})  # 10 / 33 = 0.303
+    act("change_recipe", "owner", "r", {"cabbage_g": 13})
+    with pytest.raises(ActionError, match="that filling is 27% pork, and you allow 30% at least"):  # 10 / 36 with both
+        approve(p["decision_id"], "owner", "r")
+    assert current_state() == {"cabbage_g": 13}
 
 
 def test_state_is_replayed_from_the_log():
@@ -173,7 +191,7 @@ def test_shock_responses():
     with pytest.raises(ActionError, match=r"above today's \$1\.50"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "raise_menu_price",
                                                "menu_price_per_dumpling": 1.5})
-    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
+    with pytest.raises(ActionError, match=r"that filling is \d+% pork, and you allow 30% at least"):
         act("respond_to_shock", "owner", "r", {"shocks": shocks, "response": "change_recipe", "pork_g": 1})
     act("respond_to_shock", "owner", "less pork", {"shocks": shocks, "response": "change_recipe", "pork_g": 11})
     act("respond_to_shock", "owner", "make instead", {"shocks": shocks, "response": "switch_mode", "to": "make"})
@@ -217,9 +235,9 @@ def test_proposal_approve():
 def test_proposal_reject_and_failed_approval():
     p = act("propose_change", "prep_cook", "buy a machine", {"action": "buy_machine"})
     act("change_recipe", "owner", "more pork", {"pork_g": 12})
-    bad = act("propose_change", "prep_cook", "more cabbage too", {"action": "change_recipe", "inputs": {"cabbage_g": 12}})
-    act("change_recipe", "owner", "a bit less pork", {"pork_g": 11})  # 11 / 23 = 0.478 with the suggested cabbage
-    with pytest.raises(ActionError, match=r"that is \d+% pork, and you allow 50% at least"):
+    bad = act("propose_change", "prep_cook", "more cabbage too", {"action": "change_recipe", "inputs": {"cabbage_g": 18}})
+    act("change_recipe", "owner", "a bit less pork", {"pork_g": 11})  # 11 / 39 = 0.28 with the suggested cabbage
+    with pytest.raises(ActionError, match=r"that filling is \d+% pork, and you allow 30% at least"):
         approve(bad["decision_id"], "owner", "ok")  # approval runs the action's own checks
     out = reject(p["decision_id"], "owner", "too expensive")
     assert out["status"] == "rejected" and current_state() == {"pork_g": 11}
@@ -278,15 +296,16 @@ def test_a_refused_save_keeps_nothing_under_its_id():
 @pytest.mark.parametrize("action,inputs,says", [
     ("change_recipe", {}, "nothing changed: give at least one new amount"),
     ("change_recipe", {"pork_g": 10}, "already has those amounts"),
-    ("change_recipe", {"pork_g": 5}, "33% pork, and you allow 50% at least"),
-    ("change_recipe", {"pork_g": 0, "cabbage_g": 0}, "needs some pork or cabbage"),
+    ("change_recipe", {"pork_g": 5}, "that filling is 20% pork, and you allow 30% at least"),
+    ("change_recipe", {"pork_g": 8.55}, "that filling is 29% pork, and you allow 30% at least"),  # 29.9% doesn't read as enough
+    ("change_recipe", {"pork_g": 0, "cabbage_g": 0, "other_filling_g": 0}, "a dumpling needs some filling"),
     ("switch_mode", {"to": "buy"}, "already buys frozen"),
     ("switch_mode", {}, "to must be make or buy"),
     ("buy_machine", {}, "already has a machine"),
     ("order_supplies", {"ingredient": "pork", "lbs": 0}, "lbs must be a number above 0, up to 1,000,000,000"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown shock beef"),
     ("respond_to_shock", {"shocks": {"pork": 0, "flour": 0}, "response": "absorb"}, "nothing to respond to: change a price at the top first"),
-    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "33% pork, and you allow 50% at least"),
+    ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 5}, "that filling is 20% pork, and you allow 30% at least"),
 ])
 def test_a_suggestion_is_refused_like_the_action_itself(action, inputs, says):
     act("buy_machine", "owner", "r")

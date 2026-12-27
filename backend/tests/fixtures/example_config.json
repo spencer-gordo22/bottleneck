@@ -44,7 +44,7 @@
     "passthrough_lag_months": 1,
     "cabbage_usd_per_lb": 1,
     "other_filling_usd_per_lb": 1,
-    "min_pork_share": 0.5,
+    "min_pork_share": 0.4,
     "learning_rate": 0.1,
     "inventory_pork_lbs": 100,
     "inventory_flour_lbs": 100,

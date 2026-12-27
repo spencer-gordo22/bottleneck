@@ -7,9 +7,20 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import actions  # noqa: E402
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import optimize  # noqa: E402
+
+
+def test_the_recipe_we_start_with_has_enough_pork_and_one_filled_up_with_seasoning_does_not():
+    dbmod.build()
+    pork, cabbage, other, least = cost._values({}, ["pork_g", "cabbage_g", "other_filling_g", "min_pork_share"]).values()
+    assert least == 0.35 and pork / (pork + cabbage + other) == pytest.approx(8.5 / 22.15)  # 38%
+    for grams, says in [({"pork_g": 6.4, "other_filling_g": 30}, 13), ({"pork_g": 7.31}, 34)]:  # 6.4 / 45.9 = 13.9%, 7.31 / 20.96 = 34.9%
+        with pytest.raises(actions.ActionError, match=f"that filling is {says}% pork, and you allow 35% at least"):
+            actions.act("change_recipe", "owner", "r", grams)
+    assert actions.act("change_recipe", "owner", "r", {"pork_g": 7.4})["status"] == "applied"  # 7.4 / 21.05 = 35.2%
 
 
 def test_what_price_shocks_do_to_each_plan():

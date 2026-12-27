@@ -120,15 +120,15 @@ def _change_recipe(st, cfg, inputs):
     if not changes:
         raise ActionError("the recipe already has those amounts")
     new = {**cfg, **changes}
-    gaps = cost.missing(new, {}, ["pork_g", "cabbage_g", "min_pork_share"])
+    gaps = cost.missing(new, {}, ["pork_g", "cabbage_g", "other_filling_g", "min_pork_share"])
     if gaps:
         raise ActionError(f"missing assumptions: {', '.join(gaps)} (needed to check the pork share)")
-    filling = new["pork_g"] + new["cabbage_g"]
+    filling = new["pork_g"] + new["cabbage_g"] + new["other_filling_g"]  # all of it, or more seasoning would get around the rule
     if filling == 0:
-        raise ActionError("a dumpling needs some pork or cabbage")
+        raise ActionError("a dumpling needs some filling")
     share = new["pork_g"] / filling
     if share < new["min_pork_share"]:
-        raise ActionError(f"that is {math.floor(share * 1000) // 10}% pork, and you allow {new['min_pork_share'] * 100:g}% at least")
+        raise ActionError(f"that filling is {math.floor(share * 1000) // 10}% pork, and you allow {new['min_pork_share'] * 100:g}% at least")
     return changes
 
 
