@@ -595,6 +595,9 @@ input[type='range']::-moz-range-thumb {
 .flips .source-of {
   line-height: 1.5; /* keeps its underline by the text */
 }
+.flips .source-of:not(.try) {
+  margin-left: 14px; /* its 40px tap area stays off the last link */
+}
 /* it does something, a dotted one explains something */
 .flips .try {
   border-bottom-style: solid;
