@@ -235,7 +235,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
             </Source>{' '}
             {few ? 'served' : 'not served'}
           </p>
-          <small className="muted">Average of {d.days} simulated days.{follows && ' Normal is your dumplings a day from the top.'}</small>
+          <small className="muted">{missed && d.fold_ahead && 'Orders not served came in too close to closing to steam and serve. '}Average of {d.days} simulated days.{follows && ' Normal is your dumplings a day from the top.'}</small>
         </>
       )}
     </Section>
