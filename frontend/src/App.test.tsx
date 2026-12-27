@@ -22,7 +22,7 @@ const openVolume = async () => {
   await screen.findByRole('cell', { name: 'Menu price' })
 }
 
-const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price changes (Potter ch. 1)' }))
+const openWeeks = () => fireEvent.click(screen.getByRole('button', { name: 'Price changes (Potter)' }))
 
 const box = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name })
 /** types a number in a box and leaves it */
