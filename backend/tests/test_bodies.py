@@ -63,6 +63,9 @@ SHOCK = {"shocks": {"pork": 0.1}}
     ("switch_mode", ["make"], "inputs must be an object"),
     ("order_supplies", {"ingredient": ["pork"], "lbs": 1}, "ingredient must be 1 to 64 letters"),
     ("change_recipe", {"pork_g": "12"}, "pork_g must be a number"),
+    ("change_recipe", {"pork_g": 5, "min_pork_share": 0}, "unknown field min_pork_share"),  # no way around the rule
+    ("change_rule", {"min_pork_share": "0.4"}, "min_pork_share must be a number"),
+    ("change_rule", {"pork_g": 5}, "unknown field pork_g: use min_pork_share"),
     ("respond_to_shock", {"shocks": {"beef": 1}, "response": "absorb"}, "unknown field beef"),
     ("respond_to_shock", {**SHOCK, "response": "absorb", "pork_g": 12}, "unknown field pork_g: use shocks, response"),
     ("respond_to_shock", {**SHOCK, "response": {}}, "response must be 1 to 64 letters"),

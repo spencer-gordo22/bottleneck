@@ -318,6 +318,25 @@ it('works out the cheapest plan again after a decision', async () => {
   await waitFor(() => expect(asked()).toHaveLength(before + 1))
 })
 
+it('shows the pork rule the owner changes in the log, the list of numbers and the form, without a reload', async () => {
+  const least = () => screen.getByText(/^Least pork allowed:/).textContent
+  const rule = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: /^Least pork allowed/ })
+  fireEvent.click(screen.getByRole('button', { name: 'Assumptions' }))
+  expect(least()).toBe('Least pork allowed: 30%')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Who are you?' }), { target: { value: 'owner' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Change pork rule' }))
+  expect(rule().value).toBe('30')
+  fireEvent.change(rule(), { target: { value: '45' } })
+  fireEvent.change(screen.getByRole('textbox', { name: /Why\?/ }), { target: { value: 'a made-up reason' } })
+  log = [{ ...saved('2030-01-02 10:00:00', { min_pork_share: 0.45 }), action: 'change_rule', inputs_json: { min_pork_share: 0.45 } }]
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  await screen.findByRole('cell', { name: 'Change the pork rule to at least 45%' })
+  expect(sent.find(([path]) => path === '/api/actions/change_rule')![1]).toMatchObject({ role: 'owner', reason: 'a made-up reason', inputs: { min_pork_share: 0.45 } })
+  expect(least()).toBe('Least pork allowed: 45%')
+  fireEvent.click(screen.getByRole('button', { name: 'Change pork rule' }))
+  expect(rule().value).toBe('45')
+})
+
 it('shows a menu price you save over the one you were trying, and keeps the other numbers you typed', async () => {
   type('Menu price, dollars', 1.2)
   type('Dumplings a day', 300)

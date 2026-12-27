@@ -21,6 +21,7 @@ const BUTTONS: (Pick & { label: string; tone?: Choice })[] = [
   { action: 'buy_machine', label: ACTIONS.buy_machine },
   { action: 'respond_to_shock', label: ACTIONS.respond_to_shock },
   { action: 'change_recipe', label: ACTIONS.change_recipe },
+  { action: 'change_rule', label: ACTIONS.change_rule },
   { action: 'order_supplies', label: ACTIONS.order_supplies },
   { action: 'propose_change', label: ACTIONS.propose_change },
 ]
@@ -52,12 +53,12 @@ export function ActionButtons({ role, now, onPick }: { role: Role | null; now: N
   )
 }
 
-const num = (label: string, key: string, f: Fields, set: (k: string, v: string) => void, unit: string, step = 'any') => (
+const num = (label: string, key: string, f: Fields, set: (k: string, v: string) => void, unit: string, step = 'any', most?: number) => (
   <label key={key} className="field">
     <span>
       {label} <span className="muted">({unit})</span>
     </span>
-    <input type="number" min={0} step={step} value={f[key]} onChange={(e) => set(key, e.target.value)} required />
+    <input type="number" min={0} max={most} step={step} value={f[key]} onChange={(e) => set(key, e.target.value)} required />
   </label>
 )
 
@@ -94,6 +95,8 @@ function Inputs({ action, f, set, shocks, makes, assumptions }: {
       return to
     case 'change_recipe':
       return recipe
+    case 'change_rule':
+      return num(capital(NAMES.min_pork_share), 'min_pork_pct', f, set, '% of all the filling, by weight', 'any', 100)
     case 'order_supplies':
       return (
         <div className="grid-2">
@@ -190,9 +193,10 @@ export function ActionForm({ pick, role, shocks, config, assumptions, onDone, on
 }) {
   const now = (k: string) => String(config[k] ?? assumptions[k]?.value ?? '')
   const grams = (k: string) => now(k) && String(Math.round(Number(now(k)) * 10) / 10)
+  const least = now('min_pork_share') && String(Number((Number(now('min_pork_share')) * 100).toFixed(6))) // so 57% isn't 56.99999999999999
   const makes = config.mode === 'make'
   const [start] = useState<Fields>({
-    to: pick.to ?? (makes ? 'buy' : 'make'), also_make: 'yes', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'),
+    to: pick.to ?? (makes ? 'buy' : 'make'), also_make: 'yes', ingredient: pick.ingredient ?? 'pork', lbs: '', response: 'absorb', menu_price: now('menu_price_per_dumpling'), min_pork_pct: least,
     target: config.labor_mode === 'machine' ? 'switch_mode' : 'buy_machine', reason: '', ...Object.fromEntries(RECIPE.map((k) => [k, grams(k)])),
   })
   const [f, setF] = useState(start)

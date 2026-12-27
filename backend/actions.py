@@ -1,6 +1,6 @@
 """Shop actions. Each is role-checked and appended to the decision log with its inputs, the full config, the
 latest csv prices and the cost model's expected result at that moment (a suggestion's: if it were approved). The log is never edited (db triggers).
-Shop state (mode, machine, recipe, inventory, menu price) lives in the objects, which each action writes
+Shop state (mode, machine, recipe, pork rule, inventory, menu price) lives in the objects, which each action writes
 (ontology.record); replaying the log gives the same state (state(), checked in the tests)."""
 import json
 import math
@@ -34,10 +34,10 @@ def _require(reason):
         raise ActionError("a reason is needed: say why")
 
 
-def _number(inputs, key, strict=False):
+def _number(inputs, key, strict=False, most=cost.MAX):
     v = inputs.get(key)
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= cost.MAX or (strict and v == 0):
-        raise ActionError(f"{key} must be a number {'above 0, up to' if strict else 'from 0 to'} {cost.MAX:,.0f}")
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= most or (strict and v == 0):
+        raise ActionError(f"{key} must be a number {'above 0, up to' if strict else 'from 0 to'} {most:,.0f}")
     return v
 
 
@@ -132,6 +132,13 @@ def _change_recipe(st, cfg, inputs):
     return changes
 
 
+def _change_rule(st, cfg, inputs):
+    least = _number(inputs, "min_pork_share", most=1)
+    if least == cfg.get("min_pork_share"):
+        raise ActionError(f"you allow {least * 100:g}% pork at least already")
+    return {"min_pork_share": least}  # the recipe may be under it now: _change_recipe checks the next change
+
+
 def _order_supplies(st, cfg, inputs):
     ingredient = inputs.get("ingredient")
     if ingredient not in scenario.INVENTORY:
@@ -177,7 +184,8 @@ def _propose_change(st, cfg, inputs):
 
 
 HANDLERS = {"buy_machine": _buy_machine, "switch_mode": _switch_mode, "respond_to_shock": _respond_to_shock,
-            "change_recipe": _change_recipe, "order_supplies": _order_supplies, "propose_change": _propose_change}
+            "change_recipe": _change_recipe, "change_rule": _change_rule, "order_supplies": _order_supplies,
+            "propose_change": _propose_change}
 
 
 def _run(fn, request_id, *asked):

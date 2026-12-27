@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { build } from './inputs'
 import { NO_SHOCKS } from './shocks'
 
-const f = { to: 'buy', ingredient: 'flour', lbs: '4', response: 'absorb', menu_price: '2.5', target: 'order_supplies',
+const f = { to: 'buy', ingredient: 'flour', lbs: '4', response: 'absorb', menu_price: '2.5', target: 'order_supplies', min_pork_pct: '57',
   pork_g: '3', cabbage_g: '5', wrapper_g: '', other_filling_g: '1', reason: 'r' }
 const start = { ...f, pork_g: '2', cabbage_g: '4', other_filling_g: '9' }
 
@@ -12,6 +12,7 @@ describe('build', () => {
     expect(build('buy_machine', f, NO_SHOCKS, start)).toEqual({})
     expect(build('switch_mode', f, NO_SHOCKS, start)).toEqual({ to: 'buy' })
     expect(build('order_supplies', f, NO_SHOCKS, start)).toEqual({ ingredient: 'flour', lbs: 4 })
+    expect(build('change_rule', f, NO_SHOCKS, start)).toEqual({ min_pork_share: 0.57 })
     expect(build('change_recipe', f, NO_SHOCKS, start)).toEqual({ pork_g: 3, cabbage_g: 5, other_filling_g: 1 }) // blank left out
   })
 

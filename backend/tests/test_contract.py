@@ -94,6 +94,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     shock = {"pork": 0.1}
     action("order_supplies", role="kitchen_manager", ingredient="pork", lbs=10)
     action("change_recipe", role="kitchen_manager", pork_g=12)
+    action("change_rule", min_pork_share=0.35)
     action("respond_to_shock", shocks=shock, response="absorb")
     action("respond_to_shock", shocks=shock, response="raise_menu_price", menu_price_per_dumpling=2)
     action("respond_to_shock", shocks=shock, response="change_recipe", pork_g=11)
@@ -103,7 +104,7 @@ def test_every_route_matches_types_ts(shop, tmp_path, monkeypatch):
     p2 = action("propose_change", role="prep_cook", action="switch_mode", inputs={"to": "make"})["decision_id"]
     call("T.ActionResult", "post", f"/api/proposals/{p1}/approve", {"role": "owner", "reason": "contract"})
     call("T.RejectResult", "post", f"/api/proposals/{p2}/reject", {"role": "owner", "reason": "contract"})
-    for path in ("ingredient/pork", "recipe/house", "supplier/frozen", "machine/fold_machine", "station/fold",
+    for path in ("ingredient/pork", "recipe/house", "rule/min_pork_share", "supplier/frozen", "machine/fold_machine", "station/fold",
                  "price_series/APU0000FD4101", "decision/1", "shop/shop"):
         call("T.ObjectDetail", "get", f"/api/objects/{path}?role=owner")
     call("T.ObjectTypes", "get", "/api/objects")

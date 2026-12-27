@@ -16,6 +16,7 @@ Should a small dumpling shop fold its own dumplings, by hand or by machine, or b
 
 - The shop is stored in generic ontology tables: `objects`, `object_properties` (every value carries its source), `links`, and an append-only `decisions` log enforced by SQLite triggers.
 - Actions are objects. Role permissions are `can_do` links, checked on the server.
+- The least pork a recipe change can leave in the filling is a `rule` object, read when the change is checked. The owner can change it.
 - Each visitor gets a private copy of a seed database, keyed by an `X-Session` header and deleted after an hour idle.
 - The models (`cost.py`, `optimize.py`, `simulator.py`, `scenario.py`) never write anything; every change goes through the API.
 - Every input except the saved price data lives in `data/assumptions.json`, either sourced with a link or marked as my choice. Price history is in `data/prices/`, other shops' prices in `data/competitors.json`.

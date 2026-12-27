@@ -200,6 +200,8 @@ describe('decision phrases', () => {
     expect(phrase('order_supplies', { ingredient: 'flour', lbs: 3 })).toBe('Order 3 lb of flour')
     expect(phrase('switch_mode', { to: 'buy' })).toBe('Switch to buying')
     expect(phrase('change_recipe', { pork_g: 2, cabbage_g: 4 })).toBe('Change the recipe: pork 2 g, cabbage 4 g')
+    expect(phrase('change_rule', { min_pork_share: 0.4 })).toBe('Change the pork rule to at least 40%')
+    expect(phrase('propose_change', { action: 'change_rule', inputs: { min_pork_share: 0.375 } })).toBe('Suggest: change the pork rule to at least 37.5%')
     expect(phrase('respond_to_shock', { shocks: { pork: 0.1, gas: 0 }, response: 'raise_menu_price', menu_price_per_dumpling: 2 })).toBe(
       'Respond to pork +10%: raise the menu price to $2.00',
     )

@@ -304,6 +304,7 @@ export const ALLOWED: Record<ActionName | 'approve', Role[]> = {
   switch_mode: ['owner'],
   respond_to_shock: ['owner'],
   change_recipe: ['owner', 'kitchen_manager'],
+  change_rule: ['owner'],
   order_supplies: ['owner', 'kitchen_manager'],
   propose_change: ['owner', 'kitchen_manager', 'prep_cook'],
   approve: ['owner'],
@@ -314,6 +315,7 @@ export const ACTIONS: Record<ActionName | 'reject_proposal', string> = {
   switch_mode: 'Switch make/buy',
   respond_to_shock: 'Respond to prices',
   change_recipe: 'Change recipe',
+  change_rule: 'Change pork rule',
   order_supplies: 'Order supplies',
   propose_change: 'Suggest change',
   reject_proposal: 'Turn down suggestion',
@@ -416,6 +418,8 @@ export function phrase(action: string, inputs: Record<string, unknown>): string 
       return `Switch to ${to}`
     case 'change_recipe':
       return `Change the recipe: ${recipe()}`
+    case 'change_rule':
+      return `Change the pork rule to at least ${shown({ value: Number(inputs.min_pork_share), unit: 'fraction' })}`
     case 'order_supplies':
       return `Order ${commas(String(inputs.lbs))} lb of ${inputs.ingredient}`
     case 'respond_to_shock': {

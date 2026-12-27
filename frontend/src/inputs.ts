@@ -16,6 +16,8 @@ export function build(action: ActionName, f: Fields, shocks: ShockPercents, star
       return { to: f.to }
     case 'change_recipe':
       return grams
+    case 'change_rule':
+      return { min_pork_share: Number(f.min_pork_pct) / 100 }
     case 'order_supplies':
       return { ingredient: f.ingredient, lbs: Number(f.lbs) }
     case 'respond_to_shock': {

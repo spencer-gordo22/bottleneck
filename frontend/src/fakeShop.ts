@@ -13,6 +13,7 @@ export const ASSUMPTIONS = {
   min_shift_hours: a(3, 'hours/shift'), max_shift_hours: a(9, 'hours/shift'), wage_hr: a(10, 'USD/hr'),
   prep_cleanup_minutes_per_day: a(10, 'min/day'), dough_mix_minutes: a(4, 'min/batch'), filling_mix_minutes: a(6, 'min/batch'), mix_batch_dumplings: a(400, 'dumplings/batch'),
   folders: a(1, 'count'), steamers: a(1, 'count'), steamer_price: a(800, 'USD'), steamer_energy_per_day: a(4, 'USD/day'),
+  min_pork_share: a(0.3, 'share of all filling'),
 }
 
 /** what +50% on one price adds to a machine-made dumpling, so each box gives its own answer */
@@ -56,10 +57,10 @@ export const days = ({ mode = 'hand', fold_ahead = true, practice = 'experienced
   orders_ordered: same(9), orders_served: same(9), orders_unserved: same(0),
 })
 const run_out = { lbs_on_hand: 1, lbs_per_week: 1, weeks_of_stock: 1, run_out_week: 1 }
-const applied = (decision_id: number, type: string, id: string, name: string, key: string, now: string) => () => ({
+const applied = (decision_id: number, type: string, id: string, name: string, key: string, now: string | number) => () => ({
   ok: true, decision_id, status: 'applied', changes: {}, changed: [{ type, id, name, values: [{ key, old: null, new: now }] }], expected: { status: 'not_computed', missing: [] },
 })
-const prices = (...values: number[]) => () => ({ points: values.map((value, i) => ({ date: `2030-0${i + 1}-01`, value })) })
+const prices = (...values: number[]) => () => ({ unit: 'USD/lb', points: values.map((value, i) => ({ date: `2030-0${i + 1}-01`, value })) })
 const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/prices/APU0000FD4101': prices(100, 110, 99, 99), // +10%, -10%, 0%
   '/api/prices/APU0000701111': prices(100, 150),
@@ -67,6 +68,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/prices/APUS49A74714': prices(), // none saved
   '/api/actions/buy_machine': applied(1, 'station', 'fold', 'Fold', 'labor_mode', 'machine'),
   '/api/actions/switch_mode': applied(2, 'supplier', 'ingredients', 'Ingredient supplier', 'mode', 'make'),
+  '/api/actions/change_rule': applied(3, 'rule', 'min_pork_share', 'Pork rule', 'min_pork_share', 0.45),
   '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }),
   '/api/assumptions': () => ASSUMPTIONS,
   '/api/decisions': () => [],

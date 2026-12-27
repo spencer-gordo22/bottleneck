@@ -22,6 +22,7 @@ ALLOWED = {
     "switch_mode": {"owner"},
     "respond_to_shock": {"owner"},
     "change_recipe": {"owner", "kitchen_manager"},
+    "change_rule": {"owner"},
     "order_supplies": {"owner", "kitchen_manager"},
     "propose_change": {"owner", "kitchen_manager", "prep_cook"},
 }
@@ -33,6 +34,7 @@ VALID = {
     "switch_mode": {"to": "make"},  # a new shop buys
     "respond_to_shock": {"shocks": {"pork": 0.2}, "response": "absorb"},
     "change_recipe": {"pork_g": 12},  # 12 / 32 = 0.375 >= 0.3
+    "change_rule": {"min_pork_share": 0.2},
     "order_supplies": {"ingredient": "pork", "lbs": 5},
     "propose_change": {"action": "order_supplies", "inputs": {"ingredient": "flour", "lbs": 5}},  # fine after any of the others
 }
@@ -159,6 +161,36 @@ def test_the_pork_rule_is_the_value_on_its_object_not_the_files(assume):
     assert prop("rule", "min_pork_share", "min_pork_share")[0] == "0.25"  # a new shop starts from the file
 
 
+def test_the_owner_changing_the_pork_rule_changes_which_recipes_pass():
+    low = {"pork_g": 5}  # 5 / 25 = 20%
+    with pytest.raises(ActionError, match="that filling is 20% pork, and you allow 30% at least"):
+        act("change_recipe", "owner", "r", low)
+    out = act("change_rule", "owner", "pork is dear", {"min_pork_share": 0.2})
+    assert act("change_recipe", "kitchen_manager", "r", low)["status"] == "applied"  # the same recipe
+    act("change_rule", "owner", "it got bland", {"min_pork_share": 0.4})  # above the recipe there is now, which stays
+    assert objects(ontology.config)["pork_g"] == 5
+    with pytest.raises(ActionError, match="that filling is 37% pork, and you allow 40% at least"):
+        act("change_recipe", "owner", "r", {"pork_g": 12})  # 12 / 32, fine by the first rule
+    assert prop("rule", "min_pork_share", "min_pork_share") == ("0.4", "decision #3", "decided")
+
+    first = rows()[0]
+    assert [first[k] for k in ("action", "role", "reason", "status")] == ["change_rule", "owner", "pork is dear", "applied"]
+    assert json.loads(first["inputs_json"]) == json.loads(first["changes_json"]) == {"min_pork_share": 0.2}
+    assert json.loads(first["config_json"])["min_pork_share"] == 0.2 and changed(1) == {("rule", "min_pork_share"): ["min_pork_share"]}
+    assert out["changed"] == [{"type": "rule", "id": "min_pork_share", "name": "Pork rule", "values": [{"key": "min_pork_share", "old": 0.3, "new": 0.2}]}]
+
+
+@pytest.mark.parametrize("role", ["prep_cook", "kitchen_manager"])
+def test_only_the_owner_changes_the_pork_rule_and_the_others_can_suggest_it(role):
+    with pytest.raises(ActionError, match="may not do this; needs owner") as e:
+        act("change_rule", role, "r", {"min_pork_share": 0.2})
+    assert e.value.status == 403 and rows() == [] and objects(ontology.config)["min_pork_share"] == 0.3
+    p = act("propose_change", role, "r", {"action": "change_rule", "inputs": {"min_pork_share": 0.2}})["decision_id"]
+    assert objects(ontology.config)["min_pork_share"] == 0.3
+    approve(p, "owner", "r")
+    assert objects(ontology.config)["min_pork_share"] == 0.2
+
+
 def test_more_seasoning_is_no_way_around_the_pork_rule():
     low = {"other_filling_g": 20}  # 10 / 20 of the pork and cabbage as before, but 10 / 40 = 25% of all the filling
     shocked = {"shocks": {"pork": 0.2}, "response": "change_recipe", **low}
@@ -251,6 +283,7 @@ def test_proposal_approve():
     ("buy_machine", {"also_make": True}, True),
     ("switch_mode", {"to": "make"}, False),  # each way costs the same whichever the shop uses
     ("change_recipe", {"pork_g": 11}, True),
+    ("change_rule", {"min_pork_share": 0.5}, False),
     ("order_supplies", {"ingredient": "pork", "lbs": 5}, False),
     ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "raise_menu_price", "menu_price_per_dumpling": 2}, False),
     ("respond_to_shock", {"shocks": {"pork": 0.2}, "response": "change_recipe", "pork_g": 11}, True),
@@ -339,6 +372,9 @@ def test_a_refused_save_keeps_nothing_under_its_id():
     ("change_recipe", {"pork_g": 5}, "that filling is 20% pork, and you allow 30% at least"),
     ("change_recipe", {"pork_g": 8.55}, "that filling is 29% pork, and you allow 30% at least"),  # 29.9% doesn't read as enough
     ("change_recipe", {"pork_g": 0, "cabbage_g": 0, "other_filling_g": 0}, "a dumpling needs some filling"),
+    ("change_rule", {"min_pork_share": 0.3}, "you allow 30% pork at least already"),
+    *[("change_rule", {"min_pork_share": x}, "min_pork_share must be a number from 0 to 1$") for x in (1.01, -0.01, float("nan"), True, "0.4", None)],
+    ("change_rule", {}, "min_pork_share must be a number from 0 to 1$"),
     ("switch_mode", {"to": "buy"}, "already buys frozen"),
     ("switch_mode", {}, "to must be make or buy"),
     ("buy_machine", {}, "already has a machine"),

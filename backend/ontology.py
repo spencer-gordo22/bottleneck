@@ -34,6 +34,12 @@ ACTIONS = {
         "description": "changes how much goes into each dumpling",
         "inputs": "new grams of pork, cabbage, flour or other filling",
         "rules": "pork can't go below the pork rule, counted in all the filling by weight, and at least one amount has to change"},
+    "change_rule": {
+        "name": "Change the pork rule", "roles": ["owner"],
+        "can_change": ["rule"],
+        "description": "sets the least pork a recipe change can leave in the filling",
+        "inputs": "the least pork, as a share of all the filling by weight",
+        "rules": "has to be from 0% to 100% and differ from today's; the recipe you have stays, even with less pork than that: only the next change is checked"},
     "order_supplies": {
         "name": "Order supplies", "roles": ["kitchen_manager", "owner"],
         "can_change": ["ingredient"],
@@ -179,6 +185,7 @@ def links(a):
 ACTIONS_FOR = {
     "ingredient": ["order_supplies", "change_recipe"],
     "recipe": ["change_recipe"],
+    "rule": ["change_rule"],
     "supplier": ["switch_mode"],
     "station": ["buy_machine"],
     "price_series": ["respond_to_shock"],

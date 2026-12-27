@@ -284,6 +284,7 @@ def test_object_route_actions_fit_the_object(client):
     def acts(path):
         return [a["action"] for a in client.get(f"/api/objects/{path}").json["actions"]]
     assert acts("ingredient/other_filling") == ["change_recipe"]  # nothing on hand to order
+    assert acts("recipe/house") == ["change_recipe"] and acts("rule/min_pork_share") == ["change_rule"]
     assert acts("station/fold") == ["buy_machine"] and acts("station/steam") == []
     assert acts("price_series/APUS49A74714") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
     assert acts("role/owner") == []

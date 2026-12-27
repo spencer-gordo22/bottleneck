@@ -346,6 +346,7 @@ export type ActionName =
   | 'switch_mode'
   | 'respond_to_shock'
   | 'change_recipe'
+  | 'change_rule'
   | 'order_supplies'
   | 'propose_change'
 
@@ -361,6 +362,7 @@ export interface ActionInputs {
     | { response: 'switch_mode'; to: Choice }
   )
   change_recipe: RecipeChange
+  change_rule: { /** the least pork, 0 to 1 of all the filling by weight */ min_pork_share: number }
   order_supplies: { ingredient: Ingredient; lbs: number }
   propose_change: { action: Exclude<ActionName, 'propose_change'>; inputs?: Record<string, unknown> }
 }

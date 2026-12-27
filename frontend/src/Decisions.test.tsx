@@ -37,6 +37,7 @@ describe('ActionButtons', () => {
     const b = buttons('kitchen_manager')
     expect(b['Buy machine']).toBe('Only the owner can do this.')
     expect(b['Switch to making']).toBe('Only the owner can do this.')
+    expect(b['Change pork rule']).toBe('Only the owner can do this.')
     expect(b['Order supplies']).toBeNull()
     expect(b['Change recipe']).toBeNull()
   })
@@ -62,7 +63,7 @@ describe('ActionButtons', () => {
 
   it('asks you to pick a role first', () => {
     expect(Object.values(buttons(null)).every((why) => why === 'Pick your role at the top first.')).toBe(true)
-    expect(Object.keys(buttons(null))).toHaveLength(7)
+    expect(Object.keys(buttons(null))).toHaveLength(8)
   })
 })
 
@@ -75,6 +76,12 @@ const PORK: ChangedObject = { type: 'ingredient', id: 'pork', name: 'Pork', valu
 it('opens the recipe with one decimal, and a missing weight empty', () => {
   const html = renderToStaticMarkup(<ActionForm pick={{ action: 'change_recipe' }} role="owner" shocks={NO_SHOCKS} config={{ cabbage_g: 5.25 }} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />)
   expect([...html.matchAll(/<input[^>]* value="([^"]*)"/g)].map((m) => m[1])).toEqual(['4', '5.3', '', ''])
+})
+
+it('opens the pork rule in percent, from 0 to 100, with what it is now', () => {
+  const box = (config: Config) => renderToStaticMarkup(<ActionForm pick={{ action: 'change_rule' }} role="owner" shocks={NO_SHOCKS} config={config} assumptions={A} onDone={() => {}} onRefused={() => {}} onCancel={() => {}} />).match(/<input[^>]*>/)![0]
+  expect(box({ min_pork_share: 0.57 })).toMatch(/type="number" min="0" max="100" .*value="57"/)
+  expect(box({})).toContain('value=""') // not filled in
 })
 
 it('starts a suggestion on something the shop could still do', () => {
