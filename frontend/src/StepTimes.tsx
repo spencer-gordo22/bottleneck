@@ -45,6 +45,7 @@ export function StepTimes({ config, assumptions, qty, source }: {
           {' '}and {minutes('filling_mix_minutes')} for filling. Cleanup adds {minutes('prep_cleanup_minutes_per_day')} a day.
         </p>
       )}
+      <p className="muted">Rolling wrappers by hand isn&apos;t timed, so hand folding looks a bit cheaper than it is.</p>
       <small className="muted">
         Folding one dumpling: {folding('fold_rate_per_hr')} by hand, {folding('machine_rate_per_hr')} by machine.
       </small>

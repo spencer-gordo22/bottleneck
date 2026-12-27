@@ -23,6 +23,12 @@ it('says how long each step takes, once where hand and machine are the same', ()
   expect(document.querySelector('small')!.textContent).toBe('Folding one dumpling: 28 s by hand, 2 s by machine.')
 })
 
+it('says that rolling wrappers by hand has no time, and which way that tilts the costs', () => {
+  show()
+  expect(row('Roll wrappers')).toEqual(['not measured'])
+  screen.getByText("Rolling wrappers by hand isn't timed, so hand folding looks a bit cheaper than it is.")
+})
+
 it('tells on a tap what a time is made of and where it comes from', () => {
   show()
   const tap = (name: string) => (fireEvent.click(screen.getByRole('button', { name })), screen.getByRole('note').textContent)
