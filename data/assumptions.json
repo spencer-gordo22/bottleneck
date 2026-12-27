@@ -49,11 +49,11 @@
     "note": "used only when you pick a bad or a good day at the top; every default is a normal day"
   },
   "wage_hr": {
-    "value": 16.98,
+    "value": 19.12,
     "unit": "USD/hr",
     "kind": "sourced",
-    "source": "BLS food preparation workers median hourly wage, may 2025, read 2026-12-26; https://www.bls.gov/ooh/food-preparation-and-serving/food-preparation-workers.htm",
-    "note": "hourly wage of a folder, or of the machine's operator"
+    "source": "BLS median hourly wage of food preparation workers in los angeles-long beach-anaheim, 2025, https://www.onetonline.org/link/localwages/35-2021.00?st=CA, the same number straight from BLS, https://api.bls.gov/publicAPI/v2/timeseries/data/OEUM003108000000035202108; above the city of los angeles minimum wage, $18.42 since july 1, 2026, which it can't go below, https://wagesla.lacity.gov/; read 2026-12-27",
+    "note": "hourly wage of a folder, of the machine's operator, or of the front worker"
   },
   "min_shift_hours": {
     "value": 4,
