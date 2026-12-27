@@ -50,8 +50,8 @@ def state(db):
 
 
 def _base_config(db):
-    # the objects, on this connection so it sees the action's transaction. no request overrides, so rules like
-    # min_pork_share can't be bypassed
+    # the objects, on this connection so it sees the action's transaction. no request overrides, so the pork rule
+    # is the one on its object now, and can't be bypassed
     return ontology.config(db)
 
 

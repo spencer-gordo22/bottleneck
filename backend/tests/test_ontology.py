@@ -100,6 +100,7 @@ def test_seeded_links(fake):
         ("station", "fold", "feeds", "station", "steam"), ("station", "steam", "feeds", "station", "serve"),
         ("recipe", "house", "made_at", "station", "fold"), ("recipe", "house", "makes", "dumpling", "house"),
         ("role", "owner", "can_approve", "action", "propose_change"), ("action", "buy_machine", "touches", "station", "fold"),
+        ("rule", "min_pork_share", "applies_to", "action", "change_recipe"),
         *[("role", r, "works_at", "station", s) for r in ("owner", "kitchen_manager", "prep_cook") for s in ("fold", "steam", "serve")],
         ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
@@ -300,7 +301,15 @@ def test_every_action_is_an_object(client):
     assert {i for (i,) in rows("SELECT id FROM objects WHERE type = 'action'")} == set(actions.HANDLERS)
     r = client.get("/api/objects/action/change_recipe").json
     assert [p["key"] for p in r["properties"]] == ["description", "inputs", "rules"]
-    assert all(p["value"] and p["kind"] == "rule" for p in r["properties"]) and "least pork share" in r["properties"][2]["value"]
+    assert all(p["value"] and p["kind"] == "rule" for p in r["properties"]) and "the pork rule" in r["properties"][2]["value"]
     assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [
         ("can_change", "type", "recipe"), ("can_change", "type", "ingredient")]
-    assert [x["id"] for x in r["links_in"]] == ["kitchen_manager", "owner"]
+    assert [x["id"] for x in r["links_in"]] == ["kitchen_manager", "owner", "min_pork_share"]
+
+
+def test_the_pork_rule_is_an_object_with_the_files_value_linked_to_the_action_it_limits(client, fake):
+    r, a = client.get("/api/objects/rule/min_pork_share").json, fake["min_pork_share"]
+    assert r["properties"] == [{"key": "min_pork_share", **{k: a[k] for k in ("value", "unit", "source", "kind")}}]
+    assert a["unit"] == "share of all filling"
+    assert [(x["link_name"], x["type"], x["id"]) for x in r["links_out"]] == [("applies_to", "action", "change_recipe")]
+    assert "min_pork_share" not in [p["key"] for p in client.get("/api/objects/recipe/house").json["properties"]]  # one home

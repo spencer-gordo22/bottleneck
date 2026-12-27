@@ -449,6 +449,8 @@ export type ObjectType =
   | 'shop'
   | 'ingredient'
   | 'recipe'
+  /** a limit an action checks; id is the setting that holds it */
+  | 'rule'
   | 'supplier'
   | 'dumpling'
   | 'station'
@@ -477,6 +479,8 @@ export type LinkName =
   | 'can_change'
   /** action -> the station it changes */
   | 'touches'
+  /** rule -> the action that checks it */
+  | 'applies_to'
   | 'has_station'
   /** station -> the station its work goes to next */
   | 'feeds'

@@ -187,6 +187,17 @@ describe('ObjectPanel', () => {
     expect(html).not.toContain('Decisions about it')
   })
 
+  it('shows a rule with its value and the action it applies to, and the action with its rule', () => {
+    const rule = { type: 'rule' as const, id: 'min_pork_share', name: 'Pork rule' }
+    const html = panel({ ...PORK, ...rule, actions: [], history: [], links_in: [],
+      properties: [{ key: 'min_pork_share', value: 0.45, unit: 'share of all filling', source: 'my choice: made up', kind: 'my choice' }],
+      links_out: [{ link_name: 'applies_to', type: 'action', id: 'change_recipe', name: 'Change the recipe', properties: {} }] }, 'owner')
+    for (const part of ['<span class="label">Rule</span>', '<h2>Pork rule</h2>', '<strong>45%</strong>', 'my choice: made up',
+      '<button class="chip">applies to <strong>Change recipe</strong></button>']) expect(html).toContain(part)
+    expect(panel({ ...PORK, type: 'action', id: 'change_recipe', links_in: [{ link_name: 'applies_to', ...rule, properties: {} }] }, 'owner')).toContain(
+      '<button class="chip">has to follow <strong>Pork rule</strong></button>')
+  })
+
   it('shows a step with what goes in and what comes out', () => {
     const html = panel({ ...PORK, type: 'step', id: 'dough', name: 'Make dough', actions: [], history: [],
       properties: [{ key: 'description', value: 'made-up words', unit: '', source: 'built into the app', kind: 'rule' }],
@@ -210,7 +221,7 @@ describe('shop words', () => {
     expect(LINKS).toEqual({
       requires: ['requires', 'required by'], priced_by: ['price from', 'price of'], pays: ['pays', 'paid by'], supplies: ['supplies', 'supplied by'],
       can_do: ['can', 'done by'], can_approve: ['can approve or turn down', 'approved or turned down by'],
-      can_change: ['can change', 'can be changed by'], touches: ['touches', 'touched by'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
+      can_change: ['can change', 'can be changed by'], touches: ['touches', 'touched by'], applies_to: ['applies to', 'has to follow'], has_station: ['has', 'in'], feeds: ['feeds', 'fed by'],
       made_at: ['made at', 'makes'], makes: ['makes', 'recipe:'], has_price: ['price set by', 'sets the price of'], installed_at: ['works at', 'has'], consumes: ['in:', 'goes into'], produces: ['out:', 'comes from'], runs_at: ['runs at', 'runs'],
       can_run: ['can run', 'run by'], works_at: ['works at', 'worked by'], changed: ['changed', 'changed by'],
       responds_to: ['answered a change in', 'answered by'],

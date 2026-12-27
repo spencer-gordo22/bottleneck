@@ -316,7 +316,7 @@
   },
   "min_pork_share": {
     "value": 0.35,
-    "unit": "fraction",
+    "unit": "share of all filling",
     "kind": "my choice",
     "source": "my choice: taste limit",
     "note": "minimum pork_g / (pork_g + cabbage_g + other_filling_g) by weight; change_recipe rejects a recipe below it"

@@ -211,6 +211,7 @@ const UNIT_WORDS: Record<string, string> = {
   count: '',
   'index (1982=100)': '(100 = the price in 1982)',
 }
+const SHARES = ['fraction', 'share of all filling'] // 0.35 = 35%
 const MONEY_UNITS: Record<string, string> = {
   USD: '', 'USD/hr': ' an hour', 'USD/day': ' a day', 'USD/month': ' a month', 'USD/case': ' a case', 'USD/lb': ' a lb', 'USD/gal': ' a gallon', 'USD/dumpling': ' a dumpling',
 }
@@ -236,7 +237,7 @@ export function showValue(a: Pick<Assumption, 'value' | 'unit'>): string {
   if (Array.isArray(v)) return `${v.join(', ')} ${UNIT_WORDS[unit] ?? unit}`
   if (typeof v === 'string') return v
   if (unit in MONEY_UNITS) return money(v) + MONEY_UNITS[unit]
-  if (unit === 'fraction') return shown(a) // 12.5%, not 13%
+  if (SHARES.includes(unit)) return shown(a) // 12.5%, not 13%
   const words = UNIT_WORDS[unit] ?? unit
   return `${v.toLocaleString('en-US')} ${v === 1 ? words.replace(/^(\w+)s\b/, '$1') : words}`.trim() // 1 hour a day
 }
@@ -258,7 +259,7 @@ export function shown({ value: v, unit }: Pick<Assumption, 'value' | 'unit'>, ex
     const digits = decimals(v, 2) + extra
     return (digits === 2 ? cash(v) : usd(digits)(v)) + SHORT_MONEY[unit]
   }
-  if (unit === 'fraction') return share(Math.max(decimals(v * 100, 0), Number((v * 100).toFixed(1)) % 1 ? 1 : 0) + extra)(v)
+  if (SHARES.includes(unit)) return share(Math.max(decimals(v * 100, 0), Number((v * 100).toFixed(1)) % 1 ? 1 : 0) + extra)(v)
   let [n, words] = [v, SHORT_UNITS[unit] ?? unit]
   for (const [long, short] of [['hours', 'minutes'], ['minutes', 'seconds']])
     if (words.startsWith(long) && decimals(n, 0) > 0) [n, words] = [n * 60, words.replace(long, short)]
@@ -496,6 +497,7 @@ export const TYPES: Record<ObjectType, string> = {
   shop: 'Shop',
   ingredient: 'Ingredients',
   recipe: 'Recipe',
+  rule: 'Rule',
   supplier: 'Suppliers',
   dumpling: 'Dumplings',
   station: 'Stations',
@@ -511,7 +513,7 @@ export const TYPES: Record<ObjectType, string> = {
 /** the ontology's four groups, and the kinds of object in each */
 export const GROUPS: [string, ObjectType[]][] = [
   ['Core', ['shop', 'role', 'decision']],
-  ['Production', ['station', 'recipe', 'step', 'action', 'machine']],
+  ['Production', ['station', 'recipe', 'rule', 'step', 'action', 'machine']],
   ['Materials', ['ingredient', 'supplier', 'material']],
   ['Commercial', ['dumpling', 'price_series']],
 ]
@@ -526,6 +528,7 @@ export const LINKS: Record<LinkName, [string, string]> = {
   can_approve: ['can approve or turn down', 'approved or turned down by'],
   can_change: ['can change', 'can be changed by'],
   touches: ['touches', 'touched by'],
+  applies_to: ['applies to', 'has to follow'],
   has_station: ['has', 'in'],
   feeds: ['feeds', 'fed by'],
   made_at: ['made at', 'makes'],

@@ -27,13 +27,13 @@ ACTIONS = {
         "can_change": ["shop", "supplier", "recipe", "ingredient"],
         "description": "records what you do when prices move, with the next 16 weeks worked out",
         "inputs": "the price changes, and what you'll do: take the hit, raise the menu price, change the recipe, or switch",
-        "rules": "taking the hit needs a price that moved; a new menu price has to be higher; a recipe change can't go below the least pork share on the recipe"},
+        "rules": "taking the hit needs a price that moved; a new menu price has to be higher; a recipe change can't go below the pork rule"},
     "change_recipe": {
         "name": "Change the recipe", "roles": ["kitchen_manager", "owner"],
         "can_change": ["recipe", "ingredient"],
         "description": "changes how much goes into each dumpling",
         "inputs": "new grams of pork, cabbage, flour or other filling",
-        "rules": "pork can't go below the least pork share on the recipe, counted in all the filling by weight, and at least one amount has to change"},
+        "rules": "pork can't go below the pork rule, counted in all the filling by weight, and at least one amount has to change"},
     "order_supplies": {
         "name": "Order supplies", "roles": ["kitchen_manager", "owner"],
         "can_change": ["ingredient"],
@@ -78,6 +78,7 @@ NAMES = {
     "shop": {"shop": "Your shop"},
     "ingredient": {"pork": "Pork", "flour": "Flour", "cabbage": "Cabbage", "other_filling": "Other filling"},
     "recipe": {"house": "House dumpling"},
+    "rule": {"min_pork_share": "Pork rule"},
     "supplier": {"frozen": "Frozen dumpling supplier", "ingredients": "Ingredient supplier"},
     "dumpling": {"frozen": "Frozen dumpling", "house": "Your own dumpling"},
     "station": {"fold": "Fold", "steam": "Steam", "serve": "Serve"},
@@ -97,7 +98,8 @@ HOME = {key: (t, i) for t, i, keys in [
     ("ingredient", "flour", ["inventory_flour_lbs"]),
     ("ingredient", "cabbage", ["inventory_cabbage_lbs", "cabbage_usd_per_lb"]),
     ("ingredient", "other_filling", ["other_filling_usd_per_lb"]),
-    ("recipe", "house", ["dough_water_share", "min_pork_share", "waste_pct"]),
+    ("recipe", "house", ["dough_water_share", "waste_pct"]),
+    ("rule", "min_pork_share", ["min_pork_share"]),
     ("supplier", "frozen", ["buy_case_price", "buy_case_count", "buy_case_price_date", "buy_deliveries_per_week",
                             "passthrough_pct", "passthrough_lag_months"]),
     ("supplier", "ingredients", ["make_deliveries_per_week"]),
@@ -169,6 +171,7 @@ def links(a):
     out += [("role", "owner", "can_approve", "action", "propose_change", "{}")]  # or turn down
     out += [("action", act, "can_change", "type", t, "{}") for act, x in ACTIONS.items() for t in x["can_change"]]
     out += [("action", act, "touches", "station", x["station"], "{}") for act, x in ACTIONS.items() if "station" in x]
+    out += [("rule", "min_pork_share", "applies_to", "action", "change_recipe", "{}")]
     return out
 
 

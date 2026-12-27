@@ -145,6 +145,20 @@ def test_recipe_rejected_below_min_pork_share(assume):
     assert len(rows()) == 1
 
 
+def test_the_pork_rule_is_the_value_on_its_object_not_the_files(assume):
+    def least(value):
+        link(f"UPDATE object_properties SET value = '{value}' WHERE object_type = 'rule' AND object_id = 'min_pork_share'")
+    more = {"pork_g": 12}  # 12 / 32 = 37%, fine by the file's 30%
+    assert prop("rule", "min_pork_share", "min_pork_share")[0] == "0.3"
+    least(0.4)
+    with pytest.raises(ActionError, match="that filling is 37% pork, and you allow 40% at least"):
+        act("change_recipe", "owner", "r", more)
+    least(0.2)
+    assert act("change_recipe", "owner", "r", {"pork_g": 5})["status"] == "applied"  # 5 / 25 = 20%, under the file's
+    assume({**VALUES, "min_pork_share": 0.25})
+    assert prop("rule", "min_pork_share", "min_pork_share")[0] == "0.25"  # a new shop starts from the file
+
+
 def test_more_seasoning_is_no_way_around_the_pork_rule():
     low = {"other_filling_g": 20}  # 10 / 20 of the pork and cabbage as before, but 10 / 40 = 25% of all the filling
     shocked = {"shocks": {"pork": 0.2}, "response": "change_recipe", **low}
