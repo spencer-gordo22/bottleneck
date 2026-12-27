@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import actions  # noqa: E402
+import competitors  # noqa: E402
 import cost  # noqa: E402
 import db as dbmod  # noqa: E402
 import optimize  # noqa: E402
@@ -57,10 +58,10 @@ def test_what_it_costs_to_open_and_when_that_is_back():
     assert s["total"] == 6504 + 173_541 + 93_445 + 9760 + 10_544 + 4418 == 298_212  # the last one is the machine
     lean = s["lean"]
     assert lean["total"] == 3252 + 75_000 + 26_319 + 6741 + 5000 + 4418 == 120_730
-    assert s["payback_months"] is lean["payback_months"] is None  # ($1.10 - $0.4410) x 200 = $131.80 a day, under the 107.50 of rent + 191.20 for a worker
-    # ($1.10 - $0.2342) x 1000 = $865.84 a day, 567 after both. x 363 days / 12 = $17,156 a month
+    assert s["payback_months"] is lean["payback_months"] is None  # ($1.51 - $0.4410) x 200 = $213.80 a day, under the 107.50 of rent + 191.20 for a worker
+    # ($1.51 - $0.2342) x 1000 = $1,275.84 a day, 977 after both. x 363 days / 12 = $29,558 a month
     more = optimize.run(qty_per_day=1000)["setup"]
-    assert (more["payback_months"], more["lean"]["payback_months"]) == pytest.approx((298_212 / 17_156, 120_730 / 17_156), rel=0.005)  # 17.4 and 7.0
+    assert (more["payback_months"], more["lean"]["payback_months"]) == pytest.approx((298_212 / 29_558, 120_730 / 29_558), rel=0.005)  # 10.1 and 4.1
     assert s["machine"]["vs"] == "buy" and s["machine"]["payback_days"] == pytest.approx(143, abs=1)
 
 
@@ -78,12 +79,18 @@ def test_what_the_machine_costs_once_it_is_here():
     assert price == round(listing * (1 + duty) + freight) == 4418
 
 
+def test_the_menu_price_is_the_middle_price_of_the_other_shops():
+    dbmod.build()
+    r = competitors.run()
+    assert (r["menu_price"], r["of"]) == (round(r["median_per_piece"], 2), 7) == (1.51, 7)  # 6 shops and us
+
+
 def test_the_volume_that_pays_the_rent_and_a_front_worker():
     dbmod.build()
     r = optimize.run()["cover"]
     assert (r["lease_per_day"], r["worker_per_day"]) == pytest.approx((107.50, 191.20), abs=0.005)  # 3252 x 12 / 363, 19.12 x 10 hours
-    assert r["qty"] == 382
-    below, there = (optimize.run(qty_per_day=q)["profit_per_day"] for q in (381, 382))
+    assert r["qty"] == 264
+    below, there = (optimize.run(qty_per_day=q)["profit_per_day"] for q in (263, 264))
     assert below < 107.50 + 191.20 < there
 
 

@@ -343,10 +343,10 @@
     "note": "dumplings sold per day; needs sales data. volume for every expected result in the decision log"
   },
   "menu_price_per_dumpling": {
-    "value": 1.1,
+    "value": 1.51,
     "unit": "USD/dumpling",
     "kind": "sourced",
-    "source": "dumpling kitchen denver, pork dumpling 10 pcs $10.99, read 2026-12-26; https://www.doordash.com/en-US/store/dumpling-kitchen-denver-25055521/",
+    "source": "the middle price of a pork dumpling at 6 los angeles shops, $1.25 to $1.88, each with its menu's link in LA prices, read 2026-12-27. charging the middle price is my choice",
     "note": "menu price; set by respond_to_shock raise_menu_price. used for what you keep on each dumpling, not in the costs or break-even"
   },
   "first_batch": {
