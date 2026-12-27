@@ -191,7 +191,7 @@ it('asks no more for a change of the mix than for one of the price changes', asy
 
 /** what the sidebar calls each section, and its title */
 const NAV = [['Cost', 'Cost per dumpling'], ['Time', 'Time per step'], ['Setup cost', 'Setup cost'],
-  ['Ontology', 'Ontology'], ['Slowest step', 'Slowest step (Potter ch. 6)'], ['Past prices', 'Past prices'],
+  ['Ontology', 'Ontology'], ['Slowest step', 'Slowest step (Potter on bottlenecks)'], ['Past prices', 'Past prices'],
   ['LA prices', 'LA prices'], ['Decisions', 'Decisions']]
 const SECTIONS = ['Inputs', 'Summary', ...NAV.map(([, name]) => name)]
 const title = (name: string) => within(screen.getByRole('main')).getByRole('button', { name })

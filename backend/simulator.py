@@ -130,7 +130,7 @@ def run_days(*args, **settings):
     v, about = _settings(*args, **settings)
     # potter, origins of efficiency, ch. 6 (variability): one day can be lucky, so it takes many to see what's usual
     over = _ranges([_day(v, about["seed"] + i) for i in range(DAYS)])
-    # potter, origins of efficiency, ch. 6 (bottleneck): the station using the largest share of its capacity
+    # potter, origins of efficiency (bottleneck): the station using the largest share of its capacity
     return {**about, "days": DAYS, **over,
             "bottleneck": max(v["line"], key=lambda s: over["stations"][s]["utilization"]["avg"])}
 
@@ -166,7 +166,7 @@ def _day(v, seed):
     t = 0.0
     events, seq = [], 0
     queue = {s: deque() for s in STATIONS}  # (order, time it joined): one per dumpling at fold/steam, per order at serve
-    # potter, origins of efficiency, ch. 6 (bottleneck): one more steamer is one more batch at once, so the slowest step can move
+    # potter, origins of efficiency (bottleneck): one more steamer is one more batch at once, so the slowest step can move
     at_once = {"fold": v["folders"], "steam": v["steamers"], "serve": 1}  # one a folder, one load a steamer, one order
     full = {"fold": 1, "steam": capacity, "serve": per_order}  # dumplings in each of those
     busy = {s: 0 for s in STATIONS}  # how many of those it's on now

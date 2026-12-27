@@ -101,7 +101,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
     JSON.stringify([sent, mode, ahead, practiced && practice, base, config, practicedOn]),
   )
   const d = day.data
-  // potter, origins of efficiency, ch. 6 (bottleneck): fix the slowest step and another one is the slowest, so it says when that moved.
+  // potter, origins of efficiency (bottleneck): fix the slowest step and another one is the slowest, so it says when that moved.
   // the answer on the screen and the one before it: an error counts as an answer without a busiest step
   const [seen, setSeen] = useState<Record<'now' | 'before', SimulationResult | null>>({ now: null, before: null })
   if (d !== seen.now) setSeen({ now: d, before: seen.now })
@@ -118,7 +118,7 @@ export function Kitchen({ config, qty, source, assumptions, laborMode, steamers,
     : <>{most}<Source tip={source(k)}>{shown(assumptions[k])}</Source> {what}</>
 
   return (
-    <Section id="kitchen" title="Slowest step (Potter ch. 6)"
+    <Section id="kitchen" title="Slowest step (Potter on bottlenecks)"
       about="The busiest step holds up the whole kitchen. Potter calls it the bottleneck: fix it, and another step is the slowest.">
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px 32px' }}>
         {/* the orders open their source, so they can't sit inside the label */}
