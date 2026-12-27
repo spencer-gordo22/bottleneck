@@ -103,7 +103,7 @@ def test_seeded_links(fake):
         *[("role", r, "works_at", "station", s) for r in ("owner", "kitchen_manager", "prep_cook") for s in ("fold", "steam", "serve")],
         ("dumpling", "house", "has_price", "shop", "shop"), ("dumpling", "frozen", "has_price", "supplier", "frozen"),
     ])
-    assert rows("SELECT from_id, to_id FROM links WHERE from_type = 'step' AND link_name = 'pays'") == [("order", "GASREGW")]
+    assert rows("SELECT from_id, to_id FROM links WHERE from_type = 'step' AND link_name = 'pays'") == [("order", "APUS49A74714")]
     links = {r[0]: json.loads(r[1]) for r in rows("SELECT to_id, properties FROM links WHERE link_name = 'requires'")}
     assert set(links) == {"pork", "flour", "cabbage", "other_filling"}
     for k, i in GRAMS.items():
@@ -284,7 +284,7 @@ def test_object_route_actions_fit_the_object(client):
         return [a["action"] for a in client.get(f"/api/objects/{path}").json["actions"]]
     assert acts("ingredient/other_filling") == ["change_recipe"]  # nothing on hand to order
     assert acts("station/fold") == ["buy_machine"] and acts("station/steam") == []
-    assert acts("price_series/GASREGW") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
+    assert acts("price_series/APUS49A74714") == ["respond_to_shock"] and acts("price_series/APU0000703112") == []
     assert acts("role/owner") == []
     can = client.get("/api/objects/role/prep_cook").json["links_out"]
     assert [(x["type"], x["id"], x["name"]) for x in can if x["link_name"] == "can_do"] == [("action", "propose_change", "Suggest a change to the owner")]

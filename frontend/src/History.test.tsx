@@ -18,7 +18,7 @@ beforeEach(() => {
     '/api/prices/APU0000FD4101': moved(-10, ...Array(18).fill(0), 20), // nearest rank: the 1st and the 19th of 20
     '/api/prices/APU0000701111': moved(1, 2),
     '/api/prices/WPU01130211': moved(60, -40),
-    '/api/prices/GASREGW': () => ({ points: ['2030-01-07', '2030-01-14', '2030-01-21', '2030-01-28', '2030-02-04'].map((date) => ({ date, value: 2 })) }), // one whole month
+    '/api/prices/APUS49A74714': moved(), // one month, so no change yet
   })
 })
 afterEach(() => {
@@ -44,7 +44,7 @@ it('at 0 it takes +50% as an example, and asks for the prices only once', async 
     `For example, a jump of 50% or more ${end}.`))
   rerender(<History shocks={{ ...NO_SHOCKS, pork: -10 }} />)
   expect(lines()[0]).toBe('A drop of 10% or more happened in 1 of 20 months: not rare.') // the 5th percentile itself
-  expect(sent.map(([path]) => path)).toEqual(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => `/api/prices/${id}`))
+  expect(sent.map(([path]) => path)).toEqual(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'APUS49A74714'].map((id) => `/api/prices/${id}`))
 })
 
 it('shows on tap which prices, which years and where they are from', async () => {
@@ -58,7 +58,7 @@ it('shows on tap which prices, which years and where they are from', async () =>
 it('writes every percent whole, and no half ones on the axis of a price that hardly moved', async () => {
   vi.unstubAllGlobals()
   const small = moved(0.3, -0.3, 1.6, -1.6)
-  fakeShop(Object.fromEntries(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'GASREGW'].map((id) => [`/api/prices/${id}`, small])))
+  fakeShop(Object.fromEntries(['APU0000FD4101', 'APU0000701111', 'WPU01130211', 'APUS49A74714'].map((id) => [`/api/prices/${id}`, small])))
   render(<History shocks={NO_SHOCKS} />)
   await screen.findByText('Pork')
   const pork = document.querySelector('.histogram')!

@@ -82,7 +82,7 @@ NAMES = {
     "dumpling": {"frozen": "Frozen dumpling", "house": "Your own dumpling"},
     "station": {"fold": "Fold", "steam": "Steam", "serve": "Serve"},
     "price_series": {"APU0000FD4101": "Pork price", "APU0000701111": "Flour price", "APU0000703112": "Ground beef price",
-                     "WPU01130211": "Cabbage price index", "GASREGW": "Gas price"},
+                     "WPU01130211": "Cabbage price index", "APUS49A74714": "Gas price"},
     "role": {"owner": "Owner", "kitchen_manager": "Kitchen manager", "prep_cook": "Prep cook"},
     "action": {a: x["name"] for a, x in ACTIONS.items()},
     "step": {s: x["name"] for s, x in STEPS.items()},
@@ -182,7 +182,7 @@ ACTIONS_FOR = {
 }
 STOCKED = ("pork", "flour", "cabbage")  # ingredients with an on-hand amount to order more of
 # the price series each scenario shock moves; seasoning and rent have none
-SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "GASREGW"}
+SHOCK_SERIES = {"pork": "APU0000FD4101", "flour": "APU0000701111", "cabbage": "WPU01130211", "gas": "APUS49A74714"}
 
 
 MACHINE = ("machine", "fold_machine")

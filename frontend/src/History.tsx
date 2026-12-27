@@ -2,7 +2,7 @@
 import { useId, type ReactNode } from 'react'
 import { getPrices } from './api'
 import { pct } from './format'
-import { bins, byMonth, changes, happened, percentile } from './moves'
+import { bins, changes, happened, percentile } from './moves'
 import { ticks } from './scale'
 import { Section } from './Section'
 import { signed, type ShockPercents } from './shocks'
@@ -16,13 +16,12 @@ const PRICES: { key: ShockInput; id: PriceSeriesId; what: string }[] = [
   { key: 'pork', id: 'APU0000FD4101', what: 'Pork in US stores, a pound.' },
   { key: 'flour', id: 'APU0000701111', what: 'White flour in US stores, a pound.' },
   { key: 'cabbage', id: 'WPU01130211', what: 'What US farms get for cabbage, not a store price. Farm prices jump more.' },
-  { key: 'gas', id: 'GASREGW', what: 'Regular gas in the US, a gallon. Each month is the average of its weeks. A month with a missing week is left out.' },
+  { key: 'gas', id: 'APUS49A74714', what: 'Regular gas in Los Angeles, a gallon.' },
 ]
 
-const load = () => Promise.all(PRICES.map(async ({ key, id }) => {
+const load = () => Promise.all(PRICES.map(async ({ id }) => {
   const { points } = await getPrices(id)
-  const months = key === 'gas' ? byMonth(points) : points
-  return { all: changes(months), years: [months[0], months.at(-1)].map((p) => p?.date.slice(0, 4)).join(' to ') }
+  return { all: changes(points), years: [points[0], points.at(-1)].map((p) => p?.date.slice(0, 4)).join(' to ') }
 }))
 
 /** 3.54 -> +4% */

@@ -6,7 +6,7 @@ export type Ingredient = 'pork' | 'flour' | 'cabbage'
 export type ShockInput = Ingredient | 'seasoning' | 'gas' | 'rent_energy'
 /** fractions: 0.2 = +20%; unshocked inputs stay flat */
 export type Shocks = Partial<Record<ShockInput, number>>
-export type PriceSeriesId = 'APU0000FD4101' | 'APU0000701111' | 'APU0000703112' | 'WPU01130211' | 'GASREGW'
+export type PriceSeriesId = 'APU0000FD4101' | 'APU0000701111' | 'APU0000703112' | 'WPU01130211' | 'APUS49A74714'
 
 // ---------- errors ----------
 

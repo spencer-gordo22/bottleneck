@@ -61,7 +61,7 @@ const ANSWERS: Record<string, (body: never) => unknown> = {
   '/api/prices/APU0000FD4101': prices(100, 110, 99, 99), // +10%, -10%, 0%
   '/api/prices/APU0000701111': prices(100, 150),
   '/api/prices/WPU01130211': prices(100, 200, 100),
-  '/api/prices/GASREGW': prices(), // none saved
+  '/api/prices/APUS49A74714': prices(), // none saved
   '/api/actions/buy_machine': applied(1, 'station', 'fold', 'Fold', 'labor_mode', 'machine'),
   '/api/actions/switch_mode': applied(2, 'supplier', 'ingredients', 'Ingredient supplier', 'mode', 'make'),
   '/api/summary': () => ({ ok: true, mode: 'make', labor_mode: 'machine', break_even_qty: 40, hand: { break_even_qty: 120 } }),

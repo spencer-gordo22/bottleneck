@@ -15,7 +15,7 @@ SERIES = {
     "APU0000701111": "USD/lb",  # flour, white, all purpose, us city avg, monthly
     "APU0000703112": "USD/lb",  # ground beef, 100% beef, us city avg, monthly
     "WPU01130211": "index (1982=100)",  # ppi farm products: cabbage, not a price, monthly
-    "GASREGW": "USD/gal",  # us regular all formulations gas price, weekly
+    "APUS49A74714": "USD/gal",  # regular unleaded gas, los angeles-long beach-anaheim avg, monthly
 }
 
 

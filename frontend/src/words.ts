@@ -334,7 +334,7 @@ export function problem(e: unknown): string {
 export const notSaved = (e: unknown) =>
   e instanceof Error && 'status' in e && e.status === 0 ? "Couldn't save, check your connection and try again." : `Couldn't save that. ${problem(e)}`
 
-const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', GASREGW: 'fuel' }
+const SERIES: Record<string, string> = { APU0000FD4101: 'pork', APU0000701111: 'flour', WPU01130211: 'cabbage', APUS49A74714: 'fuel' }
 /** "2026-10" -> "October 2026" */
 export const month = (ym: string) =>
   new Date(`${ym}-01T12:00:00`).toLocaleString('en-US', { month: 'long', year: 'numeric' })

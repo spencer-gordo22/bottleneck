@@ -22,7 +22,7 @@ GRAMS_PER_LB = 453.59237  # exact by definition, a unit conversion, not a model 
 MAX = 1e9  # no real input is near this; checking x <= MAX also keeps nan, infinity and overflowing numbers out
 MOST = {"open_days_per_year": 366}
 MOST_STEAMERS = 3
-PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "GASREGW"
+PORK, FLOUR, CABBAGE, GAS = "APU0000FD4101", "APU0000701111", "WPU01130211", "APUS49A74714"
 BASKET = (PORK, FLOUR, CABBAGE)
 LABOR_MODES = ("hand", "machine")  # all of it one way; "mixed" splits it by hand_share
 

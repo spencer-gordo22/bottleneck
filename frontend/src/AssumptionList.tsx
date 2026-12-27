@@ -6,7 +6,7 @@ import { Loading, More, Problem } from './ui'
 import { useLoad } from './useLoad'
 import { capital, LABELS, month, NAMES, shown } from './words'
 
-const STORE = [['Pork price', 'APU0000FD4101'], ['Flour price', 'APU0000701111'], ['Fuel price', 'GASREGW']] as const
+const STORE = [['Pork price', 'APU0000FD4101'], ['Flour price', 'APU0000701111'], ['Fuel price', 'APUS49A74714']] as const
 
 /** the latest saved store prices, asked for only once this is on the page */
 function StorePrices() {

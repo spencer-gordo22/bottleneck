@@ -99,7 +99,7 @@ describe('routes', () => {
     ['optimizeMany', () => api.optimizeMany([{ qty_per_day: 5 }, {}]), '/api/optimize/many', { plans: [{ qty_per_day: 5 }, {}] }],
     ['getDecisions', api.getDecisions, '/api/decisions', undefined],
     ['getAssumptions', api.getAssumptions, '/api/assumptions', undefined],
-    ['getPrices', () => api.getPrices('GASREGW'), '/api/prices/GASREGW', undefined],
+    ['getPrices', () => api.getPrices('APUS49A74714'), '/api/prices/APUS49A74714', undefined],
     ['getObjectTypes', api.getObjectTypes, '/api/objects', undefined],
     ['getObject', () => api.getObject('ingredient', 'pork', 'owner'), '/api/objects/ingredient/pork?role=owner', undefined],
     ['costSweep', () => api.costSweep({ quantities: [10, 20] }), '/api/cost/sweep', { quantities: [10, 20] }],
@@ -129,8 +129,8 @@ describe('routes', () => {
 
   it('leaves the role off when none is given', async () => {
     const fetchMock = fakeFetch(200, { ok: true })
-    await api.getObject('price_series', 'GASREGW')
-    expect((fetchMock.mock.calls[0] as unknown[])[0]).toBe('/api/objects/price_series/GASREGW')
+    await api.getObject('price_series', 'APUS49A74714')
+    expect((fetchMock.mock.calls[0] as unknown[])[0]).toBe('/api/objects/price_series/APUS49A74714')
   })
 
   it('has a test case for every exported route function', () => {

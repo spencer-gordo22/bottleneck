@@ -21,7 +21,7 @@ const BOXES = [
 ] as const
 /** where the price at 0% comes from: a setting, or a series of store prices */
 const PRICES: Record<ShockInput, string> = {
-  pork: 'APU0000FD4101', flour: 'APU0000701111', cabbage: 'cabbage_usd_per_lb', seasoning: 'other_filling_usd_per_lb', gas: 'GASREGW', rent_energy: 'rent_energy_per_day',
+  pork: 'APU0000FD4101', flour: 'APU0000701111', cabbage: 'cabbage_usd_per_lb', seasoning: 'other_filling_usd_per_lb', gas: 'APUS49A74714', rent_energy: 'rent_energy_per_day',
 }
 
 /** the sign beside a number, and how it's read out */
